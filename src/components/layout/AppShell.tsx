@@ -46,9 +46,9 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   return (
-    <div className="flex h-full flex-col bg-sidebar-gradient text-sidebar-foreground">
+    <div className="fisfin-sidebar flex h-full flex-col bg-sidebar-gradient text-sidebar-foreground">
       <div className="px-5 pb-5 pt-6">
-        <LogoLink className="flex w-full justify-start rounded-xl bg-card px-3 py-2 shadow-card" imgClassName="h-14" />
+        <LogoLink className="fisfin-sidebar-brand flex w-full justify-start rounded-xl bg-card px-3 py-2 shadow-card" imgClassName="h-14" />
       </div>
 
       <div className="mx-3 mb-5 rounded-xl border border-sidebar-border bg-sidebar-accent/60 px-3 py-3">
@@ -69,8 +69,9 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
                   to={item.to}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
+                  data-active={active ? "true" : "false"}
                   className={cn(
-                    "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "fisfin-nav-link group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     active
                       ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-card"
                       : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
@@ -132,12 +133,12 @@ function ShellInner() {
   }
 
   return (
-    <div className="min-h-screen bg-background lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+    <div className="fisfin-app-shell min-h-screen bg-background lg:pl-64">
+      <aside className="fisfin-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
         <SidebarContentBlock />
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+      <header className="fisfin-topbar sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border px-4 sm:px-6 lg:px-8">
         <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu">
           <Menu className="size-5" />
         </Button>
@@ -148,7 +149,7 @@ function ShellInner() {
               value={ws.activeCompany?.id ?? ""}
               onValueChange={(id) => ws.setActiveCompany(id).catch((e) => toast.error(e.message))}
             >
-              <SelectTrigger className="h-9 min-w-0 max-w-[220px] border-border bg-background text-sm" aria-label="Entreprise active">
+              <SelectTrigger className="fisfin-select-trigger h-9 min-w-0 max-w-[220px] border-border bg-background text-sm" aria-label="Entreprise active">
                 <Building2 className="size-4 shrink-0 text-muted-foreground" />
                 <SelectValue placeholder="Entreprise" />
               </SelectTrigger>
@@ -159,7 +160,7 @@ function ShellInner() {
           )}
           {ws.fiscalYears.length > 0 && (
             <Select value={ws.activeFiscalYear?.id ?? ""} onValueChange={ws.setActiveFiscalYearId}>
-              <SelectTrigger className="hidden h-9 w-[170px] border-border bg-background sm:flex" aria-label="Exercice comptable">
+              <SelectTrigger className="fisfin-select-trigger hidden h-9 w-[170px] border-border bg-background sm:flex" aria-label="Exercice comptable">
                 <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
                 <SelectValue placeholder="Exercice" />
               </SelectTrigger>
@@ -204,11 +205,11 @@ function ShellInner() {
         </SheetContent>
       </Sheet>
 
-      <main className="mx-auto w-full max-w-[1280px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">
+      <main className="fisfin-main mx-auto w-full max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="Navigation rapide">
+      <nav className="fisfin-mobile-nav fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navigation rapide">
         <ul className="grid grid-cols-4">
           {nav.map((item) => {
             const active = isActive(path, item.to);
