@@ -90,9 +90,16 @@ const NUMERIC_FIELDS: Exclude<BalanceColumn, "account_number" | "account_label">
   "closing_credit",
 ];
 
+function getCell(sheet: XLSX.WorkSheet, row: number, col: number): XLSX.CellObject | undefined {
+  return sheet[XLSX.utils.encode_cell({ r: row, c: col })] as XLSX.CellObject | undefined;
+}
+
 function cellValue(sheet: XLSX.WorkSheet, row: number, col: number): unknown {
-  const cell = sheet[XLSX.utils.encode_cell({ r: row, c: col })] as XLSX.CellObject | undefined;
-  return cell?.v ?? null;
+  return getCell(sheet, row, col)?.v ?? null;
+}
+
+function isFormulaCell(sheet: XLSX.WorkSheet, row: number, col: number): boolean {
+  return Boolean(getCell(sheet, row, col)?.f);
 }
 
 function serializable(value: unknown): string | number | boolean | null {
@@ -222,7 +229,7 @@ export function parseFrenchNumber(input: unknown): NumericParse {
     if (!integerPart || !decimalPart || !/^\d+$/.test(integerPart) || !/^\d+$/.test(decimalPart)) {
       return { kind: "invalid" };
     }
-    if (decimalPart.length === 3 && integerPart.length <= 3) return { kind: "ambiguous" };
+    if (decimalPart.length === 3) return { kind: "ambiguous" };
     if (decimalPart.length > 6) return { kind: "invalid" };
     normalized = integerPart + "." + decimalPart;
   }
@@ -266,7 +273,10 @@ export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOp
     throw new Error("La ligne d'en-tête sélectionnée est invalide.");
   }
 
-  const maxRows = options.maxRows ?? MAX_BALANCE_ROWS;
+  const requestedMaxRows = options.maxRows ?? MAX_BALANCE_ROWS;
+  const maxRows = Number.isInteger(requestedMaxRows) && requestedMaxRows > 0
+    ? Math.min(requestedMaxRows, MAX_BALANCE_ROWS)
+    : MAX_BALANCE_ROWS;
   const headers = Array.from({ length: bounds.endCol - bounds.startCol + 1 }, (_, i) => {
     const value = cellValue(sheet, options.headerRow, bounds.startCol + i);
     return value === null ? "" : String(value).trim();
@@ -303,7 +313,7 @@ export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOp
   for (let row = options.headerRow + 1; row <= bounds.endRow; row += 1) {
     if (isBlankRow(sheet, row, bounds.startCol, bounds.endCol)) continue;
     rowsSeen += 1;
-    if (lines.length >= maxRows) {
+    if (rowsSeen > maxRows) {
       truncated = true;
       continue;
     }
@@ -314,7 +324,11 @@ export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOp
       raw[String(headers[col - bounds.startCol] || `COL_${col + 1}`)] = serializable(cellValue(sheet, row, col));
     }
 
-    const accountRaw = options.mapping.account_number === undefined ? null : cellValue(sheet, row, options.mapping.account_number);
+    const accountIndex = options.mapping.account_number;
+    const accountRaw = accountIndex === undefined ? null : cellValue(sheet, row, accountIndex);
+    if (accountIndex !== undefined && isFormulaCell(sheet, row, accountIndex)) {
+      addIssue(issues, "FORMULA_CELL", "a_verifier", "Le numéro de compte provient d'une formule Excel ; vérifiez sa valeur calculée.", sourceRow, { field: "account_number" });
+    }
     const account = normalizeAccountNumber(accountRaw);
     if (!account) {
       addIssue(issues, "ACCOUNT_NUMBER_MISSING", "bloquant", "Numéro de compte manquant.", sourceRow);
@@ -351,6 +365,9 @@ export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOp
         continue;
       }
       const value = cellValue(sheet, row, index);
+      if (isFormulaCell(sheet, row, index)) {
+        addIssue(issues, "FORMULA_CELL", "a_verifier", `La valeur de ${field} provient d'une formule Excel ; vérifiez le résultat calculé.`, sourceRow, { field });
+      }
       const result = parseFrenchNumber(value);
       if (result.kind === "invalid") {
         addIssue(issues, "AMOUNT_NOT_NUMERIC", "bloquant", `Montant invalide dans la colonne ${field}.`, sourceRow, { field, value: serializable(value) });
