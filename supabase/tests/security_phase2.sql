@@ -107,9 +107,9 @@ BEGIN
   BEGIN DELETE FROM public.balance_imports WHERE id = i1;
   EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
   IF st = 'FS022' THEN
-    ok := ok + 1; report := report || E'\\nOK  W04 service_role ne peut pas supprimer un import (' || st || ')';
+    ok := ok + 1; report := report || E'\nOK  W04 service_role ne peut pas supprimer un import (' || st || ')';
   ELSE
-    ko := ko + 1; report := report || E'\\nKO  W04 suppression par service_role : ' || st;
+    ko := ko + 1; report := report || E'\nKO  W04 suppression par service_role : ' || st;
   END IF;
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
@@ -398,9 +398,9 @@ BEGIN
    WHERE tgrelid = 'storage.objects'::regclass
      AND tgname = 'balances_source_immutable' AND NOT tgisinternal;
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\\nOK  S01 trigger d''immutabilité présent sur storage.objects';
+    ok := ok + 1; report := report || E'\nOK  S01 trigger d''immutabilité présent sur storage.objects';
   ELSE
-    ko := ko + 1; report := report || E'\\nKO  S01 trigger d''immutabilité absent de storage.objects';
+    ko := ko + 1; report := report || E'\nKO  S01 trigger d''immutabilité absent de storage.objects';
   END IF;
 
   -- Catalogue : fonctions privilégiées exposées aux comptes connectés = liste attendue, sans accès anonyme
