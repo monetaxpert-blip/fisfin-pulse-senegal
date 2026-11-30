@@ -29,7 +29,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: ESLint (excluding existing repository-wide Prettier debt)
-        run: bunx eslint . --rule 'prettier/prettier: off'
+        run: "bunx eslint . --rule 'prettier/prettier: off'"
         env:
           SUPABASE_PROJECT_ID: ci-project
           SUPABASE_URL: https://example.supabase.co
