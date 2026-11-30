@@ -1,0 +1,59 @@
+name: FISFIN CI
+
+on:
+  push:
+    branches:
+      - main
+      - "cto/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, tests and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+        env:
+          SUPABASE_PROJECT_ID: ci-project
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+          VITE_SUPABASE_PROJECT_ID: ci-project
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+
+      - name: Unit and routing tests
+        run: bun run test
+        env:
+          SUPABASE_PROJECT_ID: ci-project
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+          VITE_SUPABASE_PROJECT_ID: ci-project
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+
+      - name: Production build
+        run: bun run build
+        env:
+          SUPABASE_PROJECT_ID: ci-project
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+          VITE_SUPABASE_PROJECT_ID: ci-project
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
