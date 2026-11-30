@@ -30,6 +30,16 @@ Les 105 variables sont réparties en 49 variables de bilan (V101–V149), 42 var
 
 Les correspondances moyennes, rares ou variables doivent rester explicables et révisables dans le parcours d'import. Ne pas convertir un mapping ambigu en affectation silencieuse.
 
+### Contrôles de structure complémentaires
+
+- Aucun identifiant dupliqué détecté dans les 105 variables ou les 33 indicateurs.
+- Les 33 indicateurs ont une formule renseignée.
+- Les références Vxxx/INDxxx utilisées dans les formules d'indicateurs renvoient à des identifiants présents dans le dictionnaire/catalogue.
+- Le graphe de dépendances extrait des formules est acyclique : les 33 indicateurs peuvent être ordonnés topologiquement.
+- Aucun identifiant orphelin Vxxx/INDxxx/DRxxx/ALxxx/RECxxx n'a été détecté dans les champs examinés des feuilles diagnostics, alertes, recommandations et contrôles.
+
+Ces vérifications portent sur la structure et les références textuelles du classeur. Elles ne constituent pas une validation indépendante de la pertinence comptable de chaque formule.
+
 ## Règles d'implémentation à préserver
 
 1. La colonne **Formule** du catalogue est l'unique source de vérité pour l'ordre et le calcul des indicateurs. Le champ « Dépendances » est une aide de lecture et ne doit pas être interprété comme un graphe de calcul.
