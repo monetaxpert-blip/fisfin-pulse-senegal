@@ -403,6 +403,16 @@ BEGIN
     ko := ko + 1; report := report || E'\nKO  S01 trigger d''immutabilité absent de storage.objects';
   END IF;
 
+  -- ===== Présence du verrou parent contre les courses archivage/clôture =====
+  SELECT count(*) INTO n FROM pg_trigger
+   WHERE tgrelid = 'public.balance_imports'::regclass
+     AND tgname = 'balance_imports_00_lock_parent_rows' AND NOT tgisinternal;
+  IF n = 1 THEN
+    ok := ok + 1; report := report || E'\nOK  S02 verrou parent des imports présent';
+  ELSE
+    ko := ko + 1; report := report || E'\nKO  S02 verrou parent des imports absent';
+  END IF;
+
   -- Catalogue : fonctions privilégiées exposées aux comptes connectés = liste attendue, sans accès anonyme
   SELECT count(*) INTO n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
    WHERE s.nspname = 'public' AND p.prosecdef AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
