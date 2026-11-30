@@ -1,0 +1,66 @@
+# FISFIN — audit du référentiel financier V1
+
+## Source analysée
+
+Fichier transmis pour le projet : `FISFIN_Final Referentiel_Maitre_V1(2).xlsx`.
+
+Le classeur contient 20 feuilles. Ce document enregistre les éléments structurants utiles à l'implémentation ; il ne remplace pas le classeur maître.
+
+## Inventaire vérifié
+
+| Élément | Volume |
+|---|---:|
+| Variables normalisées | 105 |
+| Lignes de mapping SYSCOHADA | 105 |
+| Indicateurs | 33 |
+| Diagnostics | 8 |
+| Alertes | 32 |
+| Recommandations | 8 |
+| Contrôles de cohérence | 35 |
+| Résultats de tests consignés | 56 |
+
+Les 105 variables sont réparties en 49 variables de bilan (V101–V149), 42 variables de compte de résultat (V301–V342) et 14 variables de tableau des flux de trésorerie (V401–V414). Les 105 lignes de mapping référencent toutes une variable du dictionnaire. La couverture du dictionnaire par le mapping est donc de 105/105 ; cela ne signifie pas que chaque mapping est certain ou automatique.
+
+### Niveau de confiance des mappings
+
+- 63 mappings « Élevé » ;
+- 30 mappings « Moyen » ;
+- 11 mappings « Faible variance mais rare » ;
+- 1 mapping classé « Variable ».
+
+Les correspondances moyennes, rares ou variables doivent rester explicables et révisables dans le parcours d'import. Ne pas convertir un mapping ambigu en affectation silencieuse.
+
+## Règles d'implémentation à préserver
+
+1. La colonne **Formule** du catalogue est l'unique source de vérité pour l'ordre et le calcul des indicateurs. Le champ « Dépendances » est une aide de lecture et ne doit pas être interprété comme un graphe de calcul.
+2. Une donnée absente ne doit pas être assimilée automatiquement à zéro. La règle propre à chaque variable/indicateur détermine si zéro est admissible, si une vérification est requise ou si le calcul est non disponible.
+3. Les indicateurs comparatifs nécessitant N-1 ou N-2 doivent rester non calculables si les exercices comparables manquent.
+4. Les indicateurs IND028 et IND029 nécessitent un tableau des flux de trésorerie fourni. Une balance seule ne suffit pas à les produire.
+5. Les résultats doivent conserver les statuts prévus par le référentiel : calculé, non calculable, non applicable, à vérifier ou bloqué.
+6. Les contrôles de cohérence doivent signaler les écarts et bloquer les cas explicitement bloquants ; ils ne doivent pas réécrire silencieusement les données comptables.
+7. En cas d'alertes multiples sur une même source, présenter d'abord la sévérité la plus élevée (Critique > Attention > Info), tout en conservant les autres alertes accessibles.
+
+## Seuils et validations professionnelles
+
+La feuille `18_Audit_Seuils` documente 13 points :
+- 2 seuils fondés sur des identités/signes mathématiques, indiqués comme validés ;
+- 10 seuils méthodologiques indicatifs propres à FISFIN V1, indiqués comme à valider par un expert ;
+- 1 point mixte prioritaire relatif au diagnostic DR008.
+
+Les seuils indicatifs ne doivent pas être présentés dans l'interface comme des normes OHADA, bancaires ou professionnelles. Ils doivent porter un statut de validation explicite et rester configurables/versionnés avant leur activation en production.
+
+### Point prioritaire DR008
+
+Le classeur indique que la condition `capitaux propres <= 0` est plus tardive que le déclencheur OHADA lié à la perte de plus de la moitié du capital social. Le référentiel ne fournit pas encore une règle légale validée à implémenter. **Ne pas coder un seuil de 50 % comme règle juridique définitive sur la seule base de cette note** : faire valider le texte et le traitement par un professionnel du droit OHADA, puis versionner la règle validée.
+
+## Conséquences sur le produit
+
+- L'import d'une balance ne doit pas prétendre fournir automatiquement toutes les 105 variables : les données de TFT et les données comparatives peuvent nécessiter des sources complémentaires.
+- Le mapping doit exposer le libellé source, le compte/groupe, la variable cible, le niveau de confiance et les exceptions.
+- Toute affectation non univoque doit être confirmée par l'utilisateur ou classée « à vérifier ».
+- Les calculs doivent être centralisés dans un moteur métier indépendant de l'interface et couverts par des tests de référence.
+- Les diagnostics et recommandations doivent être reliés aux identifiants du référentiel, à la période, aux valeurs sources et à la version de règle.
+
+## Limite de validation
+
+Le classeur consigne 56 lignes de résultats de tests marquées « OK » et un verdict de validation technique/méthodologique de son auteur. Ces résultats sont des preuves documentaires fournies avec le classeur ; ils n'ont pas encore été reproduits indépendamment dans le dépôt FISFIN ni exécutés dans l'environnement Supabase connecté. Ils ne doivent pas être assimilés à des tests d'intégration de l'application.
