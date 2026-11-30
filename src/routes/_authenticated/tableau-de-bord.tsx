@@ -27,7 +27,7 @@ const kpis = [
 function MetricCard({ label, icon: Icon, tone }: { label: string; icon: typeof Database; tone: "dark" | "brand" | "default" }) {
   return (
     <section className={cn(
-      "rounded-2xl border p-5 shadow-card transition-shadow hover:shadow-elevated",
+      "fisfin-card fisfin-kpi rounded-2xl border p-5 shadow-card transition-shadow hover:shadow-elevated",
       tone === "dark" && "border-transparent bg-sidebar text-sidebar-foreground",
       tone === "brand" && "border-transparent bg-primary text-primary-foreground",
       tone === "default" && "border-border bg-card text-card-foreground",
@@ -122,8 +122,8 @@ function Dashboard() {
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <section key={item.title} className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-shadow hover:shadow-elevated">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><Icon className="size-[18px]" /></span>
+            <section key={item.title} className="fisfin-card fisfin-action-tile group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-card">
+              <span className="fisfin-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><Icon className="size-[18px]" /></span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold text-navy">{item.title}</h2>
