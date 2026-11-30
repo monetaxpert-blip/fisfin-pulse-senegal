@@ -99,6 +99,22 @@ BEGIN
   IF st = '42501' THEN ok := ok + 1; report := report || E'\nOK  W03 suppression d''un import refusée (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  W03 suppression import : ' || st; END IF;
 
+  -- ===== Immutabilité face à service_role (bypass RLS) =====
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  SET LOCAL ROLE service_role;
+  st := 'aucune erreur';
+  BEGIN DELETE FROM public.balance_imports WHERE id = i1;
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st = 'FS022' THEN
+    ok := ok + 1; report := report || E'\\nOK  W04 service_role ne peut pas supprimer un import (' || st || ')';
+  ELSE
+    ko := ko + 1; report := report || E'\\nKO  W04 suppression par service_role : ' || st;
+  END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
   -- ===== Exercice : clôture bloquée, dates figées, suppression interdite =====
   st := 'aucune erreur';
   BEGIN UPDATE public.fiscal_years SET status = 'cloture' WHERE id = fy1;
@@ -376,6 +392,16 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
   IF st = 'FS001' THEN ok := ok + 1; report := report || E'\nOK  N02 vidage des lignes de balance refusé (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  N02 vidage : ' || st; END IF;
+
+  -- ===== Présence du garde-fou Storage contre le bypass RLS =====
+  SELECT count(*) INTO n FROM pg_trigger
+   WHERE tgrelid = 'storage.objects'::regclass
+     AND tgname = 'balances_source_immutable' AND NOT tgisinternal;
+  IF n = 1 THEN
+    ok := ok + 1; report := report || E'\\nOK  S01 trigger d''immutabilité présent sur storage.objects';
+  ELSE
+    ko := ko + 1; report := report || E'\\nKO  S01 trigger d''immutabilité absent de storage.objects';
+  END IF;
 
   -- Catalogue : fonctions privilégiées exposées aux comptes connectés = liste attendue, sans accès anonyme
   SELECT count(*) INTO n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
