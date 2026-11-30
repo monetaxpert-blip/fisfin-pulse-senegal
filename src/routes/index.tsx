@@ -7,7 +7,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { LogoLink } from "@/components/brand/Logo";
 import { Reveal, useInView } from "@/components/landing/Reveal";
-import dashboard from "@/assets/fisfin-dashboard-demo.png.asset.json";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -118,7 +117,7 @@ function Hero() {
               <span className="ml-2 min-w-0 flex-1 truncate text-xs text-muted-foreground">Tableau de bord FISFIN</span>
               <span className="shrink-0 rounded-full bg-warning px-2.5 py-0.5 text-[10px] font-semibold text-warning-foreground sm:text-[11px]">Données de démonstration</span>
             </div>
-            <img src={dashboard.url} alt="Aperçu du tableau de bord FISFIN avec des données de démonstration" className="block h-auto w-full rounded-t-xl" width={1536} height={1024} />
+            <img src="/images/fisfin-dashboard-demo.svg" alt="Aperçu du tableau de bord FISFIN avec des données de démonstration" className="block h-auto w-full rounded-t-xl" width={1536} height={1024} loading="eager" decoding="async" />
           </figure>
         </div>
       </div>
