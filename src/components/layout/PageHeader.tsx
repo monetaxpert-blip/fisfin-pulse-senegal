@@ -1,27 +1,31 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 grid grid-cols-1 gap-4 sm:flex sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="truncate text-2xl font-bold text-navy md:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
+        <h1 className="truncate text-[1.7rem] font-semibold leading-tight tracking-tight text-navy sm:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
 export function Panel({ title, icon, action, children, className = "" }: { title?: string; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border bg-card p-5 shadow-card md:p-6 ${className}`}>
+    <section className={cn("rounded-2xl border border-border bg-card shadow-card", className)}>
       {title && (
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold text-navy">{icon}{title}</h2>
+        <header className="flex items-center justify-between gap-3 px-5 pt-5 md:px-6 md:pt-6">
+          <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-navy md:text-[1.05rem]">
+            {icon}
+            {title}
+          </h2>
           {action}
-        </div>
+        </header>
       )}
-      {children}
+      <div className="p-5 md:p-6">{children}</div>
     </section>
   );
 }
