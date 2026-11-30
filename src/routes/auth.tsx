@@ -100,7 +100,7 @@ function AuthPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="fisfin-public-auth grid min-h-screen lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-sidebar-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
         <LogoLink className="w-fit px-4 py-2" imgClassName="h-20" />
         <div>

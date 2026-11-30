@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&display=swap');
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -182,3 +183,83 @@
   html { scroll-behavior: auto !important; }
 }
 html { scroll-behavior: smooth; }
+
+
+/* Public-facing FISFIN pages: GESTOCK-inspired visual language, FISFIN palette preserved. */.fisfin-public-site,
+.fisfin-public-auth { font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; }
+.fisfin-public-site h1,
+.fisfin-public-site h2,
+.fisfin-public-site h3,
+.fisfin-public-auth h1,
+.fisfin-public-auth h2 { font-family: 'Bricolage Grotesque', 'Geist', sans-serif; letter-spacing: -.035em; }
+.fisfin-public-site { background: #f3f6fb; }
+.fisfin-public-site header { transition: background .35s ease, box-shadow .35s ease, border-color .35s ease; }
+.fisfin-public-site header .h-\[72px\] { height: 76px; }
+.fisfin-public-site .bg-hero {
+  background-color: #071a3d;
+  background-image: radial-gradient(ellipse at 82% 16%, rgba(48,35,200,.36), transparent 38%), radial-gradient(ellipse at 12% 82%, rgba(18,63,196,.34), transparent 42%), linear-gradient(145deg,#071a3d 0%,#102746 56%,#102746 100%);
+}
+.fisfin-public-site main > section:first-child { isolation: isolate; }
+.fisfin-public-site main > section:first-child::before {
+  content: ''; position: absolute; width: 34rem; height: 34rem; border-radius: 999px;
+  right: -12rem; top: 2rem; pointer-events: none; z-index: -1;
+  background: radial-gradient(circle,rgba(48,35,200,.22),transparent 68%); filter: blur(12px);
+  animation: fisfin-public-orbit 13s ease-in-out infinite alternate;
+}
+.fisfin-public-site main > section:first-child::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: .3;
+  background-image: linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size: 52px 52px; mask-image: linear-gradient(180deg,#000,transparent 78%);
+}
+.fisfin-public-site main > section:first-child h1 { text-wrap: balance; }
+.fisfin-public-site main > section:first-child p { text-wrap: pretty; }
+.fisfin-public-site main > section:first-child .rounded-full { backdrop-filter: blur(14px); }
+.fisfin-public-site main > section:first-child figure {
+  border-radius: 22px 22px 0 0; border-color: rgba(255,255,255,.18);
+  background: rgba(255,255,255,.97); box-shadow: 0 34px 100px rgba(2,10,35,.38),0 0 0 1px rgba(255,255,255,.08);
+  overflow: hidden;
+}
+.fisfin-public-site main > section:first-child figure img { border-radius: 12px 12px 0 0; }
+.fisfin-public-site a,
+.fisfin-public-site button { -webkit-tap-highlight-color: transparent; }
+.fisfin-public-site main > section:not(:first-child) h2 { text-wrap: balance; }
+.fisfin-public-site main > section:not(:first-child) .rounded-2xl { transition: transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease; }
+.fisfin-public-site main > section:not(:first-child) .rounded-2xl:hover { border-color: rgba(18,63,196,.2); }
+.fisfin-public-site footer { background: #fff; }
+.fisfin-public-auth { background: #f3f6fb; }
+.fisfin-public-auth > aside {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 78% 18%,rgba(48,35,200,.42),transparent 38%),radial-gradient(ellipse at 8% 86%,rgba(18,63,196,.3),transparent 44%),linear-gradient(150deg,#071a3d 0%,#102746 100%);
+}
+.fisfin-public-auth > aside::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .32;
+  background-image: linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px); background-size: 48px 48px;
+}
+.fisfin-public-auth > aside > div { animation: fisfin-public-rise .8s cubic-bezier(.22,1,.36,1) both; }
+.fisfin-public-auth > main > div { animation: fisfin-public-rise .7s .08s cubic-bezier(.22,1,.36,1) both; }
+.fisfin-public-auth > main > div > .rounded-2xl {
+  border: 1px solid rgba(225,232,242,.9); border-radius: 24px; background: rgba(255,255,255,.94);
+  padding: clamp(24px,4vw,36px); box-shadow: 0 24px 70px rgba(7,26,61,.09); backdrop-filter: blur(18px);
+}
+.fisfin-public-auth input { min-height: 46px; border-radius: 11px; }
+.fisfin-public-auth button { transition: transform .2s ease,box-shadow .2s ease,background .2s ease; }
+.fisfin-public-auth button:active { transform: scale(.985); }
+@keyframes fisfin-public-rise { from { opacity:0; transform:translateY(18px) } to { opacity:1; transform:translateY(0) } }
+@keyframes fisfin-public-orbit { from { transform:translate3d(0,0,0) scale(.94) } to { transform:translate3d(-24px,18px,0) scale(1.06) } }
+@media (max-width: 1023px) {
+  .fisfin-public-auth > aside { display:none; }
+  .fisfin-public-auth > main { min-height:100svh; }
+}
+@media (max-width: 640px) {
+  .fisfin-public-site main > section:first-child { padding-top: 7.5rem; }
+  .fisfin-public-site main > section:first-child figure { border-radius: 16px 16px 0 0; }
+  .fisfin-public-auth > main { padding: 22px 16px; }
+  .fisfin-public-auth > main > div > .rounded-2xl { border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fisfin-public-site main > section:first-child::before,
+  .fisfin-public-auth > aside > div,
+  .fisfin-public-auth > main > div { animation:none !important; }
+  .fisfin-public-site main > section:not(:first-child) .rounded-2xl,
+  .fisfin-public-auth button { transition:none !important; }
+}
