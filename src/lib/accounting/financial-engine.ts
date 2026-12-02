@@ -11,7 +11,7 @@ export type FinancialStatus =
   | "a_verifier"
   | "non_pertinent";
 
-export type FinancialUnit = "FCFA" | "%" | "x" | "jours" | "années" | "qualification" | "FCFA_et_%";
+export type FinancialUnit = "FCFA" | "%" | "x" | "jours" | "années" | "qualification";
 
 export interface FinancialValue {
   value: number | string | null;
