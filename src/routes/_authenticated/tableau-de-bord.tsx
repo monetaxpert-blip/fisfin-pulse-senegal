@@ -64,8 +64,8 @@ function Dashboard() {
               <p className="text-muted-foreground">
                 Exercice {ws.activeFiscalYear.label} : du {formatDate(ws.activeFiscalYear.start_date)} au {formatDate(ws.activeFiscalYear.end_date)}.
               </p>
-              <p className="text-sm text-muted-foreground">L'import des balances Excel/CSV, les indicateurs et les diagnostics seront activés dans les prochaines phases. Aucun chiffre n'est affiché tant qu'aucune donnée réelle n'est importée.</p>
-              <Button disabled title="Disponible en Phase 2"><Upload />Importer une balance (bientôt)</Button>
+              <p className="text-sm text-muted-foreground">Préparez votre balance Excel, contrôlez les colonnes et identifiez les anomalies avant son intégration comptable.</p>
+              <Button asChild variant="brand"><Link to="/imports"><Upload />Préparer une balance Excel</Link></Button>
             </div>
           )}
         </Panel>
