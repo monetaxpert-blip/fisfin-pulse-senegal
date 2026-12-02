@@ -89,3 +89,54 @@ describe("FISFIN diagnostics and alerts", () => {
     expect(alerts.some((item) => item.id === "AL017")).toBe(false);
   });
 });
+
+
+describe("DR001–DR008 — couverture des règles du classeur maître", () => {
+  it("déclenche DR002 lorsque FRNG baisse, BFR augmente et trésorerie diminue", () => {
+    const current = { variables: { V224: 20, V342: 20 } };
+    const previous = { variables: { V224: 10, V342: 18 } };
+    const now = indicatorSet({ IND013: 90, IND016: 120, IND017: -10 });
+    const before = indicatorSet({ IND013: 100, IND016: 100, IND017: 10 });
+    expect(evaluateFinancialDiagnostics(current, previous, now, before).find((item) => item.id === "DR002")?.severity).toBe("attention");
+  });
+
+  it("déclenche DR003 quand le ROE et le gearing progressent avec rentabilité économique quasi stable", () => {
+    const current = { variables: { V342: 20 } };
+    const previous = { variables: { V342: 18 } };
+    const now = indicatorSet({ IND010: 20, IND021: 110, IND011: 8 });
+    const before = indicatorSet({ IND010: 15, IND021: 90, IND011: 8.5 });
+    expect(evaluateFinancialDiagnostics(current, previous, now, before).find((item) => item.id === "DR003")?.severity).toBe("attention");
+  });
+
+  it("déclenche DR004 avec EBE stable et marge opérationnelle en baisse d'au moins 3 points", () => {
+    const current = { variables: {} };
+    const previous = { variables: {} };
+    const now = indicatorSet({ IND005: 18, IND006: 7 });
+    const before = indicatorSet({ IND005: 18.5, IND006: 10 });
+    expect(evaluateFinancialDiagnostics(current, previous, now, before).find((item) => item.id === "DR004")?.severity).toBe("info");
+  });
+
+  it("déclenche DR005 seulement si le stock augmente plus vite que le CA de plus de 5 points", () => {
+    const current = { variables: { V111: 30, V112: 0, V113: 0, V310: 300 } };
+    const previous = { variables: { V111: 20, V112: 0, V113: 0, V310: 270 } };
+    const now = indicatorSet({ IND001: 11.11, IND023: 80 });
+    const before = indicatorSet({ IND023: 70 });
+    expect(evaluateFinancialDiagnostics(current, previous, now, before).some((item) => item.id === "DR005")).toBe(true);
+  });
+
+  it("déclenche DR006 seulement si les créances augmentent plus vite que le CA de plus de 5 points", () => {
+    const current = { variables: { V115: 200, V310: 300 } };
+    const previous = { variables: { V115: 100, V310: 270 } };
+    const now = indicatorSet({ IND001: 11.11, IND024: 60 });
+    const before = indicatorSet({ IND024: 50 });
+    expect(evaluateFinancialDiagnostics(current, previous, now, before).some((item) => item.id === "DR006")).toBe(true);
+  });
+
+  it("ne déclenche aucun diagnostic sur le cas sain de référence PME1", () => {
+    const current = { variables: { V111: 29, V112: 0, V113: 0, V115: 118.4, V224: 10, V342: 20, V210: 100, V310: 300 } };
+    const previous = { variables: { V111: 24.1667, V112: 0, V113: 0, V115: 100, V224: 8, V342: 18, V210: 90, V310: 260 } };
+    const now = indicatorSet({ IND001: 15.38, IND008: 6.67, IND016: 35, IND017: 15, IND013: 50, IND010: 20, IND021: 30, IND011: 18.38, IND005: 18, IND006: 11.33, IND023: 61.71, IND024: 54, IND012: 54.05 });
+    const before = indicatorSet({ IND008: 6.93, IND016: 29, IND017: 8, IND013: 37, IND010: 21.18, IND021: 25, IND011: 18.4, IND005: 18.08, IND006: 11.54, IND023: 60, IND024: 53 });
+    expect(evaluateFinancialDiagnostics(current, previous, now, before)).toHaveLength(0);
+  });
+});
