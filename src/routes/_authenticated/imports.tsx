@@ -108,7 +108,16 @@ function BalanceImportPage() {
     if (new Set(mapped).size !== mapped.length) return toast.error("Une colonne ne peut pas être utilisée pour plusieurs champs.");
     setBusy(true);
     try {
-      const parsed = parseBalanceWorksheet(fileBuffer, { sheetName, headerRow, mapping });
+      const parsed = parseBalanceWorksheet(fileBuffer, {
+        sheetName,
+        headerRow: headerRow + (sheet?.startRow ?? 0),
+        mapping: Object.fromEntries(
+          Object.entries(mapping).map(([key, index]) => [
+            key,
+            index === undefined ? undefined : index + (sheet?.startColumn ?? 0),
+          ]),
+        ) as BalanceColumnMapping,
+      });
       setResult(parsed);
       toast.success("Analyse terminée. Consultez les anomalies avant toute validation.");
     } catch (error) {
