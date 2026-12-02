@@ -1,0 +1,335 @@
+/**
+ * Moteur financier FISFIN V1 — formules du classeur maître.
+ * Les valeurs absentes ne sont jamais remplacées par zéro, sauf si
+ * l'utilisateur a explicitement déclaré un poste structurellement absent.
+ */
+
+export type FinancialStatus =
+  | "calcule"
+  | "non_calculable"
+  | "non_applicable"
+  | "a_verifier"
+  | "non_pertinent";
+
+export type FinancialUnit = "FCFA" | "%" | "x" | "jours" | "années" | "qualification" | "FCFA_et_%";
+
+export interface FinancialValue {
+  value: number | string | null;
+  status: FinancialStatus;
+  unit: FinancialUnit;
+  formula: string;
+  dependencies: string[];
+  explanation: string;
+}
+
+export type FinancialVariables = Record<string, number | null | undefined>;
+
+export interface FinancialPeriod {
+  variables: FinancialVariables;
+  durationMonths?: number;
+  tftProvided?: boolean;
+  serviceBusinessWithoutStock?: boolean;
+  structurallyAbsentVariables?: string[];
+}
+
+export type IndicatorId =
+  | "IND001" | "IND002" | "IND003" | "IND004" | "IND005" | "IND006"
+  | "IND007" | "IND008" | "IND009" | "IND010" | "IND011" | "IND012"
+  | "IND013" | "IND014" | "IND015" | "IND016" | "IND017" | "IND018"
+  | "IND019" | "IND020" | "IND021" | "IND022" | "IND023" | "IND024"
+  | "IND025" | "IND026" | "IND027" | "IND028" | "IND029" | "IND030";
+
+export type FinancialIndicatorSet = Record<IndicatorId, FinancialValue>;
+
+const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: FinancialUnit }> = {
+  IND001: { name: "Taux de croissance du chiffre d'affaires", formula: "(V310_N − V310_N-1) / V310_N-1", unit: "%" },
+  IND002: { name: "Taux de croissance de la valeur ajoutée", formula: "(V321_N − V321_N-1) / V321_N-1", unit: "%" },
+  IND003: { name: "Taux de marge commerciale", formula: "V304 / V301", unit: "%" },
+  IND004: { name: "Taux de valeur ajoutée", formula: "V321 / V310", unit: "%" },
+  IND005: { name: "Taux de marge d'EBE", formula: "V323 / V310", unit: "%" },
+  IND006: { name: "Taux de marge opérationnelle", formula: "V327 / V310", unit: "%" },
+  IND007: { name: "Poids des charges de personnel dans la valeur ajoutée", formula: "V322 / V321", unit: "%" },
+  IND008: { name: "Taux de marge nette", formula: "V342 / V310", unit: "%" },
+  IND009: { name: "Part du résultat HAO dans le résultat net", formula: "ABS(V339) / ABS(V342)", unit: "%" },
+  IND010: { name: "Rentabilité financière (ROE)", formula: "V342 / V210", unit: "%" },
+  IND011: { name: "Rentabilité économique", formula: "V327 / V123", unit: "%" },
+  IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
+  IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
+  IND014: { name: "BFR d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
+  IND015: { name: "BFR HAO", formula: "V110 − V216", unit: "FCFA" },
+  IND016: { name: "BFR global", formula: "IND014 + IND015", unit: "FCFA" },
+  IND017: { name: "Trésorerie nette", formula: "V121 − V224", unit: "FCFA" },
+  IND018: { name: "Liquidité générale", formula: "(V117+V121) / (V221+V224)", unit: "x" },
+  IND019: { name: "Liquidité réduite", formula: "(V117−V111−V112−V113+V121) / (V221+V224)", unit: "x" },
+  IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
+  IND021: { name: "Ratio d'endettement financier (gearing)", formula: "V214 / V210", unit: "%" },
+  IND022: { name: "Capacité de remboursement", formula: "V214 / V401", unit: "années" },
+  IND023: { name: "Rotation des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND024: { name: "Délai clients", formula: "V115 / V310 × 360", unit: "jours" },
+  IND025: { name: "Délai fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND026: { name: "Cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
+  IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
+  IND028: { name: "Conversion du résultat en trésorerie", formula: "V403 / V342", unit: "x" },
+  IND029: { name: "Flux de trésorerie disponible", formula: "V403 + V406", unit: "FCFA" },
+  IND030: { name: "Taux de CAF", formula: "V401 / V310", unit: "%" },
+};
+
+function isNumber(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function result(
+  id: IndicatorId,
+  value: number | null,
+  status: FinancialStatus,
+  dependencies: string[],
+  explanation: string,
+  unitOverride?: FinancialUnit,
+): FinancialValue {
+  return {
+    value,
+    status,
+    unit: unitOverride ?? DEFINITIONS[id].unit,
+    formula: DEFINITIONS[id].formula,
+    dependencies,
+    explanation,
+  };
+}
+
+function unavailable(id: IndicatorId, dependencies: string[], explanation: string, status: FinancialStatus = "non_calculable"): FinancialValue {
+  return result(id, null, status, dependencies, explanation);
+}
+
+function get(period: FinancialPeriod, key: string): number | null {
+  const value = period.variables[key];
+  return isNumber(value) ? value : null;
+}
+
+function ratio(
+  id: IndicatorId,
+  numerator: number | null,
+  denominator: number | null,
+  dependencies: string[],
+  denominatorRule: string,
+  options: { absoluteNumerator?: boolean; absoluteDenominator?: boolean } = {},
+): FinancialValue {
+  if (numerator === null || denominator === null) {
+    return unavailable(id, dependencies, "Une ou plusieurs données requises sont absentes ou invalides.");
+  }
+  const top = options.absoluteNumerator ? Math.abs(numerator) : numerator;
+  const bottom = options.absoluteDenominator ? Math.abs(denominator) : denominator;
+  if (bottom === 0 || (denominatorRule === "positive" && bottom < 0)) {
+    return unavailable(id, dependencies, denominatorRule === "positive"
+      ? "Le dénominateur doit être strictement positif selon le référentiel."
+      : "Le dénominateur est nul ; le ratio n'est pas calculable.", "non_applicable");
+  }
+  const value = top / bottom;
+  if (!Number.isFinite(value)) return unavailable(id, dependencies, "Le résultat numérique n'est pas fini.");
+  return result(id, value * (DEFINITIONS[id].unit === "%" ? 100 : 1), "calcule", dependencies, "Calcul effectué selon la formule du référentiel.");
+}
+
+function sumRequired(period: FinancialPeriod, keys: string[]): { value: number | null; assumed: string[] } {
+  const absent = new Set(period.structurallyAbsentVariables ?? []);
+  let total = 0;
+  const assumed: string[] = [];
+  for (const key of keys) {
+    const value = get(period, key);
+    if (value !== null) {
+      total += value;
+    } else if (absent.has(key)) {
+      assumed.push(key);
+    } else {
+      return { value: null, assumed };
+    }
+  }
+  return { value: total, assumed };
+}
+
+function sumValues(period: FinancialPeriod, keys: string[]): number | null {
+  const values = keys.map((key) => get(period, key));
+  return values.every(isNumber) ? values.reduce((sum, value) => sum + value, 0) : null;
+}
+
+export function calculateFinancialIndicators(
+  current: FinancialPeriod,
+  previous?: FinancialPeriod,
+): FinancialIndicatorSet {
+  const v = current.variables;
+  const p = previous?.variables ?? {};
+  const ids = Object.keys(DEFINITIONS) as IndicatorId[];
+  const out = {} as FinancialIndicatorSet;
+
+  const prior = (key: string) => {
+    const value = p[key];
+    return isNumber(value) ? value : null;
+  };
+
+  const growth = (id: "IND001" | "IND002", key: "V310" | "V321") => {
+    const now = get(current, key);
+    const before = prior(key);
+    if (!previous || before === null || now === null) return unavailable(id, [key + "_N", key + "_N-1"], "Historique N-1 absent ou donnée manquante.");
+    if (before <= 0) return unavailable(id, [key + "_N", key + "_N-1"], "La valeur N-1 doit être strictement positive.", "non_applicable");
+    if (current.durationMonths !== 12 || previous.durationMonths !== 12) {
+      return unavailable(id, [key + "_N", key + "_N-1"], "Les deux exercices ne couvrent pas chacun 12 mois comparables ; croissance désactivée.", "non_applicable");
+    }
+    return result(id, ((now - before) / before) * 100, "calcule", [key + "_N", key + "_N-1"], "Variation relative calculée entre deux exercices de 12 mois.");
+  };
+
+  out.IND001 = growth("IND001", "V310");
+  out.IND002 = growth("IND002", "V321");
+  out.IND003 = ratio("IND003", get(current, "V304"), get(current, "V301"), ["V304", "V301"], "positive");
+  out.IND004 = ratio("IND004", get(current, "V321"), get(current, "V310"), ["V321", "V310"], "positive");
+  out.IND005 = ratio("IND005", get(current, "V323"), get(current, "V310"), ["V323", "V310"], "positive");
+  out.IND006 = ratio("IND006", get(current, "V327"), get(current, "V310"), ["V327", "V310"], "positive");
+  out.IND007 = ratio("IND007", get(current, "V322"), get(current, "V321"), ["V322", "V321"], "positive");
+  out.IND008 = ratio("IND008", get(current, "V342"), get(current, "V310"), ["V342", "V310"], "positive");
+  out.IND009 = ratio("IND009", get(current, "V339"), get(current, "V342"), ["V339", "V342"], "nonzero", { absoluteNumerator: true, absoluteDenominator: true });
+  out.IND010 = ratio("IND010", get(current, "V342"), get(current, "V210"), ["V342", "V210"], "positive");
+  out.IND011 = ratio("IND011", get(current, "V327"), get(current, "V123"), ["V327", "V123"], "positive");
+  out.IND012 = ratio("IND012", get(current, "V210"), get(current, "V226"), ["V210", "V226"], "positive");
+
+  const frngDeps = ["V215", "V109"];
+  const frng = get(current, "V215") !== null && get(current, "V109") !== null
+    ? result("IND013", get(current, "V215")! - get(current, "V109")!, "calcule", frngDeps, "Ressources stables moins emplois stables.")
+    : unavailable("IND013", frngDeps, "V215 ou V109 manquant.");
+  out.IND013 = frng;
+
+  const operatingAssets = sumRequired(current, ["V111", "V112", "V113", "V114", "V115", "V116"]);
+  const operatingLiabilities = sumRequired(current, ["V217", "V218", "V219", "V220"]);
+  if (operatingAssets.value === null || operatingLiabilities.value === null) {
+    out.IND014 = unavailable("IND014", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], "Le BFR d'exploitation exige tous les postes détaillés ; un poste absent doit être déclaré structurellement absent pour être assimilé à zéro.");
+  } else {
+    const assumed = [...operatingAssets.assumed, ...operatingLiabilities.assumed];
+    out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
+  }
+
+  const bfrHao = get(current, "V110") !== null && get(current, "V216") !== null
+    ? result("IND015", get(current, "V110")! - get(current, "V216")!, "calcule", ["V110", "V216"], "Actif circulant HAO moins passif circulant HAO.")
+    : unavailable("IND015", ["V110", "V216"], "V110 ou V216 manquant.");
+  out.IND015 = bfrHao;
+
+  out.IND016 = out.IND014.value !== null && out.IND015.value !== null
+    ? result("IND016", Number(out.IND014.value) + Number(out.IND015.value), out.IND014.status === "a_verifier" || out.IND015.status === "a_verifier" ? "a_verifier" : "calcule", ["IND014", "IND015"], "BFR global calculé par addition indépendante du BFR d'exploitation et du BFR HAO.")
+    : unavailable("IND016", ["IND014", "IND015"], "Les deux composantes indépendantes du BFR global doivent être calculables.");
+
+  const tn = get(current, "V121") !== null && get(current, "V224") !== null
+    ? result("IND017", get(current, "V121")! - get(current, "V224")!, "calcule", ["V121", "V224"], "Trésorerie-actif moins trésorerie-passif.")
+    : unavailable("IND017", ["V121", "V224"], "V121 ou V224 manquant.");
+  out.IND017 = tn;
+
+  const shortLiabilities = get(current, "V221") !== null && get(current, "V224") !== null ? get(current, "V221")! + get(current, "V224")! : null;
+  const currentAssets = get(current, "V117") !== null && get(current, "V121") !== null ? get(current, "V117")! + get(current, "V121")! : null;
+  out.IND018 = ratio("IND018", currentAssets, shortLiabilities, ["V117", "V121", "V221", "V224"], "positive");
+  const quickAssets = ["V117", "V111", "V112", "V113", "V121"].every((key) => get(current, key) !== null)
+    ? get(current, "V117")! - get(current, "V111")! - get(current, "V112")! - get(current, "V113")! + get(current, "V121")!
+    : null;
+  out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
+  out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
+  out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
+  out.IND022 = ratio("IND022", get(current, "V214"), get(current, "V401"), ["V214", "V401"], "positive");
+
+  const purchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
+  const stocks = sumValues(current, ["V111", "V112", "V113"]);
+  if (current.serviceBusinessWithoutStock && stocks === 0) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Activité déclarée comme service sans stock significatif.", "non_pertinent");
+  } else if (purchases === null || stocks === null) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
+  } else if (purchases <= 0) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
+  } else {
+    out.IND023 = result("IND023", (stocks / purchases) * 360, "calcule", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stock de clôture rapporté aux achats consommés, sur une convention de 360 jours.");
+  }
+
+  out.IND024 = ratio("IND024", get(current, "V115"), get(current, "V310"), ["V115", "V310"], "positive");
+  out.IND025 = purchases === null
+    ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
+    : purchases <= 0
+      ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
+      : ratio("IND025", get(current, "V218"), purchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
+  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * 360, explanation: "Délai fournisseurs calculé sur une convention de 360 jours." };
+
+  if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
+    out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
+  } else {
+    out.IND026 = out.IND023.value !== null && out.IND024.value !== null
+      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), "calcule", ["IND023", "IND024"], "Somme de la rotation des stocks et du délai clients.")
+      : unavailable("IND026", ["IND023", "IND024"], "IND023 et IND024 doivent être calculables.");
+  }
+  out.IND027 = out.IND026.value !== null && out.IND025.value !== null
+    ? result("IND027", Number(out.IND026.value) - Number(out.IND025.value), "calcule", ["IND026", "IND025"], "Cycle d'exploitation diminué du délai fournisseurs.")
+    : unavailable("IND027", ["IND026", "IND025"], "IND026 et IND025 doivent être calculables.");
+
+  if (!current.tftProvided) {
+    out.IND028 = unavailable("IND028", ["V403", "V342"], "TFT non fourni : cet indicateur n'est jamais estimé indirectement.");
+    out.IND029 = unavailable("IND029", ["V403", "V406"], "TFT non fourni : flux de trésorerie disponible non calculable.");
+  } else {
+    out.IND028 = ratio("IND028", get(current, "V403"), get(current, "V342"), ["V403", "V342"], "nonzero");
+    const cfo = get(current, "V403");
+    const cfi = get(current, "V406");
+    out.IND029 = cfo !== null && cfi !== null
+      ? result("IND029", cfo + cfi, "calcule", ["V403", "V406"], "Flux opérationnel plus flux d'investissement.")
+      : unavailable("IND029", ["V403", "V406"], "V403 ou V406 manquant malgré le TFT déclaré fourni.");
+  }
+  out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
+
+  return out;
+}
+
+export interface HorizontalAnalysis {
+  absolute: FinancialValue;
+  relative: FinancialValue;
+}
+
+export function calculateHorizontalAnalysis(current: number | null | undefined, previous: number | null | undefined): HorizontalAnalysis {
+  const validCurrent = isNumber(current) ? current : null;
+  const validPrevious = isNumber(previous) ? previous : null;
+  if (validCurrent === null || validPrevious === null) {
+    return {
+      absolute: { value: null, status: "non_calculable", unit: "FCFA", formula: "X_N − X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Historique ou valeur courante absent." },
+      relative: { value: null, status: "non_calculable", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Historique ou valeur courante absent." },
+    };
+  }
+  const absolute = validCurrent - validPrevious;
+  return {
+    absolute: { value: absolute, status: "calcule", unit: "FCFA", formula: "X_N − X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation absolue." },
+    relative: validPrevious === 0
+      ? { value: null, status: "non_applicable", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation relative non définie lorsque N-1 est nul ; la variation absolue reste disponible." }
+      : { value: (absolute / validPrevious) * 100, status: "calcule", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation relative." },
+  };
+}
+
+export function calculateVerticalAnalysis(value: number | null | undefined, total: number | null | undefined): FinancialValue {
+  if (!isNumber(value) || !isNumber(total)) {
+    return { value: null, status: "non_calculable", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Poste ou total de référence absent." };
+  }
+  if (total <= 0) {
+    return { value: null, status: "non_applicable", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Le total de référence doit être strictement positif." };
+  }
+  return { value: (value / total) * 100, status: "calcule", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Poids du poste dans le total de référence." };
+}
+
+export function calculateDynamicAnalysis(
+  oldest: number | null | undefined,
+  previous: number | null | undefined,
+  current: number | null | undefined,
+): FinancialValue {
+  if (!isNumber(oldest) || !isNumber(previous) || !isNumber(current)) {
+    return { value: null, status: "non_calculable", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Trois exercices sont nécessaires." };
+  }
+  const first = oldest === 0 ? null : (previous - oldest) / oldest;
+  const second = previous === 0 ? null : (current - previous) / previous;
+  if (first === null || second === null) {
+    return { value: "stabilisation / base nulle", status: "a_verifier", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Une base de comparaison est nulle ; la trajectoire doit être qualifiée sans forcer une catégorie." };
+  }
+  if (first === 0 || second === 0) {
+    return { value: "stabilisation", status: "calcule", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Au moins une variation successive est nulle." };
+  }
+  const value = Math.sign(first) !== Math.sign(second)
+    ? "inversion"
+    : Math.abs(second) > Math.abs(first)
+      ? "accélération"
+      : Math.abs(second) < Math.abs(first)
+        ? "ralentissement"
+        : "stabilité du rythme";
+  return { value, status: "calcule", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Qualification de la trajectoire selon les deux variations successives." };
+}
