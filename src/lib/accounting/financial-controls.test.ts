@@ -72,8 +72,6 @@ describe("FISFIN financial statement controls", () => {
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 9 }, { variables: {}, durationMonths: 12 }).status).toBe("ecart");
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ok");
   });
-});
-
 
   it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {
     const period: FinancialPeriod = {
