@@ -6,6 +6,10 @@ import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { calculateFinancialIndicators } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import {
   inspectBalanceWorkbook,
   parseBalanceWorksheet,
@@ -51,8 +55,35 @@ function BalanceImportPage() {
   const [mapping, setMapping] = useState<BalanceColumnMapping>({});
   const [result, setResult] = useState<ParseBalanceResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [assignments, setAssignments] = useState<Record<number, string>>({});
+  const [excludedRows, setExcludedRows] = useState<number[]>([]);
+  const [periodType, setPeriodType] = useState<"annuelle" | "cumulee" | "periodique">("annuelle");
+  const [periodMonths, setPeriodMonths] = useState(12);
+  const [mappingPage, setMappingPage] = useState(0);
+  const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
 
   const sheet = useMemo(() => inspection?.sheets.find((item) => item.name === sheetName) ?? null, [inspection, sheetName]);
+  const aggregation = useMemo(() => result ? aggregateMappedBalanceLines(result.lines, {
+    mapping,
+    assignments,
+    excludedSourceRows: excludedRows,
+    periodType,
+    periodMonths: periodType === "cumulee" ? periodMonths : undefined,
+    hasBlockingIssues: result.issues.some((issue) => issue.severity === "bloquant"),
+  }) : null, [result, mapping, assignments, excludedRows, periodType, periodMonths]);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables) : null, [aggregation]);
+  const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
+    variables: derivedVariables.variables,
+    durationMonths: aggregation.durationMonths ?? undefined,
+    tftProvided: false,
+  } : null, [derivedVariables, aggregation]);
+  const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
+  const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
+  const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
+  const mappingPageSize = 50;
+  const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
+  const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
+  const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
@@ -62,6 +93,10 @@ function BalanceImportPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     setResult(null);
+    setAssignments({});
+    setExcludedRows([]);
+    setAnalysisConfirmed(false);
+    setMappingPage(0);
     setInspection(null);
     setFileBuffer(null);
     if (!file.name.toLowerCase().endsWith(".xlsx")) {
@@ -123,6 +158,10 @@ function BalanceImportPage() {
       const controls = validateBalanceControls(parsed.lines, mapping);
       parsed.issues.push(...controls.issues);
       setResult(parsed);
+      setAssignments({});
+      setExcludedRows([]);
+      setAnalysisConfirmed(false);
+      setMappingPage(0);
       toast.success("Analyse terminée. Consultez les anomalies avant toute validation.");
     } catch (error) {
       toast.error((error as Error).message);
