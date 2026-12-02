@@ -163,7 +163,7 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
   const diagnosticIds = new Set(input.knownDiagnosticIds);
   const orphanVariables = Object.entries(input.indicatorFormulaReferences)
     .flatMap(([indicatorId, refs]) => refs.filter((ref) => !variableIds.has(ref)).map((ref) => `${indicatorId} → ${ref}`));
-  const allowedUnits = new Set(["%", "FCFA", "jours", "x", "années", "qualification", "FCFA_et_%"]);
+  const allowedUnits = new Set(["%", "FCFA", "jours", "x", "années", "qualification"]);
   const invalidUnits = Object.entries(input.indicatorUnits).filter(([, unit]) => !allowedUnits.has(unit)).map(([id]) => id);
   const orphanAlerts = input.alertSourceIds.filter((id) => !indicatorIds.has(id) && !diagnosticIds.has(id));
   const orphanRecommendations = input.recommendationDiagnosticIds.filter((id) => !diagnosticIds.has(id));
