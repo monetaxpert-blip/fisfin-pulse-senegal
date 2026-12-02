@@ -237,3 +237,11 @@ describe("Motifs d'exclusion des lignes", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 });
+
+
+describe("Normalisation des libellés de comptes", () => {
+  it("reconnaît un libellé précédé de son numéro de compte exact", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "411", "411 - Clients"));
+    expect(suggestion.suggestedVariableId).toBe("V115");
+  });
+});
