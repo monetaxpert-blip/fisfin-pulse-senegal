@@ -275,6 +275,108 @@ function BalanceImportPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {Object.entries(result.totals).map(([key, value]) => <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{fields.find((field) => field.key === key)?.label}</p><p className="font-semibold tabular-nums">{value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} XOF</p></div>)}
           </div>
+          <div className="mt-6 space-y-4 border-t pt-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">4. Affecter les comptes aux variables SYSCOHADA</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Les correspondances proposées ne sont jamais validées automatiquement. Chaque ligne doit être affectée manuellement ou explicitement exclue.</p>
+              </div>
+              <Button type="button" variant="outline" onClick={applyExactSuggestions}>Proposer les correspondances exactes à confiance élevée</Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <label className="space-y-1 text-sm">
+                <span className="font-medium">Type de balance</span>
+                <select className="h-10 w-full rounded-md border bg-background px-3" value={periodType} onChange={(event) => { setPeriodType(event.target.value as typeof periodType); setAnalysisConfirmed(false); }}>
+                  <option value="annuelle">Balance annuelle</option>
+                  <option value="cumulee">Balance cumulée à date</option>
+                  <option value="periodique">Balance périodique mensuelle</option>
+                </select>
+              </label>
+              {periodType === "cumulee" && <label className="space-y-1 text-sm">
+                <span className="font-medium">Nombre de mois couverts</span>
+                <input type="number" min={1} max={12} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
+              </label>}
+              <div className="rounded-lg bg-muted/40 p-3 text-xs">
+                <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
+                <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
+                <p><strong>{excludedRows.length}</strong> ligne(s) explicitement exclue(s)</p>
+              </div>
+            </div>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[1120px] text-left text-xs">
+                <thead className="bg-muted/50">
+                  <tr><th className="px-3 py-2">Ligne / compte</th><th className="px-3 py-2">Intitulé source</th><th className="px-3 py-2">Suggestion du référentiel</th><th className="px-3 py-2">Variable SYSCOHADA confirmée</th><th className="px-3 py-2">Exclure</th></tr>
+                </thead>
+                <tbody>
+                  {mappingPageLines.map((line) => {
+                    const suggestion = suggestSyscohadaVariable(line);
+                    const candidate = suggestion.candidates[0];
+                    const excluded = excludedRows.includes(line.source_row);
+                    return (
+                      <tr key={line.source_row} className="border-t align-middle">
+                        <td className="whitespace-nowrap px-3 py-2">{line.source_row} · {line.account_number}</td>
+                        <td className="max-w-56 px-3 py-2">{line.account_label ?? "Intitulé absent"}</td>
+                        <td className="px-3 py-2">
+                          {suggestion.status === "proposition" && candidate
+                            ? <span>{candidate.id} · {candidate.label} <span className="text-muted-foreground">({candidate.confidence})</span></span>
+                            : suggestion.status === "ambigue" ? "Correspondance ambiguë" : "Aucune correspondance exacte"}
+                        </td>
+                        <td className="px-3 py-2">
+                          <select className="h-9 w-full min-w-72 rounded-md border bg-background px-2" value={assignments[line.source_row] ?? ""} disabled={excluded} onChange={(event) => setLineAssignment(line.source_row, event.target.value)}>
+                            <option value="">Choisir une variable…</option>
+                            {mappableVariables.map((item) => <option key={item.id} value={item.id}>{item.id} — {item.label}</option>)}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2">
+                          <label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">Page {mappingPage + 1} / {mappingPageCount} · 50 lignes par page · les affectations sont conservées entre les pages.</p>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" disabled={mappingPage === 0} onClick={() => setMappingPage((page) => Math.max(0, page - 1))}>Précédent</Button>
+                <Button type="button" variant="outline" size="sm" disabled={mappingPage + 1 >= mappingPageCount} onClick={() => setMappingPage((page) => Math.min(mappingPageCount - 1, page + 1))}>Suivant</Button>
+              </div>
+            </div>
+            {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+              <p className="text-sm">{aggregation?.readyToCalculate ? "Toutes les lignes sont affectées ou explicitement exclues. Vous pouvez lancer le calcul." : "Le calcul reste verrouillé tant qu'une ligne n'est pas affectée/exclue ou qu'une anomalie bloquante subsiste."}</p>
+              <Button type="button" variant="brand" disabled={!aggregation?.readyToCalculate} onClick={() => setAnalysisConfirmed(true)}>Calculer les indicateurs financiers</Button>
+            </div>
+            {analysisConfirmed && indicators && (
+              <div className="space-y-4 rounded-xl border p-4">
+                <div>
+                  <h3 className="font-semibold">5. Analyse financière calculée</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Les valeurs manquantes restent non calculables. Aucun TFT n'a été inventé et aucun exercice N-1 n'a été importé dans cette analyse.</p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {Object.entries(indicators).map(([id, item]) => (
+                    <div key={id} className="rounded-lg bg-muted/30 p-3">
+                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{id}</span><span className="text-[10px] text-muted-foreground">{item.status.replaceAll("_", " ")}</span></div>
+                      <p className="mt-1 text-lg font-semibold tabular-nums">{typeof item.value === "number" ? item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : item.value ?? "Non calculable"}</p>
+                      <p className="text-[11px] text-muted-foreground">{item.unit} · {item.formula}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="space-y-2">
+                    <h4 className="font-semibold">Alertes financières</h4>
+                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.id} · {alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
+                  </div>
+                  <div className="space-y-2">
+                    <h4 className="font-semibold">Contrôles de cohérence</h4>
+                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.id} · {control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
+                    <p className="text-[11px] text-muted-foreground">Les diagnostics comparatifs nécessitent un exercice N-1. Les contrôles TFT restent non applicables tant qu'un tableau des flux n'est pas fourni.</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
           {result.issues.length > 0 && <div className="mt-5 space-y-2"><h3 className="font-semibold">Anomalies détectées</h3>{result.issues.slice(0, 100).map((issue, index) => <div key={index} className="flex gap-2 rounded-lg border p-3 text-sm"><AlertTriangle className={issue.severity === "bloquant" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} /><div><p className="font-medium">{issue.message}</p><p className="text-xs text-muted-foreground">{issue.sourceRow ? `Ligne source ${issue.sourceRow} · ` : ""}{issue.code}</p></div></div>)}</div>}
           <div className="mt-5 overflow-x-auto rounded-lg border"><table className="w-full min-w-[700px] text-left text-xs"><thead className="bg-muted/50"><tr><th className="px-3 py-2">Compte</th><th className="px-3 py-2">Intitulé</th><th className="px-3 py-2 text-right">Débit période</th><th className="px-3 py-2 text-right">Crédit période</th><th className="px-3 py-2">Ligne</th></tr></thead><tbody>{result.lines.slice(0, 100).map((line) => <tr key={line.source_row} className="border-t"><td className="px-3 py-2 font-medium">{line.account_number}</td><td className="px-3 py-2">{line.account_label ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_debit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_credit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2">{line.source_row}</td></tr>)}</tbody></table></div>
           <p className="mt-3 text-xs text-muted-foreground">Aperçu limité aux 100 premières lignes. Le fichier est analysé localement dans le navigateur ; aucune donnée n'est encore enregistrée dans FISFIN.</p>
