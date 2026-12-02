@@ -352,9 +352,15 @@ export function calculateExtendedFinancialAnalysis(
   totalReference: number | null | undefined,
 ): ExtendedFinancialAnalysis {
   const horizontal = calculateHorizontalAnalysis(current, previous);
-  return {
-    IND031: horizontal,
-    IND032: calculateVerticalAnalysis(current, totalReference),
-    IND033: calculateDynamicAnalysis(oldest, previous, current),
-  };
+  const absoluteFormula = variableId + "_N − " + variableId + "_N-1";
+  const relativeFormula = "(" + variableId + "_N − " + variableId + "_N-1) / " + variableId + "_N-1";
+  horizontal.absolute = { ...horizontal.absolute, formula: absoluteFormula, dependencies: [variableId + "_N", variableId + "_N-1"] };
+  horizontal.relative = { ...horizontal.relative, formula: relativeFormula, dependencies: [variableId + "_N", variableId + "_N-1"] };
+  const vertical = calculateVerticalAnalysis(current, totalReference);
+  vertical.formula = variableId + " / T";
+  vertical.dependencies = [variableId, "T"];
+  const dynamic = calculateDynamicAnalysis(oldest, previous, current);
+  dynamic.formula = "Comparaison des variations successives de " + variableId;
+  dynamic.dependencies = [variableId + "_N-2", variableId + "_N-1", variableId + "_N"];
+  return { IND031: horizontal, IND032: vertical, IND033: dynamic };
 }
