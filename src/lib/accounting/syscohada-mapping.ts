@@ -143,6 +143,7 @@ export interface VariableAggregationResult {
   issues: string[];
   readyToCalculate: boolean;
   tftProvided: false;
+  durationMonths: number | null;
 }
 
 export interface VariableAggregationOptions {
@@ -150,6 +151,7 @@ export interface VariableAggregationOptions {
   assignments: Record<number, string>;
   excludedSourceRows?: number[];
   periodType: "annuelle" | "cumulee" | "periodique";
+  periodMonths?: number;
   hasBlockingIssues?: boolean;
 }
 
@@ -168,6 +170,9 @@ export function aggregateMappedBalanceLines(
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
+  if (options.periodType === "cumulee" && (!options.periodMonths || options.periodMonths < 1 || options.periodMonths > 12)) {
+    issues.push("Période cumulée : renseignez le nombre de mois couverts (1 à 12) pour conserver la durée réelle de l’exercice.");
+  }
 
   for (const line of directLines) {
     const variableId = options.assignments[line.source_row];
@@ -194,8 +199,14 @@ export function aggregateMappedBalanceLines(
       continue;
     }
 
-    const debit = line[debitField] ?? 0;
-    const credit = line[creditField] ?? 0;
+    const debitRaw = line[debitField];
+    const creditRaw = line[creditField];
+    if (debitRaw === null && creditRaw === null) {
+      issues.push(`Ligne ${line.source_row} : aucun montant dans les colonnes mappées ; elle doit être corrigée ou explicitement exclue.`);
+      continue;
+    }
+    const debit = debitRaw ?? 0;
+    const credit = creditRaw ?? 0;
     const signed = definition.nature.startsWith("Débiteur") ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
   }
@@ -207,5 +218,6 @@ export function aggregateMappedBalanceLines(
     issues,
     readyToCalculate: unmappedRows.length === 0 && issues.length === 0 && !options.hasBlockingIssues && directLines.length > 0,
     tftProvided: false,
+    durationMonths: options.periodType === "annuelle" ? 12 : options.periodType === "periodique" ? 1 : options.periodMonths ?? null,
   };
 }
