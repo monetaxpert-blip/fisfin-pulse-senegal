@@ -61,6 +61,7 @@ function BalanceImportPage() {
   const [periodMonths, setPeriodMonths] = useState(1);
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
+  const [structurallyAbsentVariables, setStructurallyAbsentVariables] = useState<string[]>([]);
 
   const sheet = useMemo(() => inspection?.sheets.find((item) => item.name === sheetName) ?? null, [inspection, sheetName]);
   const aggregation = useMemo(() => result ? aggregateMappedBalanceLines(result.lines, {
@@ -71,12 +72,13 @@ function BalanceImportPage() {
     periodMonths: periodType === "cumulee" ? periodMonths : undefined,
     hasBlockingIssues: result.issues.some((issue) => issue.severity === "bloquant"),
   }) : null, [result, mapping, assignments, excludedRows, periodType, periodMonths]);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables) : null, [aggregation]);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
     durationMonths: aggregation.durationMonths ?? undefined,
     tftProvided: false,
-  } : null, [derivedVariables, aggregation]);
+    structurallyAbsentVariables,
+  } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
@@ -84,6 +86,7 @@ function BalanceImportPage() {
   const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
   const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
   const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
+  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => aggregation.variables[item.id] === undefined && !structurallyAbsentVariables.includes(item.id)) : [];
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
@@ -95,6 +98,7 @@ function BalanceImportPage() {
     setResult(null);
     setAssignments({});
     setExcludedRows([]);
+    setStructurallyAbsentVariables([]);
     setAnalysisConfirmed(false);
     setMappingPage(0);
     setInspection(null);
@@ -145,6 +149,7 @@ function BalanceImportPage() {
       return next;
     });
     setExcludedRows((current) => current.filter((row) => row !== sourceRow));
+    if (variableId) setStructurallyAbsentVariables((current) => current.filter((id) => id !== variableId));
     setAnalysisConfirmed(false);
   }
 
@@ -176,6 +181,7 @@ function BalanceImportPage() {
       }
     }
     setAssignments(next);
+    setStructurallyAbsentVariables((current) => current.filter((id) => !Object.values(next).includes(id)));
     setAnalysisConfirmed(false);
     toast.success(`${applied} correspondance(s) exactes à confirmer dans le tableau.`);
   }
@@ -203,6 +209,7 @@ function BalanceImportPage() {
       setResult(parsed);
       setAssignments({});
       setExcludedRows([]);
+      setStructurallyAbsentVariables([]);
       setAnalysisConfirmed(false);
       setMappingPage(0);
       toast.success("Analyse terminée. Consultez les anomalies avant toute validation.");
