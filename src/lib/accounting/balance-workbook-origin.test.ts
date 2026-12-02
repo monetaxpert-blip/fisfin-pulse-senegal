@@ -4,7 +4,8 @@ import { inspectBalanceWorkbook, parseBalanceWorksheet } from "./balance-workboo
 
 describe("classeur dont la zone utile ne commence pas en A1", () => {
   it("conserve l'origine réelle des cellules pour l'aperçu et le mapping", () => {
-    const sheet = XLSX.utils.aoa_to_sheet([]);
+    const sheet = XLSX.utils.aoa_to_sheet([[]]);
+    delete sheet["!ref"];
     XLSX.utils.sheet_add_aoa(sheet, [
       ["Compte", "Libellé", "Débit", "Crédit"],
       ["601", "Achats", 1250, 0],
