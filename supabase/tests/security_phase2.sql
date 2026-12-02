@@ -10,7 +10,8 @@ DECLARE
   ua uuid := (SELECT id FROM public.profiles ORDER BY created_at LIMIT 1);
   ub uuid := gen_random_uuid();
   ca uuid; cb uuid; fy1 uuid; fy2 uuid; fy_b uuid;
-  i1 uuid; i2 uuid; i3 uuid; i4 uuid; i5 uuid; i6 uuid; iss_block uuid; iss_rev uuid;
+  i1 uuid; i2 uuid; i3 uuid; i4 uuid; i5 uuid; i6 uuid; i7 uuid; iss_block uuid; iss_rev uuid;
+  cc uuid; fy3 uuid; j1 uuid; j2 uuid; j3 uuid; msg text; obj_path text;
   n int; n2 int; st text; ok int := 0; ko int := 0; report text := '';
   imp public.balance_imports;
 BEGIN
@@ -107,9 +108,9 @@ BEGIN
   BEGIN DELETE FROM public.balance_imports WHERE id = i1;
   EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
   IF st = 'FS022' THEN
-    ok := ok + 1; report := report || E'\nOK  W04 service_role ne peut pas supprimer un import (' || st || ')';
+    ok := ok + 1; report := report || E'\\nOK  W04 service_role ne peut pas supprimer un import (' || st || ')';
   ELSE
-    ko := ko + 1; report := report || E'\nKO  W04 suppression par service_role : ' || st;
+    ko := ko + 1; report := report || E'\\nKO  W04 suppression par service_role : ' || st;
   END IF;
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
@@ -169,6 +170,64 @@ BEGIN
      AND NOT private.balance_upload_allowed('pas-un-uuid/' || i1 || '/source.xlsx') THEN
     ok := ok + 1; report := report || E'\nOK  S01 dépôt limité au chemin {entreprise}/{import brouillon}/source.xlsx';
   ELSE ko := ko + 1; report := report || E'\nKO  S01 règle de chemin de dépôt'; END IF;
+  -- Stockage réel : écritures dans storage.objects sous les règles d'accès appliquées par le Storage
+  obj_path := ca || '/' || i1 || '/source.xlsx';
+  st := 'aucune erreur';
+  BEGIN INSERT INTO storage.objects(bucket_id, name, owner, owner_id, metadata) VALUES ('balances', obj_path, ua, ua::text, '{"size":1}');
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  SELECT count(*) INTO n FROM storage.objects WHERE bucket_id = 'balances' AND name = obj_path;
+  IF st = 'aucune erreur' AND n = 1 THEN ok := ok + 1; report := report || E'\nOK  S02 dépôt réel du fichier source d''un brouillon accepté et relisible par A';
+  ELSE ko := ko + 1; report := report || E'\nKO  S02 dépôt réel : ' || st || ' / ' || n; END IF;
+
+  st := 'aucune erreur';
+  BEGIN INSERT INTO storage.objects(bucket_id, name, owner, owner_id) VALUES ('balances', ca || '/' || i1 || '/autre.xlsx', ua, ua::text);
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st = '42501' THEN ok := ok + 1; report := report || E'\nOK  S03 dépôt réel hors chemin imposé refusé (' || st || ')';
+  ELSE ko := ko + 1; report := report || E'\nKO  S03 dépôt hors chemin : ' || st; END IF;
+
+  st := 'aucune erreur';
+  BEGIN INSERT INTO storage.objects(bucket_id, name, owner, owner_id) VALUES ('balances', obj_path, ua, ua::text);
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st IN ('23505', '42501') THEN ok := ok + 1; report := report || E'\nOK  S04 second dépôt au même chemin refusé (' || st || ')';
+  ELSE ko := ko + 1; report := report || E'\nKO  S04 second dépôt : ' || st; END IF;
+
+  UPDATE storage.objects SET metadata = '{"size":999}' WHERE bucket_id = 'balances' AND name = obj_path;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  SELECT count(*) INTO n2 FROM storage.objects WHERE bucket_id = 'balances' AND name = obj_path AND metadata = '{"size":1}';
+  IF n = 0 AND n2 = 1 THEN ok := ok + 1; report := report || E'\nOK  S05 remplacement du fichier source par son propriétaire refusé (0 ligne modifiée)';
+  ELSE ko := ko + 1; report := report || E'\nKO  S05 remplacement : ' || n || ' modifiée(s)'; END IF;
+
+  st := 'aucune erreur'; n := -1;
+  BEGIN DELETE FROM storage.objects WHERE bucket_id = 'balances' AND name = obj_path; GET DIAGNOSTICS n = ROW_COUNT;
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  SELECT count(*) INTO n2 FROM storage.objects WHERE bucket_id = 'balances' AND name = obj_path;
+  IF n <= 0 AND n2 = 1 THEN ok := ok + 1; report := report || E'\nOK  S06 suppression du fichier source par son propriétaire refusée (' || st || ', fichier présent)';
+  ELSE ko := ko + 1; report := report || E'\nKO  S06 suppression : ' || st || ' / ' || n; END IF;
+  RESET ROLE;
+
+  -- Protection native du Storage levée : la règle d'accès seule doit encore refuser
+  PERFORM set_config('storage.allow_delete_query', 'true', true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  st := 'aucune erreur'; n := -1;
+  BEGIN DELETE FROM storage.objects WHERE bucket_id = 'balances' AND name = obj_path; GET DIAGNOSTICS n = ROW_COUNT;
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  SELECT count(*) INTO n2 FROM storage.objects WHERE bucket_id = 'balances' AND name = obj_path;
+  IF n = 0 AND n2 = 1 THEN ok := ok + 1; report := report || E'\nOK  S07 suppression refusée par la règle d''accès elle-même (0 ligne)';
+  ELSE ko := ko + 1; report := report || E'\nKO  S07 suppression via règle : ' || st || ' / ' || n; END IF;
+  RESET ROLE;
+  PERFORM set_config('storage.allow_delete_query', 'false', true);
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO n FROM storage.objects WHERE bucket_id = 'balances';
+  UPDATE storage.objects SET metadata = '{}' WHERE bucket_id = 'balances' AND name = obj_path;
+  GET DIAGNOSTICS n2 = ROW_COUNT;
+  st := 'aucune erreur';
+  BEGIN INSERT INTO storage.objects(bucket_id, name, owner, owner_id) VALUES ('balances', cb || '/' || i1 || '/source.xlsx', ub, ub::text);
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF n = 0 AND n2 = 0 AND st = '42501' THEN ok := ok + 1; report := report || E'\nOK  S08 B ne lit, ne modifie ni ne dépose aucun fichier source de A';
+  ELSE ko := ko + 1; report := report || E'\nKO  S08 stockage B : lus ' || n || ', modifiés ' || n2 || ', dépôt ' || st; END IF;
   RESET ROLE;
 
   -- ===== Analyse serveur simulée (rôle serveur) : une anomalie bloquante =====
@@ -226,6 +285,35 @@ BEGIN
   IF imp.status = 'valide' AND imp.is_reference AND imp.version = 1 AND imp.validated_by = ua AND n = 1 THEN
     ok := ok + 1; report := report || E'\nOK  V05 validation : version 1, source de référence, auteur et trace';
   ELSE ko := ko + 1; report := report || E'\nKO  V05 validation : ' || imp.status; END IF;
+  st := 'aucune erreur';
+  BEGIN INSERT INTO storage.objects(bucket_id, name, owner, owner_id) VALUES ('balances', obj_path, ua, ua::text);
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st IN ('42501', '23505') THEN ok := ok + 1; report := report || E'\nOK  S09 aucun nouveau dépôt pour un import validé (' || st || ')';
+  ELSE ko := ko + 1; report := report || E'\nKO  S09 dépôt après validation : ' || st; END IF;
+  RESET ROLE;
+
+  -- ===== Isolation : B face à toutes les fonctions et aux données de A =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  st := 'aucune erreur'; BEGIN PERFORM public.validate_balance_import(i1); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END; msg := st;
+  st := 'aucune erreur'; BEGIN PERFORM public.set_reference_balance_import(i1); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END; msg := msg || ',' || st;
+  st := 'aucune erreur'; BEGIN PERFORM public.archive_balance_import(i1, 'Motif de retrait suffisant'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END; msg := msg || ',' || st;
+  st := 'aucune erreur'; BEGIN PERFORM public.acknowledge_balance_issue(iss_rev, 'tentative B'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END; msg := msg || ',' || st;
+  IF msg = '42501,42501,42501,42501' THEN ok := ok + 1; report := report || E'\nOK  R05 B refusé sur validation, référence, retrait et confirmation d''anomalie de A (42501 x4)';
+  ELSE ko := ko + 1; report := report || E'\nKO  R05 fonctions pour B : ' || msg; END IF;
+  SELECT count(*) INTO n FROM public.balance_lines WHERE import_id = i1;
+  SELECT count(*) INTO n2 FROM public.balance_import_issues WHERE import_id = i1;
+  IF n = 0 AND n2 = 0 THEN ok := ok + 1; report := report || E'\nOK  R06 B ne lit ni les lignes ni les anomalies de A';
+  ELSE ko := ko + 1; report := report || E'\nKO  R06 B lit ' || n || ' ligne(s), ' || n2 || ' anomalie(s)'; END IF;
+  SELECT count(*) INTO n FROM public.activity_log WHERE entity_id = i1;
+  IF n = 0 THEN ok := ok + 1; report := report || E'\nOK  R07 B ne lit pas l''historique des imports de A';
+  ELSE ko := ko + 1; report := report || E'\nKO  R07 B lit ' || n || ' trace(s)'; END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO n FROM public.balance_lines WHERE import_id = i1;
+  IF n = 2 THEN ok := ok + 1; report := report || E'\nOK  R08 A lit les lignes de son propre import (2)';
+  ELSE ko := ko + 1; report := report || E'\nKO  R08 lecture des lignes par A : ' || n; END IF;
   RESET ROLE;
 
   -- ===== Immutabilité, même pour le rôle serveur =====
@@ -359,22 +447,92 @@ BEGIN
   ELSE ko := ko + 1; report := report || E'\nKO  E05 import exercice clôturé : ' || st; END IF;
 
   st := 'aucune erreur';
-  BEGIN PERFORM public.set_reference_balance_import(i4);
+  BEGIN PERFORM public.archive_balance_import(i5, 'Motif de retrait suffisant');
   EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
-  IF st IN ('FS010', 'FS011') THEN ok := ok + 1; report := report || E'\nOK  E06 aucune opération sur les imports d''un exercice clôturé (' || st || ')';
+  IF st = 'FS010' THEN ok := ok + 1; report := report || E'\nOK  E06 aucune opération sur les imports d''un exercice clôturé (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  E06 opération exercice clôturé : ' || st; END IF;
 
   -- ===== Entreprise archivée =====
   INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
   VALUES (ca, fy2, 'mensuelle', 'periodique', '2031-01-01', '2031-01-31', 'TEST_SYNTHETIQUE_janvier.xlsx') RETURNING id INTO i6;
+  INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+  VALUES (ca, fy2, 'mensuelle', 'periodique', '2031-02-01', '2031-02-28', 'TEST_SYNTHETIQUE_fevrier.xlsx') RETURNING id INTO i7;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  SET LOCAL ROLE service_role;
+  UPDATE public.balance_imports SET status = 'analyse', file_sha256 = 'TEST-F7', content_sha256 = 'TEST-C7', analysed_at = now() WHERE id = i7;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  st := 'aucune erreur'; msg := '';
+  BEGIN UPDATE public.companies SET archived_at = now() WHERE id = ca;
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; msg := SQLERRM; END;
+  SELECT count(*) INTO n FROM public.companies WHERE id = ca AND archived_at IS NULL;
+  IF st = 'FS021' AND n = 1 AND msg LIKE '%TEST_SYNTHETIQUE_janvier.xlsx%brouillon%' AND msg LIKE '%TEST_SYNTHETIQUE_fevrier.xlsx%en analyse%' THEN
+    ok := ok + 1; report := report || E'\nOK  E08 archivage refusé avec imports en cours, chacun nommé dans le message (FS021)';
+  ELSE ko := ko + 1; report := report || E'\nKO  E08 archivage avec imports en cours : ' || st || ' ' || msg; END IF;
   PERFORM public.abandon_balance_import(i6);
+  imp := public.validate_balance_import(i7);
   UPDATE public.companies SET archived_at = now() WHERE id = ca;
+  SELECT count(*) INTO n FROM public.companies WHERE id = ca AND archived_at IS NOT NULL;
+  SELECT count(*) INTO n2 FROM public.balance_imports WHERE company_id = ca AND status IN ('brouillon', 'analyse');
+  IF imp.status = 'valide' AND n = 1 AND n2 = 0 THEN ok := ok + 1; report := report || E'\nOK  E09 archivage accepté après régularisation : aucun import laissé bloqué';
+  ELSE ko := ko + 1; report := report || E'\nKO  E09 archivage après régularisation'; END IF;
+  st := 'aucune erreur';
+  BEGIN PERFORM public.archive_balance_import(i7, 'Motif de retrait suffisant'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st = 'FS007' THEN ok := ok + 1; report := report || E'\nOK  E10 aucune opération sur une balance validée d''une entreprise archivée (' || st || ')';
+  ELSE ko := ko + 1; report := report || E'\nKO  E10 opération entreprise archivée : ' || st; END IF;
+  st := 'aucune erreur';
+  BEGIN PERFORM public.validate_balance_import(i7, true, 'Revalidation interdite ici'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st IN ('FS007', 'FS011') THEN ok := ok + 1; report := report || E'\nOK  E11 aucune validation possible dans une entreprise archivée (' || st || ')';
+  ELSE ko := ko + 1; report := report || E'\nKO  E11 validation entreprise archivée : ' || st; END IF;
   st := 'aucune erreur';
   BEGIN INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
         VALUES (ca, fy2, 'mensuelle', 'periodique', '2031-02-01', '2031-02-28', 'x.xlsx');
   EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
   IF st = 'FS007' THEN ok := ok + 1; report := report || E'\nOK  E07 import dans une entreprise archivée refusé (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  E07 import entreprise archivée : ' || st; END IF;
+  RESET ROLE;
+
+  -- ===== Exercice non calendaire (juillet à juin) =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO public.companies(name, legal_form, sector, fiscal_year_start_month) VALUES ('TEST SYNTHETIQUE C', 'SARL', 'Commerce', 7) RETURNING id INTO cc;
+  INSERT INTO public.fiscal_years(company_id, label, start_date, end_date) VALUES (cc, 'TEST-NC', '2032-07-01', '2033-06-30') RETURNING id INTO fy3;
+  INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+  VALUES (cc, fy3, 'mensuelle', 'cumulee', '2032-07-01', '2033-02-28', 'TEST_NC_cumul_fevrier.xlsx') RETURNING id INTO j1;
+  INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+  VALUES (cc, fy3, 'mensuelle', 'periodique', '2033-02-01', '2033-02-28', 'TEST_NC_mouvements_fevrier.xlsx') RETURNING id INTO j2;
+  INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+  VALUES (cc, fy3, 'annuelle', 'cumulee', '2032-07-01', '2033-06-30', 'TEST_NC_annuelle.xlsx') RETURNING id INTO j3;
+  ok := ok + 1; report := report || E'\nOK  C01 juillet-juin : cumul juillet-février, mouvements de février et annuelle juillet-juin acceptés';
+  st := 'aucune erreur';
+  BEGIN INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+        VALUES (cc, fy3, 'mensuelle', 'cumulee', '2033-01-01', '2033-02-28', 'x.xlsx'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  msg := st; st := 'aucune erreur';
+  BEGIN INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+        VALUES (cc, fy3, 'annuelle', 'cumulee', '2033-01-01', '2033-12-31', 'x.xlsx'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  msg := msg || ',' || st; st := 'aucune erreur';
+  BEGIN INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+        VALUES (cc, fy3, 'mensuelle', 'periodique', '2032-12-01', '2033-01-31', 'x.xlsx'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  msg := msg || ',' || st; st := 'aucune erreur';
+  BEGIN INSERT INTO public.balance_imports(company_id, fiscal_year_id, balance_type, amount_basis, period_start, period_end, file_name)
+        VALUES (cc, fy3, 'mensuelle', 'cumulee', '2032-07-01', '2033-07-31', 'x.xlsx'); EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  msg := msg || ',' || st;
+  IF msg = 'FS013,FS013,FS013,FS013' THEN ok := ok + 1; report := report || E'\nOK  C02 juillet-juin : cumul depuis janvier, annuelle civile, mouvements sur deux mois et débordement refusés';
+  ELSE ko := ko + 1; report := report || E'\nKO  C02 juillet-juin refus : ' || msg; END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  SET LOCAL ROLE service_role;
+  UPDATE public.balance_imports SET status = 'analyse', file_sha256 = 'TEST-FN' || id, content_sha256 = 'TEST-CN' || id, analysed_at = now() WHERE id IN (j1, j2, j3);
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.validate_balance_import(j1); PERFORM public.validate_balance_import(j2); PERFORM public.validate_balance_import(j3);
+  SELECT count(*) INTO n FROM public.balance_imports WHERE fiscal_year_id = fy3 AND status = 'valide';
+  SELECT count(*) INTO n2 FROM public.balance_imports WHERE fiscal_year_id = fy3 AND is_reference;
+  IF n = 3 AND n2 = 3 THEN ok := ok + 1; report := report || E'\nOK  C03 juillet-juin : cumulée, périodique et annuelle validées, chacune référence de sa propre période';
+  ELSE ko := ko + 1; report := report || E'\nKO  C03 juillet-juin : ' || n || ' validées, ' || n2 || ' références'; END IF;
   RESET ROLE;
 
   -- ===== Anonyme et vidage =====
@@ -393,44 +551,47 @@ BEGIN
   IF st = 'FS001' THEN ok := ok + 1; report := report || E'\nOK  N02 vidage des lignes de balance refusé (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  N02 vidage : ' || st; END IF;
 
-  -- ===== Présence du garde-fou Storage contre le bypass RLS =====
+  SELECT count(*) INTO n FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
+   AND policyname IN ('balances no update', 'balances no delete') AND permissive = 'RESTRICTIVE';
+  IF n = 2 THEN ok := ok + 1; report := report || E'\nOK  N04 règles restrictives anti-remplacement et anti-suppression présentes sur le stockage';
+  ELSE ko := ko + 1; report := report || E'\nKO  N04 règles restrictives : ' || n; END IF;
+
+  -- ===== Immutabilité des objets source et verrouillage concurrent des parents =====
   SELECT count(*) INTO n FROM pg_trigger
    WHERE tgrelid = 'storage.objects'::regclass
      AND tgname = 'balances_source_immutable' AND NOT tgisinternal;
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\nOK  S01 trigger d''immutabilité présent sur storage.objects';
+    ok := ok + 1; report := report || E'\\nOK  S05 trigger d''immutabilité présent sur storage.objects';
   ELSE
-    ko := ko + 1; report := report || E'\nKO  S01 trigger d''immutabilité absent de storage.objects';
+    ko := ko + 1; report := report || E'\\nKO  S05 trigger d''immutabilité absent de storage.objects';
   END IF;
 
-  -- ===== Présence du verrou parent contre les courses archivage/clôture =====
   SELECT count(*) INTO n FROM pg_trigger
    WHERE tgrelid = 'public.balance_imports'::regclass
      AND tgname = 'balance_imports_00_lock_parent_rows' AND NOT tgisinternal;
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\nOK  S02 verrou parent des imports présent';
+    ok := ok + 1; report := report || E'\\nOK  S06 verrou parent des imports présent';
   ELSE
-    ko := ko + 1; report := report || E'\nKO  S02 verrou parent des imports absent';
+    ko := ko + 1; report := report || E'\\nKO  S06 verrou parent des imports absent';
   END IF;
 
-  -- ===== Configuration du bucket privé et du trigger parent sous RLS =====
   SELECT count(*) INTO n FROM storage.buckets
    WHERE id = 'balances' AND name = 'balances' AND public = false
      AND file_size_limit = 10485760
      AND allowed_mime_types = ARRAY['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']::text[];
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\nOK  S03 bucket balances privé, XLSX uniquement et limité à 10 Mo';
+    ok := ok + 1; report := report || E'\\nOK  S07 bucket balances privé, XLSX uniquement et limité à 10 Mo';
   ELSE
-    ko := ko + 1; report := report || E'\nKO  S03 configuration du bucket balances incorrecte';
+    ko := ko + 1; report := report || E'\\nKO  S07 configuration du bucket balances incorrecte';
   END IF;
 
   SELECT count(*) INTO n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
    WHERE s.nspname = 'public' AND p.proname = 'balance_imports_lock_parent_rows'
      AND NOT p.prosecdef AND p.proconfig @> ARRAY['search_path=pg_catalog, public']::text[];
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\nOK  S04 verrou parent SECURITY INVOKER avec search_path contrôlé';
+    ok := ok + 1; report := report || E'\\nOK  S08 verrou parent SECURITY INVOKER avec search_path contrôlé';
   ELSE
-    ko := ko + 1; report := report || E'\nKO  S04 configuration du verrou parent non conforme';
+    ko := ko + 1; report := report || E'\\nKO  S08 configuration du verrou parent non conforme';
   END IF;
 
   -- Catalogue : fonctions privilégiées exposées aux comptes connectés = liste attendue, sans accès anonyme
