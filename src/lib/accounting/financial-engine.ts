@@ -241,6 +241,7 @@ export function calculateFinancialIndicators(
   }
 
   out.IND024 = ratio("IND024", get(current, "V115"), get(current, "V310"), ["V115", "V310"], "positive");
+  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * 360, explanation: "Délai clients calculé sur une convention de 360 jours ; base CA HT documentée." };
   out.IND025 = purchases === null
     ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
     : purchases <= 0
