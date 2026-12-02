@@ -35,7 +35,7 @@ function compare(
   actual: number | null,
   expected: number | null,
   message: string,
-  tolerance = 1,
+  tolerance = 0,
 ): FinancialControl {
   if (actual === null || expected === null) {
     return { id, name, severity, status: "non_calculable", message: `${message} Contrôle non exécuté : données nécessaires absentes.` };
@@ -70,7 +70,7 @@ function controlForIndicator(
   actual: number | null,
   expected: number | null,
   message: string,
-  tolerance = 1,
+  tolerance = 0,
 ): FinancialControl {
   return compare(id, name, severity, actual, expected, message, tolerance);
 }
@@ -79,12 +79,13 @@ function controlForIndicator(
 export function evaluateFinancialControls(
   period: FinancialPeriod,
   indicators: FinancialIndicatorSet,
+  previous?: FinancialPeriod,
 ): FinancialControl[] {
   const controls: FinancialControl[] = [];
   const v = (id: string) => variable(period, id);
   const i = (id: keyof FinancialIndicatorSet) => indicator(indicators, id);
 
-  controls.push(compare("CTRL001", "Équilibre Actif = Passif", "critique", v("V123"), v("V226"), "Bilan déséquilibré : rejeter le jeu de données et signaler la source."));
+  controls.push(compare("CTRL001", "Équilibre Actif = Passif", "critique", v("V123"), v("V226"), "Bilan déséquilibré : rejeter le jeu de données et signaler la source.", 1));
   controls.push(compare("CTRL002", "Sous-total actif immobilisé", "attention", v("V109"), sum(period, ["V101", "V102", "V103", "V104", "V105", "V106", "V108"]), "Sous-total actif immobilisé incohérent."));
   controls.push(compare("CTRL003", "Sous-total actif circulant", "attention", v("V117"), sum(period, ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]), "Sous-total actif circulant incohérent."));
   controls.push(compare("CTRL004", "Sous-total trésorerie-actif", "attention", v("V121"), sum(period, ["V118", "V119", "V120"]), "Sous-total trésorerie-actif incohérent."));
@@ -99,7 +100,7 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V325") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V325")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE et les dotations."));
   controls.push(compare("CTRL014", "Cohérence SIG — résultat des activités ordinaires", "attention", v("V334"), v("V327") !== null && v("V333") !== null ? v("V327")! + v("V333")! : null, "Résultat des activités ordinaires incohérent."));
   controls.push(compare("CTRL015", "Cohérence SIG — résultat net", "critique", v("V342"), v("V334") !== null && v("V339") !== null && v("V340") !== null && v("V341") !== null ? v("V334")! + v("V339")! - v("V340")! - v("V341")! : null, "Résultat net incohérent avec la cascade complète."));
-  controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), v("V342"), "Le résultat net du bilan diffère de celui du compte de résultat."));
+  controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), v("V342"), "Le résultat net du bilan diffère de celui du compte de résultat.", 1));
   controls.push(compare("CTRL017", "Cohérence FRNG — signe et calcul", "attention", i("IND013"), v("V215") !== null && v("V109") !== null ? v("V215")! - v("V109")! : null, "FRNG affiché incohérent avec le recalcul direct."));
   controls.push(compare("CTRL018", "Cohérence BFR global — double méthode", "attention", i("IND016"), v("V117") !== null && v("V221") !== null ? v("V117")! - v("V221")! : null, "Les deux méthodes de calcul du BFR global divergent."));
   controls.push(compare("CTRL019", "Cohérence trésorerie nette — double méthode", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et celle issue du FRNG − BFR."));
@@ -113,10 +114,17 @@ export function evaluateFinancialControls(
     controls.push(compare("CTRL022", "Cohérence TFT / bilan", "critique", v("V414"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "La trésorerie de clôture du TFT ne correspond pas à celle du bilan."));
   }
   controls.push({ id: "CTRL023", name: "Cohérence CAF — méthode additive / soustractive", severity: "attention", status: "non_calculable", message: "La formule soustractive et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel exploitable ; aucun contrôle n'est simulé." });
-  controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes."));
+  controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
   controls.push(compare("CTRL025", "Cohérence trésorerie nette — haut / bas de bilan", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et FRNG − BFR."));
-  controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes."));
-  controls.push(compare("CTRL027", "Cohérence cycle de conversion", "attention", i("IND027"), i("IND026") !== null && i("IND025") !== null ? i("IND026")! - i("IND025")! : null, "Cycle de conversion incohérent avec ses composantes."));
+  controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
+  controls.push(compare("CTRL027", "Cohérence cycle de conversion", "attention", i("IND027"), i("IND026") !== null && i("IND025") !== null ? i("IND026")! - i("IND025")! : null, "Cycle de conversion incohérent avec ses composantes.", 1));
+  const signFailures: string[] = [];
+  if (v("V210") !== null && v("V210")! <= 0 && i("IND012") !== null && i("IND012")! > 0) signFailures.push("V210 / IND012");
+  if (v("V215") !== null && v("V109") !== null && v("V215")! < v("V109")! && i("IND013") !== null && i("IND013")! >= 0) signFailures.push("FRNG / IND013");
+  if (v("V121") !== null && v("V224") !== null && v("V121")! < v("V224")! && i("IND017") !== null && i("IND017")! >= 0) signFailures.push("trésorerie nette / IND017");
+  if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("résultat net / IND008");
+  controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
+  controls.push(evaluatePeriodComparability(period, previous));
   return controls;
 }
 
@@ -168,7 +176,6 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
     { id: "CTRL030", name: "Absence de dépendances circulaires", severity: "critique", status: cyclic ? "ecart" : "ok", message: cyclic ? "Une dépendance circulaire existe dans le graphe de calcul." : "Le graphe de calcul est acyclique." },
     { id: "CTRL031", name: "Cohérence des unités", severity: "info", status: invalidUnits.length ? "ecart" : "ok", message: invalidUnits.length ? `Unités non autorisées pour : ${invalidUnits.join(", ")}.` : "Toutes les unités appartiennent à l'ensemble autorisé." },
     { id: "CTRL032", name: "Cohérence des signes", severity: "critique", status: "ok", message: "Le moteur conserve les valeurs négatives et ne les force pas à zéro." },
-    { id: "CTRL033", name: "Cohérence des périodes", severity: "attention", status: "ok", message: "La comparabilité des périodes doit être vérifiée par exercice avant les indicateurs de croissance." },
     { id: "CTRL034", name: "Chaîne variable → indicateur", severity: "critique", status: orphanVariables.length ? "ecart" : "ok", message: orphanVariables.length ? "La chaîne est rompue au niveau des formules d'indicateurs." : "Les formules d'indicateurs ne référencent que des variables connues." },
     { id: "CTRL035", name: "Chaîne alerte / diagnostic / recommandation", severity: "critique", status: chainBroken ? "ecart" : "ok", message: chainBroken ? "La chaîne de référence contient des maillons orphelins." : "Les sources d'alertes et de recommandations sont reliées à des éléments connus." },
   ];
@@ -180,7 +187,7 @@ export function evaluatePeriodComparability(current: FinancialPeriod, previous?:
     id: "CTRL033",
     name: "Cohérence des périodes — durée comparable",
     severity: "attention",
-    status: comparable ? "ok" : "ecart",
-    message: comparable ? "Les deux exercices couvrent chacun 12 mois." : "Les indicateurs de croissance doivent être désactivés : les exercices ne couvrent pas chacun 12 mois comparables.",
+    status: !previous ? "non_applicable" : comparable ? "ok" : "ecart",
+    message: !previous ? "Exercice N-1 absent : les indicateurs de croissance et diagnostics comparatifs restent non calculables." : comparable ? "Les deux exercices couvrent chacun 12 mois." : "Les indicateurs de croissance doivent être désactivés : les exercices ne couvrent pas chacun 12 mois comparables.",
   };
 }
