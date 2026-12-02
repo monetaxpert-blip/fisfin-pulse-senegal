@@ -138,6 +138,7 @@ export function dbErrorMessage(error: { message: string; code?: string }): strin
     case "FS007": return "Entreprise archivée : restaurez-la avant de créer, modifier ou supprimer quoi que ce soit.";
     case "FS008": return "Un exercice clôturé ne peut pas être modifié. Rouvrez-le d'abord avec un motif.";
     case "FS009": return "La réouverture d'un exercice clôturé exige un motif d'au moins 10 caractères.";
+    case "FS021": return error.message;
     default: return error.message;
   }
 }

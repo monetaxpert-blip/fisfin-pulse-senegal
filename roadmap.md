@@ -8,6 +8,8 @@
 - [x] Compléments étape 1 : exercices clôturés, entreprises archivées, avertissements fonctions d'accès
 - [ ] Test manuel avec deux vrais comptes dans l'interface (à faire par l'utilisateur), dont clôture/réouverture/archivage dans l'interface
 - [x] Phase 2A: conception de l'importateur des balances (document livré)
+- [ ] Correctifs revue 2B : fichiers sources immuables, archivage bloqué si import en cours, tests complétés
 - [ ] Phase 2B: développement de l'importateur (attend la validation de la conception et les réponses aux 5 questions)
 - [ ] Phase 3+: normalisation SYSCOHADA et moteur financier (bloqué: référentiel maître FISFIN non fourni)
+- [ ] Fonctionnalité d'IA (OpenAI) : à cadrer avec l'utilisateur, sans chiffres ni règles inventés
 - [ ] Module fiscal (bloqué: référentiel fiscal non validé)
