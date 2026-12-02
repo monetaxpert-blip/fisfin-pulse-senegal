@@ -419,18 +419,18 @@ BEGIN
      AND file_size_limit = 10485760
      AND allowed_mime_types = ARRAY['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']::text[];
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\\nOK  S03 bucket balances privé, XLSX uniquement et limité à 10 Mo';
+    ok := ok + 1; report := report || E'\nOK  S03 bucket balances privé, XLSX uniquement et limité à 10 Mo';
   ELSE
-    ko := ko + 1; report := report || E'\\nKO  S03 configuration du bucket balances incorrecte';
+    ko := ko + 1; report := report || E'\nKO  S03 configuration du bucket balances incorrecte';
   END IF;
 
   SELECT count(*) INTO n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
    WHERE s.nspname = 'public' AND p.proname = 'balance_imports_lock_parent_rows'
      AND NOT p.prosecdef AND p.proconfig @> ARRAY['search_path=pg_catalog, public']::text[];
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\\nOK  S04 verrou parent SECURITY INVOKER avec search_path contrôlé';
+    ok := ok + 1; report := report || E'\nOK  S04 verrou parent SECURITY INVOKER avec search_path contrôlé';
   ELSE
-    ko := ko + 1; report := report || E'\\nKO  S04 configuration du verrou parent non conforme';
+    ko := ko + 1; report := report || E'\nKO  S04 configuration du verrou parent non conforme';
   END IF;
 
   -- Catalogue : fonctions privilégiées exposées aux comptes connectés = liste attendue, sans accès anonyme
