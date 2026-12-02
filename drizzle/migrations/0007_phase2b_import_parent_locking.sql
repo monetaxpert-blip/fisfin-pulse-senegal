@@ -1,13 +1,13 @@
 -- FISFIN Phase 2B hardening: serialize imports against company archive and fiscal-year closure.
 -- This closes the race where an import could be created while its company/year is being archived/closed.
 -- The existing balance_imports_guard remains the business-rule authority; this trigger acquires
--- parent-row locks first so that the existing checks observe the committed lifecycle state.
+-- parent-row locks first. SECURITY INVOKER preserves the caller's RLS visibility on owned parent rows.
 
 CREATE OR REPLACE FUNCTION public.balance_imports_lock_parent_rows()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   PERFORM 1
