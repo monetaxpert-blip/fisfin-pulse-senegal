@@ -123,3 +123,16 @@ describe("Extended indicators IND031–IND033", () => {
     expect(calculateDynamicAnalysis(0, 10, 20).status).toBe("non_calculable");
   });
 });
+
+
+describe("Explicitly absent financial variables", () => {
+  it("marque les indicateurs calculés comme à vérifier après une hypothèse d'absence", () => {
+    const period = {
+      ...current,
+      structurallyAbsentVariables: ["V112"],
+    };
+    const indicators = calculateFinancialIndicators(period, previous);
+    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND013.status).toBe("a_verifier");
+  });
+});
