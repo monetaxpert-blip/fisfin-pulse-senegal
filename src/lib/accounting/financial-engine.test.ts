@@ -136,3 +136,14 @@ describe("Explicitly absent financial variables", () => {
     expect(indicators.IND013.status).toBe("a_verifier");
   });
 });
+
+
+describe("IND009 — résultat HAO supérieur au résultat net", () => {
+  it("explique la compensation lorsque le ratio dépasse 100 %", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V339: 65, V342: 10 },
+    });
+    expect(indicators.IND009.value).toBe(650);
+    expect(indicators.IND009.explanation).toContain("compensation");
+  });
+});
