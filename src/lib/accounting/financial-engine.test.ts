@@ -147,3 +147,16 @@ describe("IND009 — résultat HAO supérieur au résultat net", () => {
     expect(indicators.IND009.explanation).toContain("compensation");
   });
 });
+
+
+describe("IND028–IND029 — tableau des flux de trésorerie", () => {
+  it("calcule conversion du résultat et flux disponible uniquement avec un TFT fourni", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V403: 25, V406: -38, V342: 20 },
+      tftProvided: true,
+    });
+    expect(indicators.IND028.value).toBe(1.25);
+    expect(indicators.IND029.value).toBe(-13);
+    expect(indicators.IND028.status).toBe("calcule");
+  });
+});
