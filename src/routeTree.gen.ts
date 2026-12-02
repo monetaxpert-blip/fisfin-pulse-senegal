@@ -17,6 +17,7 @@ import { Route as AuthenticatedEntreprisesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedExercicesRouteImport } from './routes/_authenticated/exercices'
 import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil'
 import { Route as AuthenticatedTableauDeBordRouteImport } from './routes/_authenticated/tableau-de-bord'
+import { Route as AuthenticatedImportsRouteImport } from './routes/_authenticated/imports'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,6 +60,11 @@ const AuthenticatedTableauDeBordRoute =
     path: '/tableau-de-bord',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedImportsRoute = AuthenticatedImportsRouteImport.update({
+  id: '/imports',
+  path: '/imports',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/exercices': typeof AuthenticatedExercicesRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
+  '/imports': typeof AuthenticatedImportsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -88,6 +95,7 @@ export interface FileRoutesById {
   '/_authenticated/exercices': typeof AuthenticatedExercicesRoute
   '/_authenticated/profil': typeof AuthenticatedProfilRoute
   '/_authenticated/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
+  '/_authenticated/imports': typeof AuthenticatedImportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -99,6 +107,7 @@ export interface FileRouteTypes {
     | '/exercices'
     | '/profil'
     | '/tableau-de-bord'
+    | '/imports'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/exercices'
     | '/profil'
     | '/tableau-de-bord'
+    | '/imports'
   id:
     | '__root__'
     | '/'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/_authenticated/exercices'
     | '/_authenticated/profil'
     | '/_authenticated/tableau-de-bord'
+    | '/_authenticated/imports'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -185,6 +196,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTableauDeBordRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/imports': {
+      id: '/_authenticated/imports'
+      path: '/imports'
+      fullPath: '/imports'
+      preLoaderRoute: typeof AuthenticatedImportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -193,6 +211,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedExercicesRoute: typeof AuthenticatedExercicesRoute
   AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute
   AuthenticatedTableauDeBordRoute: typeof AuthenticatedTableauDeBordRoute
+  AuthenticatedImportsRoute: typeof AuthenticatedImportsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -200,6 +219,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedExercicesRoute: AuthenticatedExercicesRoute,
   AuthenticatedProfilRoute: AuthenticatedProfilRoute,
   AuthenticatedTableauDeBordRoute: AuthenticatedTableauDeBordRoute,
+  AuthenticatedImportsRoute: AuthenticatedImportsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
