@@ -137,6 +137,49 @@ function BalanceImportPage() {
     setResult(null);
   }
 
+  function setLineAssignment(sourceRow: number, variableId: string) {
+    setAssignments((current) => {
+      const next = { ...current };
+      if (variableId) next[sourceRow] = variableId;
+      else delete next[sourceRow];
+      return next;
+    });
+    setExcludedRows((current) => current.filter((row) => row !== sourceRow));
+    setAnalysisConfirmed(false);
+  }
+
+  function setLineExcluded(sourceRow: number, checked: boolean) {
+    setExcludedRows((current) => checked
+      ? [...new Set([...current, sourceRow])]
+      : current.filter((row) => row !== sourceRow));
+    if (checked) {
+      setAssignments((current) => {
+        const next = { ...current };
+        delete next[sourceRow];
+        return next;
+      });
+    }
+    setAnalysisConfirmed(false);
+  }
+
+  function applyExactSuggestions() {
+    if (!result) return;
+    const next = { ...assignments };
+    let applied = 0;
+    for (const line of result.lines) {
+      if (excludedRows.includes(line.source_row) || next[line.source_row]) continue;
+      const suggestion = suggestSyscohadaVariable(line);
+      const candidate = suggestion.candidates[0];
+      if (suggestion.status === "proposition" && candidate?.confidence === "Élevé") {
+        next[line.source_row] = candidate.id;
+        applied += 1;
+      }
+    }
+    setAssignments(next);
+    setAnalysisConfirmed(false);
+    toast.success(`${applied} correspondance(s) exactes à confirmer dans le tableau.`);
+  }
+
   function analyse() {
     if (!fileBuffer || !sheet) return;
     const mapped = Object.values(mapping).filter((value) => value !== undefined);
