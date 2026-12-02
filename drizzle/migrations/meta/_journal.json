@@ -43,6 +43,27 @@
       "when": 1793996525708,
       "tag": "0005_phase2_storage_immutable_archive_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796169600000,
+      "tag": "0006_phase2b_immutable_source_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796169601000,
+      "tag": "0007_phase2b_import_parent_locking",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796169602000,
+      "tag": "0008_phase2_private_balances_bucket",
+      "breakpoints": true
     }
   ]
 }
