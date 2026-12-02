@@ -72,7 +72,7 @@ function BalanceImportPage() {
     periodMonths: periodType === "cumulee" ? periodMonths : undefined,
     hasBlockingIssues: result.issues.some((issue) => issue.severity === "bloquant"),
   }) : null, [result, mapping, assignments, excludedRows, periodType, periodMonths]);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation]);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
     durationMonths: aggregation.durationMonths ?? undefined,
