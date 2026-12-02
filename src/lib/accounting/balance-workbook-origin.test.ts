@@ -9,6 +9,7 @@ describe("classeur dont la zone utile ne commence pas en A1", () => {
       ["Compte", "Libellé", "Débit", "Crédit"],
       ["601", "Achats", 1250, 0],
     ], { origin: "B3" });
+    sheet["!ref"] = "B3:E4";
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Balance");
     const buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
