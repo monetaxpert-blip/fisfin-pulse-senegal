@@ -100,12 +100,12 @@ describe("FISFIN financial indicator engine", () => {
     const result = calculateHorizontalAnalysis(120, 0);
     expect(result.absolute.value).toBe(120);
     expect(result.relative.value).toBeNull();
-    expect(result.relative.status).toBe("non_applicable");
+    expect(result.relative.status).toBe("non_calculable");
   });
 
   it("calcule l'analyse verticale uniquement avec un total positif", () => {
     expect(calculateVerticalAnalysis(25, 100).value).toBe(25);
-    expect(calculateVerticalAnalysis(25, 0).status).toBe("non_applicable");
+    expect(calculateVerticalAnalysis(25, 0).status).toBe("non_calculable");
   });
 
   it("qualifie l'accélération, le ralentissement et l'inversion sur trois exercices", () => {
@@ -113,5 +113,13 @@ describe("FISFIN financial indicator engine", () => {
     expect(calculateDynamicAnalysis(100, 120, 132).value).toBe("ralentissement");
     expect(calculateDynamicAnalysis(100, 120, 108).value).toBe("inversion");
     expect(calculateDynamicAnalysis(100, 100, 120).value).toBe("stabilisation");
+  });
+});
+
+describe("Extended indicators IND031–IND033", () => {
+  it("distingue historique absent, base nulle et analyse dynamique", () => {
+    const horizontal = calculateHorizontalAnalysis(100, undefined);
+    expect(horizontal.absolute.status).toBe("non_applicable");
+    expect(calculateDynamicAnalysis(0, 10, 20).status).toBe("non_calculable");
   });
 });
