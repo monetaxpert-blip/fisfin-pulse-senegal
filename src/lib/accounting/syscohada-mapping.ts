@@ -227,12 +227,17 @@ export interface DerivedVariableResult {
   variables: Record<string, number>;
   derivedIds: string[];
   missingIds: string[];
+  assumedAbsentIds: string[];
 }
 
-function sumIfComplete(values: Record<string, number>, ids: string[], signs: number[] = []): number | null {
+function sumIfComplete(values: Record<string, number>, ids: string[], signs: number[] = [], absent: Set<string> = new Set()): number | null {
   let total = 0;
   for (let index = 0; index < ids.length; index += 1) {
     const id = ids[index]!;
+    if (absent.has(id)) {
+      total += (values[id] ?? 0) * (signs[index] ?? 1);
+      continue;
+    }
     if (typeof values[id] !== "number" || !Number.isFinite(values[id])) return null;
     total += values[id]! * (signs[index] ?? 1);
   }
@@ -240,13 +245,15 @@ function sumIfComplete(values: Record<string, number>, ids: string[], signs: num
 }
 
 /** Reconstitue uniquement les sous-totaux dont les formules sont explicites dans le dictionnaire V1. */
-export function deriveFinancialVariables(source: Record<string, number>): DerivedVariableResult {
+export function deriveFinancialVariables(source: Record<string, number>, structurallyAbsentVariables: string[] = []): DerivedVariableResult {
   const variables = { ...source };
   const derivedIds: string[] = [];
   const missingIds: string[] = [];
+  const absent = new Set(structurallyAbsentVariables);
+  for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
   const derive = (id: string, dependencies: string[], signs: number[] = []) => {
     if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
-    const value = sumIfComplete(variables, dependencies, signs);
+    const value = sumIfComplete(variables, dependencies, signs, absent);
     if (value === null) {
       missingIds.push(id);
       return;
@@ -278,5 +285,5 @@ export function deriveFinancialVariables(source: Record<string, number>): Derive
   derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
   derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
 
-  return { variables, derivedIds, missingIds };
+  return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }
