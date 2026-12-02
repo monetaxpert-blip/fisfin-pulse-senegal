@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest";
+import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
+
+function line(
+  sourceRow: number,
+  accountNumber: string,
+  accountLabel: string,
+  values: Partial<BalanceLineDraft> = {},
+): BalanceLineDraft {
+  return {
+    source_row: sourceRow,
+    account_number: accountNumber,
+    account_number_raw: accountNumber,
+    account_label: accountLabel,
+    opening_debit: null,
+    opening_credit: null,
+    period_debit: null,
+    period_credit: null,
+    closing_debit: null,
+    closing_credit: null,
+    raw: {},
+    ...values,
+  };
+}
+
+const closingMapping: BalanceColumnMapping = {
+  account_number: 0,
+  account_label: 1,
+  closing_debit: 2,
+  closing_credit: 3,
+};
+
+describe("SYSCOHADA account mapping", () => {
+  it("propose un mapping exact sur un libellé du référentiel sans l'appliquer automatiquement", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "411", "Clients"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V115");
+  });
+
+  it("ne force pas de correspondance pour un libellé inconnu", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "471", "Compte d'attente divers"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
+  it("agrège les soldes débiteurs et créditeurs selon la nature SYSCOHADA", () => {
+    const lines = [
+      line(2, "411", "Clients", { closing_debit: 100, closing_credit: null }),
+      line(3, "401", "Fournisseurs", { closing_debit: null, closing_credit: 50 }),
+    ];
+    const result = aggregateMappedBalanceLines(lines, {
+      mapping: closingMapping,
+      assignments: { 2: "V115", 3: "V218" },
+      periodType: "annuelle",
+    });
+    expect(result.variables.V115).toBe(100);
+    expect(result.variables.V218).toBe(50);
+    expect(result.readyToCalculate).toBe(true);
+    expect(result.durationMonths).toBe(12);
+    expect(result.tftProvided).toBe(false);
+  });
+
+  it("conserve le signe des comptes créditeurs ou débiteurs selon le signe", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "12", "Report à nouveau", { closing_debit: 50, closing_credit: 40 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V206" },
+      periodType: "annuelle",
+    });
+    expect(result.variables.V206).toBe(-10);
+  });
+
+  it("ne considère jamais les lignes non affectées comme zéro", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { closing_debit: 100 }),
+    ], { mapping: closingMapping, assignments: {}, periodType: "annuelle" });
+    expect(result.unmappedRows).toEqual([2]);
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.variables.V115).toBeUndefined();
+  });
+
+  it("n'autorise pas l'affectation d'un sous-total calculé à partir des comptes", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "41", "Total clients", { closing_debit: 100 }),
+    ], { mapping: closingMapping, assignments: { 2: "V117" }, periodType: "annuelle" });
+    expect(result.issues[0]).toContain("non importable");
+    expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("refuse de calculer un compte de résultat annuel à partir d'un seul mois isolé", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "701", "Ventes de marchandises", { period_credit: 100 }),
+    ], {
+      mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
+      assignments: { 2: "V301" },
+      periodType: "periodique",
+    });
+    expect(result.issues[0]).toContain("mouvement mensuel isolé");
+    expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("exige le nombre de mois pour une balance cumulée", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { closing_debit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V115" },
+      periodType: "cumulee",
+    });
+    expect(result.durationMonths).toBeNull();
+    expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("bloque une ligne sans aucun montant au lieu de l'agréger à zéro", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients"),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V115" },
+      periodType: "annuelle",
+    });
+    expect(result.issues[0]).toContain("aucun montant");
+    expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("n'inclut pas les lignes explicitement exclues dans l'agrégation", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { closing_debit: 100 }),
+      line(3, "41", "Total clients", { closing_debit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V115" },
+      excludedSourceRows: [3],
+      periodType: "annuelle",
+    });
+    expect(result.variables.V115).toBe(100);
+    expect(result.excludedRows).toEqual([3]);
+    expect(result.readyToCalculate).toBe(true);
+  });
+});
+
+
+describe("SYSCOHADA derived variables", () => {
+  it("reconstitue les sous-totaux bilan, SIG et CAF avec les formules du dictionnaire", () => {
+    const result = deriveFinancialVariables({
+      V101: 10, V102: 20, V103: 30, V104: 4, V105: 5, V106: 6, V108: 7,
+      V110: 8, V111: 1, V112: 2, V113: 3, V114: 4, V115: 5, V116: 6,
+      V118: 2, V119: 3, V120: 4, V122: 1,
+      V201: 100, V202: 5, V203: 2, V204: 1, V205: 3, V206: -2, V207: 10, V208: 4, V209: 1,
+      V211: 20, V212: 5, V213: 2, V216: 1, V217: 2, V218: 3, V219: 4, V220: 5,
+      V222: 2, V223: 3, V225: 0,
+      V301: 100, V302: 40, V303: 5, V305: 20, V306: 30, V307: 5, V308: 2, V309: 3, V320: 2,
+      V312: 10, V313: 1, V314: 2, V315: 1, V316: 2, V317: 3, V318: 1, V319: 2, V322: 30,
+      V324: 2, V325: 1, V326: 5, V328: 4, V329: 1, V330: 2, V331: 3, V332: 1,
+      V335: 10, V336: 5, V337: 3, V338: 2, V340: 2, V341: 3,
+    });
+
+    expect(result.variables.V107).toBe(65);
+    expect(result.variables.V109).toBe(82);
+    expect(result.variables.V117).toBe(29);
+    expect(result.variables.V121).toBe(9);
+    expect(result.variables.V123).toBe(121);
+    expect(result.variables.V210).toBe(114);
+    expect(result.variables.V214).toBe(27);
+    expect(result.variables.V215).toBe(141);
+    expect(result.variables.V221).toBe(15);
+    expect(result.variables.V224).toBe(5);
+    expect(result.variables.V226).toBe(161);
+    expect(result.variables.V304).toBe(55);
+    expect(result.variables.V310).toBe(150);
+    expect(result.variables.V311).toBe(57);
+    expect(result.variables.V321).toBe(95);
+    expect(result.variables.V323).toBe(65);
+    expect(result.variables.V327).toBe(63);
+    expect(result.variables.V333).toBe(3);
+    expect(result.variables.V334).toBe(66);
+    expect(result.variables.V339).toBe(10);
+    expect(result.variables.V342).toBe(71);
+    expect(result.variables.V401).toBe(67);
+    expect(result.derivedIds).toContain("V401");
+  });
+
+  it("ne remplace pas les composantes manquantes par zéro", () => {
+    const result = deriveFinancialVariables({ V301: 100, V302: 40 });
+    expect(result.variables.V304).toBeUndefined();
+    expect(result.missingIds).toContain("V304");
+    expect(result.missingIds).toContain("V109");
+  });
+
+  it("préserve les résultats et capitaux propres négatifs", () => {
+    const result = deriveFinancialVariables({
+      V201: 10, V202: 0, V203: 0, V204: 0, V205: 0, V206: -30, V207: -20, V208: 0, V209: 0,
+      V211: 0, V212: 0, V213: 0,
+      V301: 0, V302: 0, V303: 0, V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0,
+      V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
+      V324: 0, V325: 0, V326: 0, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
+      V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
+    });
+    expect(result.variables.V210).toBe(-40);
+    expect(result.variables.V342).toBe(0);
+  });
+});
+
+
+describe("Explicitly absent SYSCOHADA postes", () => {
+  it("calcule un sous-total avec un poste déclaré absent et conserve la réserve", () => {
+    const result = deriveFinancialVariables({
+      V101: 5,
+      V103: 10,
+      V104: 0,
+      V105: 0,
+      V106: 0,
+      V108: 0,
+    }, ["V102"]);
+    expect(result.variables.V107).toBe(10);
+    expect(result.variables.V109).toBe(15);
+    expect(result.assumedAbsentIds).toContain("V102");
+  });
+});
