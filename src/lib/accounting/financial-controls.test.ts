@@ -102,3 +102,28 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL033")?.status).toBe("non_applicable");
   });
 });
+
+
+describe("CTRL020–CTRL022 — tests TFT du référentiel", () => {
+  it("valide un TFT cohérent de type expansion financée par emprunt", () => {
+    const period: FinancialPeriod = {
+      tftProvided: true,
+      variables: { V403: 25, V406: -38, V411: 17, V412: 4, V413: 10, V414: 14, V121: 14, V224: 0 },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL020")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL021")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL022")?.status).toBe("ok");
+  });
+
+  it("détecte le rapprochement TFT / bilan incohérent du cas négatif de référence", () => {
+    const period: FinancialPeriod = {
+      tftProvided: true,
+      variables: { V403: 25, V406: -38, V411: 19, V412: 6, V413: 10, V414: 16, V121: 14, V224: 0 },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL020")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL021")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL022")?.status).toBe("ecart");
+  });
+});
