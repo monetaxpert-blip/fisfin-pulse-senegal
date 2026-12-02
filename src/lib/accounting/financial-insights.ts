@@ -217,12 +217,9 @@ export function evaluateFinancialAlerts(
     alerts.push({ id, sourceType, sourceId, name, severity, message });
   };
   const val = (id: keyof FinancialIndicatorSet) => numeric(indicators[id]);
-  const prevVal = (id: keyof FinancialIndicatorSet) => previous ? null : null; // historical indicator values are evaluated below from raw data where required
-  void prevVal;
   const dr = new Set(diagnostics.map((item) => item.id));
   const v = (id: string) => variable(current, id);
   const pv = (id: string) => variable(previous, id);
-  const priorGrowth = (key: string) => growth(v(key), pv(key));
 
   const currentNetIncome = v("V342");
   const previousNetIncome = pv("V342");
@@ -234,15 +231,6 @@ export function evaluateFinancialAlerts(
   const currentBfrHao = val("IND015");
   const currentCurrentRatio = val("IND018");
   const currentRepayment = val("IND022");
-  const cashPrior = previous ? null : null;
-  void cashPrior;
-
-  // Les alertes comparatives nécessitent les valeurs N-1 correspondantes.
-  if (previous) {
-    const priorIndicators = (globalThis as unknown as { __fisfinPreviousIndicators?: FinancialIndicatorSet }).__fisfinPreviousIndicators;
-    void priorIndicators;
-  }
-
   if (val("IND003") !== null && previous && v("V301") !== null && pv("V301") !== null) {
     const previousMargin = pv("V304") !== null && pv("V301")! > 0 ? (pv("V304")! / pv("V301")!) * 100 : null;
     if (previousMargin !== null && val("IND003")! - previousMargin < -3) add("AL001", "Indicateur", "IND003", "Recul de la marge commerciale", "info", "La marge commerciale se dégrade — vérifier la politique tarifaire et les conditions fournisseurs.");
