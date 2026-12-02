@@ -274,6 +274,20 @@ export function calculateFinancialIndicators(
   }
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
 
+  const assumedAbsent = current.structurallyAbsentVariables ?? [];
+  if (assumedAbsent.length > 0) {
+    for (const id of Object.keys(out) as IndicatorId[]) {
+      const item = out[id];
+      if (item.status === "calcule") {
+        out[id] = {
+          ...item,
+          status: "a_verifier",
+          explanation: item.explanation + " Au moins un poste a été explicitement déclaré absent : vérifier cette hypothèse avant toute décision.",
+        };
+      }
+    }
+  }
+
   return out;
 }
 
