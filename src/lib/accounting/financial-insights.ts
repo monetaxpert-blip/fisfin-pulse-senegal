@@ -276,8 +276,6 @@ export function evaluateFinancialAlerts(
   if (dr.has("DR006")) add("AL026", "Diagnostic", "DR006", "Dérive du poste clients", "attention", "Les créances clients croissent plus vite que l'activité, délai en hausse.");
   if (dr.has("DR007")) {
     const currentRatio = currentBfr !== null && currentBfr > 0 && v("V224") !== null ? v("V224")! / currentBfr : null;
-    const previousBfr = previous ? pv("V110") : null;
-    void previousBfr;
     if (currentRatio !== null) {
       // DR007 severity already encodes stable/improving vs aggravating.
       const dr007 = diagnostics.find((item) => item.id === "DR007");
