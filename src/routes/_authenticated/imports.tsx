@@ -26,12 +26,12 @@ export const Route = createFileRoute("/_authenticated/imports")({
 });
 
 const fields: { key: BalanceColumn; label: string; required?: boolean; aliases: RegExp }[] = [
-  { key: "account_number", label: "Numéro de compte", required: true, aliases: /compte|account|numero|n°/i },
+  { key: "account_number", label: "Numéro de compte", required: true, aliases: /num.*compte|compte.*num|code.*compte|account.*number|^compte$/i },
   { key: "account_label", label: "Intitulé du compte", aliases: /libell|intitul|designation|description/i },
   { key: "opening_debit", label: "Débit ouverture", aliases: /ouv.*deb|deb.*ouv/i },
   { key: "opening_credit", label: "Crédit ouverture", aliases: /ouv.*cred|cred.*ouv/i },
-  { key: "period_debit", label: "Débit période", aliases: /deb.*peri|mouvement.*deb|debit/i },
-  { key: "period_credit", label: "Crédit période", aliases: /cred.*peri|mouvement.*cred|credit/i },
+  { key: "period_debit", label: "Débit période", aliases: /deb.*peri|peri.*deb|mouvement.*deb|deb.*mouv/i },
+  { key: "period_credit", label: "Crédit période", aliases: /cred.*peri|peri.*cred|mouvement.*cred|cred.*mouv/i },
   { key: "closing_debit", label: "Débit clôture", aliases: /clot.*deb|solde.*deb|deb.*clot/i },
   { key: "closing_credit", label: "Crédit clôture", aliases: /clot.*cred|solde.*cred|cred.*clot/i },
 ];
@@ -58,7 +58,7 @@ function BalanceImportPage() {
   const [assignments, setAssignments] = useState<Record<number, string>>({});
   const [excludedRows, setExcludedRows] = useState<number[]>([]);
   const [periodType, setPeriodType] = useState<"annuelle" | "cumulee" | "periodique">("annuelle");
-  const [periodMonths, setPeriodMonths] = useState(12);
+  const [periodMonths, setPeriodMonths] = useState(1);
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
 
