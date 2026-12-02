@@ -133,6 +133,7 @@ describe("SYSCOHADA account mapping", () => {
       mapping: closingMapping,
       assignments: { 2: "V115" },
       excludedSourceRows: [3],
+      exclusionReasons: { 3: "Ligne de total déjà calculée dans la balance." },
       periodType: "annuelle",
     });
     expect(result.variables.V115).toBe(100);
@@ -217,5 +218,22 @@ describe("Explicitly absent SYSCOHADA postes", () => {
     expect(result.variables.V107).toBe(10);
     expect(result.variables.V109).toBe(15);
     expect(result.assumedAbsentIds).toContain("V102");
+  });
+});
+
+
+describe("Motifs d'exclusion des lignes", () => {
+  it("bloque l'analyse si une ligne exclue n'a pas de motif suffisant", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { closing_debit: 100 }),
+      line(3, "41", "Total clients", { closing_debit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V115" },
+      excludedSourceRows: [3],
+      periodType: "annuelle",
+    });
+    expect(result.issues[0]).toContain("motif d'exclusion");
+    expect(result.readyToCalculate).toBe(false);
   });
 });
