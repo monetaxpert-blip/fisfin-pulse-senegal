@@ -103,3 +103,4 @@ describe("FISFIN financial statement controls", () => {
     const controls = evaluateFinancialControls({ variables: {}, durationMonths: 12 }, indicators);
     expect(controls.find((item) => item.id === "CTRL033")?.status).toBe("non_applicable");
   });
+});
