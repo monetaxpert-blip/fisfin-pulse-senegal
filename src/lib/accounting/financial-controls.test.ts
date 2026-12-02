@@ -73,3 +73,33 @@ describe("FISFIN financial statement controls", () => {
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ok");
   });
 });
+
+
+  it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {
+    const period: FinancialPeriod = {
+      variables: { V123: 100, V226: 100.5, V109: 10, V101: 1, V102: 1, V103: 1, V104: 1, V105: 1, V106: 1, V108: 3 },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL001")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL002")?.status).toBe("ecart");
+  });
+
+  it("détecte un signe négatif neutralisé par le moteur", () => {
+    const period: FinancialPeriod = {
+      variables: { V210: -10, V215: 10, V109: 20, V121: 5, V224: 10, V342: -5, V310: 100 },
+    };
+    const incorrectIndicators = {
+      ...indicators,
+      IND012: value(1),
+      IND013: value(0),
+      IND017: value(0),
+      IND008: value(0),
+    } as FinancialIndicatorSet;
+    const controls = evaluateFinancialControls(period, incorrectIndicators);
+    expect(controls.find((item) => item.id === "CTRL032")?.status).toBe("ecart");
+  });
+
+  it("marque N-1 absent comme non applicable pour les contrôles de comparabilité", () => {
+    const controls = evaluateFinancialControls({ variables: {}, durationMonths: 12 }, indicators);
+    expect(controls.find((item) => item.id === "CTRL033")?.status).toBe("non_applicable");
+  });
