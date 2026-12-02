@@ -74,7 +74,7 @@ describe("FISFIN financial indicator engine", () => {
   it("traite un poste explicitement déclaré absent comme zéro avec réserve", () => {
     const period: FinancialPeriod = {
       variables: {
-        V111: 10, V112: 0, V113: 0, V114: 0, V115: 0, V116: 0,
+        V111: 10, V112: null, V113: 0, V114: 0, V115: 0, V116: 0,
         V217: 0, V218: 0, V219: 0, V220: 0, V110: 0, V216: 0,
       },
       structurallyAbsentVariables: ["V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"],
