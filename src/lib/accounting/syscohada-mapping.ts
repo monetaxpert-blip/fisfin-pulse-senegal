@@ -150,6 +150,7 @@ export interface VariableAggregationOptions {
   mapping: BalanceColumnMapping;
   assignments: Record<number, string>;
   excludedSourceRows?: number[];
+  exclusionReasons?: Record<number, string>;
   periodType: "annuelle" | "cumulee" | "periodique";
   periodMonths?: number;
   hasBlockingIssues?: boolean;
@@ -170,6 +171,12 @@ export function aggregateMappedBalanceLines(
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
+  for (const sourceRow of excluded) {
+    const reason = options.exclusionReasons?.[sourceRow]?.trim() ?? "";
+    if (reason.length < 10 || reason.length > 500) {
+      issues.push(`Ligne ${sourceRow} : un motif d'exclusion de 10 à 500 caractères est obligatoire.`);
+    }
+  }
   if (options.periodType === "cumulee" && (!options.periodMonths || options.periodMonths < 1 || options.periodMonths > 12)) {
     issues.push("Période cumulée : renseignez le nombre de mois couverts (1 à 12) pour conserver la durée réelle de l’exercice.");
   }
