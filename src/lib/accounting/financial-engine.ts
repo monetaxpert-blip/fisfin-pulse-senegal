@@ -285,16 +285,18 @@ export function calculateHorizontalAnalysis(current: number | null | undefined, 
   const validCurrent = isNumber(current) ? current : null;
   const validPrevious = isNumber(previous) ? previous : null;
   if (validCurrent === null || validPrevious === null) {
+    const status: FinancialStatus = validCurrent === null ? "non_calculable" : "non_applicable";
+    const explanation = validCurrent === null ? "Valeur courante absente ou invalide." : "Un seul exercice disponible : l’analyse horizontale N/N-1 n’est pas applicable.";
     return {
-      absolute: { value: null, status: "non_calculable", unit: "FCFA", formula: "X_N − X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Historique ou valeur courante absent." },
-      relative: { value: null, status: "non_calculable", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Historique ou valeur courante absent." },
+      absolute: { value: null, status, unit: "FCFA", formula: "X_N − X_N-1", dependencies: ["X_N", "X_N-1"], explanation },
+      relative: { value: null, status, unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation },
     };
   }
   const absolute = validCurrent - validPrevious;
   return {
     absolute: { value: absolute, status: "calcule", unit: "FCFA", formula: "X_N − X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation absolue." },
     relative: validPrevious === 0
-      ? { value: null, status: "non_applicable", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation relative non définie lorsque N-1 est nul ; la variation absolue reste disponible." }
+      ? { value: null, status: "non_calculable", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation relative non définie lorsque N-1 est nul ; la variation absolue reste disponible." }
       : { value: (absolute / validPrevious) * 100, status: "calcule", unit: "%", formula: "(X_N − X_N-1) / X_N-1", dependencies: ["X_N", "X_N-1"], explanation: "Variation relative." },
   };
 }
@@ -304,7 +306,7 @@ export function calculateVerticalAnalysis(value: number | null | undefined, tota
     return { value: null, status: "non_calculable", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Poste ou total de référence absent." };
   }
   if (total <= 0) {
-    return { value: null, status: "non_applicable", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Le total de référence doit être strictement positif." };
+    return { value: null, status: "non_calculable", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Le total de référence doit être strictement positif." };
   }
   return { value: (value / total) * 100, status: "calcule", unit: "%", formula: "X / T", dependencies: ["X", "T"], explanation: "Poids du poste dans le total de référence." };
 }
@@ -320,7 +322,7 @@ export function calculateDynamicAnalysis(
   const first = oldest === 0 ? null : (previous - oldest) / oldest;
   const second = previous === 0 ? null : (current - previous) / previous;
   if (first === null || second === null) {
-    return { value: "stabilisation / base nulle", status: "a_verifier", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Une base de comparaison est nulle ; la trajectoire doit être qualifiée sans forcer une catégorie." };
+    return { value: null, status: "non_calculable", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Une base de comparaison est nulle ; les variations relatives successives ne sont pas calculables." };
   }
   if (first === 0 || second === 0) {
     return { value: "stabilisation", status: "calcule", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Au moins une variation successive est nulle." };
@@ -333,4 +335,26 @@ export function calculateDynamicAnalysis(
         ? "ralentissement"
         : "stabilité du rythme";
   return { value, status: "calcule", unit: "qualification", formula: "Comparaison des variations N-2→N-1 et N-1→N", dependencies: ["X_N-2", "X_N-1", "X_N"], explanation: "Qualification de la trajectoire selon les deux variations successives." };
+}
+
+
+export interface ExtendedFinancialAnalysis {
+  IND031: HorizontalAnalysis;
+  IND032: FinancialValue;
+  IND033: FinancialValue;
+}
+
+export function calculateExtendedFinancialAnalysis(
+  variableId: string,
+  current: number | null | undefined,
+  previous: number | null | undefined,
+  oldest: number | null | undefined,
+  totalReference: number | null | undefined,
+): ExtendedFinancialAnalysis {
+  const horizontal = calculateHorizontalAnalysis(current, previous);
+  return {
+    IND031: horizontal,
+    IND032: calculateVerticalAnalysis(current, totalReference),
+    IND033: calculateDynamicAnalysis(oldest, previous, current),
+  };
 }
