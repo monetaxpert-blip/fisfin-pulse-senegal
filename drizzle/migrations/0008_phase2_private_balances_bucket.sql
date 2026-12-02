@@ -22,6 +22,3 @@ BEGIN
   END IF;
 END
 $$;
-
-COMMENT ON TABLE storage.buckets IS
-  'Configuration des buckets Supabase Storage. Le bucket balances est privé, limité à 10 Mo et réservé aux fichiers XLSX.';
