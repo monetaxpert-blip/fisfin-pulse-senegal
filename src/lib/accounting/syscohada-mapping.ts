@@ -221,3 +221,62 @@ export function aggregateMappedBalanceLines(
     durationMonths: options.periodType === "annuelle" ? 12 : options.periodType === "periodique" ? 1 : options.periodMonths ?? null,
   };
 }
+
+
+export interface DerivedVariableResult {
+  variables: Record<string, number>;
+  derivedIds: string[];
+  missingIds: string[];
+}
+
+function sumIfComplete(values: Record<string, number>, ids: string[], signs: number[] = []): number | null {
+  let total = 0;
+  for (let index = 0; index < ids.length; index += 1) {
+    const id = ids[index]!;
+    if (typeof values[id] !== "number" || !Number.isFinite(values[id])) return null;
+    total += values[id]! * (signs[index] ?? 1);
+  }
+  return total;
+}
+
+/** Reconstitue uniquement les sous-totaux dont les formules sont explicites dans le dictionnaire V1. */
+export function deriveFinancialVariables(source: Record<string, number>): DerivedVariableResult {
+  const variables = { ...source };
+  const derivedIds: string[] = [];
+  const missingIds: string[] = [];
+  const derive = (id: string, dependencies: string[], signs: number[] = []) => {
+    if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
+    const value = sumIfComplete(variables, dependencies, signs);
+    if (value === null) {
+      missingIds.push(id);
+      return;
+    }
+    variables[id] = value;
+    derivedIds.push(id);
+  };
+
+  derive("V107", ["V102", "V103", "V104", "V105", "V106"]);
+  derive("V109", ["V101", "V107", "V108"]);
+  derive("V117", ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]);
+  derive("V121", ["V118", "V119", "V120"]);
+  derive("V123", ["V109", "V117", "V121", "V122"]);
+  derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
+  derive("V214", ["V211", "V212", "V213"]);
+  derive("V215", ["V210", "V214"]);
+  derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
+  derive("V224", ["V222", "V223"]);
+  derive("V226", ["V215", "V221", "V224", "V225"]);
+  derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
+  derive("V310", ["V301", "V305", "V306"]);
+  derive("V311", ["V305", "V306", "V307", "V308"]);
+  derive("V321", ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  derive("V323", ["V321", "V322"], [1, -1]);
+  derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
+  derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
+  derive("V334", ["V327", "V333"]);
+  derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
+  derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
+  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
+
+  return { variables, derivedIds, missingIds };
+}
