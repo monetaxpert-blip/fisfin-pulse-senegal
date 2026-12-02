@@ -50,7 +50,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
-    expect(indicators.IND024.value).toBe(10.8);
+    expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
     expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 360, 6);
     expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
     expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 140) * 360, 6);
