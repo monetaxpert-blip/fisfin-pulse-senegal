@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
+import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import {
   inspectBalanceWorkbook,
   parseBalanceWorksheet,
@@ -109,6 +110,8 @@ function BalanceImportPage() {
     setBusy(true);
     try {
       const parsed = parseBalanceWorksheet(fileBuffer, { sheetName, headerRow, mapping });
+      const controls = validateBalanceControls(parsed.lines, mapping);
+      parsed.issues.push(...controls.issues);
       setResult(parsed);
       toast.success("Analyse terminée. Consultez les anomalies avant toute validation.");
     } catch (error) {
