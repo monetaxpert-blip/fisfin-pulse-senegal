@@ -134,10 +134,11 @@ function sumRequired(period: FinancialPeriod, keys: string[]): { value: number |
   const assumed: string[] = [];
   for (const key of keys) {
     const value = get(period, key);
-    if (value !== null) {
-      total += value;
-    } else if (absent.has(key)) {
+    if (absent.has(key)) {
+      total += value ?? 0;
       assumed.push(key);
+    } else if (value !== null) {
+      total += value;
     } else {
       return { value: null, assumed };
     }
