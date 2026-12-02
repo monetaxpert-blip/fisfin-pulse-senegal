@@ -40,6 +40,8 @@ export interface BalanceLineDraft {
 
 export interface SheetPreview {
   name: string;
+  startRow: number;
+  startColumn: number;
   rowCount: number;
   columnCount: number;
   preview: (string | number | boolean | null)[][];
@@ -140,7 +142,7 @@ export function inspectBalanceWorkbook(data: ArrayBuffer): WorkbookInspection {
     const sheet = workbook.Sheets[name];
     const bounds = getSheetBounds(sheet);
     if (bounds.endRow < bounds.startRow || bounds.endCol < bounds.startCol) {
-      return { name, rowCount: 0, columnCount: 0, preview: [] };
+      return { name, startRow: 0, startColumn: 0, rowCount: 0, columnCount: 0, preview: [] };
     }
 
     const preview: (string | number | boolean | null)[][] = [];
@@ -156,6 +158,8 @@ export function inspectBalanceWorkbook(data: ArrayBuffer): WorkbookInspection {
 
     return {
       name,
+      startRow: bounds.startRow,
+      startColumn: bounds.startCol,
       rowCount: bounds.endRow - bounds.startRow + 1,
       columnCount: bounds.endCol - bounds.startCol + 1,
       preview,
