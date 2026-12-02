@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, suggestSyscohadaVariable } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -138,5 +138,67 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.variables.V115).toBe(100);
     expect(result.excludedRows).toEqual([3]);
     expect(result.readyToCalculate).toBe(true);
+  });
+});
+
+
+describe("SYSCOHADA derived variables", () => {
+  it("reconstitue les sous-totaux bilan, SIG et CAF avec les formules du dictionnaire", () => {
+    const result = deriveFinancialVariables({
+      V101: 10, V102: 20, V103: 30, V104: 4, V105: 5, V106: 6, V108: 7,
+      V110: 8, V111: 1, V112: 2, V113: 3, V114: 4, V115: 5, V116: 6,
+      V118: 2, V119: 3, V120: 4, V122: 1,
+      V201: 100, V202: 5, V203: 2, V204: 1, V205: 3, V206: -2, V207: 10, V208: 4, V209: 1,
+      V211: 20, V212: 5, V213: 2, V216: 1, V217: 2, V218: 3, V219: 4, V220: 5,
+      V222: 2, V223: 3, V225: 0,
+      V301: 100, V302: 40, V303: 5, V305: 20, V306: 30, V307: 5, V308: 2, V309: 3, V320: 2,
+      V312: 10, V313: 1, V314: 2, V315: 1, V316: 2, V317: 3, V318: 1, V319: 2, V322: 30,
+      V324: 2, V325: 1, V326: 5, V328: 4, V329: 1, V330: 2, V331: 3, V332: 1,
+      V335: 10, V336: 5, V337: 3, V338: 2, V340: 2, V341: 3,
+    });
+
+    expect(result.variables.V107).toBe(65);
+    expect(result.variables.V109).toBe(82);
+    expect(result.variables.V117).toBe(29);
+    expect(result.variables.V121).toBe(9);
+    expect(result.variables.V123).toBe(121);
+    expect(result.variables.V210).toBe(114);
+    expect(result.variables.V214).toBe(27);
+    expect(result.variables.V215).toBe(141);
+    expect(result.variables.V221).toBe(15);
+    expect(result.variables.V224).toBe(5);
+    expect(result.variables.V226).toBe(161);
+    expect(result.variables.V304).toBe(55);
+    expect(result.variables.V310).toBe(150);
+    expect(result.variables.V311).toBe(57);
+    expect(result.variables.V321).toBe(95);
+    expect(result.variables.V323).toBe(65);
+    expect(result.variables.V327).toBe(63);
+    expect(result.variables.V333).toBe(3);
+    expect(result.variables.V334).toBe(66);
+    expect(result.variables.V339).toBe(10);
+    expect(result.variables.V342).toBe(71);
+    expect(result.variables.V401).toBe(67);
+    expect(result.derivedIds).toContain("V401");
+  });
+
+  it("ne remplace pas les composantes manquantes par zéro", () => {
+    const result = deriveFinancialVariables({ V301: 100, V302: 40 });
+    expect(result.variables.V304).toBeUndefined();
+    expect(result.missingIds).toContain("V304");
+    expect(result.missingIds).toContain("V109");
+  });
+
+  it("préserve les résultats et capitaux propres négatifs", () => {
+    const result = deriveFinancialVariables({
+      V201: 10, V202: 0, V203: 0, V204: 0, V205: 0, V206: -30, V207: -20, V208: 0, V209: 0,
+      V211: 0, V212: 0, V213: 0,
+      V301: 0, V302: 0, V303: 0, V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0,
+      V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
+      V324: 0, V325: 0, V326: 0, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
+      V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
+    });
+    expect(result.variables.V210).toBe(-40);
+    expect(result.variables.V342).toBe(0);
   });
 });
