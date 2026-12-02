@@ -86,7 +86,7 @@ function BalanceImportPage() {
   const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
   const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
   const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
-  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => aggregation.variables[item.id] === undefined && !structurallyAbsentVariables.includes(item.id)) : [];
+  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => aggregation.variables[item.id] === undefined && !(periodType === "periodique" && item.statement === "Compte de résultat")) : [];
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
@@ -351,6 +351,24 @@ function BalanceImportPage() {
               </div>
             </div>
             {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
+            <details className="rounded-lg border p-3">
+              <summary className="cursor-pointer text-sm font-semibold">Déclarer des postes réellement absents ({structurallyAbsentVariables.length} sélectionné(s))</summary>
+              <p className="mt-2 text-xs text-muted-foreground">À utiliser uniquement si vous avez vérifié que le poste est réellement absent de la balance source. Un poste déclaré absent est traité à zéro, et les indicateurs concernés passent en « à vérifier ». Ne cochez pas un poste simplement parce qu'il n'a pas encore été affecté.</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {missingDirectVariables.map((item) => (
+                  <label key={item.id} className="flex items-start gap-2 rounded-md bg-muted/30 p-2 text-xs">
+                    <input type="checkbox" checked={structurallyAbsentVariables.includes(item.id)} onChange={(event) => {
+                      setStructurallyAbsentVariables((current) => event.target.checked
+                        ? [...new Set([...current, item.id])]
+                        : current.filter((id) => id !== item.id));
+                      setAnalysisConfirmed(false);
+                    }} />
+                    <span><strong>{item.id}</strong> · {item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+            {derivedVariables && derivedVariables.assumedAbsentIds.length > 0 && <p className="rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">Réserve : {derivedVariables.assumedAbsentIds.length} poste(s) déclaré(s) absent(s). Les indicateurs calculés sont marqués « à vérifier ».</p>}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <p className="text-sm">{aggregation?.readyToCalculate ? "Toutes les lignes sont affectées ou explicitement exclues. Vous pouvez lancer le calcul." : "Le calcul reste verrouillé tant qu'une ligne n'est pas affectée/exclue ou qu'une anomalie bloquante subsiste."}</p>
               <Button type="button" variant="brand" disabled={!aggregation?.readyToCalculate} onClick={() => setAnalysisConfirmed(true)}>Calculer les indicateurs financiers</Button>
