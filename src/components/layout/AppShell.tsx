@@ -20,11 +20,11 @@ const nav = [
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/entreprises", label: "Mes entreprises", icon: Building2 },
   { to: "/exercices", label: "Exercices comptables", icon: CalendarRange },
+  { to: "/imports", label: "Importer une balance", icon: FileSpreadsheet },
   { to: "/profil", label: "Profil et paramètres", icon: UserRound },
 ] as const;
 
 const upcoming = [
-  { label: "Données comptables", icon: FileSpreadsheet },
   { label: "Analyse financière", icon: LineChart },
   { label: "Rapports", icon: FileText },
 ];
