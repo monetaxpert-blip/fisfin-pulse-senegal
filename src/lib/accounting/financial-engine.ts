@@ -185,6 +185,9 @@ export function calculateFinancialIndicators(
   out.IND007 = ratio("IND007", get(current, "V322"), get(current, "V321"), ["V322", "V321"], "positive");
   out.IND008 = ratio("IND008", get(current, "V342"), get(current, "V310"), ["V342", "V310"], "positive");
   out.IND009 = ratio("IND009", get(current, "V339"), get(current, "V342"), ["V339", "V342"], "nonzero", { absoluteNumerator: true, absoluteDenominator: true });
+  if (out.IND009.value !== null && Number(out.IND009.value) > 100) {
+    out.IND009 = { ...out.IND009, explanation: "Ratio supérieur à 100 % : le résultat HAO dépasse le résultat net en valeur absolue. Il existe un effet de compensation entre le résultat des activités ordinaires et le résultat HAO ; ce ratio ne doit pas être lu comme une part ordinaire d’un tout." };
+  }
   out.IND010 = ratio("IND010", get(current, "V342"), get(current, "V210"), ["V342", "V210"], "positive");
   out.IND011 = ratio("IND011", get(current, "V327"), get(current, "V123"), ["V327", "V123"], "positive");
   out.IND012 = ratio("IND012", get(current, "V210"), get(current, "V226"), ["V210", "V226"], "positive");
