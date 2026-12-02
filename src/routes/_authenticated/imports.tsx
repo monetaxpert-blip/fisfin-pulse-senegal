@@ -57,6 +57,7 @@ function BalanceImportPage() {
   const [busy, setBusy] = useState(false);
   const [assignments, setAssignments] = useState<Record<number, string>>({});
   const [excludedRows, setExcludedRows] = useState<number[]>([]);
+  const [exclusionReasons, setExclusionReasons] = useState<Record<number, string>>({});
   const [periodType, setPeriodType] = useState<"annuelle" | "cumulee" | "periodique">("annuelle");
   const [periodMonths, setPeriodMonths] = useState(1);
   const [mappingPage, setMappingPage] = useState(0);
@@ -68,10 +69,11 @@ function BalanceImportPage() {
     mapping,
     assignments,
     excludedSourceRows: excludedRows,
+    exclusionReasons,
     periodType,
     periodMonths: periodType === "cumulee" ? periodMonths : undefined,
     hasBlockingIssues: result.issues.some((issue) => issue.severity === "bloquant"),
-  }) : null, [result, mapping, assignments, excludedRows, periodType, periodMonths]);
+  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
@@ -98,6 +100,7 @@ function BalanceImportPage() {
     setResult(null);
     setAssignments({});
     setExcludedRows([]);
+    setExclusionReasons({});
     setStructurallyAbsentVariables([]);
     setAnalysisConfirmed(false);
     setMappingPage(0);
@@ -149,6 +152,7 @@ function BalanceImportPage() {
       return next;
     });
     setExcludedRows((current) => current.filter((row) => row !== sourceRow));
+    setExclusionReasons((current) => { const next = { ...current }; delete next[sourceRow]; return next; });
     if (variableId) setStructurallyAbsentVariables((current) => current.filter((id) => id !== variableId));
     setAnalysisConfirmed(false);
   }
@@ -157,6 +161,12 @@ function BalanceImportPage() {
     setExcludedRows((current) => checked
       ? [...new Set([...current, sourceRow])]
       : current.filter((row) => row !== sourceRow));
+    setExclusionReasons((current) => {
+      const next = { ...current };
+      if (checked) next[sourceRow] = "";
+      else delete next[sourceRow];
+      return next;
+    });
     if (checked) {
       setAssignments((current) => {
         const next = { ...current };
@@ -209,6 +219,7 @@ function BalanceImportPage() {
       setResult(parsed);
       setAssignments({});
       setExcludedRows([]);
+      setExclusionReasons({});
       setStructurallyAbsentVariables([]);
       setAnalysisConfirmed(false);
       setMappingPage(0);
@@ -335,7 +346,7 @@ function BalanceImportPage() {
                           </select>
                         </td>
                         <td className="px-3 py-2">
-                          <label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>
+                          <div className="space-y-2"><label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>{excluded && <input aria-label="Motif d’exclusion" className="h-8 w-64 rounded-md border bg-background px-2" placeholder="Motif obligatoire (10–500 caractères)" value={exclusionReasons[line.source_row] ?? ""} onChange={(event) => { setExclusionReasons((current) => ({ ...current, [line.source_row]: event.target.value })); setAnalysisConfirmed(false); }} />}</div>
                         </td>
                       </tr>
                     );
