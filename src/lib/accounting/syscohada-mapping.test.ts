@@ -202,3 +202,20 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables.V342).toBe(0);
   });
 });
+
+
+describe("Explicitly absent SYSCOHADA postes", () => {
+  it("calcule un sous-total avec un poste déclaré absent et conserve la réserve", () => {
+    const result = deriveFinancialVariables({
+      V101: 5,
+      V103: 10,
+      V104: 0,
+      V105: 0,
+      V106: 0,
+      V108: 0,
+    }, ["V102"]);
+    expect(result.variables.V107).toBe(10);
+    expect(result.variables.V109).toBe(15);
+    expect(result.assumedAbsentIds).toContain("V102");
+  });
+});
