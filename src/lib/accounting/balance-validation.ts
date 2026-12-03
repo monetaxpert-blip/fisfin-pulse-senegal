@@ -198,6 +198,16 @@ export function validateBalanceControls(
   ) => {
     if (!hasColumns(mapping, debitField, creditField)) return;
 
+    if (activeLines.length === 0) {
+      issues.push(issue(
+        `${code}_NO_INCLUDED_LINES`,
+        "a_verifier",
+        `Contrôle ${label.toLowerCase()} impossible : aucune ligne n'est incluse dans le périmètre.`,
+        { debitField, creditField },
+      ));
+      return;
+    }
+
     // A mapped column with blank/invalid cells is not evidence of a zero amount.
     // Do not publish a balanced/unbalanced total when any included line is incomplete.
     const incompleteRows = activeLines
