@@ -135,6 +135,16 @@ describe("validateBalanceControls", () => {
     expect(result.issues.find((item) => item.code === "T02")?.severity).toBe("bloquant");
   });
 
+  it("ne valide pas les totaux si toutes les lignes sont explicitement exclues", () => {
+    const result = validateBalanceControls([
+      line("601", { period_debit: 100, closing_debit: 100 }),
+      line("701", { period_credit: 100, closing_credit: 100 }, 3),
+    ], fullMapping, [2, 3]);
+
+    expect(result.issues.find((item) => item.code === "T01_NO_INCLUDED_LINES")?.severity).toBe("a_verifier");
+    expect(result.issues.some((item) => item.code === "T01")).toBe(false);
+  });
+
   it("identifie les lignes incomplètes pour le contrôle des soldes d'ouverture", () => {
     const result = validateBalanceControls([
       line("601", { opening_debit: null, period_debit: 10, closing_debit: 10 }),
