@@ -197,8 +197,24 @@ export function validateBalanceControls(
     label: string,
   ) => {
     if (!hasColumns(mapping, debitField, creditField)) return;
-    const debit = activeLines.reduce((sum, line) => sum + (line[debitField] ?? 0), 0);
-    const credit = activeLines.reduce((sum, line) => sum + (line[creditField] ?? 0), 0);
+
+    // A mapped column with blank/invalid cells is not evidence of a zero amount.
+    // Do not publish a balanced/unbalanced total when any included line is incomplete.
+    const incompleteRows = activeLines
+      .filter((line) => line[debitField] === null || line[creditField] === null)
+      .map((line) => line.source_row);
+    if (incompleteRows.length > 0) {
+      issues.push(issue(
+        `${code}_INCOMPLETE`,
+        "a_verifier",
+        `Contrôle ${label.toLowerCase()} impossible : ${incompleteRows.length} ligne(s) comportent un montant vide ou invalide. Complétez ou excluez explicitement ces lignes avant validation.`,
+        { sourceRows: incompleteRows, debitField, creditField },
+      ));
+      return;
+    }
+
+    const debit = activeLines.reduce((sum, line) => sum + (line[debitField] as number), 0);
+    const credit = activeLines.reduce((sum, line) => sum + (line[creditField] as number), 0);
     const difference = roundToCent(debit - credit);
     const severity = differenceSeverity(difference);
     if (severity) {
