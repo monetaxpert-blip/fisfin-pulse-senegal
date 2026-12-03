@@ -124,6 +124,27 @@ describe("validateBalanceControls", () => {
     expect(result.issues.find((item) => item.code === "T01")?.severity).toBe("bloquant");
   });
 
+  it("ne remplace pas les montants vides par zéro dans les contrôles de totaux", () => {
+    const result = validateBalanceControls([
+      line("601", { period_debit: 100, closing_debit: 100 }),
+      line("701", { period_credit: null, closing_credit: 100 }, 3),
+    ], fullMapping);
+
+    expect(result.issues.find((item) => item.code === "T01_INCOMPLETE")?.severity).toBe("a_verifier");
+    expect(result.issues.some((item) => item.code === "T01")).toBe(false);
+    expect(result.issues.find((item) => item.code === "T02")?.severity).toBe("bloquant");
+  });
+
+  it("identifie les lignes incomplètes pour le contrôle des soldes d'ouverture", () => {
+    const result = validateBalanceControls([
+      line("601", { opening_debit: null, period_debit: 10, closing_debit: 10 }),
+      line("701", { opening_credit: 0, period_credit: 10, closing_credit: 10 }, 3),
+    ], fullMapping);
+
+    expect(result.issues.find((item) => item.code === "T03_INCOMPLETE")?.severity).toBe("a_verifier");
+    expect(result.issues.some((item) => item.code === "T03")).toBe(false);
+  });
+
   it("signale les décimales, montants négatifs et soldes D/C simultanés", () => {
     const result = validateBalanceControls([
       line("601", {
