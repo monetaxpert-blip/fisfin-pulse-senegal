@@ -100,6 +100,22 @@ BEGIN
   IF st = '42501' THEN ok := ok + 1; report := report || E'\nOK  W03 suppression d''un import refusée (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  W03 suppression import : ' || st; END IF;
 
+  -- ===== Immutabilité face à service_role (bypass RLS) =====
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  SET LOCAL ROLE service_role;
+  st := 'aucune erreur';
+  BEGIN DELETE FROM public.balance_imports WHERE id = i1;
+  EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
+  IF st = 'FS022' THEN
+    ok := ok + 1; report := report || E'\nOK  W04 service_role ne peut pas supprimer un import (' || st || ')';
+  ELSE
+    ko := ko + 1; report := report || E'\nKO  W04 suppression par service_role : ' || st;
+  END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
   -- ===== Exercice : clôture bloquée, dates figées, suppression interdite =====
   st := 'aucune erreur';
   BEGIN UPDATE public.fiscal_years SET status = 'cloture' WHERE id = fy1;
@@ -539,6 +555,44 @@ BEGIN
    AND policyname IN ('balances no update', 'balances no delete') AND permissive = 'RESTRICTIVE';
   IF n = 2 THEN ok := ok + 1; report := report || E'\nOK  N04 règles restrictives anti-remplacement et anti-suppression présentes sur le stockage';
   ELSE ko := ko + 1; report := report || E'\nKO  N04 règles restrictives : ' || n; END IF;
+
+  -- ===== Immutabilité des objets source et verrouillage concurrent des parents =====
+  SELECT count(*) INTO n FROM pg_trigger
+   WHERE tgrelid = 'storage.objects'::regclass
+     AND tgname = 'balances_source_immutable' AND NOT tgisinternal;
+  IF n = 1 THEN
+    ok := ok + 1; report := report || E'\nOK  S05 trigger d''immutabilité présent sur storage.objects';
+  ELSE
+    ko := ko + 1; report := report || E'\nKO  S05 trigger d''immutabilité absent de storage.objects';
+  END IF;
+
+  SELECT count(*) INTO n FROM pg_trigger
+   WHERE tgrelid = 'public.balance_imports'::regclass
+     AND tgname = 'balance_imports_00_lock_parent_rows' AND NOT tgisinternal;
+  IF n = 1 THEN
+    ok := ok + 1; report := report || E'\nOK  S06 verrou parent des imports présent';
+  ELSE
+    ko := ko + 1; report := report || E'\nKO  S06 verrou parent des imports absent';
+  END IF;
+
+  SELECT count(*) INTO n FROM storage.buckets
+   WHERE id = 'balances' AND name = 'balances' AND public = false
+     AND file_size_limit = 10485760
+     AND allowed_mime_types = ARRAY['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']::text[];
+  IF n = 1 THEN
+    ok := ok + 1; report := report || E'\nOK  S07 bucket balances privé, XLSX uniquement et limité à 10 Mo';
+  ELSE
+    ko := ko + 1; report := report || E'\nKO  S07 configuration du bucket balances incorrecte';
+  END IF;
+
+  SELECT count(*) INTO n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
+   WHERE s.nspname = 'public' AND p.proname = 'balance_imports_lock_parent_rows'
+     AND NOT p.prosecdef AND p.proconfig @> ARRAY['search_path=pg_catalog, public']::text[];
+  IF n = 1 THEN
+    ok := ok + 1; report := report || E'\nOK  S08 verrou parent SECURITY INVOKER avec search_path contrôlé';
+  ELSE
+    ko := ko + 1; report := report || E'\nKO  S08 configuration du verrou parent non conforme';
+  END IF;
 
   -- Catalogue : fonctions privilégiées exposées aux comptes connectés = liste attendue, sans accès anonyme
   SELECT count(*) INTO n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
