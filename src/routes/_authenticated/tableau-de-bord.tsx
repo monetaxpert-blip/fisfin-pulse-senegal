@@ -64,7 +64,7 @@ function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <Link to="/analyse-financiere" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
           <LineChart className="h-6 w-6 shrink-0 text-primary" />
           <div><p className="font-semibold text-navy">Analyse financière</p><p className="text-sm text-muted-foreground">Consulter les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie nette calculés depuis la balance de référence.</p></div>
@@ -72,6 +72,10 @@ function Dashboard() {
         <Link to="/analyse-financiere" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
           <Landmark className="h-6 w-6 shrink-0 text-primary" />
           <div><p className="font-semibold text-navy">Diagnostics et alertes</p><p className="text-sm text-muted-foreground">Retrouver les alertes disponibles, les contrôles de cohérence et les limites liées aux données manquantes.</p></div>
+        </Link>
+        <Link to="/echeances-fiscales" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
+          <CalendarRange className="h-6 w-6 shrink-0 text-primary" />
+          <div><p className="font-semibold text-navy">Calendrier fiscal</p><p className="text-sm text-muted-foreground">Planifier les obligations et suivre les dates limites renseignées par votre équipe, avec leur source de référence.</p></div>
         </Link>
       </div>
     </div>
