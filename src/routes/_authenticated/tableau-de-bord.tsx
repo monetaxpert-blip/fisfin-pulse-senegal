@@ -75,12 +75,14 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {[{ i: LineChart, t: "Analyse financière", d: "Rentabilité, liquidité, solvabilité, évolution N/N-1/N-2." }, { i: Landmark, t: "Diagnostics et alertes", d: "Règles traçables issues du référentiel FISFIN." }].map((x) => (
-          <div key={x.t} className="flex items-start gap-4 rounded-2xl border border-dashed bg-card/60 p-5">
-            <x.i className="h-6 w-6 shrink-0 text-muted-foreground" />
-            <div><p className="font-semibold text-navy">{x.t} <span className="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">Bientôt</span></p><p className="text-sm text-muted-foreground">{x.d}</p></div>
-          </div>
-        ))}
+        <Link to="/analyse-financiere" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
+          <LineChart className="h-6 w-6 shrink-0 text-primary" />
+          <div><p className="font-semibold text-navy">Analyse financière</p><p className="text-sm text-muted-foreground">Consulter les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie nette calculés depuis la balance de référence.</p></div>
+        </Link>
+        <Link to="/analyse-financiere" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
+          <Landmark className="h-6 w-6 shrink-0 text-primary" />
+          <div><p className="font-semibold text-navy">Diagnostics et alertes</p><p className="text-sm text-muted-foreground">Retrouver les alertes disponibles, les contrôles de cohérence et les limites liées aux données manquantes.</p></div>
+        </Link>
       </div>
     </div>
   );
