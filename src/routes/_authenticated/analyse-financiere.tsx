@@ -1,0 +1,280 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, RefreshCw, ShieldAlert, Upload } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useWorkspace } from "@/lib/workspace";
+import { PageHeader, Panel } from "@/components/layout/PageHeader";
+import { Button } from "@/components/ui/button";
+import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
+import { calculateFinancialIndicators, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
+import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
+
+export const Route = createFileRoute("/_authenticated/analyse-financiere")({
+  head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }] }),
+  component: FinancialAnalysisPage,
+});
+
+interface SavedAnalysis {
+  importName: string;
+  version: number;
+  validatedAt: string | null;
+  periodStart: string;
+  periodEnd: string;
+  durationMonths: number | null;
+  indicators: FinancialIndicatorSet;
+  alerts: FinancialAlert[];
+  diagnostics: FinancialDiagnostic[];
+  controls: FinancialControl[];
+  variables: Record<string, number>;
+  ready: boolean;
+  issues: string[];
+}
+
+const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
+  { id: "IND008", label: "Marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
+  { id: "IND010", label: "Rentabilité financière", description: "ROE : résultat net / capitaux propres" },
+  { id: "IND012", label: "Autonomie financière", description: "Capitaux propres / total passif" },
+  { id: "IND013", label: "FRNG", description: "Ressources stables − emplois stables" },
+  { id: "IND016", label: "BFR global", description: "BFR exploitation + BFR HAO" },
+  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie actif − trésorerie passif" },
+  { id: "IND018", label: "Liquidité générale", description: "Actifs circulants / dettes à court terme" },
+  { id: "IND021", label: "Gearing", description: "Dettes financières / capitaux propres" },
+];
+
+function formatFinancialValue(value: number | string | null, unit: string): string {
+  if (value === null) return "Non calculable";
+  if (typeof value === "number") {
+    const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    return unit === "FCFA" ? formatted + " FCFA" : formatted + (unit === "x" ? " x" : unit === "%" ? " %" : unit === "jours" ? " jours" : unit === "années" ? " ans" : "");
+  }
+  return value;
+}
+
+function statusLabel(status: string): string {
+  return status.replaceAll("_", " ");
+}
+
+function FinancialAnalysisPage() {
+  const ws = useWorkspace();
+  const [analysis, setAnalysis] = useState<SavedAnalysis | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function loadAnalysis() {
+      setLoading(true);
+      setError(null);
+      setAnalysis(null);
+      if (!ws.activeCompany?.id || !ws.activeFiscalYear?.id) {
+        setLoading(false);
+        return;
+      }
+      const { data: imported, error: importError } = await supabase
+        .from("balance_imports")
+        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis")
+        .eq("company_id", ws.activeCompany.id)
+        .eq("fiscal_year_id", ws.activeFiscalYear.id)
+        .eq("status", "valide")
+        .eq("is_reference", true)
+        .order("validated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (importError) {
+        if (active) { setError(importError.message); setLoading(false); }
+        return;
+      }
+      if (!imported) {
+        if (active) setLoading(false);
+        return;
+      }
+
+      const { data: storedLines, error: linesError } = await supabase
+        .from("balance_lines")
+        .select("source_row, account_number, account_number_raw, account_label, opening_debit, opening_credit, period_debit, period_credit, closing_debit, closing_credit, raw")
+        .eq("import_id", imported.id)
+        .order("source_row", { ascending: true });
+
+      if (linesError || !storedLines?.length) {
+        if (active) {
+          setError(linesError?.message ?? "La balance de référence ne contient aucune ligne exploitable.");
+          setLoading(false);
+        }
+        return;
+      }
+
+      const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
+      const assignmentsSource = (metadata.variableAssignments ?? {}) as Record<string, string>;
+      const assignments = Object.fromEntries(Object.entries(assignmentsSource).map(([row, variable]) => [Number(row), variable]));
+      const structurallyAbsent = Array.isArray(metadata.structurallyAbsentVariables)
+        ? metadata.structurallyAbsentVariables.filter((value): value is string => typeof value === "string")
+        : [];
+      const periodType = metadata.periodType === "cumulee" || metadata.periodType === "periodique"
+        ? metadata.periodType
+        : "annuelle";
+      const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
+      const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
+      const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
+      const start = new Date(imported.period_start + "T00:00:00.000Z");
+      const end = new Date(imported.period_end + "T00:00:00.000Z");
+      const inferredMonths = Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
+      const periodMonths = Number(metadata.periodMonths) || inferredMonths;
+      const mapping: BalanceColumnMapping = {
+        account_number: typeof metadata.account_number === "number" ? metadata.account_number : undefined,
+        account_label: typeof metadata.account_label === "number" ? metadata.account_label : undefined,
+        opening_debit: typeof metadata.opening_debit === "number" ? metadata.opening_debit : undefined,
+        opening_credit: typeof metadata.opening_credit === "number" ? metadata.opening_credit : undefined,
+        period_debit: typeof metadata.period_debit === "number" ? metadata.period_debit : undefined,
+        period_credit: typeof metadata.period_credit === "number" ? metadata.period_credit : undefined,
+        closing_debit: typeof metadata.closing_debit === "number" ? metadata.closing_debit : undefined,
+        closing_credit: typeof metadata.closing_credit === "number" ? metadata.closing_credit : undefined,
+      };
+      const lines = storedLines as unknown as BalanceLineDraft[];
+      const aggregation = aggregateMappedBalanceLines(lines, {
+        mapping,
+        assignments,
+        excludedSourceRows: excludedRows,
+        exclusionReasons,
+        periodType,
+        periodMonths: periodType === "annuelle" ? undefined : periodMonths,
+      });
+      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
+      const financialPeriod: FinancialPeriod = {
+        variables: derived.variables,
+        durationMonths: aggregation.durationMonths ?? undefined,
+        tftProvided: false,
+        structurallyAbsentVariables: structurallyAbsent,
+      };
+      const indicators = calculateFinancialIndicators(financialPeriod);
+      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
+      const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+      const controls = evaluateFinancialControls(financialPeriod, indicators);
+
+      if (active) {
+        setAnalysis({
+          importName: imported.file_name,
+          version: imported.version,
+          validatedAt: imported.validated_at,
+          periodStart: imported.period_start,
+          periodEnd: imported.period_end,
+          durationMonths: aggregation.durationMonths,
+          indicators,
+          alerts,
+          diagnostics,
+          controls,
+          variables: derived.variables,
+          ready: aggregation.readyToCalculate,
+          issues: aggregation.issues,
+        });
+        setLoading(false);
+      }
+    }
+    void loadAnalysis();
+    return () => { active = false; };
+  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id, reload]);
+
+  if (ws.loading || loading) return <div className="space-y-4"><PageHeader title="Analyse financière" subtitle="Chargement des données comptables…" /><Panel><p className="text-sm text-muted-foreground">Lecture de la balance de référence et recalcul des indicateurs.</p></Panel></div>;
+
+  if (!ws.activeCompany || !ws.activeFiscalYear) {
+    return <div className="space-y-4"><PageHeader title="Analyse financière" subtitle="Entreprise ou exercice non sélectionné." /><Panel><p className="text-sm text-muted-foreground">Sélectionnez une entreprise et un exercice comptable pour accéder à l’analyse.</p></Panel></div>;
+  }
+
+  if (error) {
+    return <div className="space-y-4"><PageHeader title="Analyse financière" subtitle={ws.activeCompany.name} /><Panel><p className="text-sm text-destructive">{error}</p><Button className="mt-4" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></Panel></div>;
+  }
+
+  if (!analysis) {
+    return <div className="space-y-4">
+      <PageHeader title="Analyse financière" subtitle={ws.activeCompany.name + " · Exercice " + ws.activeFiscalYear.label} />
+      <Panel>
+        <div className="mx-auto max-w-xl py-8 text-center">
+          <BarChart3 className="mx-auto h-10 w-10 text-muted-foreground" />
+          <h2 className="mt-4 text-lg font-semibold">Aucune balance de référence</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Importez une balance Excel, vérifiez les anomalies puis validez-la. Les indicateurs seront calculés à partir de cette version de référence.</p>
+          <Button asChild variant="brand" className="mt-5"><Link to="/imports"><Upload className="mr-2 h-4 w-4" />Importer une balance</Link></Button>
+        </div>
+      </Panel>
+    </div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Analyse financière" subtitle={ws.activeCompany.name + " · Exercice " + ws.activeFiscalYear.label} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">Source : {analysis.importName} · Version {analysis.version}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · Validée le {analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}</p>
+        </div>
+        <Button type="button" size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
+      </div>
+
+      {!analysis.ready && <Panel title="Analyse incomplète" icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}>
+        <p className="text-sm text-muted-foreground">La balance validée ne peut pas être recalculée avec les paramètres enregistrés. Les indicateurs ci-dessous sont présentés avec leurs statuts, sans compléter artificiellement les données.</p>
+        {analysis.issues.map((issue, index) => <p key={index} className="mt-2 text-xs text-amber-700">{issue}</p>)}
+        <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
+      </Panel>}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {indicatorCards.map((card) => {
+          const value = analysis.indicators[card.id];
+          return <Panel key={card.id} className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
+            <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit)}</p>
+            <p className="text-xs text-muted-foreground">{card.description}</p>
+            <p className="text-[11px] text-muted-foreground">Statut : {statusLabel(value.status)}</p>
+          </Panel>;
+        })}
+      </div>
+
+      <Panel title="Indicateurs de rentabilité et d’activité" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {(["IND001", "IND002", "IND003", "IND004", "IND005", "IND006", "IND007", "IND009", "IND022", "IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as Array<keyof FinancialIndicatorSet>).map((id) => {
+            const value = analysis.indicators[id];
+            return <div key={id} className="rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{id}</span><span className="text-[10px] text-muted-foreground">{statusLabel(value.status)}</span></div>
+              <p className="mt-1 text-lg font-semibold">{formatFinancialValue(value.value, value.unit)}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{value.formula}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{value.explanation}</p>
+            </div>;
+          })}
+        </div>
+      </Panel>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel title="Diagnostics et alertes" icon={<ShieldAlert className="h-5 w-5 text-primary" />}>
+          {analysis.alerts.length === 0 && analysis.diagnostics.length === 0
+            ? <p className="text-sm text-muted-foreground">Aucune alerte calculable sur cette période seule. Les diagnostics comparatifs nécessitent une balance N-1.</p>
+            : <div className="space-y-3">
+              {[...analysis.diagnostics, ...analysis.alerts].map((item) => <div key={item.id} className="rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{item.id} · {item.name}</p><span className="text-xs text-muted-foreground">{item.severity}</span></div>
+                <p className="mt-1 text-xs text-muted-foreground">{item.message}</p>
+                {"recommendation" in item && <p className="mt-2 text-xs">Recommandation : {item.recommendation}</p>}
+              </div>)}
+            </div>}
+        </Panel>
+        <Panel title="Contrôles de cohérence" icon={<CheckCircle2 className="h-5 w-5 text-primary" />}>
+          <div className="space-y-2">
+            {analysis.controls.filter((item) => item.status !== "ok").map((item) => <div key={item.id} className="flex gap-2 rounded-lg border p-3">
+              <AlertTriangle className={item.severity === "critique" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} />
+              <div><p className="text-xs font-semibold">{item.id} · {item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.message}</p><p className="mt-1 text-[10px] text-muted-foreground">{item.status} · {item.severity}</p></div>
+            </div>)}
+            {analysis.controls.every((item) => item.status === "ok") && <p className="text-sm text-muted-foreground">Tous les contrôles exécutables sont cohérents.</p>}
+          </div>
+        </Panel>
+      </div>
+
+      <Panel title="Périmètre et limites de cette analyse" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
+        <ul className="list-disc space-y-2 pl-5 text-xs text-muted-foreground">
+          <li>La source est la dernière balance validée et marquée comme référence pour cet exercice.</li>
+          <li>Les comparatifs N-1/N-2 restent non calculables tant que les exercices antérieurs ne sont pas importés.</li>
+          <li>Les indicateurs de trésorerie issus du TFT restent non calculables : aucun flux de trésorerie n’est inventé à partir de la balance.</li>
+          <li>Les seuils indicatifs du référentiel ne sont pas présentés comme des normes légales ou bancaires.</li>
+        </ul>
+      </Panel>
+    </div>
+  );
+}
