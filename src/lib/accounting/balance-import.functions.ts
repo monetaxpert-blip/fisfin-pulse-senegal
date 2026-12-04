@@ -1,0 +1,201 @@
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
+import { validateBalanceControls } from "@/lib/accounting/balance-validation";
+
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+const clientAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.access_token) {
+    throw new Error("Votre session a expiré. Reconnectez-vous avant d'enregistrer la balance.");
+  }
+  return next({ headers: { Authorization: `Bearer ${data.session.access_token}` } });
+});
+
+const mappingSchema = z.object({
+  account_number: z.number().int().min(0),
+  account_label: z.number().int().min(0).optional(),
+  opening_debit: z.number().int().min(0).optional(),
+  opening_credit: z.number().int().min(0).optional(),
+  period_debit: z.number().int().min(0).optional(),
+  period_credit: z.number().int().min(0).optional(),
+  closing_debit: z.number().int().min(0).optional(),
+  closing_credit: z.number().int().min(0).optional(),
+});
+
+const processSchema = z.object({
+  importId: z.string().uuid(),
+  sheetName: z.string().min(1).max(100),
+  headerRow: z.number().int().min(0).max(20000),
+  mapping: mappingSchema,
+  excludedRows: z.array(z.number().int().positive()).max(20000),
+  exclusionReasons: z.record(z.string(), z.string().max(500)),
+  variableAssignments: z.record(z.string(), z.string().max(30)),
+  periodType: z.enum(["annuelle", "cumulee", "periodique"]),
+  structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
+});
+
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export const processBalanceImport = createServerFn({ method: "POST" })
+  .middleware([clientAuth, requireSupabaseAuth])
+  .validator(processSchema)
+  .handler(async ({ data, context }) => {
+    const { data: visibleImport, error: accessError } = await context.supabase
+      .from("balance_imports")
+      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, status")
+      .eq("id", data.importId)
+      .single();
+
+    if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
+    if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
+    if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
+    if (!visibleImport.file_name.toLowerCase().endsWith(".xlsx")) throw new Error("Le fichier source doit être un classeur .xlsx.");
+    if (!visibleImport.file_size || visibleImport.file_size <= 0 || visibleImport.file_size > MAX_BALANCE_FILE_BYTES) {
+      throw new Error("La taille du fichier source est invalide.");
+    }
+
+    const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.xlsx`;
+    if (visibleImport.file_path && visibleImport.file_path !== expectedPath) {
+      throw new Error("Le chemin du fichier source ne correspond pas à cet import.");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: sourceFile, error: downloadError } = await supabaseAdmin.storage.from("balances").download(expectedPath);
+    if (downloadError || !sourceFile) throw new Error("Le fichier source privé est introuvable. Vérifiez le téléversement avant de relancer l'analyse.");
+
+    if (sourceFile.size !== visibleImport.file_size || sourceFile.size > MAX_BALANCE_FILE_BYTES) {
+      throw new Error("La taille du fichier stocké ne correspond pas au fichier déclaré.");
+    }
+
+    const fileBytes = new Uint8Array(await sourceFile.arrayBuffer());
+    const fileHash = await sha256(fileBytes);
+    const parsed = parseBalanceWorksheet(fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength), {
+      sheetName: data.sheetName,
+      headerRow: data.headerRow,
+      mapping: data.mapping as BalanceColumnMapping,
+    });
+
+    const excluded = new Set(data.excludedRows);
+    const validSourceRows = new Set(parsed.lines.map((line) => line.source_row));
+    for (const row of excluded) {
+      if (!validSourceRows.has(row)) throw new Error(`La ligne source ${row} ne fait pas partie des lignes exploitables.`);
+      const reason = (data.exclusionReasons[String(row)] ?? "").trim();
+      if (reason.length < 10 || reason.length > 500) throw new Error(`Le motif d'exclusion de la ligne ${row} doit contenir entre 10 et 500 caractères.`);
+    }
+
+    const activeLines = parsed.lines.filter((line) => !excluded.has(line.source_row));
+    const controlResult = validateBalanceControls(parsed.lines, data.mapping as BalanceColumnMapping, data.excludedRows);
+    const activeIssues = [
+      ...parsed.issues.filter((issue) => issue.sourceRow === undefined || !excluded.has(issue.sourceRow)),
+      ...controlResult.issues,
+    ];
+    const issues = activeIssues.map((issue) => ({
+      import_id: visibleImport.id,
+      company_id: visibleImport.company_id,
+      source_row: issue.sourceRow ?? null,
+      code: issue.code,
+      severity: issue.severity,
+      message: issue.message,
+      details: issue.details ?? {},
+    }));
+
+    const storedLines = parsed.lines.map((line) => ({
+      import_id: visibleImport.id,
+      company_id: visibleImport.company_id,
+      source_row: line.source_row,
+      account_number: line.account_number,
+      account_number_raw: line.account_number_raw,
+      account_label: line.account_label,
+      opening_debit: line.opening_debit,
+      opening_credit: line.opening_credit,
+      period_debit: line.period_debit,
+      period_credit: line.period_credit,
+      closing_debit: line.closing_debit,
+      closing_credit: line.closing_credit,
+      included: !excluded.has(line.source_row),
+      exclusion_reason: excluded.has(line.source_row) ? data.exclusionReasons[String(line.source_row)].trim() : null,
+      raw: line.raw,
+    }));
+
+    const contentPayload = JSON.stringify({
+      sheetName: parsed.sheetName,
+      headerRow: parsed.headerRow,
+      mapping: data.mapping,
+      lines: storedLines.map(({ import_id, company_id, ...line }) => line),
+      issues,
+    });
+    const contentHash = await sha256(new TextEncoder().encode(contentPayload));
+
+    // Reprocessing is idempotent: child rows are rebuilt while the import is still editable.
+    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
+    if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
+    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id);
+    if (deleteIssuesError) throw new Error(`Impossible de préparer les anomalies de l'import : ${deleteIssuesError.message}`);
+
+    for (let offset = 0; offset < storedLines.length; offset += 500) {
+      const { error } = await supabaseAdmin.from("balance_lines").insert(storedLines.slice(offset, offset + 500));
+      if (error) throw new Error(`Enregistrement des lignes impossible : ${error.message}`);
+    }
+    for (let offset = 0; offset < issues.length; offset += 500) {
+      const { error } = await supabaseAdmin.from("balance_import_issues").insert(issues.slice(offset, offset + 500));
+      if (error) throw new Error(`Enregistrement des anomalies impossible : ${error.message}`);
+    }
+
+    const metadata = {
+      ...data.mapping,
+      variableAssignments: data.variableAssignments,
+      periodType: data.periodType,
+      structurallyAbsentVariables: data.structurallyAbsentVariables,
+    };
+    const summary = {
+      rowsSeen: parsed.rowsSeen,
+      importedLines: storedLines.length,
+      includedLines: activeLines.length,
+      excludedLines: storedLines.length - activeLines.length,
+      blockingIssues: issues.filter((issue) => issue.severity === "bloquant").length,
+      reviewIssues: issues.filter((issue) => issue.severity === "a_verifier").length,
+      warningIssues: issues.filter((issue) => issue.severity === "avertissement").length,
+      totals: parsed.totals,
+      parserVersion: "fisfin-balance-parser-1.0.0",
+    };
+
+    const { error: updateError } = await supabaseAdmin.from("balance_imports").update({
+      file_path: expectedPath,
+      file_sha256: fileHash,
+      content_sha256: contentHash,
+      sheet_name: parsed.sheetName,
+      header_row: parsed.headerRow,
+      column_mapping: metadata,
+      excluded_rows: data.excludedRows.map((row) => ({ source_row: row, reason: data.exclusionReasons[String(row)].trim() })),
+      parser_version: "fisfin-balance-parser-1.0.0",
+      summary,
+      analysed_at: new Date().toISOString(),
+      status: "analyse",
+    }).eq("id", visibleImport.id);
+
+    if (updateError) throw new Error(`L'analyse a été calculée mais son état n'a pas pu être enregistré : ${updateError.message}`);
+
+    const { data: persistedIssues, error: readIssuesError } = await context.supabase
+      .from("balance_import_issues")
+      .select("id, code, severity, message, source_row, acknowledged_at")
+      .eq("import_id", visibleImport.id)
+      .order("created_at", { ascending: true });
+
+    if (readIssuesError) throw new Error("L'analyse est enregistrée, mais la liste des anomalies n'a pas pu être relue.");
+
+    return {
+      importId: visibleImport.id,
+      status: "analyse" as const,
+      fileSha256: fileHash,
+      contentSha256: contentHash,
+      summary,
+      issues: persistedIssues ?? [],
+    };
+  });
