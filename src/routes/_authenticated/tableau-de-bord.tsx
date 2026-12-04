@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, CalendarRange, Database, Droplet, History, Landmark, LineChart, ShieldCheck, Upload, BarChart3 } from "lucide-react";
+import { Building2, CalendarRange, History, Landmark, LineChart, Upload } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/layout/PageHeader";
@@ -10,13 +10,6 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   head: () => ({ meta: [{ title: "Tableau de bord | FISFIN" }, { name: "description", content: "Vue d'ensemble financière de votre entreprise." }, { property: "og:title", content: "Tableau de bord | FISFIN" }, { property: "og:description", content: "Vue d'ensemble financière." }] }),
   component: Dashboard,
 });
-
-const kpis = [
-  { label: "Total actif", icon: Database },
-  { label: "Résultat net", icon: BarChart3 },
-  { label: "Ratio de liquidité", icon: Droplet },
-  { label: "Taux d'endettement", icon: ShieldCheck },
-];
 
 function Dashboard() {
   const ws = useWorkspace();
@@ -41,16 +34,13 @@ function Dashboard() {
         <p className="mt-1 text-muted-foreground">Situation de {ws.activeCompany.name}{ws.activeFiscalYear ? `, exercice ${ws.activeFiscalYear.label}` : ""}.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((k) => (
-          <div key={k.label} className="rounded-2xl border bg-card p-5 shadow-card">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-primary"><k.icon className="h-5 w-5" /></span>
-            <p className="mt-4 text-sm text-muted-foreground">{k.label}</p>
-            <p className="mt-1 text-xl font-bold text-muted-foreground">Non calculable</p>
-            <p className="mt-1 text-xs text-muted-foreground">Données manquantes : aucune balance importée</p>
-          </div>
-        ))}
-      </div>
+      <Link to="/analyse-financiere" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
+        <div>
+          <p className="font-semibold text-navy">Indicateurs financiers de l’exercice</p>
+          <p className="mt-1 text-sm text-muted-foreground">Les valeurs sont recalculées à partir de la dernière balance validée et définie comme référence.</p>
+        </div>
+        <span className="text-sm font-semibold text-primary">Consulter l’analyse financière →</span>
+      </Link>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel title="Première balance" icon={<Upload className="h-5 w-5 text-primary" />} className="lg:col-span-2">
