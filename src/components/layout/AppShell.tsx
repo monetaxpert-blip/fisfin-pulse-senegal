@@ -27,7 +27,6 @@ const nav = [
 ] as const;
 
 const upcoming = [
-  { label: "Analyse financière", icon: LineChart },
   { label: "Rapports", icon: FileText },
 ];
 
