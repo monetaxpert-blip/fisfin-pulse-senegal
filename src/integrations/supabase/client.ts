@@ -50,8 +50,8 @@ function createSupabaseClient() {
   // Public values are injected at build time by vite.config.ts. Server-only
   // fallbacks are guarded so browser hydration never touches an undefined process.
   const serverEnv = typeof process !== 'undefined' ? process.env : undefined;
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || (typeof window === 'undefined' ? serverEnv?.['SUPABASE_URL'] : undefined);
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || (typeof window === 'undefined' ? serverEnv?.['SUPABASE_PUBLISHABLE_KEY'] : undefined);
+  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || (typeof window === 'undefined' ? serverEnv?.['SUPABASE_URL'] : undefined);
+  const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || (typeof window === 'undefined' ? serverEnv?.['SUPABASE_PUBLISHABLE_KEY'] : undefined);
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [
