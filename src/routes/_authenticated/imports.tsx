@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type ChangeEvent } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { processBalanceImport } from "@/lib/accounting/balance-import.functions";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
@@ -63,6 +65,13 @@ function BalanceImportPage() {
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
   const [structurallyAbsentVariables, setStructurallyAbsentVariables] = useState<string[]>([]);
+  const [persisting, setPersisting] = useState(false);
+  const [persistedImportId, setPersistedImportId] = useState<string | null>(null);
+  const [sourceUploaded, setSourceUploaded] = useState(false);
+  const [persistedStatus, setPersistedStatus] = useState<string | null>(null);
+  const [persistedIssues, setPersistedIssues] = useState<Array<{ id: string; code: string; severity: string; message: string; source_row: number | null; acknowledged_at: string | null }>>([]);
+  const [replaceExisting, setReplaceExisting] = useState(false);
+  const [replacementReason, setReplacementReason] = useState("");
 
   const sheet = useMemo(() => inspection?.sheets.find((item) => item.name === sheetName) ?? null, [inspection, sheetName]);
   const balanceControls = useMemo(
@@ -109,6 +118,12 @@ function BalanceImportPage() {
     setExcludedRows([]);
     setExclusionReasons({});
     setStructurallyAbsentVariables([]);
+    setPersistedImportId(null);
+    setSourceUploaded(false);
+    setPersistedStatus(null);
+    setPersistedIssues([]);
+    setReplaceExisting(false);
+    setReplacementReason("");
     setAnalysisConfirmed(false);
     setMappingPage(0);
     setInspection(null);
@@ -234,6 +249,121 @@ function BalanceImportPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function getSelectedPeriod() {
+    if (!ws.activeFiscalYear) throw new Error("Aucun exercice actif.");
+    const fy = ws.activeFiscalYear;
+    if (periodType === "annuelle") {
+      return { balance_type: "annuelle" as const, amount_basis: "cumulee" as const, period_start: fy.start_date, period_end: fy.end_date };
+    }
+    const start = new Date(`${fy.start_date}T00:00:00.000Z`);
+    const monthStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + periodMonths - 1, 1));
+    const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
+    const end = monthEnd.toISOString().slice(0, 10) > fy.end_date ? fy.end_date : monthEnd.toISOString().slice(0, 10);
+    const firstOfMonth = monthStart.toISOString().slice(0, 10);
+    return {
+      balance_type: "mensuelle" as const,
+      amount_basis: periodType === "cumulee" ? "cumulee" as const : "periodique" as const,
+      period_start: periodType === "cumulee" || firstOfMonth < fy.start_date ? fy.start_date : firstOfMonth,
+      period_end: end,
+    };
+  }
+
+  async function saveAndProcess() {
+    if (!fileBuffer || !result || !ws.activeCompany || !ws.activeFiscalYear || !sheet) return;
+    if (mapping.account_number === undefined) return toast.error("Associez la colonne du numéro de compte.");
+    if (!aggregation?.readyToCalculate) return toast.error("Affectez chaque ligne à une variable SYSCOHADA ou excluez-la explicitement avant l'enregistrement.");
+    const invalidExclusion = excludedRows.find((row) => {
+      const reason = (exclusionReasons[row] ?? "").trim();
+      return reason.length < 10 || reason.length > 500;
+    });
+    if (invalidExclusion !== undefined) return toast.error(`Le motif d'exclusion de la ligne ${invalidExclusion} doit contenir entre 10 et 500 caractères.`);
+    if (periodType !== "annuelle" && (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > 12)) {
+      return toast.error("Indiquez un nombre de mois valide, entre 1 et 12.");
+    }
+
+    setPersisting(true);
+    try {
+      let importId = persistedImportId;
+      if (!importId) {
+        const period = getSelectedPeriod();
+        const { data: draft, error: draftError } = await supabase.from("balance_imports").insert({
+          company_id: ws.activeCompany.id,
+          fiscal_year_id: ws.activeFiscalYear.id,
+          ...period,
+          file_name: fileName,
+          file_size: fileBuffer.byteLength,
+        }).select("id").single();
+        if (draftError || !draft) throw new Error(draftError?.message ?? "Impossible de créer le brouillon.");
+        importId = draft.id;
+        setPersistedImportId(importId);
+      }
+
+      if (!sourceUploaded) {
+        const path = `${ws.activeCompany.id}/${importId}/source.xlsx`;
+        const { error: uploadError } = await supabase.storage.from("balances").upload(path, fileBuffer, {
+          contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          upsert: false,
+        });
+        if (uploadError) {
+          const { data: existingObjects } = await supabase.storage.from("balances").list(`${ws.activeCompany.id}/${importId}`, { search: "source.xlsx" });
+          if (!existingObjects?.some((object) => object.name === "source.xlsx")) throw uploadError;
+        }
+        setSourceUploaded(true);
+      }
+
+      const actualMapping = Object.fromEntries(
+        Object.entries(mapping).filter(([, index]) => index !== undefined).map(([key, index]) => [key, index! + (sheet.startColumn ?? 0)]),
+      ) as BalanceColumnMapping;
+
+      const processed = await processBalanceImport({
+        data: {
+          importId,
+          sheetName,
+          headerRow: headerRow + (sheet.startRow ?? 0),
+          mapping: actualMapping as Required<Pick<BalanceColumnMapping, "account_number">> & BalanceColumnMapping,
+          excludedRows,
+          exclusionReasons: Object.fromEntries(Object.entries(exclusionReasons).map(([row, reason]) => [String(row), reason])),
+          variableAssignments: Object.fromEntries(Object.entries(assignments)),
+          periodType,
+          structurallyAbsentVariables,
+        },
+      });
+      setPersistedStatus(processed.status);
+      setPersistedIssues(processed.issues);
+      toast.success(`Balance enregistrée et relue côté serveur : ${processed.summary.includedLines} ligne(s) incluses, ${processed.summary.blockingIssues} anomalie(s) bloquante(s).`);
+    } catch (error) {
+      toast.error((error as Error).message || "L'enregistrement sécurisé a échoué. Vous pouvez réessayer sans retéléverser le fichier.");
+    } finally {
+      setPersisting(false);
+    }
+  }
+
+  async function acknowledgePersistedIssue(issueId: string) {
+    if (!persistedImportId) return;
+    const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId, _note: null });
+    if (error) return toast.error(error.message);
+    const { data, error: readError } = await supabase.from("balance_import_issues")
+      .select("id, code, severity, message, source_row, acknowledged_at")
+      .eq("import_id", persistedImportId).order("created_at", { ascending: true });
+    if (readError) return toast.error(readError.message);
+    setPersistedIssues(data ?? []);
+    toast.success("Point à vérifier confirmé et journalisé.");
+  }
+
+  async function validatePersistedImport() {
+    if (!persistedImportId) return;
+    if (replaceExisting && replacementReason.trim().length < 10) return toast.error("Le motif de remplacement doit contenir au moins 10 caractères.");
+    const { data, error } = await supabase.rpc("validate_balance_import", {
+      _import_id: persistedImportId,
+      _replace: replaceExisting,
+      _reason: replaceExisting ? replacementReason.trim() : null,
+      _make_reference: true,
+    });
+    if (error) return toast.error(error.message);
+    setPersistedStatus("valide");
+    toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
   }
 
   const allIssues = [...(result?.issues ?? []), ...(balanceControls?.issues ?? [])];
@@ -389,6 +519,33 @@ function BalanceImportPage() {
               </div>
             </details>
             {derivedVariables && derivedVariables.assumedAbsentIds.length > 0 && <p className="rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">Réserve : {derivedVariables.assumedAbsentIds.length} poste(s) déclaré(s) absent(s). Les indicateurs calculés sont marqués « à vérifier ».</p>}
+            <div className="space-y-3 rounded-xl border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold">Enregistrement sécurisé dans FISFIN</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Le fichier original sera stocké dans un espace privé. Le serveur le relira, recalculera son empreinte SHA-256 et enregistrera les lignes et anomalies.</p>
+                </div>
+                <Button type="button" variant="brand" onClick={saveAndProcess} disabled={persisting || !aggregation?.readyToCalculate || !fileBuffer}>
+                  {persisting ? "Enregistrement et contrôle…" : persistedImportId ? "Relancer le contrôle serveur" : "Enregistrer et contrôler sur serveur"}
+                </Button>
+              </div>
+              {persistedImportId && <div className="space-y-3 rounded-lg bg-muted/30 p-3 text-sm">
+                <p><strong>Import :</strong> {persistedImportId.slice(0, 8)}… · <strong>État :</strong> {persistedStatus ?? (sourceUploaded ? "fichier téléversé" : "brouillon")}</p>
+                {persistedStatus === "analyse" && <>
+                  <div className="space-y-2">
+                    <p className="font-semibold">Anomalies relues et enregistrées par le serveur</p>
+                    {persistedIssues.length === 0 ? <p className="text-xs text-muted-foreground">Aucune anomalie détectée.</p> : persistedIssues.map((issue) => <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2">
+                      <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? `Ligne ${issue.source_row} · ` : ""}{issue.severity}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
+                      {issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" onClick={() => acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
+                    </div>)}
+                  </div>
+                  <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} /><span>Je souhaite remplacer une balance déjà validée pour cette même période.</span></label>
+                  {replaceExisting && <label className="block space-y-1 text-xs"><span>Motif obligatoire (10 à 500 caractères)</span><textarea className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={500} value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)} /></label>}
+                  <Button type="button" variant="brand" onClick={validatePersistedImport} disabled={persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>Valider définitivement cette balance</Button>
+                </>}
+                {persistedStatus === "valide" && <p className="font-medium text-emerald-700">Balance validée et conservée dans l'historique des versions.</p>}
+              </div>}
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <p className="text-sm">{aggregation?.readyToCalculate ? "Toutes les lignes sont affectées ou explicitement exclues. Vous pouvez lancer le calcul." : "Le calcul reste verrouillé tant qu'une ligne n'est pas affectée/exclue ou qu'une anomalie bloquante subsiste."}</p>
               <Button type="button" variant="brand" disabled={!aggregation?.readyToCalculate} onClick={() => setAnalysisConfirmed(true)}>Calculer les indicateurs financiers</Button>
@@ -424,8 +581,7 @@ function BalanceImportPage() {
           </div>
           {allIssues.length > 0 && <div className="mt-5 space-y-2"><h3 className="font-semibold">Anomalies détectées</h3>{allIssues.slice(0, 100).map((issue, index) => <div key={index} className="flex gap-2 rounded-lg border p-3 text-sm"><AlertTriangle className={issue.severity === "bloquant" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} /><div><p className="font-medium">{issue.message}</p><p className="text-xs text-muted-foreground">{issue.sourceRow ? `Ligne source ${issue.sourceRow} · ` : ""}{issue.code}</p></div></div>)}</div>}
           <div className="mt-5 overflow-x-auto rounded-lg border"><table className="w-full min-w-[700px] text-left text-xs"><thead className="bg-muted/50"><tr><th className="px-3 py-2">Compte</th><th className="px-3 py-2">Intitulé</th><th className="px-3 py-2 text-right">Débit période</th><th className="px-3 py-2 text-right">Crédit période</th><th className="px-3 py-2">Ligne</th></tr></thead><tbody>{result.lines.slice(0, 100).map((line) => <tr key={line.source_row} className="border-t"><td className="px-3 py-2 font-medium">{line.account_number}</td><td className="px-3 py-2">{line.account_label ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_debit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_credit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2">{line.source_row}</td></tr>)}</tbody></table></div>
-          <p className="mt-3 text-xs text-muted-foreground">Aperçu limité aux 100 premières lignes. Le fichier est analysé localement dans le navigateur ; aucune donnée n'est encore enregistrée dans FISFIN.</p>
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50/50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><p>Cette étape vérifie le fichier et ses colonnes. L'enregistrement sécurisé, la validation comptable et le calcul des indicateurs seront activés après raccordement aux règles serveur et aux contrôles de la base.</p></div>
+          <p className="mt-3 text-xs text-muted-foreground">Aperçu limité aux 100 premières lignes. Le fichier n'est enregistré qu'après votre confirmation via le contrôle serveur ci-dessus.</p>
         </Panel>
       )}
     </div>
