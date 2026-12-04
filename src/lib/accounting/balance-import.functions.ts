@@ -35,6 +35,7 @@ const processSchema = z.object({
   exclusionReasons: z.record(z.string(), z.string().max(500)),
   variableAssignments: z.record(z.string(), z.string().max(30)),
   periodType: z.enum(["annuelle", "cumulee", "periodique"]),
+  periodMonths: z.number().int().min(1).max(12).optional(),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
 });
 
@@ -152,6 +153,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ...data.mapping,
       variableAssignments: data.variableAssignments,
       periodType: data.periodType,
+      periodMonths: data.periodMonths ?? null,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
     const summary = {
