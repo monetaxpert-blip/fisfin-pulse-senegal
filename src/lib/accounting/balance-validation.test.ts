@@ -51,7 +51,7 @@ describe("validateBalanceControls", () => {
     ], fullMapping);
 
     expect(result.issues.find((item) => item.code === "T01")?.severity).toBe("bloquant");
-    expect(result.issues.some((item) => item.code === "T02")).toBe(false);
+    expect(result.issues.find((item) => item.code === "T02")?.severity).toBe("bloquant");
   });
 
   it("signale un écart inférieur à 1 FCFA comme point à vérifier", () => {
@@ -132,7 +132,7 @@ describe("validateBalanceControls", () => {
 
     expect(result.issues.find((item) => item.code === "T01_INCOMPLETE")?.severity).toBe("a_verifier");
     expect(result.issues.some((item) => item.code === "T01")).toBe(false);
-    expect(result.issues.find((item) => item.code === "T02")?.severity).toBe("bloquant");
+    expect(result.issues.some((item) => item.code === "T02")).toBe(false);
   });
 
   it("ne valide pas les totaux si toutes les lignes sont explicitement exclues", () => {
