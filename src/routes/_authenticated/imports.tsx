@@ -362,6 +362,7 @@ function BalanceImportPage() {
       _make_reference: true,
     });
     if (error) return toast.error(error.message);
+    if (!data) return toast.error("La validation n'a retourné aucun résultat.");
     setPersistedStatus("valide");
     toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
   }
@@ -443,15 +444,15 @@ function BalanceImportPage() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Type de balance</span>
-                <select className="h-10 w-full rounded-md border bg-background px-3" value={periodType} onChange={(event) => { setPeriodType(event.target.value as typeof periodType); setAnalysisConfirmed(false); }}>
+                <select className="h-10 w-full rounded-md border bg-background px-3" value={periodType} disabled={!!persistedImportId} onChange={(event) => { setPeriodType(event.target.value as typeof periodType); setAnalysisConfirmed(false); }}>
                   <option value="annuelle">Balance annuelle</option>
                   <option value="cumulee">Balance cumulée à date</option>
                   <option value="periodique">Balance périodique mensuelle</option>
                 </select>
               </label>
-              {periodType === "cumulee" && <label className="space-y-1 text-sm">
-                <span className="font-medium">Nombre de mois couverts</span>
-                <input type="number" min={1} max={12} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
+              {(periodType === "cumulee" || periodType === "periodique") && <label className="space-y-1 text-sm">
+                <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
+                <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
               </label>}
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
