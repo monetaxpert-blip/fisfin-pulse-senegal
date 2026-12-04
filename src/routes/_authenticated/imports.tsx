@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { processBalanceImport } from "@/lib/accounting/balance-import.functions";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload, RefreshCw } from "lucide-react";
@@ -72,6 +72,30 @@ function BalanceImportPage() {
   const [persistedIssues, setPersistedIssues] = useState<Array<{ id: string; code: string; severity: string; message: string; source_row: number | null; acknowledged_at: string | null }>>([]);
   const [replaceExisting, setReplaceExisting] = useState(false);
   const [replacementReason, setReplacementReason] = useState("");
+  const [importHistory, setImportHistory] = useState<Array<{ id: string; file_name: string; status: string; version: number; is_reference: boolean; period_start: string; period_end: string; created_at: string; analysed_at: string | null; summary: Record<string, unknown> | null }>>([]);
+  const [historyReload, setHistoryReload] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function loadHistory() {
+      if (!ws.activeCompany?.id || !ws.activeFiscalYear?.id) { setImportHistory([]); return; }
+      setHistoryLoading(true);
+      const { data, error } = await supabase.from("balance_imports")
+        .select("id, file_name, status, version, is_reference, period_start, period_end, created_at, analysed_at, summary")
+        .eq("company_id", ws.activeCompany.id)
+        .eq("fiscal_year_id", ws.activeFiscalYear.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (active) {
+        if (error) toast.error("Impossible de charger la liste des imports : " + error.message);
+        else setImportHistory((data ?? []) as typeof importHistory);
+        setHistoryLoading(false);
+      }
+    }
+    void loadHistory();
+    return () => { active = false; };
+  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id, historyReload]);
 
   const sheet = useMemo(() => inspection?.sheets.find((item) => item.name === sheetName) ?? null, [inspection, sheetName]);
   const balanceControls = useMemo(
@@ -332,12 +356,28 @@ function BalanceImportPage() {
       });
       setPersistedStatus(processed.status);
       setPersistedIssues(processed.issues);
+      setHistoryReload((value) => value + 1);
       toast.success(`Balance enregistrée et relue côté serveur : ${processed.summary.includedLines} ligne(s) incluses, ${processed.summary.blockingIssues} anomalie(s) bloquante(s).`);
     } catch (error) {
       toast.error((error as Error).message || "L'enregistrement sécurisé a échoué. Vous pouvez réessayer sans retéléverser le fichier.");
     } finally {
       setPersisting(false);
     }
+  }
+
+  async function selectHistoryImport(importId: string) {
+    const selected = importHistory.find((item) => item.id === importId);
+    if (!selected) return;
+    setPersistedImportId(importId);
+    setPersistedStatus(selected.status);
+    setPersistedIssues([]);
+    setReplaceExisting(false);
+    setReplacementReason("");
+    const { data, error } = await supabase.from("balance_import_issues")
+      .select("id, code, severity, message, source_row, acknowledged_at")
+      .eq("import_id", importId).order("created_at", { ascending: true });
+    if (error) return toast.error("Impossible de relire les anomalies de cet import : " + error.message);
+    setPersistedIssues(data ?? []);
   }
 
   async function acknowledgePersistedIssue(issueId: string) {
@@ -349,6 +389,7 @@ function BalanceImportPage() {
       .eq("import_id", persistedImportId).order("created_at", { ascending: true });
     if (readError) return toast.error(readError.message);
     setPersistedIssues(data ?? []);
+    setHistoryReload((value) => value + 1);
     toast.success("Point à vérifier confirmé et journalisé.");
   }
 
@@ -364,6 +405,7 @@ function BalanceImportPage() {
     if (error) return toast.error(error.message);
     if (!data) return toast.error("La validation n'a retourné aucun résultat.");
     setPersistedStatus("valide");
+    setHistoryReload((value) => value + 1);
     toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
   }
 
@@ -383,7 +425,45 @@ function BalanceImportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Importer une balance" subtitle={`${ws.activeCompany.name} · Exercice ${ws.activeFiscalYear.label}`} />
+      <PageHeader title="Importer une balance" subtitle={ws.activeCompany.name + " · Exercice " + ws.activeFiscalYear.label} />
+      <Panel title="Historique des imports" icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">Les 20 derniers imports de l’entreprise et de l’exercice actifs, y compris les brouillons, analyses et versions validées.</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => setHistoryReload((value) => value + 1)} disabled={historyLoading}>{historyLoading ? "Actualisation…" : "Actualiser"}</Button>
+        </div>
+        {importHistory.length === 0
+          ? <p className="mt-4 rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">{historyLoading ? "Chargement de l’historique…" : "Aucun import enregistré pour cet exercice."}</p>
+          : <div className="mt-4 divide-y rounded-lg border">
+            {importHistory.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{item.file_name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{item.period_start} → {item.period_end} · {new Date(item.created_at).toLocaleString("fr-FR")} · Version {item.version}{item.is_reference ? " · Référence" : ""}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">État : {item.status.replaceAll("_", " ")}{item.analysed_at ? " · Analyse serveur effectuée" : ""}</p>
+                </div>
+                <Button type="button" size="sm" variant={persistedImportId === item.id ? "brand" : "outline"} onClick={() => void selectHistoryImport(item.id)}>{persistedImportId === item.id ? "Sélectionné" : "Consulter"}</Button>
+              </div>
+            ))}
+          </div>}
+        {persistedImportId && !result && <div className="mt-4 space-y-3 rounded-lg border bg-muted/20 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold">Détail de l’import sélectionné · {persistedStatus ?? "état inconnu"}</p>
+            <Button type="button" size="sm" variant="ghost" onClick={() => { setPersistedImportId(null); setPersistedStatus(null); setPersistedIssues([]); }}>Fermer</Button>
+          </div>
+          {persistedIssues.length === 0
+            ? <p className="text-xs text-muted-foreground">Aucune anomalie enregistrée, ou aucune analyse serveur disponible.</p>
+            : persistedIssues.map((issue) => <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2">
+              <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? "Ligne " + issue.source_row + " · " : ""}{issue.severity}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
+              {persistedStatus === "analyse" && issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
+            </div>)}
+          {persistedStatus === "analyse" && <div className="space-y-3">
+            <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} /><span>Remplacer une balance déjà validée pour cette même période.</span></label>
+            {replaceExisting && <label className="block space-y-1 text-xs"><span>Motif obligatoire (10 à 500 caractères)</span><textarea className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={500} value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)} /></label>}
+            <Button type="button" size="sm" variant="brand" onClick={() => void validatePersistedImport()} disabled={persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>Valider cette balance</Button>
+          </div>}
+          {persistedStatus === "valide" && <p className="text-sm font-medium text-emerald-700">Cette version est déjà validée et conservée dans l’historique.</p>}
+        </div>}
+      </Panel>
       <Panel title="1. Sélectionner le fichier Excel" icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}>
         <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-center">
           <Upload className="mx-auto h-8 w-8 text-primary" />
