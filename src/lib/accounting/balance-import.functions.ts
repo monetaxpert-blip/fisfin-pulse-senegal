@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
+import { aggregateMappedBalanceLines, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -37,6 +38,10 @@ const processSchema = z.object({
   periodType: z.enum(["annuelle", "cumulee", "periodique"]),
   periodMonths: z.number().int().min(1).max(12).optional(),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
+}).superRefine((data, context) => {
+  if (data.periodType !== "annuelle" && (!data.periodMonths || data.periodMonths < 1 || data.periodMonths > 12)) {
+    context.addIssue({ code: "custom", path: ["periodMonths"], message: "Une durée de période comprise entre 1 et 12 mois est obligatoire." });
+  }
 });
 
 async function sha256(bytes: Uint8Array): Promise<string> {
@@ -84,6 +89,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     });
 
     const excluded = new Set(data.excludedRows);
+    if (excluded.size !== data.excludedRows.length) throw new Error("Une ligne source ne peut être exclue qu’une seule fois.");
     const validSourceRows = new Set(parsed.lines.map((line) => line.source_row));
     for (const row of excluded) {
       if (!validSourceRows.has(row)) throw new Error(`La ligne source ${row} ne fait pas partie des lignes exploitables.`);
@@ -97,6 +103,40 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ...parsed.issues.filter((issue) => issue.sourceRow === undefined || !excluded.has(issue.sourceRow)),
       ...controlResult.issues,
     ];
+
+    const assignments = Object.fromEntries(
+      Object.entries(data.variableAssignments).map(([row, variableId]) => [Number(row), variableId]),
+    );
+    for (const [rowKey, variableId] of Object.entries(data.variableAssignments)) {
+      const sourceRow = Number(rowKey);
+      if (!Number.isInteger(sourceRow) || !validSourceRows.has(sourceRow)) {
+        throw new Error(`L’affectation de la ligne source ${rowKey} ne correspond à aucune ligne du classeur.`);
+      }
+      const definition = SYSCOHADA_VARIABLES.find((item) => item.id === variableId);
+      if (!definition || definition.statement === "TFT") {
+        throw new Error(`La variable ${variableId} est inconnue ou ne peut pas être alimentée depuis une balance.`);
+      }
+    }
+    for (const variableId of data.structurallyAbsentVariables) {
+      const definition = SYSCOHADA_VARIABLES.find((item) => item.id === variableId);
+      if (!definition || definition.statement === "TFT") {
+        throw new Error(`Le poste déclaré absent ${variableId} est inconnu ou non admissible.`);
+      }
+    }
+    const aggregation = aggregateMappedBalanceLines(parsed.lines, {
+      mapping: data.mapping as BalanceColumnMapping,
+      assignments,
+      excludedSourceRows: data.excludedRows,
+      exclusionReasons: Object.fromEntries(Object.entries(data.exclusionReasons).map(([row, reason]) => [Number(row), reason])),
+      periodType: data.periodType,
+      periodMonths: data.periodMonths,
+      hasBlockingIssues: activeIssues.some((issue) => issue.severity === "bloquant"),
+    });
+    if (!aggregation.readyToCalculate) {
+      const reasons = [...aggregation.issues, ...aggregation.unmappedRows.slice(0, 20).map((row) => `Ligne ${row} sans affectation SYSCOHADA ni exclusion.`)];
+      throw new Error("Le serveur refuse cet import incomplet : " + reasons.slice(0, 20).join(" "));
+    }
+
     const issues = activeIssues.map((issue) => ({
       import_id: visibleImport.id,
       company_id: visibleImport.company_id,
@@ -164,6 +204,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       blockingIssues: issues.filter((issue) => issue.severity === "bloquant").length,
       reviewIssues: issues.filter((issue) => issue.severity === "a_verifier").length,
       warningIssues: issues.filter((issue) => issue.severity === "avertissement").length,
+      mappedRows: Object.keys(assignments).length,
+      unmappedRows: aggregation.unmappedRows.length,
+      durationMonths: aggregation.durationMonths,
       totals: parsed.totals,
       parserVersion: "fisfin-balance-parser-1.0.0",
     };
