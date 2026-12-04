@@ -51,7 +51,7 @@ describe("validateBalanceControls", () => {
     ], fullMapping);
 
     expect(result.issues.find((item) => item.code === "T01")?.severity).toBe("bloquant");
-    expect(result.issues.find((item) => item.code === "T02")?.severity).toBe("bloquant");
+    expect(result.issues.some((item) => item.code === "T02")).toBe(false);
   });
 
   it("signale un écart inférieur à 1 FCFA comme point à vérifier", () => {
