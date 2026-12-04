@@ -351,6 +351,7 @@ function BalanceImportPage() {
           exclusionReasons: Object.fromEntries(Object.entries(exclusionReasons).map(([row, reason]) => [String(row), reason])),
           variableAssignments: Object.fromEntries(Object.entries(assignments)),
           periodType,
+          periodMonths,
           structurallyAbsentVariables,
         },
       });
