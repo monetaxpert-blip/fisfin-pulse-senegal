@@ -65,6 +65,13 @@ function BalanceImportPage() {
   const [structurallyAbsentVariables, setStructurallyAbsentVariables] = useState<string[]>([]);
 
   const sheet = useMemo(() => inspection?.sheets.find((item) => item.name === sheetName) ?? null, [inspection, sheetName]);
+  const balanceControls = useMemo(
+    () => result ? validateBalanceControls(result.lines, mapping, excludedRows) : null,
+    [result, mapping, excludedRows],
+  );
+  const activeParserIssues = result?.issues.filter(
+    (issue) => issue.severity === "bloquant" && (issue.sourceRow === undefined || !excludedRows.includes(issue.sourceRow)),
+  ) ?? [];
   const aggregation = useMemo(() => result ? aggregateMappedBalanceLines(result.lines, {
     mapping,
     assignments,
@@ -72,8 +79,8 @@ function BalanceImportPage() {
     exclusionReasons,
     periodType,
     periodMonths: periodType === "cumulee" ? periodMonths : undefined,
-    hasBlockingIssues: result.issues.some((issue) => issue.severity === "bloquant"),
-  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths]);
+    hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
+  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
@@ -214,8 +221,6 @@ function BalanceImportPage() {
         headerRow: headerRow + (sheet.startRow ?? 0),
         mapping: actualMapping,
       });
-      const controls = validateBalanceControls(parsed.lines, mapping);
-      parsed.issues.push(...controls.issues);
       setResult(parsed);
       setAssignments({});
       setExcludedRows([]);
@@ -231,8 +236,12 @@ function BalanceImportPage() {
     }
   }
 
-  const blocking = result?.issues.filter((issue) => issue.severity === "bloquant").length ?? 0;
-  const warnings = result?.issues.length ?? 0;
+  const allIssues = [...(result?.issues ?? []), ...(balanceControls?.issues ?? [])];
+  const activeIssues = allIssues.filter(
+    (issue) => issue.sourceRow === undefined || !excludedRows.includes(issue.sourceRow),
+  );
+  const blocking = activeIssues.filter((issue) => issue.severity === "bloquant").length;
+  const warnings = activeIssues.length;
 
   if (!ws.activeCompany) {
     return <div className="space-y-4"><PageHeader title="Importer une balance" subtitle="Aucune entreprise active." /><Panel><p className="text-sm text-muted-foreground">Créez ou sélectionnez une entreprise avant de préparer un import.</p></Panel></div>;
@@ -413,7 +422,7 @@ function BalanceImportPage() {
               </div>
             )}
           </div>
-          {result.issues.length > 0 && <div className="mt-5 space-y-2"><h3 className="font-semibold">Anomalies détectées</h3>{result.issues.slice(0, 100).map((issue, index) => <div key={index} className="flex gap-2 rounded-lg border p-3 text-sm"><AlertTriangle className={issue.severity === "bloquant" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} /><div><p className="font-medium">{issue.message}</p><p className="text-xs text-muted-foreground">{issue.sourceRow ? `Ligne source ${issue.sourceRow} · ` : ""}{issue.code}</p></div></div>)}</div>}
+          {allIssues.length > 0 && <div className="mt-5 space-y-2"><h3 className="font-semibold">Anomalies détectées</h3>{allIssues.slice(0, 100).map((issue, index) => <div key={index} className="flex gap-2 rounded-lg border p-3 text-sm"><AlertTriangle className={issue.severity === "bloquant" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} /><div><p className="font-medium">{issue.message}</p><p className="text-xs text-muted-foreground">{issue.sourceRow ? `Ligne source ${issue.sourceRow} · ` : ""}{issue.code}</p></div></div>)}</div>}
           <div className="mt-5 overflow-x-auto rounded-lg border"><table className="w-full min-w-[700px] text-left text-xs"><thead className="bg-muted/50"><tr><th className="px-3 py-2">Compte</th><th className="px-3 py-2">Intitulé</th><th className="px-3 py-2 text-right">Débit période</th><th className="px-3 py-2 text-right">Crédit période</th><th className="px-3 py-2">Ligne</th></tr></thead><tbody>{result.lines.slice(0, 100).map((line) => <tr key={line.source_row} className="border-t"><td className="px-3 py-2 font-medium">{line.account_number}</td><td className="px-3 py-2">{line.account_label ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_debit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_credit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2">{line.source_row}</td></tr>)}</tbody></table></div>
           <p className="mt-3 text-xs text-muted-foreground">Aperçu limité aux 100 premières lignes. Le fichier est analysé localement dans le navigateur ; aucune donnée n'est encore enregistrée dans FISFIN.</p>
           <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50/50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><p>Cette étape vérifie le fichier et ses colonnes. L'enregistrement sécurisé, la validation comptable et le calcul des indicateurs seront activés après raccordement aux règles serveur et aux contrôles de la base.</p></div>
