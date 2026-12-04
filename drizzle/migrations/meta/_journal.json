@@ -64,6 +64,20 @@
       "when": 1796169602000,
       "tag": "0008_phase2_private_balances_bucket",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796169603000,
+      "tag": "0009_harden_import_helpers_and_fk_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796391900000,
+      "tag": "0010_fiscal_obligations_calendar",
+      "breakpoints": true
     }
   ]
 }
