@@ -20,12 +20,13 @@ const nav = [
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/entreprises", label: "Mes entreprises", icon: Building2 },
   { to: "/exercices", label: "Exercices comptables", icon: CalendarRange },
+  { to: "/imports", label: "Balances mensuelles", icon: FileSpreadsheet },
+  { to: "/analyse-financiere", label: "Analyse financière", icon: LineChart },
+  { to: "/echeances-fiscales", label: "Calendrier fiscal", icon: CalendarDays },
   { to: "/profil", label: "Profil et paramètres", icon: UserRound },
 ] as const;
 
 const upcoming = [
-  { label: "Données comptables", icon: FileSpreadsheet },
-  { label: "Analyse financière", icon: LineChart },
   { label: "Rapports", icon: FileText },
 ];
 
@@ -40,11 +41,11 @@ export function AppShell({ user }: { user: User }) {
 function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <div className="flex h-full flex-col bg-sidebar-gradient text-sidebar-foreground">
-      <div className="p-5">
-        <LogoLink className="flex w-full py-2" imgClassName="h-16" />
+    <div className="fisfin-sidebar flex h-full flex-col bg-sidebar-gradient text-sidebar-foreground">
+      <div className="border-b border-sidebar-border/70 px-5 py-6">
+        <LogoLink className="flex w-full py-2" imgClassName="h-[4.25rem]" />
       </div>
-      <nav className="flex-1 space-y-1 px-3">
+      <nav className="flex-1 space-y-1.5 px-3 py-5">
         {nav.map((item) => {
           const active = path === item.to || path.startsWith(item.to + "/");
           return (
@@ -53,8 +54,8 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
               to={item.to}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                active ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-card" : "text-sidebar-foreground/85 hover:bg-sidebar-accent",
+                "fisfin-nav-item flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-200",
+                active ? "fisfin-nav-active bg-sidebar-primary text-sidebar-primary-foreground shadow-card" : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:translate-x-0.5",
               )}
             >
               <item.icon className="h-5 w-5" />
@@ -73,7 +74,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="p-6">
-        <p className="font-display text-lg italic leading-snug text-sidebar-foreground/90">Des décisions éclairées<br />pour un avenir solide</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-sidebar-muted">FISFIN · Finance &amp; suivi financier</p><p className="mt-2 font-display text-lg font-semibold leading-snug text-sidebar-foreground">Votre gestion,<br />simplifiée.</p>
         <div className="mt-3 h-0.5 w-10 bg-sidebar-primary" />
       </div>
     </div>
@@ -95,8 +96,8 @@ function ShellInner() {
   }
 
   return (
-    <div className="flex min-h-screen w-full">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block"><SidebarContentBlock /></aside>
+    <div className="fisfin-app flex min-h-screen w-full">
+      <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[276px] shrink-0 lg:block"><SidebarContentBlock /></aside>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-72 border-0 p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
@@ -105,7 +106,7 @@ function ShellInner() {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur md:px-8">
+        <header className="fisfin-topbar sticky top-0 z-20 flex h-[76px] items-center gap-3 border-b bg-card/95 px-4 backdrop-blur md:px-8">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -157,7 +158,7 @@ function ShellInner() {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="flex-1 p-4 md:p-8">
+        <main className="fisfin-main flex-1 p-4 md:px-8 md:py-8 xl:px-10">
           <Outlet />
         </main>
       </div>

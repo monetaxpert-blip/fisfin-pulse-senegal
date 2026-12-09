@@ -368,6 +368,75 @@ export type Database = {
         }
         Relationships: []
       }
+      fiscal_obligations: {
+        Row: {
+          archived_at: string | null
+          category: string
+          completed_at: string | null
+          company_id: string
+          created_at: string
+          created_by: string
+          due_date: string
+          fiscal_year_id: string
+          id: string
+          notes: string | null
+          period_label: string | null
+          source_reference: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          category: string
+          completed_at?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string
+          due_date: string
+          fiscal_year_id: string
+          id?: string
+          notes?: string | null
+          period_label?: string | null
+          source_reference?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          category?: string
+          completed_at?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          due_date?: string
+          fiscal_year_id?: string
+          id?: string
+          notes?: string | null
+          period_label?: string | null
+          source_reference?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_obligations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_obligations_fiscal_year_id_fkey"
+            columns: ["fiscal_year_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_years"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fiscal_years: {
         Row: {
           closed_at: string | null

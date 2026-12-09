@@ -1,0 +1,300 @@
+import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
+
+export interface SyscohadaVariable {
+  id: string;
+  label: string;
+  aliases: string[];
+  statement: "Bilan actif" | "Bilan passif" | "Compte de résultat" | "TFT";
+  nature: string;
+  confidence: string;
+}
+
+const RAW_MAPPING = [
+["V101","Immobilisations incorporelles (nettes)",["Immobilisations incorporelles","Actifs incorporels","Frais de développement","Logiciels et brevets","Fonds commercial"],"Bilan actif","Débiteur","Moyen"],
+["V102","Terrains",["Terrains","Terrains et aménagements de terrains (si non séparés de V104)"],"Bilan actif","Débiteur","Élevé"],
+["V103","Bâtiments",["Bâtiments","Constructions","Bâtiments industriels et administratifs"],"Bilan actif","Débiteur","Élevé"],
+["V104","Aménagements, agencements et installations",["Aménagements et installations","Agencements","Installations techniques"],"Bilan actif","Débiteur","Moyen"],
+["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage industriel","Mobilier de bureau","Matériel informatique","Actifs biologiques"],"Bilan actif","Débiteur","Élevé"],
+["V106","Matériel de transport",["Matériel de transport","Véhicules","Matériel roulant"],"Bilan actif","Débiteur","Élevé"],
+["V108","Immobilisations financières",["Immobilisations financières","Titres de participation","Prêts et créances non courants","Dépôts et cautionnements"],"Bilan actif","Débiteur","Moyen"],
+["V110","Actif circulant HAO",["Actif circulant HAO","Actif HAO"],"Bilan actif","Débiteur","Moyen"],
+["V111","Stocks de marchandises",["Stocks de marchandises","Marchandises en stock"],"Bilan actif","Débiteur","Élevé"],
+["V112","Stocks de matières premières et autres approvisionnements",["Matières premières","Approvisionnements","Fournitures stockées"],"Bilan actif","Débiteur","Élevé"],
+["V113","En-cours et produits fabriqués (stocks)",["En-cours de production","Produits finis","Produits fabriqués en stock"],"Bilan actif","Débiteur","Moyen"],
+["V114","Fournisseurs, avances versées",["Avances fournisseurs","Acomptes versés sur commandes","Fournisseurs débiteurs"],"Bilan actif","Débiteur","Moyen"],
+["V115","Clients",["Clients","Créances clients","Clients et comptes rattachés"],"Bilan actif","Débiteur","Élevé"],
+["V116","Autres créances",["Autres créances","Créances diverses","Débiteurs divers","État débiteur"],"Bilan actif","Débiteur","Moyen"],
+["V118","Titres de placement",["Titres de placement","Valeurs mobilières de placement","VMP"],"Bilan actif","Débiteur","Élevé"],
+["V119","Valeurs à encaisser",["Valeurs à encaisser","Effets à l'encaissement","Chèques à encaisser"],"Bilan actif","Débiteur","Moyen"],
+["V120","Banques, chèques postaux, caisse",["Banques","Caisse","Disponibilités","Trésorerie disponible"],"Bilan actif","Débiteur","Élevé"],
+["V122","Écart de conversion-actif",["Écart de conversion actif","Perte de change latente"],"Bilan actif","Débiteur","Faible variance mais rare"],
+["V201","Capital",["Capital","Capital social"],"Bilan passif","Créditeur","Élevé"],
+["V202","Apporteurs, capital non appelé",["Capital non appelé","Actionnaires, capital souscrit non appelé"],"Bilan passif","Débiteur (soustractif)","Moyen"],
+["V203","Primes liées au capital social",["Primes d'émission","Primes liées au capital"],"Bilan passif","Créditeur","Élevé"],
+["V204","Écarts de réévaluation",["Écarts de réévaluation"],"Bilan passif","Créditeur","Faible variance mais rare"],
+["V205","Réserves",["Réserves","Réserve légale","Réserves statutaires","Réserves libres"],"Bilan passif","Créditeur","Élevé"],
+["V206","Report à nouveau",["Report à nouveau","RAN","Pertes antérieures"],"Bilan passif","Créditeur ou débiteur selon signe","Élevé"],
+["V207","Résultat net de l'exercice (bilan)",["Résultat net de l'exercice","Résultat de l'exercice","Bénéfice net","Perte nette"],"Bilan passif","Créditeur ou débiteur selon signe","Élevé"],
+["V208","Subventions d'investissement",["Subventions d'investissement","Subventions d'équipement"],"Bilan passif","Créditeur","Moyen"],
+["V209","Provisions réglementées",["Provisions réglementées","Amortissements dérogatoires"],"Bilan passif","Créditeur","Moyen"],
+["V211","Emprunts et dettes financières diverses",["Emprunts","Dettes financières","Emprunts bancaires","Dettes de crédit-bail (si non isolées, cf. V212)"],"Bilan passif","Créditeur","Élevé"],
+["V212","Dettes de location-acquisition",["Dettes de crédit-bail","Location-acquisition","Location financement"],"Bilan passif","Créditeur","Variable"],
+["V213","Provisions pour risques et charges (financières)",["Provisions pour risques et charges","Provisions pour litiges"],"Bilan passif","Créditeur","Moyen"],
+["V216","Dettes circulantes HAO",["Dettes circulantes HAO","Dettes HAO"],"Bilan passif","Créditeur","Moyen"],
+["V217","Clients, avances reçues",["Avances clients","Acomptes reçus","Clients créditeurs"],"Bilan passif","Créditeur","Moyen"],
+["V218","Fournisseurs d'exploitation",["Fournisseurs","Dettes fournisseurs","Fournisseurs et comptes rattachés"],"Bilan passif","Créditeur","Élevé"],
+["V219","Dettes fiscales et sociales",["Dettes fiscales et sociales","État, TVA à payer","Organismes sociaux"],"Bilan passif","Créditeur","Élevé"],
+["V220","Autres dettes",["Autres dettes","Créditeurs divers","Personnel, rémunérations dues"],"Bilan passif","Créditeur","Moyen"],
+["V222","Banques, crédits d'escompte",["Crédits d'escompte","Effets escomptés non échus"],"Bilan passif","Créditeur","Moyen"],
+["V223","Banques, crédits de trésorerie et découverts",["Découverts bancaires","Crédits de trésorerie","Concours bancaires courants"],"Bilan passif","Créditeur","Élevé"],
+["V225","Écart de conversion-passif",["Écart de conversion passif","Gain de change latent"],"Bilan passif","Créditeur","Faible variance mais rare"],
+["V301","Ventes de marchandises",["Ventes de marchandises","Chiffre d'affaires négoce"],"Compte de résultat","Créditeur","Élevé"],
+["V302","Achats de marchandises",["Achats de marchandises"],"Compte de résultat","Débiteur","Élevé"],
+["V303","Variation de stocks de marchandises",["Variation de stocks de marchandises"],"Compte de résultat","Débiteur ou créditeur selon signe","Moyen"],
+["V305","Ventes de produits fabriqués",["Ventes de produits fabriqués","Ventes de produits finis"],"Compte de résultat","Créditeur","Élevé"],
+["V306","Travaux, services vendus",["Prestations de services","Travaux facturés","Ventes de services"],"Compte de résultat","Créditeur","Élevé"],
+["V307","Production stockée (ou déstockée)",["Production stockée","Variation de stocks de produits finis"],"Compte de résultat","Créditeur ou débiteur selon signe","Élevé"],
+["V308","Production immobilisée",["Production immobilisée","Travaux faits par l'entreprise pour elle-même"],"Compte de résultat","Créditeur","Élevé"],
+["V309","Produits accessoires",["Produits accessoires","Locations diverses","Commissions reçues"],"Compte de résultat","Créditeur","Moyen"],
+["V312","Achats de matières premières et fournitures liées",["Achats de matières premières","Achats de matières et fournitures"],"Compte de résultat","Débiteur","Élevé"],
+["V313","Variation de stocks de matières premières",["Variation de stocks de matières premières"],"Compte de résultat","Débiteur ou créditeur selon signe","Moyen"],
+["V314","Autres achats",["Autres achats","Achats non stockés","Eau et électricité"],"Compte de résultat","Débiteur","Élevé"],
+["V315","Variation de stocks d'autres approvisionnements",["Variation de stocks d'autres approvisionnements"],"Compte de résultat","Débiteur ou créditeur selon signe","Faible variance mais rare"],
+["V316","Transports",["Transports","Frais de transport"],"Compte de résultat","Débiteur","Élevé"],
+["V317","Services extérieurs",["Services extérieurs","Autres services extérieurs","Locations et charges locatives","Honoraires","Assurances"],"Compte de résultat","Débiteur","Élevé"],
+["V318","Impôts et taxes",["Impôts et taxes","Contribution des patentes","Taxes diverses d'exploitation"],"Compte de résultat","Débiteur","Élevé"],
+["V319","Autres charges",["Autres charges","Charges diverses de gestion courante"],"Compte de résultat","Débiteur","Moyen"],
+["V320","Subvention d'exploitation",["Subventions d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales"],"Compte de résultat","Débiteur","Élevé"],
+["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
+["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
+["V328","Revenus financiers",["Revenus financiers","Produits financiers","Intérêts reçus"],"Compte de résultat","Créditeur","Élevé"],
+["V329","Reprises de provisions et dépréciations financières",["Reprises financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V330","Transferts de charges financières",["Transferts de charges financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V331","Frais financiers",["Frais financiers","Charges financières","Intérêts d'emprunts","Agios"],"Compte de résultat","Débiteur","Élevé"],
+["V332","Dotations aux provisions et dépréciations financières",["Dotations financières"],"Compte de résultat","Débiteur","Faible variance mais rare"],
+["V335","Produits des cessions d'immobilisations",["Produits de cession d'immobilisations","Plus-values de cession"],"Compte de résultat","Créditeur","Moyen"],
+["V336","Autres produits HAO",["Autres produits HAO","Produits exceptionnels"],"Compte de résultat","Créditeur","Moyen"],
+["V337","Valeurs comptables des cessions d'immobilisations",["Valeur comptable des cessions","VNC des immobilisations cédées"],"Compte de résultat","Débiteur","Moyen"],
+["V338","Autres charges HAO",["Autres charges HAO","Charges exceptionnelles"],"Compte de résultat","Débiteur","Moyen"],
+["V340","Participation des travailleurs",["Participation des travailleurs","Intéressement"],"Compte de résultat","Débiteur","Faible variance mais rare"],
+["V341","Impôts sur le résultat",["Impôts sur les bénéfices","Impôt sur les sociétés","IS"],"Compte de résultat","Débiteur","Élevé"],
+["V404","Décaissements liés aux acquisitions d'immobilisations",["Acquisitions d'immobilisations","Investissements"],"TFT","Débiteur","Moyen"],
+["V405","Encaissements liés aux cessions d'immobilisations",["Cessions d'immobilisations","Produits de cession encaissés"],"TFT","Créditeur","Moyen"],
+["V407","Augmentations de capital par apports nouveaux",["Augmentation de capital","Apports en capital"],"TFT","Créditeur","Faible variance mais rare"],
+["V408","Emprunts et dettes financières nouveaux",["Nouveaux emprunts","Emprunts souscrits"],"TFT","Créditeur","Moyen"],
+["V409","Remboursements des emprunts et dettes financières",["Remboursements d'emprunts","Remboursements de dettes financières"],"TFT","Débiteur","Moyen"],
+["V410","Dividendes versés",["Dividendes versés","Distributions aux associés"],"TFT","Débiteur","Moyen"],
+["V413","Trésorerie nette au début de l'exercice",["Trésorerie d'ouverture","Trésorerie au 1er janvier"],"TFT","Débiteur ou créditeur selon signe","Élevé"]
+] as const;
+
+export const SYSCOHADA_VARIABLES: SyscohadaVariable[] = RAW_MAPPING.map(([id, label, aliases, statement, nature, confidence]) => ({
+  id,
+  label,
+  aliases: [...aliases],
+  statement,
+  nature,
+  confidence,
+}));
+
+const VARIABLE_BY_ID = new Map(SYSCOHADA_VARIABLES.map((item) => [item.id, item]));
+
+export function normalizeAccountingLabel(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export interface MappingSuggestion {
+  sourceRow: number;
+  accountNumber: string;
+  accountLabel: string | null;
+  status: "proposition" | "ambigue" | "aucune";
+  suggestedVariableId: string | null;
+  candidates: Array<{ id: string; label: string; confidence: string }>;
+}
+
+export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
+  const rawLabel = (line.account_label ?? "").trim();
+  const accountPrefix = line.account_number.trim();
+  const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountPrefix.toLowerCase()) &&
+    (rawLabel.length === accountPrefix.length || /[\s\-–:/.]/.test(rawLabel[accountPrefix.length] ?? ""));
+  const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountPrefix.length).replace(/^[\s\-–:/.]+/, "") : rawLabel);
+  const matches = SYSCOHADA_VARIABLES.filter((item) =>
+    item.statement !== "TFT" &&
+    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
+  );
+  const candidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
+  return {
+    sourceRow: line.source_row,
+    accountNumber: line.account_number,
+    accountLabel: line.account_label,
+    status: candidates.length === 1 ? "proposition" : candidates.length > 1 ? "ambigue" : "aucune",
+    suggestedVariableId: candidates.length === 1 ? candidates[0]!.id : null,
+    candidates,
+  };
+}
+
+export interface VariableAggregationResult {
+  variables: Record<string, number>;
+  unmappedRows: number[];
+  excludedRows: number[];
+  issues: string[];
+  readyToCalculate: boolean;
+  tftProvided: false;
+  durationMonths: number | null;
+}
+
+export interface VariableAggregationOptions {
+  mapping: BalanceColumnMapping;
+  assignments: Record<number, string>;
+  excludedSourceRows?: number[];
+  exclusionReasons?: Record<number, string>;
+  periodType: "annuelle" | "cumulee" | "periodique";
+  periodMonths?: number;
+  hasBlockingIssues?: boolean;
+}
+
+/**
+ * Agrège uniquement les comptes explicitement affectés par l'utilisateur.
+ * Les cellules vides d'un côté débit/crédit valent zéro uniquement si les deux
+ * colonnes correspondantes ont été associées ; une colonne absente ne vaut jamais zéro.
+ * Les sous-totaux et totaux calculés ne sont pas mappables depuis une balance.
+ */
+export function aggregateMappedBalanceLines(
+  lines: BalanceLineDraft[],
+  options: VariableAggregationOptions,
+): VariableAggregationResult {
+  const excluded = new Set(options.excludedSourceRows ?? []);
+  const variables: Record<string, number> = {};
+  const unmappedRows: number[] = [];
+  const issues: string[] = [];
+  const directLines = lines.filter((line) => !excluded.has(line.source_row));
+  for (const sourceRow of excluded) {
+    const reason = options.exclusionReasons?.[sourceRow]?.trim() ?? "";
+    if (reason.length < 10 || reason.length > 500) {
+      issues.push(`Ligne ${sourceRow} : un motif d'exclusion de 10 à 500 caractères est obligatoire.`);
+    }
+  }
+  if (options.periodType === "cumulee" && (!options.periodMonths || options.periodMonths < 1 || options.periodMonths > 12)) {
+    issues.push("Période cumulée : renseignez le nombre de mois couverts (1 à 12) pour conserver la durée réelle de l’exercice.");
+  }
+
+  for (const line of directLines) {
+    const variableId = options.assignments[line.source_row];
+    if (!variableId) {
+      unmappedRows.push(line.source_row);
+      continue;
+    }
+    const definition = VARIABLE_BY_ID.get(variableId);
+    if (!definition || definition.statement === "TFT") {
+      issues.push(`Ligne ${line.source_row} : variable ${variableId} inconnue ou non importable depuis une balance.`);
+      continue;
+    }
+
+    const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
+    if (!isBalance && options.periodType === "periodique") {
+      issues.push(`Ligne ${line.source_row} : un mouvement mensuel isolé ne permet pas de calculer un état annuel. Reconstituer l'exercice complet avant analyse.`);
+      continue;
+    }
+
+    const debitField = isBalance ? "closing_debit" : "period_debit";
+    const creditField = isBalance ? "closing_credit" : "period_credit";
+    if (options.mapping[debitField] === undefined || options.mapping[creditField] === undefined) {
+      issues.push(`Ligne ${line.source_row} : les deux colonnes débit et crédit requises pour ${variableId} ne sont pas associées.`);
+      continue;
+    }
+
+    const debitRaw = line[debitField];
+    const creditRaw = line[creditField];
+    if (debitRaw === null && creditRaw === null) {
+      issues.push(`Ligne ${line.source_row} : aucun montant dans les colonnes mappées ; elle doit être corrigée ou explicitement exclue.`);
+      continue;
+    }
+    const debit = debitRaw ?? 0;
+    const credit = creditRaw ?? 0;
+    const signed = definition.nature.startsWith("Débiteur") ? debit - credit : credit - debit;
+    variables[variableId] = (variables[variableId] ?? 0) + signed;
+  }
+
+  return {
+    variables,
+    unmappedRows,
+    excludedRows: [...excluded].sort((a, b) => a - b),
+    issues,
+    readyToCalculate: unmappedRows.length === 0 && issues.length === 0 && !options.hasBlockingIssues && directLines.length > 0,
+    tftProvided: false,
+    durationMonths: options.periodType === "annuelle" ? 12 : options.periodType === "periodique" ? 1 : options.periodMonths ?? null,
+  };
+}
+
+
+export interface DerivedVariableResult {
+  variables: Record<string, number>;
+  derivedIds: string[];
+  missingIds: string[];
+  assumedAbsentIds: string[];
+}
+
+function sumIfComplete(values: Record<string, number>, ids: string[], signs: number[] = [], absent: Set<string> = new Set()): number | null {
+  let total = 0;
+  for (let index = 0; index < ids.length; index += 1) {
+    const id = ids[index]!;
+    if (absent.has(id)) {
+      total += (values[id] ?? 0) * (signs[index] ?? 1);
+      continue;
+    }
+    if (typeof values[id] !== "number" || !Number.isFinite(values[id])) return null;
+    total += values[id]! * (signs[index] ?? 1);
+  }
+  return total;
+}
+
+/** Reconstitue uniquement les sous-totaux dont les formules sont explicites dans le dictionnaire V1. */
+export function deriveFinancialVariables(source: Record<string, number>, structurallyAbsentVariables: string[] = []): DerivedVariableResult {
+  const variables = { ...source };
+  const derivedIds: string[] = [];
+  const missingIds: string[] = [];
+  const absent = new Set(structurallyAbsentVariables);
+  for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
+  const derive = (id: string, dependencies: string[], signs: number[] = []) => {
+    if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
+    const value = sumIfComplete(variables, dependencies, signs, absent);
+    if (value === null) {
+      missingIds.push(id);
+      return;
+    }
+    variables[id] = value;
+    derivedIds.push(id);
+  };
+
+  derive("V107", ["V102", "V103", "V104", "V105", "V106"]);
+  derive("V109", ["V101", "V107", "V108"]);
+  derive("V117", ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]);
+  derive("V121", ["V118", "V119", "V120"]);
+  derive("V123", ["V109", "V117", "V121", "V122"]);
+  derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
+  derive("V214", ["V211", "V212", "V213"]);
+  derive("V215", ["V210", "V214"]);
+  derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
+  derive("V224", ["V222", "V223"]);
+  derive("V226", ["V215", "V221", "V224", "V225"]);
+  derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
+  derive("V310", ["V301", "V305", "V306"]);
+  derive("V311", ["V305", "V306", "V307", "V308"]);
+  derive("V321", ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  derive("V323", ["V321", "V322"], [1, -1]);
+  derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
+  derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
+  derive("V334", ["V327", "V333"]);
+  derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
+  derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
+  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
+
+  return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
+}
