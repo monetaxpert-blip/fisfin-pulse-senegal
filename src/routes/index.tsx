@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  ArrowRight, ArrowUpRight, CalendarClock, FileSpreadsheet, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock, Activity, Layers3, TrendingUp,
+  ArrowRight, ArrowUpRight, CalendarClock, FileSpreadsheet, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock, Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LogoLink } from "@/components/brand/Logo";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
 });
 
 const links = [
-  { href: "#decouvrir", label: "La méthode" },
+  { href: "#suivi", label: "Suivi financier" },
   { href: "#fonctionnalites", label: "Fonctionnalités" },
   { href: "#approche", label: "Notre approche" },
 ];
@@ -88,10 +88,11 @@ function Nav() {
 }
 
 function Hero() {
-  const stages = [
-    { n: "01", icon: FileSpreadsheet, title: "Vos données", detail: "La balance comptable de chaque période." },
-    { n: "02", icon: Activity, title: "Votre situation", detail: "Les équilibres financiers prennent forme." },
-    { n: "03", icon: TrendingUp, title: "Vos décisions", detail: "Des repères concrets pour agir." },
+  const focusAreas = [
+    { icon: BarChart3, title: "Rentabilité", detail: "Activité, marges et résultats" },
+    { icon: Droplet, title: "Trésorerie", detail: "FRNG, BFR et trésorerie nette" },
+    { icon: Scale, title: "Structure financière", detail: "Ressources, dettes et équilibre" },
+    { icon: Activity, title: "Évolution périodique", detail: "Comparer les périodes de l’exercice" },
   ];
 
   return (
@@ -101,7 +102,7 @@ function Hero() {
         <div className="animate-rise">
           <p className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/60 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-muted sm:text-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            Le pilotage financier, autrement
+            Le pilotage financier des PME
           </p>
           <h1 className="mt-8 max-w-[12ch] font-display text-[2.8rem] font-bold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[4.35rem]">
             De vos chiffres à une <span className="text-gradient-brand">vision claire.</span>
@@ -114,7 +115,7 @@ function Hero() {
               <Link to="/auth" search={{ mode: "signup" }}>Créer mon espace<ArrowUpRight className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></Link>
             </Button>
             <Button asChild variant="nav" size="xl">
-              <a href="#decouvrir">Découvrir la méthode</a>
+              <a href="#suivi">Découvrir le suivi financier</a>
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-sidebar-muted">
@@ -124,51 +125,41 @@ function Hero() {
           </div>
         </div>
 
-        <div id="decouvrir" className="fisfin-hero-visual animate-rise scroll-mt-28 [animation-delay:160ms]">
+        <div className="animate-rise [animation-delay:160ms]">
           <div className="relative mx-auto max-w-[560px]">
             <div className="pointer-events-none absolute -inset-8 rounded-full bg-primary/20 blur-3xl" />
             <div className="relative overflow-hidden rounded-[30px] border border-white/15 bg-[linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025))] p-6 shadow-[0_35px_100px_rgba(0,0,0,.28)] backdrop-blur-xl sm:p-8">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-muted">La méthode FISFIN</p>
-                  <h2 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">Une lecture en mouvement.</h2>
+                  <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-muted">Pilotage périodique</p>
+                  <h2 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">Le suivi financier, chaque mois.</h2>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white">
-                  <Layers3 className="h-5 w-5" />
-                </div>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white">
+                  <Activity className="h-5 w-5" />
+                </span>
               </div>
-
-              <div className="relative mt-9 space-y-3">
-                <div className="absolute bottom-10 left-[25px] top-10 w-px bg-gradient-to-b from-primary via-indigo-300/70 to-white/10" />
-                {stages.map((stage, index) => (
-                  <div key={stage.n} className="group relative flex items-center gap-4 rounded-2xl border border-white/10 bg-[#071a3d]/35 p-4 transition-all duration-300 hover:translate-x-1 hover:border-white/25 hover:bg-white/[.07] sm:p-5">
-                    <div className="relative z-10 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-[#132d58] text-blue-200 shadow-[0_8px_24px_rgba(0,0,0,.2)]">
-                      <stage.icon className="h-5 w-5" />
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-sidebar-muted">
+                Une lecture structurée des données comptables pour comprendre les principaux équilibres de votre entreprise.
+              </p>
+              <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                {focusAreas.map((area) => (
+                  <div key={area.title} className="flex min-h-[112px] items-start gap-3 rounded-2xl border border-white/10 bg-[#071a3d]/35 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[.07]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#132d58] text-blue-200">
+                      <area.icon className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-bold text-white">{area.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-sidebar-muted">{area.detail}</p>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-3">
-                        <span className="font-display text-[11px] font-bold tracking-[.16em] text-blue-200/80">{stage.n}</span>
-                        <span className="h-px w-5 bg-white/20" />
-                        <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-sidebar-muted">{index === 0 ? "Entrée" : index === 1 ? "Analyse" : "Action"}</p>
-                      </div>
-                      <h3 className="mt-1 font-display text-lg font-bold text-white sm:text-xl">{stage.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-sidebar-muted">{stage.detail}</p>
-                    </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-sidebar-muted/70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </div>
                 ))}
               </div>
-
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-                <span className="text-xs text-sidebar-muted">De la donnée à la décision</span>
+                <span className="text-xs text-sidebar-muted">Données comptables · SYSCOHADA</span>
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-blue-100">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Une démarche structurée
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Analyse structurée
                 </span>
               </div>
-            </div>
-            <div className="absolute -bottom-5 -left-5 hidden rounded-2xl border border-white/15 bg-[#102746]/95 px-4 py-3 shadow-xl backdrop-blur md:block">
-              <p className="text-[9px] font-semibold uppercase tracking-[.18em] text-sidebar-muted">Votre rythme</p>
-              <p className="mt-1 font-display text-sm font-bold text-white">Chaque mois. Toute l’année.</p>
             </div>
           </div>
         </div>
@@ -193,7 +184,7 @@ function Understand() {
     { icon: BarChart3, title: "Structurer", description: "Organiser les données pour établir une lecture financière cohérente." },
   ];
   return (
-    <section id="fonctionnalites" className="scroll-mt-24 bg-background py-24 md:py-28">
+    <section id="suivi" className="scroll-mt-24 bg-background py-24 md:py-28">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="grid items-start gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20">
           <Reveal>
