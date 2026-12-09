@@ -36,8 +36,8 @@ function Dashboard() {
 
       <Link to="/analyse-financiere" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
         <div>
-          <p className="font-semibold text-navy">Indicateurs financiers de l’exercice</p>
-          <p className="mt-1 text-sm text-muted-foreground">Les valeurs sont recalculées à partir de la dernière balance validée et définie comme référence.</p>
+          <p className="font-semibold text-navy">Votre suivi financier mensuel</p>
+          <p className="mt-1 text-sm text-muted-foreground">Importez une balance chaque mois pour actualiser vos indicateurs et suivre les évolutions de votre entreprise.</p>
         </div>
         <span className="text-sm font-semibold text-primary">Consulter l’analyse financière →</span>
       </Link>
@@ -54,8 +54,8 @@ function Dashboard() {
               <p className="text-muted-foreground">
                 Exercice {ws.activeFiscalYear.label} : du {formatDate(ws.activeFiscalYear.start_date)} au {formatDate(ws.activeFiscalYear.end_date)}.
               </p>
-              <p className="text-sm text-muted-foreground">Préparez votre balance Excel, contrôlez les colonnes et identifiez les anomalies avant son intégration comptable.</p>
-              <Button asChild variant="brand"><Link to="/imports"><Upload />Préparer une balance Excel</Link></Button>
+              <p className="text-sm text-muted-foreground">Importez la balance du mois. FISFIN contrôle les données, reconstitue une situation intermédiaire et prépare le calcul de vos indicateurs.</p>
+              <Button asChild variant="brand"><Link to="/imports"><Upload />Importer la balance du mois</Link></Button>
             </div>
           )}
         </Panel>
@@ -67,7 +67,7 @@ function Dashboard() {
       <div className="grid gap-4 md:grid-cols-3">
         <Link to="/analyse-financiere" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
           <LineChart className="h-6 w-6 shrink-0 text-primary" />
-          <div><p className="font-semibold text-navy">Analyse financière</p><p className="text-sm text-muted-foreground">Consulter les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie nette calculés depuis la balance de référence.</p></div>
+          <div><p className="font-semibold text-navy">Analyse financière</p><p className="text-sm text-muted-foreground">Consulter les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie nette calculés à partir de vos balances mensuelles validées.</p></div>
         </Link>
         <Link to="/analyse-financiere" className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
           <Landmark className="h-6 w-6 shrink-0 text-primary" />
