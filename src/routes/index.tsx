@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  ArrowRight, ArrowUpRight, CalendarClock, FileSpreadsheet, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock,
+  ArrowRight, ArrowUpRight, CalendarClock, FileSpreadsheet, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock, LayoutDashboard, Building2, CalendarRange, Upload, History,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LogoLink } from "@/components/brand/Logo";
@@ -88,20 +88,28 @@ function Nav() {
 }
 
 function Hero() {
+  const previewNav = [
+    { icon: LayoutDashboard, label: "Tableau de bord", active: true },
+    { icon: Building2, label: "Mes entreprises" },
+    { icon: CalendarRange, label: "Exercices comptables" },
+    { icon: FileSpreadsheet, label: "Balances mensuelles" },
+    { icon: BarChart3, label: "Analyse financière" },
+  ];
+
   return (
-    <section id="top" className="fisfin-hero relative isolate overflow-hidden bg-hero px-5 pb-24 pt-36 text-sidebar-foreground md:px-8 md:pb-32 md:pt-44">
+    <section id="top" className="fisfin-hero relative isolate overflow-hidden bg-hero px-5 pb-20 pt-36 text-sidebar-foreground md:px-8 md:pb-28 md:pt-44">
       <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60 [mask-image:linear-gradient(180deg,black,transparent_88%)]" />
-      <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
-        <div className="animate-rise flex flex-col items-center">
+      <div className="relative mx-auto flex max-w-5xl flex-col items-center text-center">
+        <div className="animate-rise flex w-full flex-col items-center">
           <p className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/60 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-muted sm:text-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />
             Le pilotage financier des PME
           </p>
           <h1 className="mt-8 max-w-none font-display text-[2.8rem] font-bold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[4.35rem]">
-            De vos chiffres à une <span className="text-gradient-brand">vision claire.</span>
+            Votre gestion, <span className="text-gradient-brand">simplifiée.</span>
           </h1>
           <p className="mx-auto mt-7 max-w-3xl text-base leading-[1.8] text-sidebar-muted md:text-lg">
-            FISFIN aide les dirigeants de PME à suivre chaque mois leur activité, leur rentabilité et leurs équilibres financiers, à partir de leurs données comptables.
+            FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
           </p>
           <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
             <Button asChild variant="brand" size="xl" className="group">
@@ -117,6 +125,91 @@ function Hero() {
             <span>Référentiel SYSCOHADA</span>
           </div>
         </div>
+
+        <div className="animate-rise mt-16 w-full max-w-6xl overflow-hidden rounded-2xl border border-white/15 bg-background text-foreground shadow-[0_32px_100px_rgba(2,12,32,.35)] [animation-delay:160ms]">
+          <div className="flex h-11 items-center justify-between border-b bg-card px-4 sm:px-5">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#F28B82]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FDD663]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#81C995]" />
+            </div>
+            <span className="text-[10px] font-medium tracking-wide text-muted-foreground sm:text-xs">Espace de travail FISFIN</span>
+            <span className="w-10" />
+          </div>
+          <div className="grid min-h-[390px] grid-cols-1 text-left sm:grid-cols-[180px_1fr] md:grid-cols-[215px_1fr]">
+            <aside className="hidden flex-col bg-sidebar-gradient p-4 text-sidebar-foreground sm:flex md:p-5">
+              <div className="mb-6 flex items-center gap-2.5 border-b border-sidebar-border/70 pb-5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">F</span>
+                <span className="font-display text-base font-bold tracking-tight">FISFIN</span>
+              </div>
+              <p className="mb-3 px-2 text-[9px] font-semibold uppercase tracking-[.16em] text-sidebar-muted">Espace entreprise</p>
+              <nav className="space-y-1">
+                {previewNav.map((item) => (
+                  <div key={item.label} className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[10px] font-medium md:text-xs", item.active ? "bg-sidebar-primary text-sidebar-primary-foreground" : "text-sidebar-foreground/75")}>
+                    <item.icon className="h-3.5 w-3.5 shrink-0" />{item.label}
+                  </div>
+                ))}
+              </nav>
+              <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3">
+                <p className="text-[9px] uppercase tracking-wider text-sidebar-muted">FISFIN</p>
+                <p className="mt-1 text-xs font-semibold">Votre gestion, simplifiée.</p>
+              </div>
+            </aside>
+
+            <div className="min-w-0 bg-muted/35 p-4 sm:p-5 md:p-7">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Tableau de bord</p>
+                  <h3 className="mt-1 text-lg font-bold tracking-tight text-navy sm:text-xl">Votre espace financier</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Retrouvez les informations essentielles de votre entreprise.</p>
+                </div>
+                <span className="rounded-lg border bg-card px-3 py-2 text-[10px] font-medium text-muted-foreground">Entreprise · Exercice</span>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-[1.25fr_.75fr]">
+                <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><FileSpreadsheet className="h-4 w-4" /></span>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-semibold text-navy">Votre suivi financier mensuel</h4>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Importez votre balance comptable pour actualiser votre suivi et préparer l’analyse de la période.</p>
+                    </div>
+                  </div>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/40 p-3">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground"><Upload className="h-4 w-4 text-primary" />Importer une balance</div>
+                    <span className="rounded-md bg-primary px-3 py-2 text-[10px] font-semibold text-primary-foreground">Accéder aux imports</span>
+                  </div>
+                </div>
+                <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-center gap-2">
+                    <History className="h-4 w-4 text-primary" />
+                    <h4 className="text-sm font-semibold text-navy">Dernières activités</h4>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {["Import de balance", "Contrôle des données", "Analyse financière"].map((label, i) => (
+                      <div key={label} className="flex items-center gap-2.5 border-b pb-3 last:border-0 last:pb-0">
+                        <span className="h-2 w-2 rounded-full bg-primary/60" />
+                        <span className="text-[11px] text-muted-foreground">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border bg-card p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-navy"><BarChart3 className="h-4 w-4 text-primary" />Analyse financière</div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Indicateurs de rentabilité, liquidité, solvabilité et équilibre financier.</p>
+                </div>
+                <div className="rounded-xl border bg-card p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-navy"><ShieldCheck className="h-4 w-4 text-primary" />Contrôles et fiabilité</div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Des données vérifiées et des résultats présentés avec leurs limites.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p className="mt-4 text-[10px] tracking-wide text-sidebar-muted/75">Aperçu de l’espace FISFIN · Interface indicative</p>
       </div>
     </section>
   );
