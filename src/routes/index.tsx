@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  ArrowRight, CalendarClock, FileSpreadsheet, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock,
+  ArrowRight, ArrowUpRight, CalendarClock, FileSpreadsheet, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock, Activity, Layers3, TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LogoLink } from "@/components/brand/Logo";
@@ -47,7 +47,7 @@ function Nav() {
   return (
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-300", scrolled || open ? "border-b bg-card/95 shadow-card backdrop-blur" : "border-b border-transparent bg-transparent")}>
       <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-5 md:px-8">
-        <LogoLink imgClassName="h-11" className="bg-transparent px-0 py-0 shadow-none" />
+        <LogoLink tone={scrolled ? "dark" : "light"} surface={false} imgClassName="h-9 w-9" className="px-0 py-0" />
         <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Navigation principale">
           {links.map((l) => (
             <a key={l.href} href={l.href} className={cn("inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", scrolled ? "text-navy hover:bg-accent hover:text-primary" : "text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-foreground")}>
@@ -88,80 +88,89 @@ function Nav() {
 }
 
 function Hero() {
-  const pillars = [
-    { icon: FileSpreadsheet, title: "Vos données comptables", detail: "Une balance mensuelle comme point de départ." },
-    { icon: ShieldCheck, title: "Des contrôles explicites", detail: "Les anomalies sont signalées avant l'analyse." },
-    { icon: BarChart3, title: "Une lecture financière", detail: "Rentabilité, trésorerie et équilibre financier." },
+  const stages = [
+    { n: "01", icon: FileSpreadsheet, title: "Vos données", detail: "La balance comptable de chaque période." },
+    { n: "02", icon: Activity, title: "Votre situation", detail: "Les équilibres financiers prennent forme." },
+    { n: "03", icon: TrendingUp, title: "Vos décisions", detail: "Des repères concrets pour agir." },
   ];
 
   return (
-    <section id="top" className="relative isolate overflow-hidden bg-hero pb-20 pt-32 text-sidebar-foreground md:pb-28 md:pt-40">
-      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-70 [mask-image:linear-gradient(180deg,black,transparent_85%)]" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 md:px-8 lg:grid-cols-[1.02fr_.98fr] lg:gap-16">
+    <section id="top" className="fisfin-hero relative isolate overflow-hidden bg-hero pb-20 pt-32 text-sidebar-foreground md:pb-28 md:pt-40">
+      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60 [mask-image:linear-gradient(180deg,black,transparent_88%)]" />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 md:px-8 lg:grid-cols-[1fr_.92fr] lg:gap-20">
         <div className="animate-rise">
-          <p className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-muted sm:text-xs">
+          <p className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/60 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-muted sm:text-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            Pilotage financier des PME
+            Le pilotage financier, autrement
           </p>
-          <h1 className="mt-7 max-w-[15ch] text-[2.55rem] font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.8rem]">
-            Vos chiffres méritent mieux qu’un simple tableau.
+          <h1 className="mt-8 max-w-[12ch] font-display text-[2.8rem] font-bold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[4.35rem]">
+            De vos chiffres à une <span className="text-gradient-brand">vision claire.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-sidebar-muted md:text-lg">
-            FISFIN transforme vos données comptables en repères financiers pour suivre votre activité, comprendre vos équilibres et préparer vos décisions tout au long de l’exercice.
+          <p className="mt-7 max-w-xl text-base leading-[1.8] text-sidebar-muted md:text-lg">
+            FISFIN aide les dirigeants de PME à suivre chaque mois leur activité, leur rentabilité et leurs équilibres financiers, à partir de leurs données comptables.
           </p>
           <div className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button asChild variant="brand" size="xl">
-              <Link to="/auth" search={{ mode: "signup" }}>Créer mon espace<ArrowRight /></Link>
+            <Button asChild variant="brand" size="xl" className="group">
+              <Link to="/auth" search={{ mode: "signup" }}>Créer mon espace<ArrowUpRight className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></Link>
             </Button>
             <Button asChild variant="nav" size="xl">
-              <a href="#approche">Découvrir le fonctionnement</a>
+              <a href="#decouvrir">Découvrir la méthode</a>
             </Button>
           </div>
-          <p className="mt-6 text-xs leading-relaxed text-sidebar-muted">
-            Conçu pour les PME sénégalaises · Référentiel SYSCOHADA
-          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-sidebar-muted">
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-success" />Conçu pour les PME sénégalaises</span>
+            <span className="hidden h-1 w-1 rounded-full bg-sidebar-muted/50 sm:block" />
+            <span>Référentiel SYSCOHADA</span>
+          </div>
         </div>
 
-        <div id="decouvrir" className="animate-rise scroll-mt-28 [animation-delay:160ms]">
-          <div className="relative rounded-[28px] border border-white/15 bg-white/[0.07] p-3 shadow-[0_32px_90px_rgba(0,0,0,.28)] backdrop-blur-sm sm:p-4">
-            <div className="rounded-[21px] bg-card p-5 text-card-foreground sm:p-7">
-              <div className="flex items-center justify-between gap-4 border-b pb-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary"><Scale className="h-5 w-5" /></span>
-                  <div>
-                    <p className="font-bold text-navy">Le suivi financier</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Une lecture structurée de votre activité</p>
-                  </div>
+        <div id="decouvrir" className="fisfin-hero-visual animate-rise scroll-mt-28 [animation-delay:160ms]">
+          <div className="relative mx-auto max-w-[560px]">
+            <div className="pointer-events-none absolute -inset-8 rounded-full bg-primary/20 blur-3xl" />
+            <div className="relative overflow-hidden rounded-[30px] border border-white/15 bg-[linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025))] p-6 shadow-[0_35px_100px_rgba(0,0,0,.28)] backdrop-blur-xl sm:p-8">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-muted">La méthode FISFIN</p>
+                  <h2 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">Une lecture en mouvement.</h2>
                 </div>
-                <span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-secondary-foreground">FISFIN</span>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white">
+                  <Layers3 className="h-5 w-5" />
+                </div>
               </div>
 
-              <div className="py-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Du document à l’analyse</p>
-                <div className="mt-4 space-y-3">
-                  {pillars.map((pillar, index) => (
-                    <div key={pillar.title} className="flex items-center gap-4 rounded-2xl border bg-background p-4 transition-colors hover:border-primary/30 hover:bg-accent/40">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><pillar.icon className="h-5 w-5" /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-navy">{pillar.title}</p>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{pillar.detail}</p>
-                      </div>
-                      <span className="text-xs font-semibold tabular-nums text-muted-foreground">0{index + 1}</span>
+              <div className="relative mt-9 space-y-3">
+                <div className="absolute bottom-10 left-[25px] top-10 w-px bg-gradient-to-b from-primary via-indigo-300/70 to-white/10" />
+                {stages.map((stage, index) => (
+                  <div key={stage.n} className="group relative flex items-center gap-4 rounded-2xl border border-white/10 bg-[#071a3d]/35 p-4 transition-all duration-300 hover:translate-x-1 hover:border-white/25 hover:bg-white/[.07] sm:p-5">
+                    <div className="relative z-10 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-[#132d58] text-blue-200 shadow-[0_8px_24px_rgba(0,0,0,.2)]">
+                      <stage.icon className="h-5 w-5" />
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 border-t pt-5">
-                {["Rentabilité", "Trésorerie", "Équilibre"].map((label) => (
-                  <div key={label} className="rounded-xl bg-muted/70 px-2 py-3 text-center">
-                    <p className="text-[10px] font-semibold leading-tight text-navy sm:text-xs">{label}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-3">
+                        <span className="font-display text-[11px] font-bold tracking-[.16em] text-blue-200/80">{stage.n}</span>
+                        <span className="h-px w-5 bg-white/20" />
+                        <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-sidebar-muted">{index === 0 ? "Entrée" : index === 1 ? "Analyse" : "Action"}</p>
+                      </div>
+                      <h3 className="mt-1 font-display text-lg font-bold text-white sm:text-xl">{stage.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-sidebar-muted">{stage.detail}</p>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-sidebar-muted/70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </div>
                 ))}
               </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+                <span className="text-xs text-sidebar-muted">De la donnée à la décision</span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-blue-100">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Une démarche structurée
+                </span>
+              </div>
+            </div>
+            <div className="absolute -bottom-5 -left-5 hidden rounded-2xl border border-white/15 bg-[#102746]/95 px-4 py-3 shadow-xl backdrop-blur md:block">
+              <p className="text-[9px] font-semibold uppercase tracking-[.18em] text-sidebar-muted">Votre rythme</p>
+              <p className="mt-1 font-display text-sm font-bold text-white">Chaque mois. Toute l’année.</p>
             </div>
           </div>
-          <p className="mt-4 text-center text-xs text-sidebar-muted">Une méthode lisible. Des données traçables. Aucune valeur inventée.</p>
         </div>
       </div>
     </section>
