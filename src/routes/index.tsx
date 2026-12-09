@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "FISFIN | Finance et Suivi Financier" },
       { name: "description", content: "FISFIN transforme vos balances mensuelles en indicateurs financiers clairs. Votre gestion, simplifiée." },
-      { property: "og:title", content: "FISFIN | Prenez le contrôle de votre performance financière" },
+      { property: "og:title", content: "FISFIN | Finance et Suivi Financier" },
       { property: "og:description", content: "Vos données comptables transformées en indicateurs clairs, pour les PME sénégalaises." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
