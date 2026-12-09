@@ -105,7 +105,7 @@ function AuthPage() {
         <LogoLink className="w-fit px-4 py-2" imgClassName="h-20" />
         <div>
           <p className="font-display text-3xl font-bold leading-snug">Des décisions éclairées<br />pour un avenir solide.</p>
-          <p className="mt-4 max-w-md text-sidebar-muted">Analyse financière SYSCOHADA pour les PME sénégalaises.</p>
+          <p className="mt-4 max-w-md text-sidebar-muted">Finance et suivi financier pour les PME. Votre gestion, simplifiée.</p>
         </div>
         <p className="text-xs text-sidebar-muted">Vos données restent strictement privées et isolées par entreprise.</p>
       </aside>
@@ -122,7 +122,7 @@ function AuthPage() {
             <div className="rounded-2xl border bg-card p-8 shadow-card">
               <h1 className="text-2xl font-bold text-navy">{tab === "signup" ? "Créer un compte" : tab === "forgot" ? "Mot de passe oublié" : "Connexion"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                {tab === "forgot" ? "Recevez un lien pour définir un nouveau mot de passe." : "Accédez à votre espace FISFIN."}
+                {tab === "forgot" ? "Recevez un lien pour définir un nouveau mot de passe." : "Retrouvez votre espace de suivi financier."}
               </p>
               {tab !== "forgot" && (
                 <>
