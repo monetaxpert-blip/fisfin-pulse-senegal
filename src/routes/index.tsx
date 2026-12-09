@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "FISFIN | Prenez le contrôle de votre performance financière" },
-      { name: "description", content: "FISFIN transforme vos données comptables SYSCOHADA en indicateurs clairs pour piloter la santé financière de votre PME." },
+      { title: "FISFIN | Finance et Suivi Financier" },
+      { name: "description", content: "FISFIN transforme vos balances mensuelles en indicateurs financiers clairs. Votre gestion, simplifiée." },
       { property: "og:title", content: "FISFIN | Prenez le contrôle de votre performance financière" },
       { property: "og:description", content: "Vos données comptables transformées en indicateurs clairs, pour les PME sénégalaises." },
       { property: "og:type", content: "website" },
@@ -96,13 +96,13 @@ function Hero() {
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
           <p className="animate-rise inline-flex max-w-full items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted sm:text-xs">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-            <span>Pilotage financier et échéances fiscales des PME</span>
+            <span>Finance et Suivi Financier · Pour les PME</span>
           </p>
           <h1 className="animate-rise mt-6 max-w-[20ch] text-[2.125rem] font-extrabold leading-[1.1] [animation-delay:80ms] sm:text-5xl lg:text-[3.5rem]">
-            Prenez le contrôle de votre performance financière.
+            Votre gestion, simplifiée.
           </h1>
           <p className="animate-rise mt-6 max-w-[62ch] text-base leading-relaxed text-sidebar-muted [animation-delay:160ms] md:text-lg">
-            FISFIN est une plateforme de pilotage financier et de suivi des échéances fiscales des PME. Elle transforme vos données comptables en indicateurs clairs pour mieux comprendre, suivre et piloter la santé financière de votre entreprise.
+            FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
           </p>
           <div className="animate-rise mt-9 flex w-full flex-col items-stretch justify-center gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row sm:items-center">
             <Button asChild variant="brand" size="xl"><a href="#decouvrir">Découvrir FISFIN<ArrowRight /></a></Button>
@@ -129,7 +129,7 @@ function Caveat() {
   return (
     <div className="border-b bg-card">
       <p className="mx-auto max-w-3xl px-5 py-5 text-center text-xs leading-relaxed text-muted-foreground md:text-sm">
-        Aperçu illustratif : les montants et les échéances affichés sont fictifs. Le module de suivi des échéances fiscales est en cours de préparation.
+        Aperçu illustratif : les montants affichés sont fictifs. Les analyses réelles sont calculées à partir des données comptables importées et validées.
       </p>
     </div>
   );
@@ -425,7 +425,7 @@ function Vision() {
         <Reveal className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-primary">Une seule plateforme</p>
           <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Deux dimensions pour piloter votre PME</h2>
-          <p className="mt-4 text-lg text-muted-foreground">FISFIN réunit le pilotage financier et le suivi des échéances fiscales. Les deux modules sont construits par étapes.</p>
+          <p className="mt-4 text-lg text-muted-foreground">FISFIN place le suivi financier mensuel au cœur de votre gestion. Les documents annuels servent ensuite au rapprochement et à la validation de fin d’exercice.</p>
         </Reveal>
         <div className="mt-14 grid gap-6 md:grid-cols-2">
           <Reveal>
@@ -435,7 +435,7 @@ function Vision() {
                 <span className="rounded-full bg-success/15 px-3 py-1 text-xs font-semibold text-navy">En cours de déploiement</span>
               </div>
               <h3 className="mt-5 text-xl font-bold text-navy">Pilotage financier</h3>
-              <p className="mt-2 text-muted-foreground">À partir de vos données comptables : indicateurs SYSCOHADA, diagnostics, comparaisons entre exercices et rapports.</p>
+              <p className="mt-2 text-muted-foreground">À partir de votre balance mensuelle : situation intermédiaire, 15 indicateurs financiers, diagnostics et évolution de votre performance.</p>
               <p className="mt-auto pt-5 text-sm text-muted-foreground">Disponible aujourd'hui : comptes, entreprises et exercices comptables.</p>
             </div>
           </Reveal>
@@ -463,7 +463,7 @@ function FinalCta() {
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-hero px-6 py-14 text-center text-sidebar-foreground shadow-elevated md:px-16 md:py-16">
           <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60" />
           <div className="relative mx-auto flex max-w-2xl flex-col items-center">
-            <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">Structurez dès maintenant votre pilotage financier.</h2>
+            <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">Gardez le cap sur votre santé financière, chaque mois.</h2>
             <p className="mt-4 max-w-xl leading-relaxed text-sidebar-muted">Créez votre compte et votre entreprise. Les modules d'import, d'analyse et de suivi fiscal arrivent progressivement.</p>
             <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
               <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer un compte<ArrowRight /></Link></Button>
