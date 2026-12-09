@@ -31,7 +31,7 @@ function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-navy md:text-3xl">Bonjour{first ? `, ${first}` : ""}</h1>
-        <p className="mt-1 text-muted-foreground">Situation de {ws.activeCompany.name}{ws.activeFiscalYear ? `, exercice ${ws.activeFiscalYear.label}` : ""}.</p>
+        <p className="mt-1 text-muted-foreground">Suivi financier de {ws.activeCompany.name}{ws.activeFiscalYear ? `, exercice ${ws.activeFiscalYear.label}` : ""}.</p>
       </div>
 
       <Link to="/analyse-financiere" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
@@ -43,7 +43,7 @@ function Dashboard() {
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Panel title="Première balance" icon={<Upload className="h-5 w-5 text-primary" />} className="lg:col-span-2">
+        <Panel title="Importer une balance mensuelle" icon={<Upload className="h-5 w-5 text-primary" />} className="lg:col-span-2">
           {!ws.activeFiscalYear ? (
             <div className="space-y-3">
               <p className="text-muted-foreground">Créez un exercice comptable pour cette entreprise avant d'importer une balance.</p>
