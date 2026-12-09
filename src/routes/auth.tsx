@@ -102,16 +102,16 @@ function AuthPage() {
   return (
     <div className="fisfin-public-auth grid min-h-screen lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-sidebar-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
-        <LogoLink className="w-fit px-4 py-2" imgClassName="h-20" />
+        <LogoLink surface={false} tone="light" className="w-fit px-0 py-0" imgClassName="h-12 w-12" />
         <div>
-          <p className="font-display text-3xl font-bold leading-snug">Votre gestion,<br />simplifiée.</p>
-          <p className="mt-4 max-w-md text-sidebar-muted">FISFIN · Finance et Suivi Financier<br />Un pilotage clair, mois après mois.</p>
+          <h2 className="max-w-lg font-display text-4xl font-bold leading-[1.08] tracking-[-.035em] text-white xl:text-5xl">Vos chiffres.<br /><span className="text-blue-200">Vos repères.</span><br />Vos décisions.</h2>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-sidebar-muted">Retrouvez une lecture structurée de votre activité et gardez le fil de votre situation financière, mois après mois.</p>
         </div>
         <p className="text-xs text-sidebar-muted">Vos données restent strictement privées et isolées par entreprise.</p>
       </aside>
       <main className="flex items-center justify-center p-6">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex justify-center lg:hidden"><LogoLink surface={false} imgClassName="h-20" /></div>
+          <div className="mb-8 flex justify-center lg:hidden"><LogoLink surface={false} tone="dark" imgClassName="h-12 w-12" /></div>
           {sent ? (
             <div className="rounded-2xl border bg-card p-8 shadow-card">
               <h1 className="text-xl font-bold text-navy">Vérifiez votre boîte e-mail</h1>
