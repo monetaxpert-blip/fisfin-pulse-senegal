@@ -478,7 +478,7 @@ function FinalCta() {
 
 function Landing() {
   return (
-    <div className="min-h-screen overflow-x-clip bg-background">
+    <div className="fisfin-public-site min-h-screen overflow-x-clip bg-background">
       <Nav />
       <main>
         <Hero />
