@@ -295,14 +295,46 @@ function Analyze() {
                 <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Démonstration</p><h3 className="mt-1 font-bold text-navy">Évolution de la performance</h3></div>
                 <span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-medium text-secondary-foreground">Données fictives</span>
               </div>
-              <div className="mt-5 flex flex-wrap gap-4 text-xs">
+              <style>{`
+                @keyframes fisfin-chart-draw { to { stroke-dashoffset: 0; } }
+                @keyframes fisfin-point-appear { 0% { opacity: 0; transform: scale(.5); } 70% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+                @media (prefers-reduced-motion: no-preference) {
+                  .fisfin-line-draw { stroke-dasharray: 760; stroke-dashoffset: 760; animation: fisfin-chart-draw 1.8s cubic-bezier(.22,1,.36,1) .15s forwards; }
+                  .fisfin-line-draw-secondary { stroke-dasharray: 760; stroke-dashoffset: 760; animation: fisfin-chart-draw 1.8s cubic-bezier(.22,1,.36,1) .4s forwards; }
+                  .fisfin-chart-point { transform-box: fill-box; transform-origin: center; animation: fisfin-point-appear .45s ease-out both; }
+                  .fisfin-chart-point:nth-of-type(2) { animation-delay: .45s; }
+                  .fisfin-chart-point:nth-of-type(3) { animation-delay: .7s; }
+                  .fisfin-chart-point:nth-of-type(4) { animation-delay: .95s; }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                  .fisfin-line-draw, .fisfin-line-draw-secondary { stroke-dasharray: none; stroke-dashoffset: 0; }
+                }
+              `}</style>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
                 <span className="flex items-center gap-2 text-muted-foreground"><span className="h-2 w-2 rounded-full bg-primary" />Chiffre d'affaires</span>
                 <span className="flex items-center gap-2 text-muted-foreground"><span className="h-2 w-2 rounded-full bg-[#8BA7C8]" />Résultat net</span>
+                <span className="ml-auto text-[10px] text-muted-foreground">Évolution trimestrielle</span>
               </div>
-              <div className="mt-4 flex h-40 items-end gap-3 border-b border-l px-2 pb-0 sm:h-48 sm:gap-5">
-                {bars.map((height, i) => <div key={i} className="flex h-full flex-1 items-end gap-1"><div className="w-1/2 rounded-t-sm bg-primary/90" style={{ height: height + "%" }} /><div className="w-1/2 rounded-t-sm bg-[#8BA7C8]" style={{ height: Math.max(12, height * .43) + "%" }} /></div>)}
+              <div className="mt-4 overflow-hidden rounded-xl border bg-background/70 px-2 pb-2 pt-4 sm:px-4">
+                <svg viewBox="0 0 640 250" role="img" aria-label="Courbes fictives d'évolution du chiffre d'affaires et du résultat net sur quatre trimestres" className="h-auto w-full overflow-visible">
+                  <defs>
+                    <linearGradient id="fisfin-area-ca" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity=".18" />
+                      <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[36, 88, 140, 192].map((y) => <g key={y}><line x1="48" y1={y} x2="610" y2={y} stroke="currentColor" strokeOpacity=".09" strokeDasharray="3 5" /><text x="38" y={y + 4} textAnchor="end" fontSize="10" fill="currentColor" opacity=".48">{[30, 20, 10, 0][[36, 88, 140, 192].indexOf(y)]}</text></g>)}
+                  <path d="M60 78 C112 70 145 88 230 62 S342 74 410 48 S526 55 598 25 L598 192 L60 192 Z" fill="url(#fisfin-area-ca)" />
+                  <path d="M60 78 C112 70 145 88 230 62 S342 74 410 48 S526 55 598 25" fill="none" stroke="hsl(var(--primary))" strokeWidth="3.5" strokeLinecap="round" className="fisfin-line-draw" />
+                  <path d="M60 156 C120 150 166 162 230 139 S346 151 410 125 S526 137 598 108" fill="none" stroke="#8BA7C8" strokeWidth="3" strokeLinecap="round" className="fisfin-line-draw-secondary" />
+                  {[[60,78],[230,62],[410,48],[598,25]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="4.5" fill="hsl(var(--primary))" stroke="white" strokeWidth="2" className="fisfin-chart-point" />)}
+                  {[[60,156],[230,139],[410,125],[598,108]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="4" fill="#8BA7C8" stroke="white" strokeWidth="2" className="fisfin-chart-point" />)}
+                  {[["T1",60],["T2",230],["T3",410],["T4",598]].map(([label,x]) => <text key={label} x={x} y="222" textAnchor="middle" fontSize="11" fill="currentColor" opacity=".58">{label}</text>)}
+                </svg>
+                <div className="mt-1 flex items-center justify-between border-t pt-3 text-[10px] text-muted-foreground">
+                  <span>Début de période</span><span>Fin de période</span>
+                </div>
               </div>
-              <div className="mt-2 flex justify-between pl-2 text-[10px] text-muted-foreground"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {families.map((family) => <div key={family.title} className="rounded-xl border bg-background p-4"><div className="flex items-center gap-2"><family.icon className="h-4 w-4 text-primary" /><h4 className="text-sm font-semibold text-navy">{family.title}</h4></div><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{family.detail}</p></div>)}
               </div>
@@ -374,7 +406,17 @@ function Decide() {
           <div className="rounded-2xl border bg-background p-5 shadow-elevated sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Démonstration</p><h3 className="mt-1 font-bold text-navy">Répartition de l'actif</h3></div><span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-medium text-secondary-foreground">Données fictives</span></div>
             <div className="mt-7 flex flex-col items-center gap-7 sm:flex-row sm:justify-around">
-              <div className="relative h-44 w-44 shrink-0 rounded-full" style={{ background: "conic-gradient(#183B65 0% 42%, #477EAE 42% 70%, #85A9C8 70% 88%, #C6D5E3 88% 100%)" }}>
+              <style>{`
+                @keyframes fisfin-donut-enter { from { opacity: 0; transform: rotate(-90deg) scale(.78); } to { opacity: 1; transform: rotate(0deg) scale(1); } }
+                @media (prefers-reduced-motion: no-preference) { .fisfin-donut-graphic { animation: fisfin-donut-enter .9s cubic-bezier(.2,.8,.2,1) both; transform-origin: center; } }
+              `}</style>
+              <div className="relative h-44 w-44 shrink-0">
+                <svg viewBox="0 0 176 176" role="img" aria-label="Répartition fictive de l'actif : immobilisations 42 %, stocks 28 %, créances 18 %, trésorerie 12 %" className="fisfin-donut-graphic h-full w-full">
+                  <circle cx="88" cy="88" r="66" fill="none" stroke="#C6D5E3" strokeWidth="22" />
+                  <circle cx="88" cy="88" r="66" fill="none" stroke="#85A9C8" strokeWidth="22" strokeDasharray="74.65 414.69" strokeDashoffset="-364.32" />
+                  <circle cx="88" cy="88" r="66" fill="none" stroke="#477EAE" strokeWidth="22" strokeDasharray="116.1 414.69" strokeDashoffset="-248.22" />
+                  <circle cx="88" cy="88" r="66" fill="none" stroke="#183B65" strokeWidth="22" strokeDasharray="174.06 414.69" strokeDashoffset="0" />
+                </svg>
                 <div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-background"><span className="font-display text-3xl font-bold text-navy">100 %</span><span className="text-[10px] text-muted-foreground">de l'actif</span></div>
               </div>
               <div className="w-full space-y-4 sm:max-w-[220px]">
