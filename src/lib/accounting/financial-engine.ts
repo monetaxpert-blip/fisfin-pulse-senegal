@@ -4,6 +4,8 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
+export const FINANCIAL_ENGINE_VERSION = "1.0.0";
+
 export type FinancialStatus =
   | "calcule"
   | "non_calculable"
