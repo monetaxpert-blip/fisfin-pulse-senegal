@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, RefreshCw, ShieldAlert, Upload } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, Printer, RefreshCw, ShieldAlert, Upload } from "lucide-react";
+import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
@@ -129,6 +130,79 @@ function FinancialAnalysisPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+
+  function exportFinancialWorkbook() {
+    if (!analysis || !ws.activeCompany) return;
+    const workbook = XLSX.utils.book_new();
+    const generatedAt = new Date().toLocaleString("fr-FR");
+    const overview = [
+      ["Rapport financier FISFIN"],
+      ["Entreprise", ws.activeCompany.name],
+      ["Exercice", ws.activeFiscalYear?.label ?? ""],
+      ["Fichier source", analysis.importName],
+      ["Version de la balance", analysis.version],
+      ["Période", analysis.periodStart + " au " + analysis.periodEnd],
+      ["Validation", analysis.validatedAt ?? "Date indisponible"],
+      ["Généré le", generatedAt],
+      ["Version du moteur", FINANCIAL_ENGINE_VERSION],
+      ["Réserve", "Les résultats sont limités aux données disponibles et aux contrôles documentés."],
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(overview), "Synthèse");
+
+    const indicatorRows = [
+      ["Identifiant", "Valeur", "Unité", "Statut", "Formule", "Dépendances", "Explication"],
+      ...Object.entries(analysis.indicators).map(([id, item]) => [
+        id, item.value, item.unit, item.status, item.formula, item.dependencies.join(", "), item.explanation,
+      ]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
+
+    const variableRows = [
+      ["Variable", "Valeur", "Référentiel"],
+      ...Object.entries(analysis.variables).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => [id, value, "SYSCOHADA / FISFIN V1"]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
+
+    const diagnosticRows = [
+      ["Identifiant", "Diagnostic", "Sévérité", "Message", "Recommandation"],
+      ...analysis.diagnostics.map((item) => [item.id, item.name, item.severity, item.message, item.recommendation ?? ""]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
+
+    const alertRows = [
+      ["Identifiant", "Alerte", "Sévérité", "Message", "Recommandation"],
+      ...analysis.alerts.map((item) => [item.id, item.name, item.severity, item.message, item.recommendation ?? ""]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
+
+    const controlRows = [
+      ["Identifiant", "Contrôle", "Statut", "Sévérité", "Message"],
+      ...analysis.controls.map((item) => [item.id, item.name, item.status, item.severity, item.message]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
+
+    const historyRows = [
+      ["Période", "Fichier", "Version", "CA cumulé", "Résultat net cumulé", "FRNG", "BFR global", "Trésorerie nette"],
+      ...analysis.history.map((point) => [
+        point.periodEnd,
+        point.importName,
+        point.version,
+        point.variables.V310 ?? null,
+        point.variables.V342 ?? null,
+        point.indicators.IND013.value,
+        point.indicators.IND016.value,
+        point.indicators.IND017.value,
+      ]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(historyRows), "Historique");
+
+    const safeCompany = ws.activeCompany.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "") || "entreprise";
+    XLSX.writeFile(workbook, `FISFIN_${safeCompany}_${analysis.periodEnd}.xlsx`);
+  }
+
+  function printFinancialReport() {
+    window.print();
+  }
 
   useEffect(() => {
     let active = true;
@@ -333,7 +407,19 @@ function FinancialAnalysisPage() {
 
   return (
     <div className="space-y-6">
+      <style>{`
+        @media print {
+          body { background: #fff !important; }
+          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }
+          .fisfin-main { padding: 0 !important; }
+          .rounded-xl, .rounded-lg { break-inside: avoid; }
+        }
+      `}</style>
       <PageHeader title="Analyse financière" subtitle={ws.activeCompany.name + " · Exercice " + ws.activeFiscalYear.label} />
+      <div className="print-hidden flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" onClick={exportFinancialWorkbook}><Download className="mr-2 h-4 w-4" />Exporter Excel</Button>
+        <Button type="button" variant="outline" onClick={printFinancialReport}><Printer className="mr-2 h-4 w-4" />Imprimer / PDF</Button>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Source : {analysis.importName} · Version {analysis.version}</p>
