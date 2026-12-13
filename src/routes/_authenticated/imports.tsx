@@ -23,7 +23,7 @@ import {
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
-  head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel avant son intégration." }] }),
+  head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel ou CSV avant son intégration." }] }),
   component: BalanceImportPage,
 });
 
