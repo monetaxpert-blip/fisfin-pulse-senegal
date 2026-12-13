@@ -124,8 +124,8 @@ function getSheetBounds(sheet: XLSX.WorkSheet) {
 }
 
 function detectCsvDelimiter(text: string): string {
-  const firstLine = text.split(/\\r\\n|\\n|\\r/).find((line) => line.trim().length > 0) ?? "";
-  const candidates = [";", ",", "\\t", "|"];
+  const firstLine = text.split(/\r\n|\n|\r/).find((line) => line.trim().length > 0) ?? "";
+  const candidates = [";", ",", "\t", "|"];
   const counts = new Map(candidates.map((candidate) => [candidate, 0]));
   let quoted = false;
 
@@ -152,10 +152,10 @@ function readWorkbook(data: ArrayBuffer, fileType: "xlsx" | "csv" = "xlsx"): XLS
   try {
     if (fileType === "csv") {
       const utf8Text = new TextDecoder("utf-8").decode(data);
-      const decodedText = utf8Text.includes("\\uFFFD")
+      const decodedText = utf8Text.includes("\uFFFD")
         ? new TextDecoder("windows-1252").decode(data)
         : utf8Text;
-      const text = decodedText.replace(/^\\uFEFF/, "");
+      const text = decodedText.replace(/^\uFEFF/, "");
       return XLSX.read(text, {
         type: "string",
         FS: detectCsvDelimiter(text),
