@@ -4,7 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -214,6 +217,32 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodMonths: data.periodMonths ?? null,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
+    const financialPeriod = {
+      variables: derivedVariables.variables,
+      durationMonths: aggregation.durationMonths ?? undefined,
+      tftProvided: false,
+      structurallyAbsentVariables: data.structurallyAbsentVariables,
+    };
+    const indicators = calculateFinancialIndicators(financialPeriod);
+    const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
+    const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+    const financialControls = evaluateFinancialControls(financialPeriod, indicators);
+    const financialSnapshot = {
+      engineVersion: FINANCIAL_ENGINE_VERSION,
+      calculatedAt: new Date().toISOString(),
+      variables: derivedVariables.variables,
+      derivedIds: derivedVariables.derivedIds,
+      missingIds: derivedVariables.missingIds,
+      assumedAbsentIds: derivedVariables.assumedAbsentIds,
+      indicators,
+      diagnostics,
+      alerts,
+      controls: financialControls,
+      ready: aggregation.readyToCalculate,
+      issues: aggregation.issues,
+    };
+
     const summary = {
       rowsSeen: parsed.rowsSeen,
       importedLines: storedLines.length,
@@ -227,6 +256,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       durationMonths: aggregation.durationMonths,
       totals: parsed.totals,
       parserVersion: "fisfin-balance-parser-1.0.0",
+      financialSnapshot,
     };
 
     const { error: updateError } = await supabaseAdmin.from("balance_imports").update({
