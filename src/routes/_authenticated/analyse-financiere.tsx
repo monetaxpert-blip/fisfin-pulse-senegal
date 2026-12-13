@@ -6,7 +6,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
@@ -15,6 +15,45 @@ export const Route = createFileRoute("/_authenticated/analyse-financiere")({
   head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }] }),
   component: FinancialAnalysisPage,
 });
+
+interface StoredFinancialSnapshot {
+  engineVersion: string;
+  durationMonths: number | null;
+  variables: Record<string, number>;
+  indicators: FinancialIndicatorSet;
+  alerts: FinancialAlert[];
+  diagnostics: FinancialDiagnostic[];
+  controls: FinancialControl[];
+  ready: boolean;
+  issues: string[];
+  history: AnalysisHistoryPoint[];
+}
+
+interface AnalysisHistoryPoint {
+  importName: string;
+  version: number;
+  periodStart: string;
+  periodEnd: string;
+  variables: Record<string, number>;
+  indicators: FinancialIndicatorSet;
+}
+
+function readFinancialSnapshot(summary: unknown): StoredFinancialSnapshot | null {
+  if (!summary || typeof summary !== "object") return null;
+  const candidate = (summary as Record<string, unknown>).financialSnapshot;
+  if (!candidate || typeof candidate !== "object") return null;
+  const snapshot = candidate as StoredFinancialSnapshot;
+  if (
+    snapshot.engineVersion !== FINANCIAL_ENGINE_VERSION ||
+    !snapshot.variables ||
+    !snapshot.indicators ||
+    !Array.isArray(snapshot.alerts) ||
+    !Array.isArray(snapshot.diagnostics) ||
+    !Array.isArray(snapshot.controls) ||
+    !Array.isArray(snapshot.issues)
+  ) return null;
+  return snapshot;
+}
 
 interface SavedAnalysis {
   importName: string;
@@ -101,23 +140,71 @@ function FinancialAnalysisPage() {
         setLoading(false);
         return;
       }
-      const { data: imported, error: importError } = await supabase
+      const { data: importedRows, error: importError } = await supabase
         .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis")
+        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("fiscal_year_id", ws.activeFiscalYear.id)
         .eq("status", "valide")
         .eq("is_reference", true)
-        .order("validated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order("period_end", { ascending: false })
+        .limit(24);
 
       if (importError) {
         if (active) { setError(importError.message); setLoading(false); }
         return;
       }
+      const imports = [...(importedRows ?? [])].reverse();
+      const imported = imports[imports.length - 1];
       if (!imported) {
         if (active) setLoading(false);
+        return;
+      }
+
+      const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
+        const snapshot = readFinancialSnapshot(item.summary);
+        if (!snapshot || !snapshot.ready) return [];
+        return [{
+          importName: item.file_name,
+          version: item.version,
+          periodStart: item.period_start,
+          periodEnd: item.period_end,
+          variables: snapshot.variables,
+          indicators: snapshot.indicators,
+        }];
+      });
+
+      const latestSnapshot = readFinancialSnapshot(imported.summary);
+      if (latestSnapshot?.ready) {
+        const latestHistory = history.some((point) => point.periodEnd === imported.period_end)
+          ? history
+          : [...history, {
+              importName: imported.file_name,
+              version: imported.version,
+              periodStart: imported.period_start,
+              periodEnd: imported.period_end,
+              variables: latestSnapshot.variables,
+              indicators: latestSnapshot.indicators,
+            }];
+        if (active) {
+          setAnalysis({
+            importName: imported.file_name,
+            version: imported.version,
+            validatedAt: imported.validated_at,
+            periodStart: imported.period_start,
+            periodEnd: imported.period_end,
+            durationMonths: latestSnapshot.durationMonths,
+            indicators: latestSnapshot.indicators,
+            alerts: latestSnapshot.alerts,
+            diagnostics: latestSnapshot.diagnostics,
+            controls: latestSnapshot.controls,
+            variables: latestSnapshot.variables,
+            ready: latestSnapshot.ready,
+            issues: latestSnapshot.issues,
+            history: latestHistory,
+          });
+          setLoading(false);
+        }
         return;
       }
 
@@ -202,6 +289,16 @@ function FinancialAnalysisPage() {
           variables: derived.variables,
           ready: aggregation.readyToCalculate,
           issues: aggregation.issues,
+          history: history.some((point) => point.periodEnd === imported.period_end)
+            ? history
+            : [...history, {
+                importName: imported.file_name,
+                version: imported.version,
+                periodStart: imported.period_start,
+                periodEnd: imported.period_end,
+                variables: derived.variables,
+                indicators,
+              }],
         });
         setLoading(false);
       }
