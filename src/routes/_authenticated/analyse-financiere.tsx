@@ -171,7 +171,7 @@ function FinancialAnalysisPage() {
 
     const alertRows = [
       ["Identifiant", "Alerte", "Sévérité", "Message", "Recommandation"],
-      ...analysis.alerts.map((item) => [item.id, item.name, item.severity, item.message, item.recommendation ?? ""]),
+      ...analysis.alerts.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
 
