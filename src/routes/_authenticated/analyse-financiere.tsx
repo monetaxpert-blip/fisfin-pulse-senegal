@@ -56,6 +56,34 @@ function statusLabel(status: string): string {
   return status.replaceAll("_", " ");
 }
 
+/**
+ * Supabase applique une limite de lignes par réponse REST (souvent 1 000).
+ * Une balance peut contenir jusqu'à 20 000 lignes : la lecture doit donc être paginée,
+ * sinon les indicateurs seraient calculés sur une balance tronquée sans le signaler.
+ */
+async function loadAllBalanceLines(importId: string): Promise<BalanceLineDraft[]> {
+  const pageSize = 1000;
+  const maximumLines = 20000;
+  const fields = "source_row, account_number, account_number_raw, account_label, opening_debit, opening_credit, period_debit, period_credit, closing_debit, closing_credit, raw";
+  const allLines: BalanceLineDraft[] = [];
+
+  for (let offset = 0; offset < maximumLines; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("balance_lines")
+      .select(fields)
+      .eq("import_id", importId)
+      .order("source_row", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw new Error("Lecture incomplète des lignes de la balance : " + error.message);
+    const page = (data ?? []) as unknown as BalanceLineDraft[];
+    allLines.push(...page);
+    if (page.length < pageSize) return allLines;
+  }
+
+  return allLines;
+}
+
 function FinancialAnalysisPage() {
   const ws = useWorkspace();
   const [analysis, setAnalysis] = useState<SavedAnalysis | null>(null);
@@ -93,15 +121,20 @@ function FinancialAnalysisPage() {
         return;
       }
 
-      const { data: storedLines, error: linesError } = await supabase
-        .from("balance_lines")
-        .select("source_row, account_number, account_number_raw, account_label, opening_debit, opening_credit, period_debit, period_credit, closing_debit, closing_credit, raw")
-        .eq("import_id", imported.id)
-        .order("source_row", { ascending: true });
-
-      if (linesError || !storedLines?.length) {
+      let storedLines: BalanceLineDraft[];
+      try {
+        storedLines = await loadAllBalanceLines(imported.id);
+      } catch (linesError) {
         if (active) {
-          setError(linesError?.message ?? "La balance de référence ne contient aucune ligne exploitable.");
+          setError((linesError as Error).message);
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (storedLines.length === 0) {
+        if (active) {
+          setError("La balance de référence ne contient aucune ligne exploitable.");
           setLoading(false);
         }
         return;
@@ -133,7 +166,7 @@ function FinancialAnalysisPage() {
         closing_debit: typeof metadata.closing_debit === "number" ? metadata.closing_debit : undefined,
         closing_credit: typeof metadata.closing_credit === "number" ? metadata.closing_credit : undefined,
       };
-      const lines = storedLines as unknown as BalanceLineDraft[];
+      const lines = storedLines;
       const aggregation = aggregateMappedBalanceLines(lines, {
         mapping,
         assignments,
