@@ -165,7 +165,7 @@ function FinancialAnalysisPage() {
 
     const diagnosticRows = [
       ["Identifiant", "Diagnostic", "Sévérité", "Message", "Recommandation"],
-      ...analysis.diagnostics.map((item) => [item.id, item.name, item.severity, item.message, item.recommendation ?? ""]),
+      ...analysis.diagnostics.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
 
