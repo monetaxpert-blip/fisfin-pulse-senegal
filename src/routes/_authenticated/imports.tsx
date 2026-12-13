@@ -177,7 +177,7 @@ function BalanceImportPage() {
       setSheetName(firstSheet?.name ?? "");
       setHeaderRow(0);
       setMapping(guessMapping(firstSheet?.preview[0]?.map((value) => String(value ?? "")) ?? []));
-      toast.success("Classeur chargé. Vérifiez la feuille et les colonnes avant l'analyse.");
+      toast.success("Fichier chargé. Vérifiez les données et les colonnes avant l'analyse.");
     } catch (error) {
       toast.error((error as Error).message || "Impossible de lire le fichier.");
       event.target.value = "";
@@ -477,7 +477,7 @@ function BalanceImportPage() {
           <Upload className="mx-auto h-8 w-8 text-primary" />
           <p className="mt-3 font-semibold text-navy">Déposez votre balance ou sélectionnez un fichier</p>
           <p className="mt-1 text-xs text-muted-foreground">Excel .xlsx uniquement · 10 Mo maximum · 20 000 lignes maximum</p>
-          <input className="mx-auto mt-4 block max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onFileChange} disabled={busy} />
+          <input className="mx-auto mt-4 block max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={onFileChange} disabled={busy} />
           {fileName && <p className="mt-3 text-sm font-medium text-foreground">{fileName}</p>}
         </div>
       </Panel>
