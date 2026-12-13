@@ -27,7 +27,6 @@ interface StoredFinancialSnapshot {
   controls: FinancialControl[];
   ready: boolean;
   issues: string[];
-  history: AnalysisHistoryPoint[];
 }
 
 interface AnalysisHistoryPoint {
@@ -70,6 +69,7 @@ interface SavedAnalysis {
   variables: Record<string, number>;
   ready: boolean;
   issues: string[];
+  history: AnalysisHistoryPoint[];
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
