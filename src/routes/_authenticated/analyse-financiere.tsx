@@ -360,6 +360,45 @@ function FinancialAnalysisPage() {
         })}
       </div>
 
+      <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
+        <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+          Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
+        </p>
+        {analysis.history.length === 0 ? (
+          <p className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">L’historique apparaîtra à mesure que les balances validées seront analysées avec le moteur financier actuel.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="px-3 py-3">Période</th>
+                  <th className="px-3 py-3 text-right">CA cumulé</th>
+                  <th className="px-3 py-3 text-right">Résultat net cumulé</th>
+                  <th className="px-3 py-3 text-right">FRNG</th>
+                  <th className="px-3 py-3 text-right">BFR global</th>
+                  <th className="px-3 py-3 text-right">Trésorerie nette</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analysis.history.map((point) => (
+                  <tr key={point.periodEnd + "-" + point.version} className="border-t">
+                    <td className="whitespace-nowrap px-3 py-3 font-medium">
+                      {new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+                      <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables.V310 ?? null, "FCFA")}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables.V342 ?? null, "FCFA")}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND013.value, point.indicators.IND013.unit)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND016.value, point.indicators.IND016.unit)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND017.value, point.indicators.IND017.unit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
       <Panel title="Indicateurs de rentabilité et d’activité" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {(["IND001", "IND002", "IND003", "IND004", "IND005", "IND006", "IND007", "IND009", "IND022", "IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as Array<keyof FinancialIndicatorSet>).map((id) => {
