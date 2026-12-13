@@ -300,7 +300,7 @@ function isBlankRow(sheet: XLSX.WorkSheet, row: number, startCol: number, endCol
 }
 
 export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOptions): ParseBalanceResult {
-  const workbook = readWorkbook(data);
+  const workbook = readWorkbook(data, options.fileType ?? "xlsx");
   const issues: BalanceImportIssue[] = [];
   const sheet = workbook.Sheets[options.sheetName];
   if (!sheet) throw new Error("La feuille sélectionnée n'existe pas dans le classeur.");
