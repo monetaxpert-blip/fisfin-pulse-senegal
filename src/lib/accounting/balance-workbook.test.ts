@@ -130,7 +130,7 @@ describe("inspection et parsing du classeur", () => {
 
 
   it("inspecte et analyse un CSV français séparé par des points-virgules", () => {
-    const text = "Compte;Libellé;Débit;Crédit\\r\\n601;Achats;1 500;0\\r\\n701;Ventes;0;2 000";
+    const text = "Compte;Libellé;Débit;Crédit\r\n601;Achats;1 500;0\r\n701;Ventes;0;2 000";
     const bytes = new TextEncoder().encode(text);
     const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const inspection = inspectBalanceWorkbook(data, "csv");
