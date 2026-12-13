@@ -174,6 +174,24 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     });
     const contentHash = await sha256(new TextEncoder().encode(contentPayload));
 
+    // Invalidate any previous analysis before rebuilding child rows. If a request fails
+    // halfway through, the import remains a draft and cannot be validated with stale hashes
+    // or a partial set of lines from an earlier attempt.
+    const { error: resetError } = await supabaseAdmin.from("balance_imports").update({
+      status: "brouillon",
+      file_sha256: null,
+      content_sha256: null,
+      sheet_name: null,
+      header_row: null,
+      column_mapping: {},
+      excluded_rows: [],
+      parser_version: null,
+      summary: {},
+      analysed_at: null,
+    }).eq("id", visibleImport.id);
+
+    if (resetError) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError.message}`);
+
     // Reprocessing is idempotent: child rows are rebuilt while the import is still editable.
     const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
     if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
