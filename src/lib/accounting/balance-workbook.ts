@@ -57,6 +57,7 @@ export interface ParseBalanceOptions {
   headerRow: number;
   mapping: BalanceColumnMapping;
   maxRows?: number;
+  fileType?: "xlsx" | "csv";
 }
 
 export interface ParseBalanceResult {
@@ -122,22 +123,58 @@ function getSheetBounds(sheet: XLSX.WorkSheet) {
   };
 }
 
-function readWorkbook(data: ArrayBuffer): XLSX.WorkBook {
+function detectCsvDelimiter(text: string): string {
+  const firstLine = text.split(/\\r\\n|\\n|\\r/).find((line) => line.trim().length > 0) ?? "";
+  const candidates = [";", ",", "\\t", "|"];
+  const counts = new Map(candidates.map((candidate) => [candidate, 0]));
+  let quoted = false;
+
+  for (let index = 0; index < firstLine.length; index += 1) {
+    const character = firstLine[index]!;
+    if (character === '"') {
+      if (quoted && firstLine[index + 1] === '"') index += 1;
+      else quoted = !quoted;
+      continue;
+    }
+    if (!quoted && counts.has(character)) counts.set(character, (counts.get(character) ?? 0) + 1);
+  }
+
+  return candidates.sort((left, right) => (counts.get(right) ?? 0) - (counts.get(left) ?? 0))[0] ?? ",";
+}
+
+function readWorkbook(data: ArrayBuffer, fileType: "xlsx" | "csv" = "xlsx"): XLSX.WorkBook {
   if (!(data instanceof ArrayBuffer) || data.byteLength === 0) {
-    throw new Error("Le fichier Excel est vide ou illisible.");
+    throw new Error("Le fichier de balance est vide ou illisible.");
   }
   if (data.byteLength > MAX_BALANCE_FILE_BYTES) {
     throw new Error("Le fichier dépasse la limite de 10 Mo.");
   }
   try {
+    if (fileType === "csv") {
+      const utf8Text = new TextDecoder("utf-8").decode(data);
+      const decodedText = utf8Text.includes("\\uFFFD")
+        ? new TextDecoder("windows-1252").decode(data)
+        : utf8Text;
+      const text = decodedText.replace(/^\\uFEFF/, "");
+      return XLSX.read(text, {
+        type: "string",
+        FS: detectCsvDelimiter(text),
+        codepage: 65001,
+        raw: true,
+        cellDates: false,
+        dense: false,
+      });
+    }
     return XLSX.read(data, { type: "array", cellDates: false, dense: false });
   } catch {
-    throw new Error("Impossible de lire ce classeur. Vérifiez qu'il s'agit d'un fichier .xlsx non protégé.");
+    throw new Error(fileType === "csv"
+      ? "Impossible de lire ce CSV. Vérifiez son encodage UTF-8/Windows-1252 et son séparateur."
+      : "Impossible de lire ce classeur. Vérifiez qu'il s'agit d'un fichier .xlsx non protégé.");
   }
 }
 
-export function inspectBalanceWorkbook(data: ArrayBuffer): WorkbookInspection {
-  const workbook = readWorkbook(data);
+export function inspectBalanceWorkbook(data: ArrayBuffer, fileType: "xlsx" | "csv" = "xlsx"): WorkbookInspection {
+  const workbook = readWorkbook(data, fileType);
   const sheets = workbook.SheetNames.map((name): SheetPreview => {
     const sheet = workbook.Sheets[name];
     const bounds = getSheetBounds(sheet);
