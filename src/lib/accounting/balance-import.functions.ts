@@ -32,6 +32,7 @@ const mappingSchema = z.object({
 
 const processSchema = z.object({
   importId: z.string().uuid(),
+  fileType: z.enum(["xlsx", "csv"]),
   sheetName: z.string().min(1).max(100),
   headerRow: z.number().int().min(0).max(20000),
   mapping: mappingSchema,
@@ -65,12 +66,14 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
     if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
-    if (!visibleImport.file_name.toLowerCase().endsWith(".xlsx")) throw new Error("Le fichier source doit être un classeur .xlsx.");
+    if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
+      throw new Error("Le format déclaré ne correspond pas à l’extension du fichier source.");
+    }
     if (!visibleImport.file_size || visibleImport.file_size <= 0 || visibleImport.file_size > MAX_BALANCE_FILE_BYTES) {
       throw new Error("La taille du fichier source est invalide.");
     }
 
-    const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.xlsx`;
+    const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.${data.fileType}`;
     if (visibleImport.file_path && visibleImport.file_path !== expectedPath) {
       throw new Error("Le chemin du fichier source ne correspond pas à cet import.");
     }
@@ -89,6 +92,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       sheetName: data.sheetName,
       headerRow: data.headerRow,
       mapping: data.mapping as BalanceColumnMapping,
+      fileType: data.fileType,
     });
 
     const excluded = new Set(data.excludedRows);
@@ -256,7 +260,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       unmappedRows: aggregation.unmappedRows.length,
       durationMonths: aggregation.durationMonths,
       totals: parsed.totals,
-      parserVersion: "fisfin-balance-parser-1.0.0",
+      parserVersion: "fisfin-balance-parser-1.1.0",
       financialSnapshot,
     };
 
@@ -268,7 +272,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       header_row: parsed.headerRow,
       column_mapping: metadata,
       excluded_rows: data.excludedRows.map((row) => ({ source_row: row, reason: data.exclusionReasons[String(row)].trim() })),
-      parser_version: "fisfin-balance-parser-1.0.0",
+      parser_version: "fisfin-balance-parser-1.1.0",
       summary,
       analysed_at: new Date().toISOString(),
       status: "analyse",
