@@ -143,7 +143,7 @@ function detectCsvDelimiter(text: string): string {
 }
 
 function readWorkbook(data: ArrayBuffer, fileType: "xlsx" | "csv" = "xlsx"): XLSX.WorkBook {
-  if (!(data instanceof ArrayBuffer) || data.byteLength === 0) {
+  if (!data || typeof data !== "object" || typeof data.byteLength !== "number" || data.byteLength === 0) {
     throw new Error("Le fichier de balance est vide ou illisible.");
   }
   if (data.byteLength > MAX_BALANCE_FILE_BYTES) {
