@@ -231,6 +231,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const financialSnapshot = {
       engineVersion: FINANCIAL_ENGINE_VERSION,
       calculatedAt: new Date().toISOString(),
+      durationMonths: aggregation.durationMonths,
       variables: derivedVariables.variables,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
