@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3,
-  Building2, CalendarRange, CheckCircle2, Clock3, FileSpreadsheet, Landmark,
+  Activity, AlertTriangle, ArrowRight, BarChart3, CalendarRange, CheckCircle2,
+  Clock3, FileSpreadsheet, Landmark,
   LineChart, ShieldCheck, Upload,
 } from "lucide-react";
 import {
@@ -269,7 +269,7 @@ function Dashboard() {
               <div className="mt-3 flex items-center justify-between border-t pt-3 text-xs text-muted-foreground"><span>{data.history.length} période(s) de référence</span><Link to="/analyse-financiere" className="inline-flex items-center gap-1 font-semibold text-primary">Analyse détaillée <ArrowRight className="h-3.5 w-3.5" /></Link></div>
             </Panel>
 
-            <Panel title="Qualité de l'analyse" icon={<ShieldCheck className="h-5 w-5 text-primary} />}>
+            <Panel title="Qualité de l'analyse" icon={<ShieldCheck className="h-5 w-5 text-primary" />}>
               <div className="rounded-xl bg-muted/35 p-4">
                 <p className="text-3xl font-bold text-navy tabular-nums">{calculatedCount}<span className="ml-1 text-sm font-medium text-muted-foreground">/ {Object.keys(indicators).length}</span></p>
                 <p className="mt-1 text-xs text-muted-foreground">Indicateurs calculés avec les données disponibles</p>
