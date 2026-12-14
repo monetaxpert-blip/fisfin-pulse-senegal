@@ -88,27 +88,56 @@ function Nav() {
 }
 
 function Hero() {
+  const pillars = [
+    { n: "01", title: "Données comptables", text: "Une balance mensuelle comme point de départ." },
+    { n: "02", title: "Contrôles documentés", text: "Des vérifications avant toute validation." },
+    { n: "03", title: "Lecture financière", text: "Des indicateurs liés aux données disponibles." },
+  ];
   return (
     <section id="top" className="relative overflow-hidden bg-hero pt-32 text-sidebar-foreground md:pt-40">
-      <div className="pointer-events-none absolute inset-0 bg-grid-faint [mask-image:linear-gradient(180deg,black,transparent_75%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-30 [mask-image:linear-gradient(180deg,black,transparent_82%)]" />
       <div className="relative mx-auto max-w-7xl px-5 md:px-8">
-        <div id="decouvrir" className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <p className="animate-rise inline-flex max-w-full items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted sm:text-xs">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-            <span>Finance et Suivi Financier · Pour les PME</span>
-          </p>
-          <h1
-            className="animate-rise mt-6 max-w-[20ch] text-[2.125rem] font-extrabold leading-[1.1] [animation-delay:80ms] sm:text-5xl lg:text-[3.5rem]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Votre gestion, simplifiée.
-          </h1>
-          <p className="animate-rise mt-6 max-w-[62ch] text-base leading-relaxed text-sidebar-muted [animation-delay:160ms] md:text-lg">
-            FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
-          </p>
-          <div className="animate-rise mt-9 flex w-full flex-col items-stretch justify-center gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row sm:items-center">
-            <Button asChild variant="brand" size="xl"><a href="#fonctionnalites">Découvrir FISFIN<ArrowRight /></a></Button>
-            <Button asChild variant="nav" size="xl"><a href="#approche">Comment ça fonctionne</a></Button>
+        <div className="grid items-center gap-12 pb-16 lg:grid-cols-[1.15fr_.85fr] lg:gap-20 lg:pb-24">
+          <div id="decouvrir" className="flex min-w-0 flex-col items-start text-left">
+            <p className="animate-rise inline-flex max-w-full items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/55 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[.17em] text-sidebar-muted sm:text-[11px]">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
+              Finance et suivi financier · PME
+            </p>
+            <h1 className="animate-rise mt-7 max-w-[12ch] text-[2.8rem] font-bold leading-[1.04] tracking-[-.055em] [animation-delay:80ms] sm:text-6xl lg:text-[4.4rem]">
+              Votre gestion, simplifiée.
+            </h1>
+            <p className="animate-rise mt-6 max-w-[58ch] text-base leading-8 text-sidebar-muted [animation-delay:160ms] md:text-lg">
+              FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
+            </p>
+            <div className="animate-rise mt-8 flex w-full flex-col gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row">
+              <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer mon espace<ArrowRight /></Link></Button>
+              <Button asChild variant="nav" size="xl"><a href="#fonctionnalites">Découvrir le fonctionnement</a></Button>
+            </div>
+            <p className="mt-8 text-[10px] font-semibold uppercase tracking-[.18em] text-sidebar-muted/75">Conçu pour les PME · Référentiel SYSCOHADA</p>
+          </div>
+          <div className="animate-rise relative [animation-delay:180ms]">
+            <div className="absolute -inset-5 rounded-2xl border border-white/10" />
+            <div className="relative rounded-xl border border-white/15 bg-white/[.055] p-5 shadow-[0_28px_90px_rgba(0,0,0,.22)] backdrop-blur-sm md:p-7">
+              <div className="flex items-center justify-between border-b border-white/10 pb-5">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-white/45">Méthode FISFIN</p>
+                  <h2 className="mt-2 font-display text-xl font-semibold tracking-tight text-white">Du chiffre à la décision.</h2>
+                </div>
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-sm font-semibold text-white/80">F.</span>
+              </div>
+              <div className="divide-y divide-white/10">
+                {pillars.map((item) => (
+                  <div key={item.n} className="flex gap-4 py-5">
+                    <span className="pt-0.5 font-display text-xs font-semibold tracking-wider text-[#91a8f4]">{item.n}</span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-white">{item.title}</h3>
+                      <p className="mt-1 text-sm leading-6 text-white/55">{item.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="border-t border-white/10 pt-4 text-[10px] leading-5 text-white/40">Les résultats sont établis à partir des données importées et validées. Aucune valeur de démonstration n’est présentée comme une donnée réelle.</p>
+            </div>
           </div>
         </div>
       </div>
