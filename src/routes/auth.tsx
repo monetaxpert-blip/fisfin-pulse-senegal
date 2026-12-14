@@ -93,23 +93,6 @@ function AuthPage() {
     setSent(`Si un compte existe pour ${email.data}, un lien de réinitialisation vient d'être envoyé.`);
   }
 
-  async function onGoogle() {
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        // Supabase returns the OAuth session to this public application route.
-        // The /auth page then handles SIGNED_IN and forwards the user to the
-        // requested in-app destination.
-        redirectTo: new URL("/auth", window.location.origin).toString(),
-      },
-    });
-    if (error) {
-      setBusy(false);
-      toast.error(`Connexion Google impossible : ${error.message}`);
-    }
-  }
-
   return (
     <div className="fisfin-public-auth grid min-h-screen lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-sidebar-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
@@ -135,14 +118,6 @@ function AuthPage() {
               <p className="mt-1 text-sm text-muted-foreground">
                 {tab === "forgot" ? "Recevez un lien pour définir un nouveau mot de passe." : "Retrouvez votre espace de suivi financier."}
               </p>
-              {tab !== "forgot" && (
-                <>
-                  <Button type="button" variant="outline" className="mt-6 w-full" onClick={onGoogle}>
-                    <GoogleIcon /> Continuer avec Google
-                  </Button>
-                  <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />ou<span className="h-px flex-1 bg-border" /></div>
-                </>
-              )}
               <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
                 {tab !== "forgot" && (
                   <TabsList className="mb-5 grid w-full grid-cols-2">
@@ -192,10 +167,3 @@ function Field({ label, name, type = "text", autoComplete }: { label: string; na
   );
 }
 
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="currentColor" d="M21.35 11.1h-9.17v2.98h5.3c-.23 1.4-1.66 4.1-5.3 4.1-3.19 0-5.8-2.64-5.8-5.9s2.61-5.9 5.8-5.9c1.82 0 3.04.78 3.73 1.44l2.55-2.45C16.84 3.87 14.7 3 12.18 3 7.09 3 3 7.06 3 12.18s4.09 9.18 9.18 9.18c5.3 0 8.8-3.72 8.8-8.97 0-.6-.07-1.06-.15-1.5z" />
-    </svg>
-  );
-}
