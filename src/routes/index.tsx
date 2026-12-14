@@ -1,12 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Pie, PieChart, Cell } from "recharts";
 import {
   ArrowRight, FileSpreadsheet, CheckCircle2, AlertTriangle, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LogoLink } from "@/components/brand/Logo";
-import { Reveal, useInView } from "@/components/landing/Reveal";
+import { Reveal } from "@/components/landing/Reveal";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -127,54 +126,42 @@ function StepLabel({ n, label }: { n: string; label: string }) {
 
 /* A. Comprendre */
 function Understand() {
-  const rows = [
-    ["521100", "Banque", "12 450 000", ""],
-    ["411000", "Clients", "6 820 000", ""],
-    ["401000", "Fournisseurs", "", "4 310 000"],
-    ["701000", "Ventes de marchandises", "", "21 900 000"],
+  const checkpoints = [
+    { n: "01", title: "Importer", text: "Transmettez la balance de votre entreprise au format Excel ou CSV." },
+    { n: "02", title: "Contrôler", text: "Vérifiez les colonnes, les comptes et l’équilibre avant validation." },
+    { n: "03", title: "Conserver", text: "Chaque période validée reste identifiable et consultable dans l’historique." },
   ];
   return (
-    <section id="fonctionnalites" className="scroll-mt-24 bg-background py-24 md:py-28">
-      <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 md:px-8 lg:grid-cols-[1fr_1.1fr]">
+    <section id="fonctionnalites" className="scroll-mt-24 bg-background py-20 md:py-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1fr_1fr]">
         <Reveal>
           <StepLabel n="1" label="Comprendre" />
-          <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Votre balance contient déjà les réponses. Encore faut-il les lire.</h2>
-          <p className="mt-5 text-lg text-muted-foreground">
-            Des centaines de comptes, des soldes débiteurs et créditeurs : la comptabilité décrit l'entreprise, mais rarement de façon directement exploitable pour piloter. FISFIN part de ces données, sans les réécrire.
+          <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Votre balance devient une base de lecture financière.</h2>
+          <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+            La balance rassemble l’information comptable de votre entreprise. FISFIN l’organise pour faciliter le suivi de votre activité, sans modifier les données d’origine.
           </p>
-          <ul className="mt-8 space-y-3">
-            {["Import Excel et CSV avec association des colonnes", "Contrôle des anomalies avant tout calcul", "Aucune valeur corrigée silencieusement"].map((t) => (
-              <li key={t} className="flex items-start gap-3 text-navy"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />{t}</li>
+          <ul className="mt-7 space-y-3">
+            {["Import Excel et CSV avec association des colonnes", "Contrôles de cohérence avant tout calcul", "Aucune correction silencieuse des données source"].map((item) => (
+              <li key={item} className="flex items-start gap-3 text-navy"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />{item}</li>
             ))}
           </ul>
         </Reveal>
-        <Reveal delay={120} className="min-w-0">
-          <div className="overflow-hidden rounded-2xl border bg-card shadow-elevated">
-            <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
-              <span className="flex min-w-0 items-center gap-2 font-semibold text-navy"><FileSpreadsheet className="h-5 w-5 shrink-0 text-primary" /><span className="truncate">balance_exemple.xlsx</span></span>
-              <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">Exemple fictif</span>
+        <Reveal delay={80}>
+          <div className="rounded-2xl border bg-card p-6 shadow-card md:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Un processus contrôlé</p>
+            <div className="mt-6 space-y-5">
+              {checkpoints.map((item, index) => (
+                <div key={item.n} className="flex gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-primary">{item.n}</span>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-navy">{item.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[440px] text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-5 py-3 font-medium">Compte</th><th className="px-3 py-3 font-medium">Libellé</th><th className="whitespace-nowrap px-3 py-3 text-right font-medium">Solde D</th><th className="whitespace-nowrap px-5 py-3 text-right font-medium">Solde C</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular">
-                  {rows.map((r) => (
-                    <tr key={r[0]} className="border-t transition-colors hover:bg-accent/50">
-                      <td className="px-5 py-3 font-semibold text-primary">{r[0]}</td>
-                      <td className="px-3 py-3 text-navy">{r[1]}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right">{r[2]}</td>
-                      <td className="whitespace-nowrap px-5 py-3 text-right">{r[3]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex items-center gap-2 border-t bg-muted/60 px-5 py-3 text-sm">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-warning" /><span className="text-navy">2 avertissements à examiner avant validation</span>
+            <div className="mt-7 rounded-xl border border-success/20 bg-success/5 p-4 text-sm leading-relaxed text-navy">
+              Les données importées restent la référence. Les indicateurs ne sont calculés qu’après les contrôles requis.
             </div>
           </div>
         </Reveal>
@@ -184,68 +171,34 @@ function Understand() {
 }
 
 /* B. Analyser */
-const perf = [
-  { m: "T1", ca: 4.2, rn: 0.6 }, { m: "T2", ca: 5.1, rn: 0.8 }, { m: "T3", ca: 5.6, rn: 0.7 }, { m: "T4", ca: 6.9, rn: 1.1 },
-];
 function Analyze() {
-  const { ref, visible } = useInView<HTMLDivElement>(0.3);
   const families = [
-    { icon: BarChart3, t: "Rentabilité", d: "Marges, EBE, valeur ajoutée, rentabilité des capitaux." },
-    { icon: Droplet, t: "Liquidité", d: "Ratios de liquidité générale, réduite et immédiate." },
-    { icon: ShieldCheck, t: "Solvabilité", d: "Autonomie financière, endettement, capacité de remboursement." },
-    { icon: Scale, t: "Équilibre financier", d: "FRNG, BFR, trésorerie nette." },
+    { icon: BarChart3, t: "Rentabilité", d: "Chiffre d’affaires, marges, EBE, résultat net et capacité d’autofinancement." },
+    { icon: Droplet, t: "Liquidité", d: "Lecture des actifs circulants et des engagements à court terme." },
+    { icon: ShieldCheck, t: "Solvabilité", d: "Autonomie financière, endettement et structure des ressources." },
+    { icon: Scale, t: "Équilibre financier", d: "FRNG, besoin en fonds de roulement et trésorerie nette." },
   ];
   return (
-    <section className="relative overflow-hidden bg-sidebar-gradient py-24 text-sidebar-foreground md:py-28">
-      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60" />
+    <section className="relative overflow-hidden bg-sidebar-gradient py-20 text-sidebar-foreground md:py-24">
+      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-40" />
       <div className="relative mx-auto max-w-7xl px-5 md:px-8">
-        <Reveal className="max-w-2xl">
+        <Reveal className="max-w-3xl">
           <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-sidebar-muted"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-accent font-display text-sidebar-foreground">2</span>Analyser</p>
-          <h2 className="mt-5 text-3xl font-extrabold md:text-4xl">Des indicateurs calculés, ou honnêtement signalés comme non calculables.</h2>
-          <p className="mt-5 text-lg text-sidebar-muted">Chaque indicateur s'appuie sur les comptes réellement importés. Si une donnée manque, FISFIN l'indique au lieu d'afficher un zéro trompeur.</p>
+          <h2 className="mt-5 text-3xl font-extrabold md:text-4xl">Des indicateurs utiles, fondés sur vos données.</h2>
+          <p className="mt-5 text-lg leading-relaxed text-sidebar-muted">FISFIN structure la lecture de votre situation financière. Chaque résultat dépend des informations réellement disponibles et les limites de calcul sont signalées clairement.</p>
         </Reveal>
-        <div className="mt-14 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-          <Reveal>
-            <div ref={ref} className="h-full rounded-2xl bg-card p-6 text-card-foreground shadow-elevated">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold text-navy">Évolution de la performance</h3>
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">Démonstration</span>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+          {families.map((family, index) => (
+            <Reveal key={family.t} delay={index * 45}>
+              <div className="flex h-full items-start gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent/35 p-5 transition-colors hover:bg-sidebar-accent/60 md:p-6">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground"><family.icon className="h-5 w-5" /></span>
+                <div><h3 className="font-bold">{family.t}</h3><p className="mt-1 text-sm leading-relaxed text-sidebar-muted">{family.d}</p></div>
               </div>
-              <div className="mt-3 flex gap-5 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-chart-1" />Chiffre d'affaires</span>
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-chart-2" />Résultat net</span>
-              </div>
-              <div className="mt-4 h-60">
-                {visible && (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={perf} margin={{ left: -20, right: 8, top: 8 }}>
-                      <defs>
-                        <linearGradient id="gca" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.25} /><stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} /></linearGradient>
-                      </defs>
-                      <XAxis dataKey="m" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} unit=" M" />
-                      <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid var(--border)" }} formatter={(v: number) => `${v} M FCFA`} />
-                      <Area type="monotone" dataKey="ca" name="Chiffre d'affaires" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#gca)" animationDuration={1200} dot={{ r: 3, fill: "var(--chart-1)" }} />
-                      <Area type="monotone" dataKey="rn" name="Résultat net" stroke="var(--chart-2)" strokeWidth={2} fill="transparent" animationDuration={1400} dot={{ r: 3, fill: "var(--chart-2)" }} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </div>
-          </Reveal>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            {families.map((f, i) => (
-              <Reveal key={f.t} delay={i * 80}>
-                <div className="group flex items-start gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent/50 p-5 transition-colors hover:bg-sidebar-accent">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground transition-transform group-hover:scale-105"><f.icon className="h-5 w-5" /></span>
-                  <div><p className="font-semibold">{f.t}</p><p className="mt-0.5 text-sm text-sidebar-muted">{f.d}</p></div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+            </Reveal>
+          ))}
         </div>
-        <Reveal className="mt-8">
-          <p className="text-sm text-sidebar-muted">Les indicateurs sont calculés à partir des données validées. Certains nécessitent des exercices comparatifs ou un tableau des flux de trésorerie : FISFIN signale alors clairement les données manquantes.</p>
+        <Reveal className="mt-7">
+          <p className="text-sm leading-relaxed text-sidebar-muted">Lorsqu’une donnée nécessaire manque, l’indicateur est signalé comme non calculable. FISFIN ne remplace jamais une information absente par une valeur fictive.</p>
         </Reveal>
       </div>
     </section>
@@ -260,35 +213,30 @@ function Interpret() {
     { c: "bg-warning", l: "À vérifier" },
     { c: "bg-destructive", l: "Bloqué par une anomalie" },
   ];
+  const trace = [
+    ["La règle", "La formule ou le contrôle appliqué."],
+    ["La source", "Les comptes et les données mobilisés."],
+    ["La période", "L’exercice et la période concernés."],
+    ["Les limites", "Les réserves liées aux informations disponibles."],
+  ];
   return (
-    <section className="bg-background py-24 md:py-28">
-      <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 md:px-8 lg:grid-cols-[1.1fr_1fr]">
+    <section className="bg-background py-20 md:py-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1fr_1fr]">
         <Reveal className="order-2 lg:order-1">
-          <div className="rounded-2xl border bg-card p-6 shadow-elevated">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Exemple de diagnostic</p>
-                <h3 className="mt-1 font-bold text-navy">Tension sur la trésorerie nette</h3>
-              </div>
-              <span className="shrink-0 rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-navy">Attention</span>
+          <div className="rounded-2xl border bg-card p-6 shadow-card md:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Lecture des résultats</p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {trace.map(([title, description]) => <div key={title} className="border-l-2 border-primary/25 pl-3"><h3 className="text-sm font-bold text-navy">{title}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p></div>)}
             </div>
-            <dl className="mt-5 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-              <div><dt className="text-muted-foreground">Règle appliquée</dt><dd className="mt-0.5 font-medium text-navy">Trésorerie nette = FRNG − BFR</dd></div>
-              <div><dt className="text-muted-foreground">Données utilisées</dt><dd className="mt-0.5 font-medium text-navy">Classes 1 à 5 de la balance</dd></div>
-              <div><dt className="text-muted-foreground">Période</dt><dd className="mt-0.5 font-medium text-navy">Exercice sélectionné</dd></div>
-              <div><dt className="text-muted-foreground">Limites</dt><dd className="mt-0.5 font-medium text-navy">Balance de clôture seule</dd></div>
-            </dl>
-            <p className="mt-5 rounded-xl bg-muted p-4 text-sm text-muted-foreground">Une alerte de gestion n'est pas une conclusion d'audit. Elle invite à examiner un point précis.</p>
+            <div className="mt-6 rounded-xl bg-muted/60 p-4 text-sm leading-relaxed text-muted-foreground">Une alerte de gestion attire l’attention sur un point précis. Elle ne constitue ni un audit ni une certification comptable.</div>
           </div>
         </Reveal>
-        <Reveal className="order-1 lg:order-2" delay={100}>
+        <Reveal className="order-1 lg:order-2" delay={70}>
           <StepLabel n="3" label="Interpréter" />
-          <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Des diagnostics traçables, jamais des verdicts.</h2>
-          <p className="mt-5 text-lg text-muted-foreground">Chaque alerte indique la règle appliquée, les données mobilisées, la période concernée et les limites de l'analyse. Vous savez toujours d'où vient un résultat.</p>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {statuses.map((s) => (
-              <li key={s.l} className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm text-navy"><span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", s.c)} />{s.l}</li>
-            ))}
+          <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Des résultats compréhensibles et traçables.</h2>
+          <p className="mt-5 text-lg leading-relaxed text-muted-foreground">Chaque indicateur est accompagné de son statut. Vous distinguez les résultats exploitables, les points à vérifier et les calculs impossibles faute de données suffisantes.</p>
+          <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+            {statuses.map((status) => <li key={status.l} className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm text-navy"><span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", status.c)} />{status.l}</li>)}
           </ul>
         </Reveal>
       </div>
@@ -297,53 +245,31 @@ function Interpret() {
 }
 
 /* D. Décider */
-const assets = [
-  { name: "Immobilisations", v: 42 }, { name: "Stocks", v: 28 }, { name: "Créances", v: 18 }, { name: "Trésorerie", v: 12 },
-];
-const pieColors = ["var(--chart-3)", "var(--chart-1)", "var(--chart-2)", "var(--chart-4)"];
 function Decide() {
-  const { ref, visible } = useInView<HTMLDivElement>(0.3);
+  const capabilities = [
+    { icon: Compass, title: "Suivre les périodes", text: "Retrouvez les balances validées et observez l’évolution de votre situation au fil de l’exercice." },
+    { icon: ListChecks, title: "Repérer les points d’attention", text: "Identifiez les indicateurs à surveiller et les contrôles qui demandent une vérification." },
+    { icon: Database, title: "Préparer vos échanges", text: "Appuyez vos décisions sur une lecture structurée et documentée de vos données financières." },
+  ];
   return (
-    <section className="bg-card py-24 md:py-28">
+    <section className="bg-card py-20 md:py-24">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <div className="grid items-center gap-14 lg:grid-cols-2">
+        <div className="grid items-start gap-10 lg:grid-cols-[.9fr_1.1fr]">
           <Reveal>
             <StepLabel n="4" label="Décider" />
-            <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Une vision claire pour éclairer vos décisions, qui restent les vôtres.</h2>
-            <p className="mt-5 text-lg text-muted-foreground">Comparez vos exercices, identifiez les postes qui pèsent sur votre performance et préparez vos échanges avec votre expert-comptable ou votre banquier sur une base structurée.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              {[{ i: Compass, t: "Comparaisons N / N-1 / N-2" }, { i: ListChecks, t: "Recommandations reliées aux indicateurs" }, { i: Database, t: "Rapports Excel et PDF" }].map((x) => (
-                <span key={x.t} className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm text-navy"><x.i className="h-4 w-4 text-primary" />{x.t}</span>
-              ))}
-            </div>
+            <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Une vision claire pour éclairer vos décisions.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">FISFIN vous aide à mieux comprendre les équilibres de votre entreprise et à préparer vos échanges avec votre expert-comptable ou votre partenaire financier. La décision reste la vôtre.</p>
           </Reveal>
-          <Reveal delay={120}>
-            <div ref={ref} className="rounded-2xl border bg-soft-gradient p-6 shadow-card">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold text-navy">Répartition de l'actif</h3>
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">Démonstration</span>
-              </div>
-              <div className="mt-4 grid items-center gap-6 sm:grid-cols-[180px_1fr]">
-                <div className="relative mx-auto h-44 w-44">
-                  {visible && (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={assets} dataKey="v" innerRadius={52} outerRadius={80} paddingAngle={2} stroke="none" animationDuration={1100}>
-                          {assets.map((a, i) => <Cell key={a.name} fill={pieColors[i]} />)}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  )}
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="font-display text-lg font-bold text-navy">100 %</span><span className="text-[11px] text-muted-foreground">de l'actif</span></div>
+          <div className="grid gap-3">
+            {capabilities.map((item, index) => (
+              <Reveal key={item.title} delay={index * 45}>
+                <div className="flex items-start gap-4 rounded-2xl border bg-background p-5 md:p-6">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><item.icon className="h-5 w-5" /></span>
+                  <div><h3 className="font-bold text-navy">{item.title}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.text}</p></div>
                 </div>
-                <ul className="space-y-3 text-sm">
-                  {assets.map((a, i) => (
-                    <li key={a.name} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-navy"><span className="h-2.5 w-2.5 rounded-full" style={{ background: pieColors[i] }} />{a.name}</span><span className="tabular font-semibold text-navy">{a.v} %</span></li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </Reveal>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </div>
     </section>
