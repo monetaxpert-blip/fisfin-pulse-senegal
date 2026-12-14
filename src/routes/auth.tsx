@@ -4,7 +4,6 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,8 +94,20 @@ function AuthPage() {
   }
 
   async function onGoogle() {
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-    if (result.error) toast.error("Connexion Google impossible.");
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        // Supabase returns the OAuth session to this public application route.
+        // The /auth page then handles SIGNED_IN and forwards the user to the
+        // requested in-app destination.
+        redirectTo: new URL("/auth", window.location.origin).toString(),
+      },
+    });
+    if (error) {
+      setBusy(false);
+      toast.error(`Connexion Google impossible : ${error.message}`);
+    }
   }
 
   return (
