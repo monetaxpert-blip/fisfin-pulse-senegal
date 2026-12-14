@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  LayoutDashboard, Building2, CalendarRange, FileSpreadsheet, LineChart, FileText, UserRound, LogOut, Menu, ChevronDown,
+  LayoutDashboard, Building2, CalendarRange, CalendarDays, FileSpreadsheet, LineChart, FileText, UserRound, LogOut, Menu, ChevronDown,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
