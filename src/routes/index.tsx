@@ -105,7 +105,7 @@ function Hero() {
             FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
           </p>
           <div className="animate-rise mt-9 flex w-full flex-col items-stretch justify-center gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row sm:items-center">
-            <Button asChild variant="brand" size="xl"><a href="#decouvrir">Découvrir FISFIN<ArrowRight /></a></Button>
+            <Button asChild variant="brand" size="xl"><a href="#fonctionnalites">Découvrir FISFIN<ArrowRight /></a></Button>
             <Button asChild variant="nav" size="xl"><a href="#approche">Comment ça fonctionne</a></Button>
           </div>
         </div>
