@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  LayoutDashboard, Building2, CalendarRange, FileSpreadsheet, LineChart, UserRound, LogOut, Menu, ChevronDown,
+  LayoutDashboard, Building2, CalendarRange, CalendarDays, FileSpreadsheet, LineChart, UserRound, LogOut, Menu, ChevronDown,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
@@ -39,10 +39,13 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="fisfin-sidebar flex h-full flex-col bg-sidebar-gradient text-sidebar-foreground">
       <div className="border-b border-sidebar-border/70 px-5 py-6">
-        <LogoLink className="flex w-full py-2" imgClassName="h-[4.25rem]" />
+        <LogoLink className="flex w-full py-1" imgClassName="h-14" />
+        <p className="mt-2 pl-1 text-[9px] font-semibold uppercase tracking-[.2em] text-sidebar-muted/80">Pilotage financier</p>
       </div>
-      <nav className="flex-1 space-y-1.5 px-3 py-5">
-        {nav.map((item) => {
+      <nav className="flex-1 px-3 py-6">
+        <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-muted/75">Espace de travail</p>
+        <div className="space-y-1">
+        {nav.slice(0, 5).map((item) => {
           const active = path === item.to || path.startsWith(item.to + "/");
           return (
             <Link
@@ -59,8 +62,20 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
             </Link>
           );
         })}
+        </div>
+        <div className="mx-3 my-5 h-px bg-sidebar-border/80" />
+        <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.2em] text-sidebar-muted/75">Compte</p>
+        {nav.slice(5).map((item) => {
+          const active = path === item.to || path.startsWith(item.to + "/");
+          return (
+            <Link key={item.to} to={item.to} onClick={onNavigate}
+              className={cn("fisfin-nav-item flex items-center gap-3 rounded-lg px-3.5 py-3 text-sm font-medium transition-colors", active ? "fisfin-nav-active text-sidebar-primary-foreground" : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground")}>
+              <item.icon className="h-[18px] w-[18px]" />{item.label}
+            </Link>
+          );
+        })}
       </nav>
-      <div className="p-6">
+      <div className="border-t border-sidebar-border/70 px-5 py-5">
         <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-sidebar-muted">FISFIN · Finance et suivi financier</p><p className="mt-2 font-display text-lg font-semibold leading-snug text-sidebar-foreground">Votre gestion,<br />simplifiée.</p>
         <div className="mt-3 h-0.5 w-10 bg-sidebar-primary" />
       </div>
@@ -124,7 +139,7 @@ function ShellInner() {
             )}
           </div>
 
-          <span className="hidden text-sm text-muted-foreground xl:inline">{formatDate(new Date())}</span>
+          <span className="hidden border-l border-border pl-4 text-xs font-medium tabular-nums text-muted-foreground xl:inline">{formatDate(new Date())}</span>
 
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-muted">
@@ -145,7 +160,7 @@ function ShellInner() {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="fisfin-main flex-1 p-4 sm:p-5 md:px-8 md:py-8 xl:px-10">
+        <main className="fisfin-main flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-9 xl:px-10">
           <Outlet />
         </main>
       </div>
