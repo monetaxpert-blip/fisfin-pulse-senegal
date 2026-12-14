@@ -89,49 +89,59 @@ function Nav() {
 }
 
 function Hero() {
+  const stages = [
+    { n: "01", title: "Importer", detail: "Votre balance mensuelle" },
+    { n: "02", title: "Contrôler", detail: "Équilibres, comptes et anomalies" },
+    { n: "03", title: "Analyser", detail: "Indicateurs et diagnostics financiers" },
+  ];
+
   return (
-    <section id="top" className="relative overflow-hidden bg-hero pt-32 text-sidebar-foreground md:pt-40">
-      <div className="pointer-events-none absolute inset-0 bg-grid-faint [mask-image:linear-gradient(180deg,black,transparent_75%)]" />
-      <div className="relative mx-auto max-w-7xl px-5 md:px-8">
-        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <p className="animate-rise inline-flex max-w-full items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted sm:text-xs">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-            <span>Finance et Suivi Financier · Pour les PME</span>
-          </p>
-          <h1 className="animate-rise mt-6 max-w-[20ch] text-[2.125rem] font-extrabold leading-[1.1] [animation-delay:80ms] sm:text-5xl lg:text-[3.5rem]">
-            Votre gestion, simplifiée.
+    <section id="top" className="relative overflow-hidden bg-[#10243a] pt-32 text-white md:pt-40">
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] border-l border-white/10 lg:block" aria-hidden />
+      <div className="relative mx-auto grid max-w-7xl gap-14 px-5 pb-20 md:px-8 md:pb-24 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:gap-20">
+        <div className="max-w-3xl">
+          <p className="animate-rise text-xs font-semibold uppercase tracking-[0.2em] text-[#a9bfd3]">Finance et suivi financier · PME</p>
+          <h1 className="animate-rise mt-7 max-w-[16ch] text-[2.65rem] font-semibold leading-[1.08] tracking-[-0.04em] [animation-delay:80ms] sm:text-5xl lg:text-[4.25rem]">
+            Votre gestion,<br />simplifiée.
           </h1>
-          <p className="animate-rise mt-6 max-w-[62ch] text-base leading-relaxed text-sidebar-muted [animation-delay:160ms] md:text-lg">
+          <p className="animate-rise mt-7 max-w-[58ch] text-base leading-8 text-[#c4d0dc] [animation-delay:160ms] md:text-lg">
             FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
           </p>
-          <div className="animate-rise mt-9 flex w-full flex-col items-stretch justify-center gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row sm:items-center">
-            <Button asChild variant="brand" size="xl"><a href="#decouvrir">Découvrir FISFIN<ArrowRight /></a></Button>
-            <Button asChild variant="nav" size="xl"><a href="#approche">Comment ça fonctionne</a></Button>
+          <div className="animate-rise mt-9 flex w-full flex-col gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row">
+            <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer mon espace<ArrowRight /></Link></Button>
+            <Button asChild variant="nav" size="xl"><a href="#fonctionnalites">Découvrir la méthode</a></Button>
+          </div>
+          <div className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/15 pt-6 text-xs font-medium text-[#b6c7d7]">
+            <span>Référentiel SYSCOHADA</span>
+            <span className="hidden h-1 w-1 rounded-full bg-[#7892aa] sm:block" />
+            <span>Suivi mensuel</span>
+            <span className="hidden h-1 w-1 rounded-full bg-[#7892aa] sm:block" />
+            <span>Données privées par entreprise</span>
           </div>
         </div>
-        <div id="decouvrir" className="animate-rise relative mx-auto mt-14 max-w-6xl scroll-mt-24 [animation-delay:360ms] md:mt-20">
-          <div className="absolute inset-x-6 -top-8 bottom-0 rounded-[3rem] bg-royal/30 blur-3xl" aria-hidden />
-          <figure className="relative rounded-t-2xl border border-b-0 border-sidebar-border bg-card p-1.5 pb-0 shadow-elevated md:rounded-t-3xl md:p-2.5 md:pb-0">
-            <div className="flex items-center gap-1.5 px-2 py-2 md:px-3">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-border" /><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-border" /><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-border" />
-              <span className="ml-2 min-w-0 flex-1 truncate text-xs text-muted-foreground">Tableau de bord FISFIN</span>
-              <span className="shrink-0 rounded-full bg-warning px-2.5 py-0.5 text-[10px] font-semibold text-warning-foreground sm:text-[11px]">Données de démonstration</span>
-            </div>
-            <img src="/images/fisfin-dashboard-demo.svg" alt="Aperçu du tableau de bord FISFIN avec des données de démonstration" className="block h-auto w-full rounded-t-xl" width={1536} height={1024} loading="eager" decoding="async" />
-          </figure>
+
+        <div id="decouvrir" className="animate-rise relative scroll-mt-24 [animation-delay:320ms] lg:pl-10">
+          <div className="mb-7 border-b border-white/15 pb-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9eb5ca]">Une méthode structurée</p>
+            <h2 className="mt-3 text-xl font-medium tracking-tight text-white">De la donnée comptable à la décision financière.</h2>
+          </div>
+          <ol className="divide-y divide-white/15">
+            {stages.map((stage) => (
+              <li key={stage.n} className="grid grid-cols-[3.5rem_1fr] gap-3 py-5 first:pt-0 last:pb-0">
+                <span className="pt-0.5 font-mono text-sm text-[#8fa9c1]">{stage.n}</span>
+                <div>
+                  <p className="text-lg font-semibold tracking-tight text-white">{stage.title}</p>
+                  <p className="mt-1 text-sm leading-6 text-[#b6c7d7]">{stage.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-8 border-l-2 border-[#7898b7] pl-4 text-sm leading-6 text-[#b6c7d7]">
+            Les résultats sont établis à partir des balances importées et validées. Aucune donnée de démonstration n’est présentée comme une performance réelle.
+          </p>
         </div>
       </div>
     </section>
-  );
-}
-
-function Caveat() {
-  return (
-    <div className="border-b bg-card">
-      <p className="mx-auto max-w-3xl px-5 py-5 text-center text-xs leading-relaxed text-muted-foreground md:text-sm">
-        Aperçu illustratif : les montants affichés sont fictifs. Les analyses réelles sont calculées à partir des données comptables importées et validées.
-      </p>
-    </div>
   );
 }
 
