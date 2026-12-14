@@ -85,6 +85,13 @@
       "when": 1796392200000,
       "tag": "0011_fiscal_obligations_creator_index",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797165600000,
+      "tag": "0012_allow_csv_balance_sources",
+      "breakpoints": true
     }
   ]
 }

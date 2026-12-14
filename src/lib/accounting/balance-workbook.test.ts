@@ -128,6 +128,35 @@ describe("inspection et parsing du classeur", () => {
     expect(result.issues.some((issue) => issue.code === "ROW_LIMIT_EXCEEDED" && issue.severity === "bloquant")).toBe(true);
   });
 
+
+  it("inspecte et analyse un CSV français séparé par des points-virgules", () => {
+    const text = "Compte;Libellé;Débit;Crédit\r\n601;Achats;1 500;0\r\n701;Ventes;0;2 000";
+    const bytes = new TextEncoder().encode(text);
+    const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const inspection = inspectBalanceWorkbook(data, "csv");
+    const sheetName = inspection.sheetNames[0];
+
+    expect(sheetName).toBeTruthy();
+    expect(inspection.sheets[0]?.rowCount).toBe(3);
+
+    const result = parseBalanceWorksheet(data, {
+      sheetName: sheetName!,
+      headerRow: 0,
+      mapping,
+      fileType: "csv",
+    });
+
+    expect(result.lines).toHaveLength(2);
+    expect(result.lines[0]).toMatchObject({
+      account_number: "601",
+      account_label: "Achats",
+      period_debit: 1500,
+      period_credit: 0,
+    });
+    expect(result.totals.period_credit).toBe(2000);
+    expect(result.issues).toHaveLength(0);
+  });
+
   it("refuse un fichier vide ou une feuille inexistante", () => {
     expect(() => inspectBalanceWorkbook(new ArrayBuffer(0))).toThrow("vide ou illisible");
     expect(() => parseBalanceWorksheet(workbookBuffer([["Compte"]]), {

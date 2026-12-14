@@ -4,7 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -29,6 +32,7 @@ const mappingSchema = z.object({
 
 const processSchema = z.object({
   importId: z.string().uuid(),
+  fileType: z.enum(["xlsx", "csv"]),
   sheetName: z.string().min(1).max(100),
   headerRow: z.number().int().min(0).max(20000),
   mapping: mappingSchema,
@@ -62,12 +66,14 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
     if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
-    if (!visibleImport.file_name.toLowerCase().endsWith(".xlsx")) throw new Error("Le fichier source doit être un classeur .xlsx.");
+    if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
+      throw new Error("Le format déclaré ne correspond pas à l’extension du fichier source.");
+    }
     if (!visibleImport.file_size || visibleImport.file_size <= 0 || visibleImport.file_size > MAX_BALANCE_FILE_BYTES) {
       throw new Error("La taille du fichier source est invalide.");
     }
 
-    const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.xlsx`;
+    const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.${data.fileType}`;
     if (visibleImport.file_path && visibleImport.file_path !== expectedPath) {
       throw new Error("Le chemin du fichier source ne correspond pas à cet import.");
     }
@@ -86,6 +92,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       sheetName: data.sheetName,
       headerRow: data.headerRow,
       mapping: data.mapping as BalanceColumnMapping,
+      fileType: data.fileType,
     });
 
     const excluded = new Set(data.excludedRows);
@@ -174,6 +181,24 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     });
     const contentHash = await sha256(new TextEncoder().encode(contentPayload));
 
+    // Invalidate any previous analysis before rebuilding child rows. If a request fails
+    // halfway through, the import remains a draft and cannot be validated with stale hashes
+    // or a partial set of lines from an earlier attempt.
+    const { error: resetError } = await supabaseAdmin.from("balance_imports").update({
+      status: "brouillon",
+      file_sha256: null,
+      content_sha256: null,
+      sheet_name: null,
+      header_row: null,
+      column_mapping: {},
+      excluded_rows: [],
+      parser_version: null,
+      summary: {},
+      analysed_at: null,
+    }).eq("id", visibleImport.id);
+
+    if (resetError) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError.message}`);
+
     // Reprocessing is idempotent: child rows are rebuilt while the import is still editable.
     const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
     if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
@@ -196,6 +221,33 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodMonths: data.periodMonths ?? null,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
+    const financialPeriod = {
+      variables: derivedVariables.variables,
+      durationMonths: aggregation.durationMonths ?? undefined,
+      tftProvided: false,
+      structurallyAbsentVariables: data.structurallyAbsentVariables,
+    };
+    const indicators = calculateFinancialIndicators(financialPeriod);
+    const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
+    const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+    const financialControls = evaluateFinancialControls(financialPeriod, indicators);
+    const financialSnapshot = {
+      engineVersion: FINANCIAL_ENGINE_VERSION,
+      calculatedAt: new Date().toISOString(),
+      durationMonths: aggregation.durationMonths,
+      variables: derivedVariables.variables,
+      derivedIds: derivedVariables.derivedIds,
+      missingIds: derivedVariables.missingIds,
+      assumedAbsentIds: derivedVariables.assumedAbsentIds,
+      indicators,
+      diagnostics,
+      alerts,
+      controls: financialControls,
+      ready: aggregation.readyToCalculate,
+      issues: aggregation.issues,
+    };
+
     const summary = {
       rowsSeen: parsed.rowsSeen,
       importedLines: storedLines.length,
@@ -208,7 +260,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       unmappedRows: aggregation.unmappedRows.length,
       durationMonths: aggregation.durationMonths,
       totals: parsed.totals,
-      parserVersion: "fisfin-balance-parser-1.0.0",
+      parserVersion: "fisfin-balance-parser-1.1.0",
+      financialSnapshot,
     };
 
     const { error: updateError } = await supabaseAdmin.from("balance_imports").update({
@@ -219,7 +272,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       header_row: parsed.headerRow,
       column_mapping: metadata,
       excluded_rows: data.excludedRows.map((row) => ({ source_row: row, reason: data.exclusionReasons[String(row)].trim() })),
-      parser_version: "fisfin-balance-parser-1.0.0",
+      parser_version: "fisfin-balance-parser-1.1.0",
       summary,
       analysed_at: new Date().toISOString(),
       status: "analyse",

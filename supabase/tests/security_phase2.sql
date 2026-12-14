@@ -578,9 +578,12 @@ BEGIN
   SELECT count(*) INTO n FROM storage.buckets
    WHERE id = 'balances' AND name = 'balances' AND public = false
      AND file_size_limit = 10485760
-     AND allowed_mime_types = ARRAY['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']::text[];
+     AND allowed_mime_types = ARRAY[
+       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+       'text/csv'
+     ]::text[];
   IF n = 1 THEN
-    ok := ok + 1; report := report || E'\nOK  S07 bucket balances privé, XLSX uniquement et limité à 10 Mo';
+    ok := ok + 1; report := report || E'\nOK  S07 bucket balances privé, XLSX et CSV autorisés, limité à 10 Mo';
   ELSE
     ko := ko + 1; report := report || E'\nKO  S07 configuration du bucket balances incorrecte';
   END IF;

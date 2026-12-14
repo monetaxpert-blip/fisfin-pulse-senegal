@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Pie, PieChart, Cell } from "recharts";
 import {
-  ArrowRight, CalendarClock, FileSpreadsheet, CheckCircle2, AlertTriangle, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock,
+  ArrowRight, FileSpreadsheet, CheckCircle2, AlertTriangle, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LogoLink } from "@/components/brand/Logo";
@@ -263,7 +263,7 @@ function Analyze() {
           </div>
         </div>
         <Reveal className="mt-8">
-          <p className="text-sm text-sidebar-muted">Le calcul des indicateurs sera activé après validation du référentiel financier FISFIN. Certains indicateurs nécessitent plusieurs exercices ou des données de flux.</p>
+          <p className="text-sm text-sidebar-muted">Les indicateurs sont calculés à partir des données validées. Certains nécessitent des exercices comparatifs ou un tableau des flux de trésorerie : FISFIN signale alors clairement les données manquantes.</p>
         </Reveal>
       </div>
     </section>
@@ -372,8 +372,8 @@ function Decide() {
 function Approach() {
   const steps = [
     { t: "Créez votre entreprise", d: "Raison sociale, forme juridique, secteur et exercice comptable.", live: true },
-    { t: "Importez votre balance", d: "Fichier Excel ou CSV, contrôlé ligne par ligne.", live: false },
-    { t: "Consultez vos indicateurs", d: "Tableaux de bord, diagnostics et rapports exportables.", live: false },
+    { t: "Importez votre balance", d: "Fichier Excel ou CSV, contrôlé ligne par ligne.", live: true },
+    { t: "Consultez vos indicateurs", d: "Indicateurs financiers, diagnostics et historique des périodes.", live: true },
   ];
   const principles = [
     { i: Lock, t: "Données isolées", d: "Chaque entreprise n'est accessible qu'aux utilisateurs autorisés, contrôle appliqué côté serveur." },
@@ -417,37 +417,31 @@ function Approach() {
   );
 }
 
-/* Vision produit : deux dimensions */
+/* Vision produit : le suivi financier au fil de l'exercice */
 function Vision() {
   return (
     <section className="bg-card py-24 md:py-28">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Une seule plateforme</p>
-          <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Deux dimensions pour piloter votre PME</h2>
-          <p className="mt-4 text-lg text-muted-foreground">FISFIN place le suivi financier mensuel au cœur de votre gestion. Les documents annuels servent ensuite au rapprochement et à la validation de fin d’exercice.</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Un suivi continu</p>
+          <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Votre situation financière, mois après mois.</h2>
+          <p className="mt-4 text-lg text-muted-foreground">Une balance validée devient un point de repère fiable. FISFIN conserve chaque période et permet de suivre l'évolution de votre entreprise sans additionner des soldes qui ne doivent pas l'être.</p>
         </Reveal>
         <div className="mt-14 grid gap-6 md:grid-cols-2">
           <Reveal>
             <div className="flex h-full flex-col rounded-2xl border bg-background p-7 shadow-card">
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><BarChart3 className="h-6 w-6" /></span>
-                <span className="rounded-full bg-success/15 px-3 py-1 text-xs font-semibold text-navy">En cours de déploiement</span>
-              </div>
-              <h3 className="mt-5 text-xl font-bold text-navy">Pilotage financier</h3>
-              <p className="mt-2 text-muted-foreground">À partir de votre balance mensuelle : situation intermédiaire, 15 indicateurs financiers, diagnostics et évolution de votre performance.</p>
-              <p className="mt-auto pt-5 text-sm text-muted-foreground">Disponible aujourd'hui : comptes, entreprises et exercices comptables.</p>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><FileSpreadsheet className="h-6 w-6" /></span>
+              <h3 className="mt-5 text-xl font-bold text-navy">Une base comptable contrôlée</h3>
+              <p className="mt-2 text-muted-foreground">Importez votre balance Excel ou CSV. Vérifiez les colonnes, les comptes et les équilibres avant de valider une version conservée dans l'historique.</p>
+              <p className="mt-auto pt-5 text-sm font-medium text-primary">Import, contrôles et versionnement disponibles.</p>
             </div>
           </Reveal>
           <Reveal delay={100}>
-            <div className="flex h-full flex-col rounded-2xl border border-dashed bg-background p-7">
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><CalendarClock className="h-6 w-6" /></span>
-                <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">En préparation</span>
-              </div>
-              <h3 className="mt-5 text-xl font-bold text-navy">Suivi des échéances fiscales</h3>
-              <p className="mt-2 text-muted-foreground">Un calendrier fiscal personnalisé, avec les obligations applicables à votre entreprise et des rappels associés.</p>
-              <p className="mt-auto pt-5 text-sm text-muted-foreground">Ce module sera activé après validation du référentiel fiscal. Aucun calcul d'impôt n'est effectué.</p>
+            <div className="flex h-full flex-col rounded-2xl border bg-background p-7 shadow-card">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><BarChart3 className="h-6 w-6" /></span>
+              <h3 className="mt-5 text-xl font-bold text-navy">Une lecture financière évolutive</h3>
+              <p className="mt-2 text-muted-foreground">Retrouvez vos indicateurs, diagnostics et alertes, puis comparez les périodes lorsque les données nécessaires sont disponibles.</p>
+              <p className="mt-auto pt-5 text-sm font-medium text-primary">Résultats liés aux données réellement importées.</p>
             </div>
           </Reveal>
         </div>
@@ -464,7 +458,7 @@ function FinalCta() {
           <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60" />
           <div className="relative mx-auto flex max-w-2xl flex-col items-center">
             <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">Gardez le cap sur votre santé financière, chaque mois.</h2>
-            <p className="mt-4 max-w-xl leading-relaxed text-sidebar-muted">Créez votre compte et votre entreprise. Les modules d'import, d'analyse et de suivi fiscal arrivent progressivement.</p>
+            <p className="mt-4 max-w-xl leading-relaxed text-sidebar-muted">Créez votre espace, ajoutez votre entreprise et commencez à structurer le suivi de votre santé financière.</p>
             <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
               <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer un compte<ArrowRight /></Link></Button>
               <Button asChild variant="nav" size="xl"><Link to="/auth">Se connecter</Link></Button>

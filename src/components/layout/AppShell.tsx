@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  LayoutDashboard, Building2, CalendarRange, FileSpreadsheet, LineChart, FileText, UserRound, LogOut, Menu, ChevronDown, CalendarDays,
+  LayoutDashboard, Building2, CalendarRange, FileSpreadsheet, LineChart, FileText, UserRound, LogOut, Menu, ChevronDown,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
@@ -22,7 +22,6 @@ const nav = [
   { to: "/exercices", label: "Exercices comptables", icon: CalendarRange },
   { to: "/imports", label: "Balances mensuelles", icon: FileSpreadsheet },
   { to: "/analyse-financiere", label: "Analyse financière", icon: LineChart },
-  { to: "/echeances-fiscales", label: "Calendrier fiscal", icon: CalendarDays },
   { to: "/profil", label: "Profil et paramètres", icon: UserRound },
 ] as const;
 

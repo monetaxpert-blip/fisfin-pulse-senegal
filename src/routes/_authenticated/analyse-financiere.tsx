@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, RefreshCw, ShieldAlert, Upload } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, Printer, RefreshCw, ShieldAlert, Upload } from "lucide-react";
+import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
@@ -15,6 +16,44 @@ export const Route = createFileRoute("/_authenticated/analyse-financiere")({
   head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }] }),
   component: FinancialAnalysisPage,
 });
+
+interface StoredFinancialSnapshot {
+  engineVersion: string;
+  durationMonths: number | null;
+  variables: Record<string, number>;
+  indicators: FinancialIndicatorSet;
+  alerts: FinancialAlert[];
+  diagnostics: FinancialDiagnostic[];
+  controls: FinancialControl[];
+  ready: boolean;
+  issues: string[];
+}
+
+interface AnalysisHistoryPoint {
+  importName: string;
+  version: number;
+  periodStart: string;
+  periodEnd: string;
+  variables: Record<string, number>;
+  indicators: FinancialIndicatorSet;
+}
+
+function readFinancialSnapshot(summary: unknown): StoredFinancialSnapshot | null {
+  if (!summary || typeof summary !== "object") return null;
+  const candidate = (summary as Record<string, unknown>).financialSnapshot;
+  if (!candidate || typeof candidate !== "object") return null;
+  const snapshot = candidate as StoredFinancialSnapshot;
+  if (
+    snapshot.engineVersion !== FINANCIAL_ENGINE_VERSION ||
+    !snapshot.variables ||
+    !snapshot.indicators ||
+    !Array.isArray(snapshot.alerts) ||
+    !Array.isArray(snapshot.diagnostics) ||
+    !Array.isArray(snapshot.controls) ||
+    !Array.isArray(snapshot.issues)
+  ) return null;
+  return snapshot;
+}
 
 interface SavedAnalysis {
   importName: string;
@@ -30,6 +69,7 @@ interface SavedAnalysis {
   variables: Record<string, number>;
   ready: boolean;
   issues: string[];
+  history: AnalysisHistoryPoint[];
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
@@ -56,12 +96,113 @@ function statusLabel(status: string): string {
   return status.replaceAll("_", " ");
 }
 
+/**
+ * Supabase applique une limite de lignes par réponse REST (souvent 1 000).
+ * Une balance peut contenir jusqu'à 20 000 lignes : la lecture doit donc être paginée,
+ * sinon les indicateurs seraient calculés sur une balance tronquée sans le signaler.
+ */
+async function loadAllBalanceLines(importId: string): Promise<BalanceLineDraft[]> {
+  const pageSize = 1000;
+  const maximumLines = 20000;
+  const fields = "source_row, account_number, account_number_raw, account_label, opening_debit, opening_credit, period_debit, period_credit, closing_debit, closing_credit, raw";
+  const allLines: BalanceLineDraft[] = [];
+
+  for (let offset = 0; offset < maximumLines; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("balance_lines")
+      .select(fields)
+      .eq("import_id", importId)
+      .order("source_row", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw new Error("Lecture incomplète des lignes de la balance : " + error.message);
+    const page = (data ?? []) as unknown as BalanceLineDraft[];
+    allLines.push(...page);
+    if (page.length < pageSize) return allLines;
+  }
+
+  return allLines;
+}
+
 function FinancialAnalysisPage() {
   const ws = useWorkspace();
   const [analysis, setAnalysis] = useState<SavedAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+
+  function exportFinancialWorkbook() {
+    if (!analysis || !ws.activeCompany) return;
+    const workbook = XLSX.utils.book_new();
+    const generatedAt = new Date().toLocaleString("fr-FR");
+    const overview = [
+      ["Rapport financier FISFIN"],
+      ["Entreprise", ws.activeCompany.name],
+      ["Exercice", ws.activeFiscalYear?.label ?? ""],
+      ["Fichier source", analysis.importName],
+      ["Version de la balance", analysis.version],
+      ["Période", analysis.periodStart + " au " + analysis.periodEnd],
+      ["Validation", analysis.validatedAt ?? "Date indisponible"],
+      ["Généré le", generatedAt],
+      ["Version du moteur", FINANCIAL_ENGINE_VERSION],
+      ["Réserve", "Les résultats sont limités aux données disponibles et aux contrôles documentés."],
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(overview), "Synthèse");
+
+    const indicatorRows = [
+      ["Identifiant", "Valeur", "Unité", "Statut", "Formule", "Dépendances", "Explication"],
+      ...Object.entries(analysis.indicators).map(([id, item]) => [
+        id, item.value, item.unit, item.status, item.formula, item.dependencies.join(", "), item.explanation,
+      ]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
+
+    const variableRows = [
+      ["Variable", "Valeur", "Référentiel"],
+      ...Object.entries(analysis.variables).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => [id, value, "SYSCOHADA / FISFIN V1"]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
+
+    const diagnosticRows = [
+      ["Identifiant", "Diagnostic", "Sévérité", "Message", "Recommandation"],
+      ...analysis.diagnostics.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
+
+    const alertRows = [
+      ["Identifiant", "Alerte", "Sévérité", "Message", "Recommandation"],
+      ...analysis.alerts.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
+
+    const controlRows = [
+      ["Identifiant", "Contrôle", "Statut", "Sévérité", "Message"],
+      ...analysis.controls.map((item) => [item.id, item.name, item.status, item.severity, item.message]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
+
+    const historyRows = [
+      ["Période", "Fichier", "Version", "CA cumulé", "Résultat net cumulé", "FRNG", "BFR global", "Trésorerie nette"],
+      ...analysis.history.map((point) => [
+        point.periodEnd,
+        point.importName,
+        point.version,
+        point.variables.V310 ?? null,
+        point.variables.V342 ?? null,
+        point.indicators.IND013.value,
+        point.indicators.IND016.value,
+        point.indicators.IND017.value,
+      ]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(historyRows), "Historique");
+
+    const safeCompany = ws.activeCompany.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "") || "entreprise";
+    XLSX.writeFile(workbook, `FISFIN_${safeCompany}_${analysis.periodEnd}.xlsx`);
+  }
+
+  function printFinancialReport() {
+    window.print();
+  }
 
   useEffect(() => {
     let active = true;
@@ -73,35 +214,88 @@ function FinancialAnalysisPage() {
         setLoading(false);
         return;
       }
-      const { data: imported, error: importError } = await supabase
+      const { data: importedRows, error: importError } = await supabase
         .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis")
+        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("fiscal_year_id", ws.activeFiscalYear.id)
         .eq("status", "valide")
         .eq("is_reference", true)
-        .order("validated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order("period_end", { ascending: false })
+        .limit(24);
 
       if (importError) {
         if (active) { setError(importError.message); setLoading(false); }
         return;
       }
+      const imports = [...(importedRows ?? [])].reverse();
+      const imported = imports[imports.length - 1];
       if (!imported) {
         if (active) setLoading(false);
         return;
       }
 
-      const { data: storedLines, error: linesError } = await supabase
-        .from("balance_lines")
-        .select("source_row, account_number, account_number_raw, account_label, opening_debit, opening_credit, period_debit, period_credit, closing_debit, closing_credit, raw")
-        .eq("import_id", imported.id)
-        .order("source_row", { ascending: true });
+      const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
+        const snapshot = readFinancialSnapshot(item.summary);
+        if (!snapshot || !snapshot.ready) return [];
+        return [{
+          importName: item.file_name,
+          version: item.version,
+          periodStart: item.period_start,
+          periodEnd: item.period_end,
+          variables: snapshot.variables,
+          indicators: snapshot.indicators,
+        }];
+      });
 
-      if (linesError || !storedLines?.length) {
+      const latestSnapshot = readFinancialSnapshot(imported.summary);
+      if (latestSnapshot?.ready) {
+        const latestHistory = history.some((point) => point.periodEnd === imported.period_end)
+          ? history
+          : [...history, {
+              importName: imported.file_name,
+              version: imported.version,
+              periodStart: imported.period_start,
+              periodEnd: imported.period_end,
+              variables: latestSnapshot.variables,
+              indicators: latestSnapshot.indicators,
+            }];
         if (active) {
-          setError(linesError?.message ?? "La balance de référence ne contient aucune ligne exploitable.");
+          setAnalysis({
+            importName: imported.file_name,
+            version: imported.version,
+            validatedAt: imported.validated_at,
+            periodStart: imported.period_start,
+            periodEnd: imported.period_end,
+            durationMonths: latestSnapshot.durationMonths,
+            indicators: latestSnapshot.indicators,
+            alerts: latestSnapshot.alerts,
+            diagnostics: latestSnapshot.diagnostics,
+            controls: latestSnapshot.controls,
+            variables: latestSnapshot.variables,
+            ready: latestSnapshot.ready,
+            issues: latestSnapshot.issues,
+            history: latestHistory,
+          });
+          setLoading(false);
+        }
+        return;
+      }
+
+      let storedLines: BalanceLineDraft[];
+      try {
+        storedLines = await loadAllBalanceLines(imported.id);
+      } catch (linesError) {
+        if (active) {
+          setError((linesError as Error).message);
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (storedLines.length === 0) {
+        if (active) {
+          setError("La balance de référence ne contient aucune ligne exploitable.");
           setLoading(false);
         }
         return;
@@ -133,7 +327,7 @@ function FinancialAnalysisPage() {
         closing_debit: typeof metadata.closing_debit === "number" ? metadata.closing_debit : undefined,
         closing_credit: typeof metadata.closing_credit === "number" ? metadata.closing_credit : undefined,
       };
-      const lines = storedLines as unknown as BalanceLineDraft[];
+      const lines = storedLines;
       const aggregation = aggregateMappedBalanceLines(lines, {
         mapping,
         assignments,
@@ -169,6 +363,16 @@ function FinancialAnalysisPage() {
           variables: derived.variables,
           ready: aggregation.readyToCalculate,
           issues: aggregation.issues,
+          history: history.some((point) => point.periodEnd === imported.period_end)
+            ? history
+            : [...history, {
+                importName: imported.file_name,
+                version: imported.version,
+                periodStart: imported.period_start,
+                periodEnd: imported.period_end,
+                variables: derived.variables,
+                indicators,
+              }],
         });
         setLoading(false);
       }
@@ -203,7 +407,19 @@ function FinancialAnalysisPage() {
 
   return (
     <div className="space-y-6">
+      <style>{`
+        @media print {
+          body { background: #fff !important; }
+          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }
+          .fisfin-main { padding: 0 !important; }
+          .rounded-xl, .rounded-lg { break-inside: avoid; }
+        }
+      `}</style>
       <PageHeader title="Analyse financière" subtitle={ws.activeCompany.name + " · Exercice " + ws.activeFiscalYear.label} />
+      <div className="print-hidden flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" onClick={exportFinancialWorkbook}><Download className="mr-2 h-4 w-4" />Exporter Excel</Button>
+        <Button type="button" variant="outline" onClick={printFinancialReport}><Printer className="mr-2 h-4 w-4" />Imprimer / PDF</Button>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Source : {analysis.importName} · Version {analysis.version}</p>
@@ -229,6 +445,45 @@ function FinancialAnalysisPage() {
           </Panel>;
         })}
       </div>
+
+      <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
+        <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+          Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
+        </p>
+        {analysis.history.length === 0 ? (
+          <p className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">L’historique apparaîtra à mesure que les balances validées seront analysées avec le moteur financier actuel.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="px-3 py-3">Période</th>
+                  <th className="px-3 py-3 text-right">CA cumulé</th>
+                  <th className="px-3 py-3 text-right">Résultat net cumulé</th>
+                  <th className="px-3 py-3 text-right">FRNG</th>
+                  <th className="px-3 py-3 text-right">BFR global</th>
+                  <th className="px-3 py-3 text-right">Trésorerie nette</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analysis.history.map((point) => (
+                  <tr key={point.periodEnd + "-" + point.version} className="border-t">
+                    <td className="whitespace-nowrap px-3 py-3 font-medium">
+                      {new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+                      <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables.V310 ?? null, "FCFA")}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables.V342 ?? null, "FCFA")}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND013.value, point.indicators.IND013.unit)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND016.value, point.indicators.IND016.unit)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND017.value, point.indicators.IND017.unit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
 
       <Panel title="Indicateurs de rentabilité et d’activité" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

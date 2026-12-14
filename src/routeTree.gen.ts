@@ -19,7 +19,6 @@ import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedTableauDeBordRouteImport } from './routes/_authenticated/tableau-de-bord'
 import { Route as AuthenticatedImportsRouteImport } from './routes/_authenticated/imports'
 import { Route as AuthenticatedAnalyseFinanciereRouteImport } from './routes/_authenticated/analyse-financiere'
-import { Route as AuthenticatedEcheancesFiscalesRouteImport } from './routes/_authenticated/echeances-fiscales'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -72,12 +71,6 @@ const AuthenticatedAnalyseFinanciereRoute = AuthenticatedAnalyseFinanciereRouteI
   path: '/analyse-financiere',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedEcheancesFiscalesRoute = AuthenticatedEcheancesFiscalesRouteImport.update({
-  id: '/echeances-fiscales',
-  path: '/echeances-fiscales',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
@@ -88,7 +81,6 @@ export interface FileRoutesByFullPath {
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/imports': typeof AuthenticatedImportsRoute
   '/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
-  '/echeances-fiscales': typeof AuthenticatedEcheancesFiscalesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -113,7 +105,6 @@ export interface FileRoutesById {
   '/_authenticated/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
   '/_authenticated/imports': typeof AuthenticatedImportsRoute
   '/_authenticated/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
-  '/_authenticated/echeances-fiscales': typeof AuthenticatedEcheancesFiscalesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,7 +118,6 @@ export interface FileRouteTypes {
     | '/tableau-de-bord'
     | '/imports'
     | '/analyse-financiere'
-    | '/echeances-fiscales'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -139,7 +129,6 @@ export interface FileRouteTypes {
     | '/tableau-de-bord'
     | '/imports'
     | '/analyse-financiere'
-    | '/echeances-fiscales'
   id:
     | '__root__'
     | '/'
@@ -152,7 +141,6 @@ export interface FileRouteTypes {
     | '/_authenticated/tableau-de-bord'
     | '/_authenticated/imports'
     | '/_authenticated/analyse-financiere'
-    | '/_authenticated/echeances-fiscales'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -234,13 +222,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAnalyseFinanciereRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/echeances-fiscales': {
-      id: '/_authenticated/echeances-fiscales'
-      path: '/echeances-fiscales'
-      fullPath: '/echeances-fiscales'
-      preLoaderRoute: typeof AuthenticatedEcheancesFiscalesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
   }
 }
 
@@ -251,7 +232,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTableauDeBordRoute: typeof AuthenticatedTableauDeBordRoute
   AuthenticatedImportsRoute: typeof AuthenticatedImportsRoute
   AuthenticatedAnalyseFinanciereRoute: typeof AuthenticatedAnalyseFinanciereRoute
-  AuthenticatedEcheancesFiscalesRoute: typeof AuthenticatedEcheancesFiscalesRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -261,7 +241,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTableauDeBordRoute: AuthenticatedTableauDeBordRoute,
   AuthenticatedImportsRoute: AuthenticatedImportsRoute,
   AuthenticatedAnalyseFinanciereRoute: AuthenticatedAnalyseFinanciereRoute,
-  AuthenticatedEcheancesFiscalesRoute: AuthenticatedEcheancesFiscalesRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

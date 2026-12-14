@@ -23,7 +23,7 @@ import {
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
-  head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel avant son intégration." }] }),
+  head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel ou CSV avant son intégration." }] }),
   component: BalanceImportPage,
 });
 
@@ -50,6 +50,7 @@ function guessMapping(headers: string[]): BalanceColumnMapping {
 function BalanceImportPage() {
   const ws = useWorkspace();
   const [fileName, setFileName] = useState("");
+  const [fileType, setFileType] = useState<"xlsx" | "csv">("xlsx");
   const [fileBuffer, setFileBuffer] = useState<ArrayBuffer | null>(null);
   const [inspection, setInspection] = useState<WorkbookInspection | null>(null);
   const [sheetName, setSheetName] = useState("");
@@ -152,11 +153,14 @@ function BalanceImportPage() {
     setMappingPage(0);
     setInspection(null);
     setFileBuffer(null);
-    if (!file.name.toLowerCase().endsWith(".xlsx")) {
-      toast.error("Format non accepté. Sélectionnez un fichier Excel .xlsx.");
+    const extension = file.name.toLowerCase().split(".").pop();
+    const nextFileType = extension === "csv" ? "csv" : extension === "xlsx" ? "xlsx" : null;
+    if (!nextFileType) {
+      toast.error("Format non accepté. Sélectionnez un fichier Excel .xlsx ou un fichier CSV.");
       event.target.value = "";
       return;
     }
+    setFileType(nextFileType);
     if (file.size === 0 || file.size > MAX_BALANCE_FILE_BYTES) {
       toast.error("Le fichier doit peser entre 1 octet et 10 Mo.");
       event.target.value = "";
@@ -165,7 +169,7 @@ function BalanceImportPage() {
     setBusy(true);
     try {
       const buffer = await file.arrayBuffer();
-      const workbook = inspectBalanceWorkbook(buffer);
+      const workbook = inspectBalanceWorkbook(buffer, nextFileType);
       setFileName(file.name);
       setFileBuffer(buffer);
       setInspection(workbook);
@@ -173,7 +177,7 @@ function BalanceImportPage() {
       setSheetName(firstSheet?.name ?? "");
       setHeaderRow(0);
       setMapping(guessMapping(firstSheet?.preview[0]?.map((value) => String(value ?? "")) ?? []));
-      toast.success("Classeur chargé. Vérifiez la feuille et les colonnes avant l'analyse.");
+      toast.success("Fichier chargé. Vérifiez les données et les colonnes avant l'analyse.");
     } catch (error) {
       toast.error((error as Error).message || "Impossible de lire le fichier.");
       event.target.value = "";
@@ -259,6 +263,7 @@ function BalanceImportPage() {
         sheetName,
         headerRow: headerRow + (sheet.startRow ?? 0),
         mapping: actualMapping,
+        fileType,
       });
       setResult(parsed);
       setAssignments({});
@@ -325,14 +330,15 @@ function BalanceImportPage() {
       }
 
       if (!sourceUploaded) {
-        const path = `${ws.activeCompany.id}/${importId}/source.xlsx`;
+        const sourceName = "source." + fileType;
+        const path = ws.activeCompany.id + "/" + importId + "/" + sourceName;
         const { error: uploadError } = await supabase.storage.from("balances").upload(path, fileBuffer, {
-          contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          contentType: fileType === "csv" ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           upsert: false,
         });
         if (uploadError) {
-          const { data: existingObjects } = await supabase.storage.from("balances").list(`${ws.activeCompany.id}/${importId}`, { search: "source.xlsx" });
-          if (!existingObjects?.some((object) => object.name === "source.xlsx")) throw uploadError;
+          const { data: existingObjects } = await supabase.storage.from("balances").list(ws.activeCompany.id + "/" + importId, { search: sourceName });
+          if (!existingObjects?.some((object) => object.name === sourceName)) throw uploadError;
         }
         setSourceUploaded(true);
       }
@@ -344,6 +350,7 @@ function BalanceImportPage() {
       const processed = await processBalanceImport({
         data: {
           importId,
+          fileType,
           sheetName,
           headerRow: headerRow + (sheet.startRow ?? 0),
           mapping: actualMapping as Required<Pick<BalanceColumnMapping, "account_number">> & BalanceColumnMapping,
@@ -465,12 +472,12 @@ function BalanceImportPage() {
           {persistedStatus === "valide" && <p className="text-sm font-medium text-emerald-700">Cette version est déjà validée et conservée dans l’historique.</p>}
         </div>}
       </Panel>
-      <Panel title="1. Sélectionner le fichier Excel" icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}>
+      <Panel title="1. Sélectionner une balance Excel ou CSV" icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}>
         <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-center">
           <Upload className="mx-auto h-8 w-8 text-primary" />
           <p className="mt-3 font-semibold text-navy">Déposez votre balance ou sélectionnez un fichier</p>
           <p className="mt-1 text-xs text-muted-foreground">Excel .xlsx uniquement · 10 Mo maximum · 20 000 lignes maximum</p>
-          <input className="mx-auto mt-4 block max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onFileChange} disabled={busy} />
+          <input className="mx-auto mt-4 block max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={onFileChange} disabled={busy} />
           {fileName && <p className="mt-3 text-sm font-medium text-foreground">{fileName}</p>}
         </div>
       </Panel>
@@ -478,7 +485,7 @@ function BalanceImportPage() {
       {inspection && (
         <Panel title="2. Vérifier la structure et les colonnes" icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1 text-sm"><span className="font-medium">Feuille Excel</span><select className="h-10 w-full rounded-md border bg-background px-3" value={sheetName} onChange={(e) => changeSheet(e.target.value)}>{inspection.sheetNames.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
+            <label className="space-y-1 text-sm"><span className="font-medium">Feuille / données</span><select className="h-10 w-full rounded-md border bg-background px-3" value={sheetName} onChange={(e) => changeSheet(e.target.value)}>{inspection.sheetNames.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
             <label className="space-y-1 text-sm"><span className="font-medium">Ligne des en-têtes</span><select className="h-10 w-full rounded-md border bg-background px-3" value={headerRow} onChange={(e) => { setHeaderRow(Number(e.target.value)); setResult(null); }}>{(sheet?.preview ?? []).map((_, index) => <option key={index} value={index}>Ligne {index + 1}</option>)}</select></label>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
