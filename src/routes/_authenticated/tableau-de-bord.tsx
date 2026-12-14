@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, CalendarRange, History, Landmark, LineChart, Upload } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { Button } from "@/components/ui/button";
-import { Panel } from "@/components/layout/PageHeader";
+import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { ActivityList } from "@/components/ActivityList";
 import { formatDate } from "@/lib/format";
 
@@ -29,10 +29,10 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-navy md:text-3xl">Bonjour{first ? `, ${first}` : ""}</h1>
-        <p className="mt-1 text-muted-foreground">Suivi financier de {ws.activeCompany.name}{ws.activeFiscalYear ? `, exercice ${ws.activeFiscalYear.label}` : ""}.</p>
-      </div>
+      <PageHeader
+        title="Tableau de bord"
+        subtitle={`Bonjour${first ? `, ${first}` : ""}. Suivi financier de ${ws.activeCompany.name}${ws.activeFiscalYear ? `, exercice ${ws.activeFiscalYear.label}` : ""}.`}
+      />
 
       <Link to="/analyse-financiere" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-card transition-colors hover:border-primary/50">
         <div>
