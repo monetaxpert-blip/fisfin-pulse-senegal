@@ -61,7 +61,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
       <div className="p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-sidebar-muted">FISFIN · Finance &amp; suivi financier</p><p className="mt-2 font-display text-lg font-semibold leading-snug text-sidebar-foreground">Votre gestion,<br />simplifiée.</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-sidebar-muted">FISFIN · Finance et suivi financier</p><p className="mt-2 font-display text-lg font-semibold leading-snug text-sidebar-foreground">Votre gestion,<br />simplifiée.</p>
         <div className="mt-3 h-0.5 w-10 bg-sidebar-primary" />
       </div>
     </div>
