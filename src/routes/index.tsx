@@ -98,7 +98,10 @@ function Hero() {
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
             <span>Finance et Suivi Financier · Pour les PME</span>
           </p>
-          <h1 className="animate-rise mt-6 max-w-[20ch] text-[2.125rem] font-extrabold leading-[1.1] [animation-delay:80ms] sm:text-5xl lg:text-[3.5rem]">
+          <h1
+            className="animate-rise mt-6 max-w-[20ch] text-[2.125rem] font-extrabold leading-[1.1] [animation-delay:80ms] sm:text-5xl lg:text-[3.5rem]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
             Votre gestion, simplifiée.
           </h1>
           <p className="animate-rise mt-6 max-w-[62ch] text-base leading-relaxed text-sidebar-muted [animation-delay:160ms] md:text-lg">
