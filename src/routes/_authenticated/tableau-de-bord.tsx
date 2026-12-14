@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/layout/PageHeader";
 import { ActivityList } from "@/components/ActivityList";
 import { formatDate } from "@/lib/format";
+import { FINANCIAL_ENGINE_VERSION } from "@/lib/accounting/financial-engine";
 
 export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   head: () => ({
@@ -29,7 +30,8 @@ type Snapshot = {
   ready?: boolean;
   variables?: Record<string, number | null>;
   indicators?: Record<string, { value: number | string | null; unit: string; status: string }>;
-  alerts?: Array<{ id: string; name: string; severity: string; message: string }>;
+  engineVersion?: string;
+  alerts?: Array<{ id: string; name: string; severity: "info" | "attention" | "critique"; message: string }>;
   diagnostics?: unknown[];
   issues?: string[];
 };
@@ -58,7 +60,16 @@ function readSnapshot(summary: unknown): Snapshot | null {
   const value = (summary as Record<string, unknown>).financialSnapshot;
   if (!value || typeof value !== "object") return null;
   const snapshot = value as Snapshot;
-  return snapshot.variables && snapshot.indicators ? snapshot : null;
+  if (
+    snapshot.engineVersion !== FINANCIAL_ENGINE_VERSION ||
+    !snapshot.variables ||
+    !snapshot.indicators ||
+    !Array.isArray(snapshot.alerts) ||
+    !Array.isArray((snapshot as Record<string, unknown>).diagnostics) ||
+    !Array.isArray((snapshot as Record<string, unknown>).controls) ||
+    !Array.isArray(snapshot.issues)
+  ) return null;
+  return snapshot;
 }
 
 function amount(value: number | null | undefined): string {
@@ -175,7 +186,7 @@ function Dashboard() {
     { label: "Trésorerie nette", value: exactAmount(typeof indicators.IND017?.value === "number" ? indicators.IND017.value : null), detail: "Trésorerie actif moins passif", icon: ShieldCheck, tone: "text-emerald-700" },
   ];
   const calculatedCount = Object.values(indicators).filter((item) => item.status === "calcule").length;
-  const attentionCount = alerts.filter((item) => item.severity === "bloquant" || item.severity === "alerte" || item.severity === "critique").length;
+  const attentionCount = alerts.filter((item) => item.severity === "attention" || item.severity === "critique").length;
 
   return (
     <div className="space-y-7">
