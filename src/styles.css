@@ -450,3 +450,109 @@ p, li, label, input, select, textarea, button, table, th, td {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Institutional product direction — clear hierarchy, quiet surfaces, precise interactions. */
+.fisfin-app {
+  background: #f5f7fa;
+  background-image: linear-gradient(90deg, rgba(14,39,76,.012) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.fisfin-sidebar-rail { width: 264px; box-shadow: 1px 0 0 rgba(255,255,255,.05); }
+.fisfin-sidebar {
+  background: linear-gradient(180deg,#091d39 0%,#102746 48%,#0b203d 100%);
+}
+.fisfin-sidebar > div:first-child { padding: 1.35rem 1.35rem 1.2rem; }
+.fisfin-sidebar .fisfin-nav-item {
+  min-height: 43px;
+  border-radius: 8px;
+  padding-left: 12px;
+  padding-right: 12px;
+  letter-spacing: -.01em;
+}
+.fisfin-sidebar .fisfin-nav-item::before { display: none; }
+.fisfin-sidebar .fisfin-nav-active {
+  background: rgba(91,124,221,.22);
+  color: #fff;
+  box-shadow: inset 2px 0 0 #8ea9ff;
+}
+.fisfin-sidebar .fisfin-nav-item:not(.fisfin-nav-active):hover {
+  background: rgba(255,255,255,.065);
+  transform: none;
+}
+.fisfin-topbar {
+  background: rgba(255,255,255,.96);
+  border-color: #e5eaf1;
+  box-shadow: 0 1px 0 rgba(15,35,65,.025);
+}
+.fisfin-main { padding-top: 2rem; padding-bottom: 3rem; }
+.fisfin-main > * { max-width: 1360px; }
+.fisfin-page-header { border-color: #e2e8f0; }
+.fisfin-panel {
+  border-radius: 11px;
+  border-color: #e3e9f1;
+  box-shadow: 0 1px 2px rgba(14,39,76,.025), 0 5px 18px rgba(14,39,76,.025);
+  background: #fff;
+}
+.fisfin-panel:hover { border-color: #dce4ef; box-shadow: 0 1px 2px rgba(14,39,76,.025), 0 5px 18px rgba(14,39,76,.025); }
+.fisfin-main table { border-collapse: separate; border-spacing: 0; }
+.fisfin-main thead th {
+  background: #f7f9fc;
+  color: #66758b;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.fisfin-main tbody tr:hover { background: #f8faff; }
+.fisfin-main input, .fisfin-main select, .fisfin-main textarea {
+  border-color: #dce4ee;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.fisfin-main input:focus, .fisfin-main select:focus, .fisfin-main textarea:focus {
+  border-color: #6d87d7;
+  box-shadow: 0 0 0 3px rgba(53,86,190,.09);
+}
+.fisfin-main button { border-radius: 8px; }
+.fisfin-main a:focus-visible, .fisfin-main button:focus-visible,
+.fisfin-sidebar a:focus-visible, .fisfin-topbar button:focus-visible {
+  outline: 2px solid #7892e5;
+  outline-offset: 2px;
+}
+.fisfin-public-site { background: #f6f8fb; }
+.fisfin-public-site main > section:first-child {
+  min-height: 620px;
+  display: flex;
+  align-items: center;
+  padding-top: 9rem;
+  padding-bottom: 5rem;
+}
+.fisfin-public-site main > section:first-child .max-w-7xl { width: 100%; }
+.fisfin-public-site main > section:first-child .max-w-3xl { align-items: flex-start; text-align: left; margin-left: 0; }
+.fisfin-public-site main > section:first-child h1 { max-width: 13ch; font-size: clamp(2.8rem,5.4vw,4.6rem); line-height: 1.04; letter-spacing: -.055em; }
+.fisfin-public-site main > section:first-child p:not(.animate-rise) { max-width: 58ch; }
+.fisfin-public-site main > section:not(:first-child) { scroll-margin-top: 5rem; }
+.fisfin-public-site main > section:not(:first-child) h2 { letter-spacing: -.04em; line-height: 1.12; }
+.fisfin-public-site .fisfin-feature-card { border-radius: 12px; box-shadow: 0 2px 12px rgba(16,39,70,.025); }
+.fisfin-public-auth { background: #f5f7fa; }
+.fisfin-public-auth > main > div > .rounded-2xl {
+  border-radius: 14px;
+  border-color: #e1e7ef;
+  box-shadow: 0 10px 34px rgba(7,26,61,.055);
+}
+@media (max-width: 1023px) {
+  .fisfin-sidebar-rail { display: none; }
+  .fisfin-main { padding-top: 1.5rem; }
+}
+@media (max-width: 767px) {
+  .fisfin-main { padding: 1.25rem .875rem 2rem; }
+  .fisfin-page-header { margin-bottom: 1.35rem; padding-bottom: 1.25rem; }
+  .fisfin-public-site main > section:first-child {
+    min-height: auto;
+    padding-top: 8.5rem;
+    padding-bottom: 4.5rem;
+  }
+  .fisfin-public-site main > section:first-child h1 { font-size: clamp(2.35rem,10vw,3.35rem); }
+}
