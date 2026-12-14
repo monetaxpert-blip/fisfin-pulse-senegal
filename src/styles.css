@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&display=swap');
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -130,6 +129,10 @@
     font-family: var(--font-display);
     letter-spacing: -0.015em;
   }
+  h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
 }
 
 @utility bg-sidebar-gradient {
@@ -185,13 +188,9 @@
 html { scroll-behavior: smooth; }
 
 
-/* Public-facing FISFIN pages: GESTOCK-inspired visual language, FISFIN palette preserved. */.fisfin-public-site,
-.fisfin-public-auth { font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; }
-.fisfin-public-site h1,
-.fisfin-public-site h2,
-.fisfin-public-site h3,
-.fisfin-public-auth h1,
-.fisfin-public-auth h2 { font-family: 'Bricolage Grotesque', 'Geist', sans-serif; letter-spacing: -.035em; }
+/* Public and authenticated pages share the two global font families defined above. */
+.fisfin-public-site,
+.fisfin-public-auth { font-family: var(--font-sans); }
 .fisfin-public-site { background: #f3f6fb; }
 .fisfin-public-site header { transition: background .35s ease, box-shadow .35s ease, border-color .35s ease; }
 .fisfin-public-site header .h-\[72px\] { height: 76px; }
