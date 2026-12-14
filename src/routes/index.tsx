@@ -486,7 +486,6 @@ function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Caveat />
         <Understand />
         <Analyze />
         <Interpret />
