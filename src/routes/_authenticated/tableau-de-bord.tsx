@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, CalendarRange, History, Landmark, LineChart, Upload, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { Building2, CalendarRange, History, Landmark, LineChart, Upload, ArrowUpRight, ShieldCheck, Wallet, Activity } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
+import { supabase } from "@/integrations/supabase/client";
+import { FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet } from "@/lib/accounting/financial-engine";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { ActivityList } from "@/components/ActivityList";
@@ -11,9 +14,93 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   component: Dashboard,
 });
 
+interface DashboardSnapshot {
+  engineVersion: string;
+  indicators: FinancialIndicatorSet;
+  ready: boolean;
+  issues: string[];
+}
+
+interface DashboardImport {
+  summary: unknown;
+  period_end: string;
+}
+
+const dashboardMetrics: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
+  { id: "IND008", label: "Marge nette", description: "Résultat net / chiffre d'affaires" },
+  { id: "IND013", label: "FRNG", description: "Ressources stables − emplois stables" },
+  { id: "IND016", label: "BFR global", description: "Besoin en fonds de roulement" },
+  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie actif − passif" },
+];
+
+function formatMetric(value: number | null, unit: string): string {
+  if (value === null || !Number.isFinite(value)) return "Non calculable";
+  const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  if (unit === "FCFA") return formatted + " FCFA";
+  if (unit === "%") return formatted + " %";
+  if (unit === "x") return formatted + " x";
+  if (unit === "jours") return formatted + " jours";
+  if (unit === "années") return formatted + " ans";
+  return formatted;
+}
+
 function Dashboard() {
   const ws = useWorkspace();
   const first = (ws.profile?.full_name || "").split(" ")[0];
+  const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
+  const [snapshotPeriodEnd, setSnapshotPeriodEnd] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSnapshot() {
+      const companyId = ws.activeCompany?.id;
+      const fiscalYearId = ws.activeFiscalYear?.id;
+      if (!companyId || !fiscalYearId) {
+        setSnapshot(null);
+        setSnapshotPeriodEnd(null);
+        setSnapshotError(null);
+        setSnapshotLoading(false);
+        return;
+      }
+      setSnapshotLoading(true);
+      setSnapshotError(null);
+      const { data, error } = await supabase
+        .from("balance_imports")
+        .select("summary, period_end")
+        .eq("company_id", companyId)
+        .eq("fiscal_year_id", fiscalYearId)
+        .eq("status", "valide")
+        .eq("is_reference", true)
+        .order("period_end", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        setSnapshot(null);
+        setSnapshotError("La synthèse financière n’a pas pu être chargée.");
+        setSnapshotLoading(false);
+        return;
+      }
+      const summary = data?.summary && typeof data.summary === "object"
+        ? data.summary as Record<string, unknown>
+        : null;
+      const candidate = summary?.financialSnapshot && typeof summary.financialSnapshot === "object"
+        ? summary.financialSnapshot as DashboardSnapshot
+        : null;
+      if (candidate?.engineVersion === FINANCIAL_ENGINE_VERSION && candidate.indicators && candidate.ready) {
+        setSnapshot(candidate);
+        setSnapshotPeriodEnd((data as DashboardImport | null)?.period_end ?? null);
+      } else {
+        setSnapshot(null);
+        setSnapshotPeriodEnd((data as DashboardImport | null)?.period_end ?? null);
+      }
+      setSnapshotLoading(false);
+    }
+    void loadSnapshot();
+    return () => { active = false; };
+  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
   if (ws.loading) return <div className="mx-auto max-w-6xl py-16"><div className="h-2 w-20 animate-pulse rounded bg-primary/20" /><p className="mt-4 text-sm text-muted-foreground">Préparation de votre espace financier…</p></div>;
 
@@ -60,6 +147,45 @@ function Dashboard() {
           </div>
         </div>
       </section>
+
+      {ws.activeFiscalYear && (
+        <Panel title="Synthèse financière" icon={<Activity className="h-[18px] w-[18px]" />}>
+          {snapshotLoading ? (
+            <p className="text-sm text-muted-foreground" aria-live="polite">Lecture de la dernière balance validée…</p>
+          ) : snapshotError ? (
+            <p className="text-sm text-destructive" role="status">{snapshotError}</p>
+          ) : snapshot ? (
+            <>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">Dernière période de référence{snapshotPeriodEnd ? ` · arrêtée au ${formatDate(snapshotPeriodEnd)}` : ""}</p>
+                <Link to="/analyse-financiere" className="text-sm font-semibold text-primary hover:underline">Voir l’analyse complète</Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {dashboardMetrics.map((metric) => {
+                  const item = snapshot.indicators[metric.id];
+                  const calculable = item && typeof item.value === "number" && Number.isFinite(item.value);
+                  return (
+                    <article key={metric.id} className="min-w-0 rounded-lg border border-border/80 bg-background/70 p-4">
+                      <p className="text-xs font-semibold text-muted-foreground">{metric.label}</p>
+                      <p className="mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(item.value, item.unit) : "Non calculable"}</p>
+                      <p className="mt-2 text-xs leading-5 text-muted-foreground">{calculable ? metric.description : item?.explanation ?? "Les données nécessaires ne sont pas disponibles pour cette période."}</p>
+                      <span className={`mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{item?.status?.replaceAll("_", " ") ?? "Indisponible"}</span>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-navy">{snapshotPeriodEnd ? "Synthèse à actualiser" : "Aucune balance validée pour cet exercice"}</p>
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{snapshotPeriodEnd ? "La dernière période enregistrée ne contient pas de synthèse exploitable avec la version actuelle du moteur. Consultez l’analyse pour connaître les contrôles à effectuer." : "Importez une balance, vérifiez les contrôles puis validez la période. Les indicateurs apparaîtront ici uniquement lorsqu’ils seront calculables."}</p>
+              </div>
+              <Button asChild variant="outline"><Link to={snapshotPeriodEnd ? "/analyse-financiere" : "/imports"}>{snapshotPeriodEnd ? "Consulter l’analyse" : "Importer une balance"}</Link></Button>
+            </div>
+          )}
+        </Panel>
+      )}
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,.85fr)]">
         <Panel title="Suivi des données comptables" icon={<Upload className="h-[18px] w-[18px]" />}>
