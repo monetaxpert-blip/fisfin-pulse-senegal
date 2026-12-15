@@ -36,7 +36,7 @@ function SiteNav() {
   return (
     <header className={cn("fisfin-x-nav", scrolled && "is-scrolled")}>
       <div className="fisfin-x-nav-inner">
-        <LogoLink imgClassName="h-10" className="py-0" />
+        <LogoLink imgClassName="h-10" className="fisfin-x-logo py-0" surface={false} />
         <nav className="fisfin-x-links" aria-label="Navigation principale">
           {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
         </nav>
@@ -213,7 +213,7 @@ function Landing() {
         <ClosingSection />
       </main>
       <footer className="fisfin-x-footer">
-        <LogoLink imgClassName="h-9" />
+        <LogoLink imgClassName="fisfin-x-footer-logo h-9" surface={false} />
         <span>FINANCE ET SUIVI FINANCIER</span>
         <span>© {new Date().getFullYear()} FISFIN · VOTRE GESTION, SIMPLIFIÉE.</span>
         <Link to="/auth">Accéder à mon espace <ArrowRight size={14} /></Link>
