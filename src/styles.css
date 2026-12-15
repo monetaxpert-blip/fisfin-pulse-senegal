@@ -366,7 +366,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border-color: rgba(255,255,255,.09);
   transition: background-color .25s ease, box-shadow .25s ease, border-color .25s ease;
 }
-.fisfin-public-site header .h-\\[72px\\] { height: 76px; }
+.fisfin-public-site header .h-\[72px\] { height: 76px; }
 .fisfin-public-site header .bg-card {
   background: rgba(255,255,255,.96);
   box-shadow: 0 2px 12px rgba(0,0,0,.09);
