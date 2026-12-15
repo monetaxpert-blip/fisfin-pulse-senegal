@@ -556,3 +556,180 @@ p, li, label, input, select, textarea, button, table, th, td {
   }
   .fisfin-public-site main > section:first-child h1 { font-size: clamp(2.35rem,10vw,3.35rem); }
 }
+
+
+/* Immersive motion system — shared by public, authenticated and account screens. */
+@keyframes fisfin-gradient-drift {
+  0%, 100% { background-position: 0% 0%, 100% 100%, 50% 50%; }
+  50% { background-position: 18% 22%, 82% 70%, 50% 50%; }
+}
+@keyframes fisfin-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fisfin-orbit {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0deg); }
+  50% { transform: translate3d(0,-10px,0) rotate(1.5deg); }
+}
+@keyframes fisfin-glow-breathe {
+  0%, 100% { opacity: .48; }
+  50% { opacity: .82; }
+}
+@keyframes fisfin-scroll-enter {
+  from { opacity: 0; transform: translate3d(0,26px,0) scale(.985) rotateX(1.5deg); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1) rotateX(0); }
+}
+.fisfin-app {
+  position: relative;
+  isolation: isolate;
+  background-color: #f5f7fa;
+  background-image:
+    radial-gradient(ellipse at 5% 2%, rgba(89,116,213,.10), transparent 34rem),
+    radial-gradient(ellipse at 95% 42%, rgba(52,91,179,.07), transparent 38rem),
+    linear-gradient(135deg,#f7f9fc 0%,#f2f5fa 48%,#f8f9fc 100%);
+  background-size: 150% 150%, 150% 150%, 100% 100%;
+  animation: fisfin-gradient-drift 28s ease-in-out infinite;
+}
+.fisfin-main {
+  position: relative;
+  animation: fisfin-page-enter .42s cubic-bezier(.2,.75,.25,1) both;
+}
+.fisfin-main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: 0;
+  right: 4%;
+  width: min(42vw,520px);
+  height: 360px;
+  background: radial-gradient(ellipse,rgba(92,119,207,.09),transparent 68%);
+  filter: blur(18px);
+  animation: fisfin-glow-breathe 10s ease-in-out infinite;
+}
+.fisfin-topbar {
+  transition: background-color .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.fisfin-panel,
+.fisfin-company-card,
+.fisfin-main .rounded-2xl.border.bg-card,
+.fisfin-main a.rounded-2xl.border {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+@media (hover:hover) and (pointer:fine) {
+  .fisfin-panel:hover,
+  .fisfin-company-card:hover,
+  .fisfin-main .rounded-2xl.border.bg-card:hover {
+    transform: perspective(1100px) translateY(-3px) rotateX(.45deg);
+    border-color: rgba(94,119,202,.38);
+    box-shadow: 0 14px 34px rgba(13,36,76,.075), 0 2px 6px rgba(13,36,76,.035);
+  }
+  .fisfin-public-site main > section:first-child .backdrop-blur-sm {
+    transition: transform .55s cubic-bezier(.2,.75,.25,1), box-shadow .4s ease;
+    transform: perspective(1200px) rotateY(-2deg) rotateX(1deg);
+  }
+  .fisfin-public-site main > section:first-child .backdrop-blur-sm:hover {
+    transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(-4px);
+    box-shadow: 0 34px 100px rgba(0,0,0,.28);
+  }
+  .fisfin-public-site .fisfin-feature-card:hover {
+    transform: perspective(1000px) translateY(-4px) rotateX(.6deg);
+    box-shadow: 0 18px 42px rgba(16,39,70,.085);
+  }
+}
+.fisfin-public-site {
+  background:
+    radial-gradient(ellipse at 88% 8%,rgba(74,99,196,.075),transparent 34rem),
+    radial-gradient(ellipse at 4% 54%,rgba(73,115,191,.045),transparent 30rem),
+    #f6f8fb;
+  background-size: 160% 160%,160% 160%,100% 100%;
+  animation: fisfin-gradient-drift 32s ease-in-out infinite;
+}
+.fisfin-public-site main > section:first-child {
+  position: relative;
+  isolation: isolate;
+}
+.fisfin-public-site main > section:first-child::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(58vw,720px);
+  aspect-ratio: 1;
+  right: -14%;
+  top: -26%;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.075);
+  box-shadow: 0 0 0 38px rgba(255,255,255,.018),0 0 0 82px rgba(255,255,255,.012);
+  pointer-events: none;
+  animation: fisfin-orbit 18s ease-in-out infinite;
+}
+.fisfin-public-auth {
+  background:
+    radial-gradient(ellipse at 85% 8%,rgba(77,99,203,.12),transparent 34rem),
+    radial-gradient(ellipse at 8% 90%,rgba(63,108,183,.08),transparent 32rem),
+    #f5f7fa;
+  background-size: 160% 160%,160% 160%,100% 100%;
+  animation: fisfin-gradient-drift 30s ease-in-out infinite;
+}
+.fisfin-public-auth > aside {
+  position: relative;
+  isolation: isolate;
+}
+.fisfin-public-auth > aside::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 28rem;
+  height: 28rem;
+  right: -10rem;
+  bottom: -11rem;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 32px rgba(255,255,255,.025),0 0 0 70px rgba(255,255,255,.018);
+  animation: fisfin-orbit 20s ease-in-out infinite;
+  pointer-events: none;
+}
+.fisfin-auth-card {
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.2,.75,.25,1), box-shadow .35s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  .fisfin-auth-card:hover {
+    transform: perspective(1200px) translateY(-3px) rotateX(.5deg);
+    box-shadow: 0 24px 65px rgba(7,26,61,.10);
+  }
+}
+[data-scroll-reveal] { transform-origin: 50% 80%; }
+@supports (animation-timeline: view()) {
+  [data-scroll-reveal] {
+    animation-name: fisfin-scroll-enter;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 34%;
+  }
+}
+@media (max-width: 767px) {
+  .fisfin-app,.fisfin-public-site,.fisfin-public-auth { animation-duration: 42s; }
+  .fisfin-main::before { width: 72vw; height: 260px; right: -10%; }
+  .fisfin-public-site main > section:first-child::after {
+    width: 88vw;
+    right: -34%;
+    top: -8%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fisfin-app,.fisfin-main,.fisfin-public-site,.fisfin-public-auth,
+  .fisfin-public-site main > section:first-child::after,
+  .fisfin-public-auth > aside::after,.fisfin-main::before {
+    animation: none !important;
+  }
+  [data-scroll-reveal] { animation: none !important; }
+  .fisfin-panel,.fisfin-company-card,.fisfin-auth-card,
+  .fisfin-public-site main > section:first-child .backdrop-blur-sm {
+    transform: none !important;
+    transition: none !important;
+  }
+}
