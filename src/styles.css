@@ -1641,11 +1641,18 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-hero-copy { max-width: 620px; }
 .fisfin-x-hero-bottom { margin-top: clamp(36px, 5vw, 68px); }
 .fisfin-x-hero-bottom > span { letter-spacing: .12em; }
-.fisfin-x-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(220px, 1fr); }
-.fisfin-x-reading-aside { padding-top: 0; }
-.fisfin-x-reliability-heading { align-items: start; }
+/* Preserve the original editorial columns after removing the decorative indices. */
+.fisfin-x-intro { grid-template-columns: 100px 1.2fr .8fr; }
+.fisfin-x-intro::before,
+.fisfin-x-reliability-heading::before {
+  content: "";
+  display: block;
+}
+.fisfin-x-reliability-heading { grid-template-columns: 100px 1fr; align-items: start; }
 @media (max-width: 760px) {
   .fisfin-x-hero { padding-top: 28px; }
   .fisfin-x-hero-grid { padding-top: 26px; }
-  .fisfin-x-intro { grid-template-columns: 1fr; }
+  .fisfin-x-intro { display: block; }
+  .fisfin-x-intro::before,
+  .fisfin-x-reliability-heading::before { display: none; }
 }
