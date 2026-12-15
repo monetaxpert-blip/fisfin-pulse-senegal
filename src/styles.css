@@ -1183,3 +1183,103 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion:reduce) {
   .fisfin-x-site *, .fisfin-x-site *::before, .fisfin-x-site *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
 }
+
+
+/* FISFIN workspace + access screens: the same architectural language, without touching business logic. */
+.fisfin-app {
+  --fisfin-ink: #151918;
+  --fisfin-acid: #d6ff3f;
+  --fisfin-paper: #e9e9e2;
+  --fisfin-line: rgba(21,25,24,.14);
+  background: var(--fisfin-paper) !important;
+  color: var(--fisfin-ink);
+}
+.fisfin-sidebar {
+  background: #151918 !important;
+  color: #f2f2ec !important;
+}
+.fisfin-sidebar::after { display:none; }
+.fisfin-sidebar-brand { min-height:112px; border-color:rgba(255,255,255,.13) !important; }
+.fisfin-workspace-logo { justify-content:flex-start !important; background:transparent !important; box-shadow:none !important; padding:0 !important; }
+.fisfin-workspace-logo img { filter:grayscale(1) brightness(0) invert(1); }
+.fisfin-sidebar-label { color:rgba(242,242,236,.38) !important; }
+.fisfin-sidebar .fisfin-nav-item { min-height:44px; border-radius:3px !important; color:rgba(242,242,236,.68) !important; }
+.fisfin-sidebar .fisfin-nav-item:hover { background:rgba(255,255,255,.07) !important; color:#fff !important; }
+.fisfin-sidebar .fisfin-nav-active {
+  background:var(--fisfin-acid) !important;
+  color:#151918 !important;
+  box-shadow:none !important;
+  font-weight:800 !important;
+}
+.fisfin-sidebar .fisfin-nav-active svg { color:#151918 !important; }
+.fisfin-nav-indicator { width:6px; height:6px; background:#151918 !important; box-shadow:none !important; }
+.fisfin-sidebar-footer { border-color:rgba(255,255,255,.13) !important; background:transparent !important; }
+.fisfin-sidebar-footer .text-sidebar-muted\/75 { color:rgba(242,242,236,.42) !important; }
+.fisfin-sidebar-footer .text-sidebar-foreground { color:#f2f2ec !important; }
+.fisfin-sidebar-footer .bg-sidebar-primary { background:var(--fisfin-acid) !important; }
+.fisfin-topbar {
+  background:rgba(242,242,236,.94) !important;
+  border-color:var(--fisfin-line) !important;
+  box-shadow:none !important;
+  backdrop-filter:blur(16px);
+}
+.fisfin-topbar .text-primary, .fisfin-topbar svg.text-primary { color:#68772d !important; }
+.fisfin-account-trigger { border-radius:3px !important; }
+.fisfin-account-trigger > span:first-child { border-radius:2px !important; background:#151918 !important; color:var(--fisfin-acid) !important; }
+.fisfin-main { background:var(--fisfin-paper); }
+.fisfin-main::before { display:none; }
+.fisfin-page-header { border-color:var(--fisfin-line) !important; }
+.fisfin-page-heading h1, .fisfin-page-header h1 { color:#151918 !important; letter-spacing:-.065em !important; }
+.fisfin-page-eyebrow { color:#75822e !important; }
+.fisfin-panel, .fisfin-company-card, .fisfin-metric-card {
+  border:1px solid rgba(21,25,24,.14) !important;
+  border-radius:4px !important;
+  background:#f5f5ef !important;
+  box-shadow:none !important;
+}
+.fisfin-panel:hover, .fisfin-company-card:hover, .fisfin-metric-card:hover {
+  border-color:rgba(21,25,24,.34) !important;
+  box-shadow:0 8px 20px rgba(21,25,24,.055) !important;
+  transform:translateY(-1px);
+}
+.fisfin-metric-card::before { background:var(--fisfin-acid) !important; opacity:1 !important; }
+.fisfin-main thead th { background:#dedfd6 !important; color:#59615b !important; }
+.fisfin-main tbody tr:hover { background:#e7e9df !important; }
+.fisfin-main input:focus, .fisfin-main select:focus, .fisfin-main textarea:focus { border-color:#83933b !important; box-shadow:0 0 0 3px rgba(214,255,63,.24) !important; }
+.fisfin-dashboard-hero {
+  border:0 !important;
+  border-radius:4px !important;
+  background:
+    linear-gradient(115deg,rgba(214,255,63,.1),transparent 54%),
+    #151918 !important;
+  box-shadow:none !important;
+}
+.fisfin-dashboard-hero::before, .fisfin-dashboard-hero::after { border-color:rgba(214,255,63,.2) !important; }
+.fisfin-public-auth { background:#e9e9e2; color:#151918; }
+.fisfin-public-auth > aside {
+  background:
+    linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px),
+    #151918 !important;
+  background-size:56px 56px,56px 56px,auto !important;
+}
+.fisfin-public-auth > aside .text-sidebar-muted { color:rgba(242,242,236,.55) !important; }
+.fisfin-public-auth > aside .font-display { color:#f2f2ec; letter-spacing:-.06em; }
+.fisfin-public-auth > aside .bg-card { background:transparent !important; box-shadow:none !important; }
+.fisfin-public-auth > aside img { filter:grayscale(1) brightness(0) invert(1); }
+.fisfin-public-auth > main { background:#e9e9e2; }
+.fisfin-auth-card {
+  border:1px solid rgba(21,25,24,.17) !important;
+  border-radius:4px !important;
+  background:#f5f5ef !important;
+  box-shadow:0 22px 65px rgba(21,25,24,.08) !important;
+}
+.fisfin-auth-card::before { height:4px !important; background:var(--fisfin-acid) !important; }
+.fisfin-auth-card h1 { color:#151918 !important; letter-spacing:-.055em; }
+.fisfin-auth-card input { border-radius:3px !important; background:#fff !important; }
+.fisfin-auth-card [role="tablist"] { border-radius:3px !important; background:#e5e6dd !important; }
+.fisfin-auth-card [role="tab"][data-state="active"] { background:#151918 !important; color:#f2f2ec !important; }
+@media (max-width:767px) {
+  .fisfin-main { background:var(--fisfin-paper); }
+  .fisfin-topbar { background:rgba(242,242,236,.96) !important; }
+}
