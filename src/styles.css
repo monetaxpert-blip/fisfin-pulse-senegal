@@ -1016,8 +1016,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .fisfin-x-nav.is-scrolled { background: rgba(21,25,24,.94); backdrop-filter: blur(16px); border-color: rgba(255,255,255,.1); }
 .fisfin-x-nav-inner { width: min(100% - 64px, 1440px); height: 78px; margin: auto; display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center; }
-.fisfin-x-nav .fisfin-logo-link { display: inline-flex; width: fit-content; }
-.fisfin-x-nav .fisfin-logo-link img { filter: grayscale(1) brightness(0) invert(1); }
+.fisfin-x-nav .fisfin-x-logo { display: inline-flex; width: fit-content; }
+.fisfin-x-nav .fisfin-x-logo img { filter: grayscale(1) brightness(0) invert(1); }
 .fisfin-x-links { display: flex; justify-content: center; gap: clamp(18px,3vw,48px); }
 .fisfin-x-links a, .fisfin-x-login { color: inherit; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: .04em; opacity: .76; transition: opacity .2s; }
 .fisfin-x-links a:hover, .fisfin-x-login:hover { opacity: 1; }
@@ -1115,7 +1115,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-closing h2 { margin:25px 0 0; font-family:"Manrope",sans-serif; font-size:clamp(3rem,5vw,5rem); line-height:.94; letter-spacing:-.08em; }
 .fisfin-x-closing-action p { margin:0 0 22px; color:rgba(242,242,236,.55); font-size:12px; line-height:1.9; }
 .fisfin-x-footer { display:flex; align-items:center; justify-content:space-between; gap:25px; padding:28px max(32px,calc((100vw - 1440px)/2)); background:#111514; color:rgba(242,242,236,.42); font-size:8px; font-weight:700; letter-spacing:.13em; }
-.fisfin-x-footer .fisfin-logo-link img { filter:grayscale(1) brightness(0) invert(1); }
+.fisfin-x-footer .fisfin-x-footer-logo img { filter:grayscale(1) brightness(0) invert(1); }
 .fisfin-x-footer a:last-child { display:flex; align-items:center; gap:8px; color:var(--x-acid); text-decoration:none; }
 @keyframes fisfin-x-orbit { to { transform:rotate(329deg) rotateX(58deg); } }
 @media (max-width:1050px) {
@@ -1131,7 +1131,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width:720px) {
   .fisfin-x-nav-inner { height:68px; width:calc(100% - 36px); display:flex; justify-content:space-between; }
-  .fisfin-x-nav .fisfin-logo-link img { height:34px; }
+  .fisfin-x-nav .fisfin-x-logo img { height:34px; }
   .fisfin-x-actions { display:none; }
   .fisfin-x-menu { display:flex; align-items:center; justify-content:center; width:42px; height:42px; }
   .fisfin-x-mobile { display:flex; flex-direction:column; gap:0; padding:8px 18px 20px; background:#151918; border-top:1px solid rgba(255,255,255,.1); }
