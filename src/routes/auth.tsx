@@ -116,10 +116,10 @@ function AuthPage() {
   return (
     <div className="fisfin-public-auth grid min-h-screen lg:grid-cols-2">
       <aside data-scroll-reveal className="fisfin-auth-aside relative hidden overflow-hidden bg-sidebar-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
-        <LogoLink className="w-fit px-4 py-2" imgClassName="h-20" />
+        <div className="fisfin-auth-logo-wrap"><LogoLink className="fisfin-auth-logo w-fit px-4 py-3" imgClassName="h-24" /></div>
         <div>
-          <p className="font-display text-3xl font-bold leading-snug">Votre gestion,<br />simplifiée.</p>
-          <p className="mt-4 max-w-md text-sidebar-muted">FISFIN · Finance et Suivi Financier<br />Un pilotage clair, mois après mois.</p>
+          <div className="fisfin-auth-brand-copy"><p className="fisfin-auth-eyebrow">FINANCE ET SUIVI FINANCIER</p><h2>Votre gestion,<br /><span>simplifiée.</span></h2><p className="fisfin-auth-description">Suivez la santé financière de votre entreprise, mois après mois.</p></div>
+          <p className="mt-4 max-w-md text-sidebar-muted">FISFIN accompagne les PME dans le suivi de leur santé financière.</p>
         </div>
         <p className="text-xs text-sidebar-muted">Vos données restent strictement privées et isolées par entreprise.</p>
       </aside>
@@ -134,7 +134,7 @@ function AuthPage() {
             </div>
           ) : (
             <div data-scroll-reveal className="fisfin-auth-card rounded-2xl border bg-card p-8 shadow-card">
-              <h1 className="text-2xl font-bold text-navy">{tab === "signup" ? "Créer un compte" : tab === "forgot" ? "Mot de passe oublié" : "Connexion"}</h1>
+              <p className="fisfin-auth-card-eyebrow">ESPACE FINANCIER SÉCURISÉ</p><h1 className="text-2xl font-bold text-navy">{tab === "signup" ? "Créer un compte" : tab === "forgot" ? "Mot de passe oublié" : "Connexion"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {tab === "forgot" ? "Recevez un lien pour définir un nouveau mot de passe." : "Retrouvez votre espace de suivi financier."}
               </p>
