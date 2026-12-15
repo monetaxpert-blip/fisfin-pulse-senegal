@@ -52,7 +52,7 @@ function ResetPassword() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-card">
+      <div data-scroll-reveal className="fisfin-auth-card w-full max-w-md rounded-2xl border bg-card p-8 shadow-card">
         <div className="mb-6 flex justify-center"><LogoLink surface={false} imgClassName="h-20" /></div>
         <h1 className="text-xl font-bold text-navy">Nouveau mot de passe</h1>
         {!ready ? (
