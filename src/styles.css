@@ -190,7 +190,7 @@ html { scroll-behavior: smooth; }
 
 
 
-/* FISFIN — unified product experience */
+/* FISFIN - unified product experience */
 :root {
   --fisfin-surface: #ffffff;
   --fisfin-canvas: #f4f7fb;
@@ -769,7 +769,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 
-/* FISFIN visual system — refined workspace and public experience */
+/* FISFIN visual system - refined workspace and public experience */
 .fisfin-sidebar-rail { width: 258px; }
 .fisfin-sidebar-brand { min-height: 118px; }
 .fisfin-sidebar-nav { padding-top: 1.65rem; }
@@ -1616,4 +1616,33 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .fisfin-public-auth > aside { padding: 2rem; }
   .fisfin-auth-brand-copy h2 { font-size: clamp(2.7rem,10vw,4rem); }
   .fisfin-auth-card { padding: 1.6rem !important; }
+}
+
+
+/* Workspace refinements: compact brand, contained navigation and resilient content. */
+.fisfin-sidebar-brand { min-height: 96px; }
+.fisfin-workspace-logo { max-width: 100%; overflow: hidden; }
+.fisfin-workspace-logo img { display: block; max-height: 36px; width: auto; object-fit: contain; }
+.fisfin-sidebar .fisfin-nav-item { min-width: 0; overflow: hidden; }
+.fisfin-sidebar .fisfin-nav-item > span:not(.fisfin-nav-indicator) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.fisfin-app, .fisfin-main { min-width: 0; }
+.fisfin-main { overflow-x: clip; }
+.fisfin-dashboard-hero, .fisfin-metric-card { min-width: 0; }
+.fisfin-dashboard-hero h2,
+.fisfin-dashboard-hero p,
+.fisfin-main .fisfin-page-header h1,
+.fisfin-main .fisfin-page-header p { overflow-wrap: anywhere; }
+.fisfin-topbar > *,
+.fisfin-context-switchers,
+.fisfin-context-field { min-width: 0; }
+@media (max-width: 1023px) {
+  .fisfin-sidebar-brand { min-height: 88px; }
+}
+@media (max-width: 767px) {
+  .fisfin-main { overflow-x: clip; }
+  .fisfin-sidebar-brand { padding-top: .9rem; padding-bottom: .9rem; }
 }
