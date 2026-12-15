@@ -19,14 +19,15 @@ const search = z.object({
 export const Route = createFileRoute("/auth")({
   validateSearch: search,
   head: ({ search: routeSearch }) => {
-    const title = routeSearch.mode === "signup"
+    const mode = routeSearch?.mode ?? "signin";
+    const title = mode === "signup"
       ? "Inscription | FISFIN"
-      : routeSearch.mode === "forgot"
+      : mode === "forgot"
         ? "Mot de passe oublié | FISFIN"
         : "Connexion | FISFIN";
-    const description = routeSearch.mode === "signup"
+    const description = mode === "signup"
       ? "Créez votre espace de suivi financier FISFIN."
-      : routeSearch.mode === "forgot"
+      : mode === "forgot"
         ? "Recevez un lien sécurisé pour réinitialiser votre mot de passe FISFIN."
         : "Connectez-vous à votre espace de suivi financier FISFIN.";
     return {
