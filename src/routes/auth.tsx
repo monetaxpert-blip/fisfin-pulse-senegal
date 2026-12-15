@@ -125,7 +125,7 @@ function AuthPage() {
       </aside>
       <main className="flex items-center justify-center p-6">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex justify-center lg:hidden"><LogoLink surface={false} imgClassName="h-20" /></div>
+          <div className="fisfin-auth-mobile-brand mb-8 flex justify-center lg:hidden"><LogoLink className="fisfin-auth-mobile-logo" imgClassName="h-20" /></div>
           {sent ? (
             <div data-scroll-reveal className="fisfin-auth-card rounded-2xl border bg-card p-8 shadow-card">
               <h1 className="text-xl font-bold text-navy">Vérifiez votre boîte e-mail</h1>
