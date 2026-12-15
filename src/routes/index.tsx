@@ -69,10 +69,7 @@ function DataMonument() {
       <div className="fisfin-x-column fisfin-x-column-two"><i /><i /><i /><i /><i /><i /></div>
       <div className="fisfin-x-column fisfin-x-column-three"><i /><i /><i /><i /></div>
       <div className="fisfin-x-column fisfin-x-column-four"><i /><i /><i /><i /><i /></div>
-      <div className="fisfin-x-monument-core"><Logo className="fisfin-x-hero-logo" /></div>
-      <div className="fisfin-x-monument-label label-top">01 / DONNÉES</div>
-
-      <div className="fisfin-x-monument-cross">+</div>
+      <div className="fisfin-x-monument-core"><Logo className="fisfin-x-hero-logo" /></div><div className="fisfin-x-monument-cross">+</div>
     </div>
   );
 }
@@ -80,10 +77,8 @@ function DataMonument() {
 function Hero() {
   return (
     <section className="fisfin-x-hero">
-      <div className="fisfin-x-hero-topline"><span>FINANCE & SUIVI FINANCIER</span><span>CONÇU POUR LES PME · SYSCOHADA</span></div>
       <div className="fisfin-x-hero-grid">
         <div className="fisfin-x-hero-copy">
-          <p className="fisfin-x-kicker"><span /> LE PILOTAGE FINANCIER, AUTREMENT</p>
           <h1><span>Votre gestion,</span><br /><em>simplifiée.</em></h1>
           <p className="fisfin-x-lead">FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.</p>
           <div className="fisfin-x-hero-actions">
@@ -94,7 +89,7 @@ function Hero() {
         </div>
         <DataMonument />
       </div>
-      <div className="fisfin-x-hero-bottom"><span>01 / 04</span><span>UNE LECTURE CLAIRE. CHAQUE MOIS.</span><a href="#plateforme">DÉFILER <ArrowDownRight size={14} /></a></div>
+      <div className="fisfin-x-hero-bottom"><span>UNE LECTURE CLAIRE. CHAQUE MOIS.</span><a href="#plateforme">DÉCOUVRIR LA PLATEFORME <ArrowDownRight size={14} /></a></div>
     </section>
   );
 }
@@ -102,7 +97,6 @@ function Hero() {
 function IntroBand() {
   return (
     <section className="fisfin-x-intro" id="plateforme">
-      <div className="fisfin-x-section-index"><span>02</span></div>
       <div className="fisfin-x-intro-main">
         <p className="fisfin-x-kicker dark"><span /> UN OUTIL CONÇU AUTOUR DE VOS DONNÉES</p>
         <h2>Une seule base.<br /><em>Une vision qui évolue.</em></h2>
@@ -150,7 +144,6 @@ function ReadingSection() {
   return (
     <section className="fisfin-x-reading" id="lecture">
       <div className="fisfin-x-reading-aside">
-        <div className="fisfin-x-section-index light"><span>03</span></div>
         <p className="fisfin-x-kicker"><span /> COMPRENDRE LES ÉQUILIBRES</p>
         <h2>Les chiffres<br />prennent <em>sens.</em></h2>
         <p className="fisfin-x-reading-desc">Des indicateurs financiers organisés par grandes familles pour rendre votre situation plus lisible. Chaque résultat dépend de la qualité et de la disponibilité des données sources.</p>
@@ -174,7 +167,6 @@ function ReliabilitySection() {
   return (
     <section className="fisfin-x-reliability" id="fiabilite">
       <div className="fisfin-x-reliability-heading">
-        <div className="fisfin-x-section-index"><span>04</span></div>
         <div><p className="fisfin-x-kicker dark"><span /> LA CONFIANCE SE CONSTRUIT</p><h2>La rigueur n’est<br />pas une option.</h2></div>
       </div>
       <div className="fisfin-x-principles">
