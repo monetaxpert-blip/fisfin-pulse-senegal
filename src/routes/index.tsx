@@ -36,7 +36,7 @@ function SiteNav() {
   return (
     <header className={cn("fisfin-x-nav", scrolled && "is-scrolled")}>
       <div className="fisfin-x-nav-inner">
-        <LogoLink imgClassName="h-10" className="fisfin-x-logo py-0" surface={false} />
+        <LogoLink imgClassName="h-14" className="fisfin-x-logo py-0" surface={false} />
         <nav className="fisfin-x-links" aria-label="Navigation principale">
           {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
         </nav>
@@ -84,7 +84,7 @@ function Hero() {
       <div className="fisfin-x-hero-grid">
         <div className="fisfin-x-hero-copy">
           <p className="fisfin-x-kicker"><span /> LE PILOTAGE FINANCIER, AUTREMENT</p>
-          <h1>Votre gestion,<br /><em>simplifiée.</em></h1>
+          <h1><span>Votre gestion,</span><br /><em>simplifiée.</em></h1>
           <p className="fisfin-x-lead">FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.</p>
           <div className="fisfin-x-hero-actions">
             <Link className="fisfin-x-cta" to="/auth" search={{ mode: "signup" }}>Découvrir mon espace <ArrowRight size={17} /></Link>
