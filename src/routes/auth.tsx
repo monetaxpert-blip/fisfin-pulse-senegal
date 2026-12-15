@@ -95,7 +95,7 @@ function AuthPage() {
 
   return (
     <div className="fisfin-public-auth grid min-h-screen lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-sidebar-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
+      <aside data-scroll-reveal className="fisfin-auth-aside relative hidden overflow-hidden bg-sidebar-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
         <LogoLink className="w-fit px-4 py-2" imgClassName="h-20" />
         <div>
           <p className="font-display text-3xl font-bold leading-snug">Votre gestion,<br />simplifiée.</p>
@@ -107,7 +107,7 @@ function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 flex justify-center lg:hidden"><LogoLink surface={false} imgClassName="h-20" /></div>
           {sent ? (
-            <div className="rounded-2xl border bg-card p-8 shadow-card">
+            <div data-scroll-reveal className="fisfin-auth-card rounded-2xl border bg-card p-8 shadow-card">
               <h1 className="text-xl font-bold text-navy">Vérifiez votre boîte e-mail</h1>
               <p className="mt-3 text-sm text-muted-foreground">{sent}</p>
               <Button className="mt-6 w-full" variant="outline" onClick={() => { setSent(null); setTab("signin"); }}>Retour à la connexion</Button>
