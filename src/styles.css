@@ -988,3 +988,198 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .fisfin-metric-card { transition: none !important; }
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   FISFIN / EXPERIENCE ARCHITECTURE
+   A new editorial identity for the public site. App workspace is untouched.
+   ───────────────────────────────────────────────────────────── */
+.fisfin-x-site {
+  --x-ink: #151918;
+  --x-paper: #e9e9e2;
+  --x-paper-soft: #f2f2ec;
+  --x-muted: #8b928b;
+  --x-line: rgba(21,25,24,.18);
+  --x-acid: #d6ff3f;
+  --x-orange: #ff6038;
+  background: var(--x-paper);
+  color: var(--x-ink);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  overflow: clip;
+}
+.fisfin-x-site * { box-sizing: border-box; }
+.fisfin-x-site a { -webkit-tap-highlight-color: transparent; }
+.fisfin-x-nav {
+  position: fixed; z-index: 60; inset: 0 0 auto; color: #f2f2ec;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  transition: background .25s ease, color .25s ease, border-color .25s ease, backdrop-filter .25s ease;
+}
+.fisfin-x-nav.is-scrolled { background: rgba(21,25,24,.94); backdrop-filter: blur(16px); border-color: rgba(255,255,255,.1); }
+.fisfin-x-nav-inner { width: min(100% - 64px, 1440px); height: 78px; margin: auto; display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center; }
+.fisfin-x-nav .fisfin-logo-link { display: inline-flex; width: fit-content; }
+.fisfin-x-nav .fisfin-logo-link img { filter: grayscale(1) brightness(0) invert(1); }
+.fisfin-x-links { display: flex; justify-content: center; gap: clamp(18px,3vw,48px); }
+.fisfin-x-links a, .fisfin-x-login { color: inherit; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: .04em; opacity: .76; transition: opacity .2s; }
+.fisfin-x-links a:hover, .fisfin-x-login:hover { opacity: 1; }
+.fisfin-x-actions { display: flex; justify-content: flex-end; align-items: center; gap: 26px; }
+.fisfin-x-login { white-space: nowrap; }
+.fisfin-x-cta { display: inline-flex; align-items: center; justify-content: center; gap: 22px; min-height: 58px; padding: 0 22px; background: var(--x-acid); color: var(--x-ink); text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: .025em; transition: transform .2s ease, background .2s ease; }
+.fisfin-x-cta:hover { transform: translateY(-3px); background: #e3ff78; }
+.fisfin-x-cta-small { min-height: 42px; padding: 0 15px; gap: 12px; font-size: 10px; }
+.fisfin-x-menu { display: none; color: inherit; background: none; border: 0; }
+.fisfin-x-mobile { display: none; }
+.fisfin-x-hero { min-height: 790px; position: relative; padding: 130px max(32px,calc((100vw - 1440px)/2)) 26px; background: var(--x-ink); color: var(--x-paper-soft); isolation: isolate; }
+.fisfin-x-hero::before { content:""; position:absolute; inset:0; z-index:-1; opacity:.2; background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px); background-size:84px 84px; mask-image:linear-gradient(90deg,black,transparent 90%); }
+.fisfin-x-hero-topline, .fisfin-x-hero-bottom { display:flex; justify-content:space-between; align-items:center; gap:20px; color:rgba(242,242,236,.48); font-size:9px; font-weight:700; letter-spacing:.16em; }
+.fisfin-x-hero-grid { display:grid; grid-template-columns:minmax(0,.92fr) minmax(420px,1.08fr); align-items:center; gap:30px; max-width:1440px; min-height:570px; margin:18px auto 26px; }
+.fisfin-x-hero-copy { position:relative; z-index:2; padding:42px 0 55px; }
+.fisfin-x-kicker { display:flex; align-items:center; gap:11px; color:rgba(242,242,236,.62); font-size:9px; font-weight:800; letter-spacing:.19em; }
+.fisfin-x-kicker > span { width:7px; height:7px; background:var(--x-acid); display:inline-block; transform:rotate(45deg); }
+.fisfin-x-kicker.dark { color:#606962; }
+.fisfin-x-kicker.dark > span { background:var(--x-orange); }
+.fisfin-x-hero h1 { margin:34px 0 25px; font-family:"Manrope",sans-serif; font-size:clamp(4.5rem,8.5vw,8.6rem); line-height:.84; letter-spacing:-.095em; font-weight:800; }
+.fisfin-x-hero h1 em, .fisfin-x-intro h2 em, .fisfin-x-reading h2 em, .fisfin-x-closing h2 em { color:var(--x-acid); font-style:normal; }
+.fisfin-x-lead { max-width:510px; color:rgba(242,242,236,.67); font-size:14px; line-height:1.95; }
+.fisfin-x-hero-actions { display:flex; align-items:center; gap:28px; margin-top:34px; flex-wrap:wrap; }
+.fisfin-x-textlink { display:inline-flex; align-items:center; gap:8px; color:#f2f2ec; text-decoration:none; font-size:11px; font-weight:700; }
+.fisfin-x-proofline { display:flex; align-items:center; gap:10px; margin-top:48px; color:rgba(242,242,236,.46); font-size:10px; }
+.fisfin-x-proofline svg { color:var(--x-acid); }
+.fisfin-x-monument { position:relative; width:100%; max-width:720px; aspect-ratio:1.08; margin:auto; perspective:1100px; isolation:isolate; }
+.fisfin-x-monument-grid { position:absolute; inset:8%; transform:rotateX(61deg) rotateZ(-32deg); background-image:linear-gradient(rgba(214,255,63,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(214,255,63,.2) 1px,transparent 1px); background-size:38px 38px; opacity:.4; mask-image:radial-gradient(ellipse,black 20%,transparent 70%); }
+.fisfin-x-axis { position:absolute; left:50%; top:7%; width:1px; height:84%; background:linear-gradient(transparent,rgba(214,255,63,.6),transparent); transform:rotate(34deg); }
+.fisfin-x-axis-b { transform:rotate(-34deg); opacity:.4; }
+.fisfin-x-orbit { position:absolute; width:74%; height:36%; left:13%; top:31%; border:1px solid rgba(214,255,63,.38); border-radius:50%; transform:rotate(-31deg) rotateX(58deg); animation:fisfin-x-orbit 18s linear infinite; }
+.fisfin-x-orbit-two { width:62%; height:27%; left:19%; top:37%; border-color:rgba(255,96,56,.48); transform:rotate(35deg) rotateX(58deg); animation-direction:reverse; animation-duration:24s; }
+.fisfin-x-column { position:absolute; display:flex; flex-direction:column; gap:5px; width:17%; transform-style:preserve-3d; transform:rotateY(-29deg) rotateX(57deg) rotateZ(-30deg); }
+.fisfin-x-column i { display:block; height:16px; background:linear-gradient(90deg,#67715f,#d6ff3f 48%,#f4ffbf); border:1px solid rgba(255,255,255,.35); box-shadow:0 5px 18px rgba(0,0,0,.2); }
+.fisfin-x-column-one { left:13%; top:34%; transform:rotateY(-29deg) rotateX(57deg) rotateZ(-30deg) translateZ(15px); }
+.fisfin-x-column-two { left:35%; top:18%; width:20%; }
+.fisfin-x-column-three { left:59%; top:37%; width:16%; }
+.fisfin-x-column-four { left:38%; top:61%; width:20%; }
+.fisfin-x-column-two i { background:linear-gradient(90deg,#a0a98e,#f1ffbd 48%,#d6ff3f); }
+.fisfin-x-column-three i { background:linear-gradient(90deg,#7f4639,#ff6038 50%,#ffb19a); }
+.fisfin-x-column-four i { background:linear-gradient(90deg,#66716b,#b4c0a0 50%,#f1ffbd); }
+.fisfin-x-monument-core { position:absolute; left:37%; top:39%; width:27%; aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid rgba(214,255,63,.65); background:rgba(21,25,24,.82); box-shadow:0 0 70px rgba(214,255,63,.11),inset 0 0 35px rgba(214,255,63,.06); transform:rotate(-8deg); }
+.fisfin-x-monument-core span { font-family:"Manrope",sans-serif; color:var(--x-acid); font-size:clamp(54px,8vw,100px); font-weight:800; line-height:.8; letter-spacing:-.1em; }
+.fisfin-x-monument-core small { color:rgba(242,242,236,.6); font-size:7px; line-height:1.5; letter-spacing:.22em; text-align:center; }
+.fisfin-x-monument-label { position:absolute; color:rgba(242,242,236,.5); font-size:8px; letter-spacing:.2em; }
+.fisfin-x-monument-label.label-top { top:11%; right:8%; }
+.fisfin-x-monument-label.label-bottom { bottom:9%; left:9%; }
+.fisfin-x-monument-cross { position:absolute; top:19%; left:17%; color:var(--x-orange); font-size:30px; font-weight:200; }
+.fisfin-x-hero-bottom { border-top:1px solid rgba(255,255,255,.15); padding-top:18px; }
+.fisfin-x-hero-bottom a { display:flex; align-items:center; gap:8px; color:var(--x-acid); text-decoration:none; }
+.fisfin-x-intro { display:grid; grid-template-columns:100px 1.2fr .8fr; gap:35px; align-items:end; padding:130px max(32px,calc((100vw - 1280px)/2)); background:var(--x-paper); }
+.fisfin-x-section-index { display:flex; flex-direction:column; gap:14px; align-items:flex-start; color:#7b837b; font-size:10px; font-weight:800; letter-spacing:.12em; }
+.fisfin-x-section-index i { width:42px; height:2px; background:var(--x-orange); }
+.fisfin-x-section-index.light { color:rgba(242,242,236,.55); }
+.fisfin-x-intro h2 { margin:24px 0 0; font-family:"Manrope",sans-serif; font-size:clamp(3rem,6.5vw,6.6rem); line-height:.94; letter-spacing:-.085em; }
+.fisfin-x-intro h2 em { color:#6d792d; }
+.fisfin-x-intro-aside { max-width:390px; padding-bottom:6px; }
+.fisfin-x-intro-aside p { color:#59615b; font-size:13px; line-height:1.95; }
+.fisfin-x-round-link { display:flex; align-items:center; justify-content:center; width:46px; height:46px; margin-top:26px; color:var(--x-ink); border:1px solid rgba(21,25,24,.3); border-radius:50%; transition:background .2s,color .2s,transform .2s; }
+.fisfin-x-round-link:hover { background:var(--x-ink); color:var(--x-acid); transform:rotate(45deg); }
+.fisfin-x-process { padding:100px max(32px,calc((100vw - 1280px)/2)) 125px; background:#dfe1d8; }
+.fisfin-x-process-head { display:flex; justify-content:space-between; align-items:end; gap:30px; margin-bottom:55px; }
+.fisfin-x-process .fisfin-x-kicker { color:#59615b; }
+.fisfin-x-process-note { max-width:300px; color:#6a716b; font-size:12px; line-height:1.8; }
+.fisfin-x-process-row { display:grid; grid-template-columns:70px 56px .7fr 1fr 20px; align-items:center; gap:26px; padding:30px 0; border-top:1px solid rgba(21,25,24,.22); }
+.fisfin-x-process-row:last-child { border-bottom:1px solid rgba(21,25,24,.22); }
+.fisfin-x-step-no { color:#858d84; font-size:11px; font-weight:700; }
+.fisfin-x-step-icon { color:#6d792d; }
+.fisfin-x-process-row h3 { margin:0; font-family:"Manrope",sans-serif; font-size:clamp(25px,3vw,38px); letter-spacing:-.06em; }
+.fisfin-x-process-row p { max-width:430px; margin:0; color:#5e665f; font-size:12px; line-height:1.8; }
+.fisfin-x-step-arrow { color:#a1a79d; }
+.fisfin-x-reading { display:grid; grid-template-columns:.85fr 1.15fr; gap:8%; padding:125px max(32px,calc((100vw - 1280px)/2)); background:var(--x-ink); color:var(--x-paper-soft); }
+.fisfin-x-reading-aside { position:relative; }
+.fisfin-x-reading-aside .fisfin-x-section-index { margin-bottom:55px; }
+.fisfin-x-reading h2 { margin:28px 0; font-family:"Manrope",sans-serif; font-size:clamp(3.5rem,6vw,6.4rem); line-height:.9; letter-spacing:-.09em; }
+.fisfin-x-reading-desc { max-width:400px; color:rgba(242,242,236,.55); font-size:13px; line-height:1.9; }
+.fisfin-x-reading-foot { display:flex; align-items:center; gap:10px; margin-top:50px; color:var(--x-acid); font-size:8px; font-weight:800; letter-spacing:.15em; }
+.fisfin-x-indicators { align-self:center; border-top:1px solid rgba(255,255,255,.2); }
+.fisfin-x-indicator { display:grid; grid-template-columns:42px 1fr 22px; gap:22px; align-items:center; padding:28px 0; border-bottom:1px solid rgba(255,255,255,.2); }
+.fisfin-x-indicator > span { color:var(--x-acid); font-size:10px; font-weight:700; }
+.fisfin-x-indicator h3 { margin:0 0 7px; font-family:"Manrope",sans-serif; font-size:24px; letter-spacing:-.045em; }
+.fisfin-x-indicator p { max-width:440px; margin:0; color:rgba(242,242,236,.52); font-size:11px; line-height:1.8; }
+.fisfin-x-indicator > svg { color:var(--x-orange); }
+.fisfin-x-reliability { padding:120px max(32px,calc((100vw - 1280px)/2)); background:var(--x-paper-soft); }
+.fisfin-x-reliability-heading { display:grid; grid-template-columns:100px 1fr; gap:35px; align-items:start; }
+.fisfin-x-reliability h2 { margin:25px 0 0; font-family:"Manrope",sans-serif; font-size:clamp(3rem,6vw,6rem); line-height:.93; letter-spacing:-.085em; }
+.fisfin-x-principles { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin:70px 0 0 135px; border-top:1px solid var(--x-line); }
+.fisfin-x-principles article { padding:30px 28px 15px 0; }
+.fisfin-x-principles article + article { padding-left:28px; border-left:1px solid var(--x-line); }
+.fisfin-x-principles svg { color:#74852a; }
+.fisfin-x-principles h3 { margin:25px 0 9px; font-family:"Manrope",sans-serif; font-size:20px; letter-spacing:-.04em; }
+.fisfin-x-principles p { max-width:280px; color:#68716a; font-size:11px; line-height:1.9; }
+.fisfin-x-closing { display:grid; grid-template-columns:110px 1fr .65fr; gap:35px; align-items:center; padding:100px max(32px,calc((100vw - 1280px)/2)); background:var(--x-ink); color:var(--x-paper-soft); }
+.fisfin-x-closing-mark { width:78px; height:78px; display:grid; place-items:center; border:1px solid rgba(214,255,63,.55); color:var(--x-acid); font-family:"Manrope",sans-serif; font-size:40px; font-weight:800; }
+.fisfin-x-closing h2 { margin:25px 0 0; font-family:"Manrope",sans-serif; font-size:clamp(3rem,5vw,5rem); line-height:.94; letter-spacing:-.08em; }
+.fisfin-x-closing-action p { margin:0 0 22px; color:rgba(242,242,236,.55); font-size:12px; line-height:1.9; }
+.fisfin-x-footer { display:flex; align-items:center; justify-content:space-between; gap:25px; padding:28px max(32px,calc((100vw - 1440px)/2)); background:#111514; color:rgba(242,242,236,.42); font-size:8px; font-weight:700; letter-spacing:.13em; }
+.fisfin-x-footer .fisfin-logo-link img { filter:grayscale(1) brightness(0) invert(1); }
+.fisfin-x-footer a:last-child { display:flex; align-items:center; gap:8px; color:var(--x-acid); text-decoration:none; }
+@keyframes fisfin-x-orbit { to { transform:rotate(329deg) rotateX(58deg); } }
+@media (max-width:1050px) {
+  .fisfin-x-nav-inner { width:calc(100% - 40px); grid-template-columns:1fr auto; }
+  .fisfin-x-links { display:none; }
+  .fisfin-x-hero-grid { grid-template-columns:1fr 1fr; gap:0; }
+  .fisfin-x-hero h1 { font-size:clamp(4rem,8vw,6.5rem); }
+  .fisfin-x-intro { grid-template-columns:65px 1fr .8fr; gap:22px; }
+  .fisfin-x-process-row { grid-template-columns:45px 40px .65fr 1fr 18px; gap:16px; }
+  .fisfin-x-reading { gap:5%; }
+  .fisfin-x-principles { margin-left:85px; }
+  .fisfin-x-closing { grid-template-columns:75px 1fr .75fr; gap:25px; }
+}
+@media (max-width:720px) {
+  .fisfin-x-nav-inner { height:68px; width:calc(100% - 36px); display:flex; justify-content:space-between; }
+  .fisfin-x-nav .fisfin-logo-link img { height:34px; }
+  .fisfin-x-actions { display:none; }
+  .fisfin-x-menu { display:flex; align-items:center; justify-content:center; width:42px; height:42px; }
+  .fisfin-x-mobile { display:flex; flex-direction:column; gap:0; padding:8px 18px 20px; background:#151918; border-top:1px solid rgba(255,255,255,.1); }
+  .fisfin-x-mobile a { display:flex; align-items:center; justify-content:space-between; padding:14px 4px; color:#f2f2ec; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.1); font-size:13px; }
+  .fisfin-x-hero { min-height:0; padding:105px 22px 22px; }
+  .fisfin-x-hero-topline { font-size:7px; letter-spacing:.1em; }
+  .fisfin-x-hero-grid { display:flex; flex-direction:column; align-items:stretch; gap:0; min-height:0; margin:22px auto 20px; }
+  .fisfin-x-hero-copy { padding:32px 0 0; }
+  .fisfin-x-hero h1 { margin:27px 0 22px; font-size:clamp(4.2rem,16vw,6.5rem); }
+  .fisfin-x-lead { font-size:13px; line-height:1.8; }
+  .fisfin-x-hero-actions { gap:20px; margin-top:26px; }
+  .fisfin-x-cta { min-height:52px; padding:0 17px; gap:14px; }
+  .fisfin-x-proofline { margin-top:28px; font-size:9px; }
+  .fisfin-x-monument { width:min(100%,480px); margin:0 auto; }
+  .fisfin-x-hero-bottom { font-size:7px; letter-spacing:.1em; }
+  .fisfin-x-intro { display:block; padding:80px 24px; }
+  .fisfin-x-intro .fisfin-x-section-index { margin-bottom:45px; }
+  .fisfin-x-intro h2 { font-size:clamp(3.1rem,13vw,5rem); }
+  .fisfin-x-intro-aside { margin-top:28px; }
+  .fisfin-x-process { padding:75px 24px 85px; }
+  .fisfin-x-process-head { display:block; margin-bottom:32px; }
+  .fisfin-x-process-note { margin-top:20px; }
+  .fisfin-x-process-row { grid-template-columns:34px 28px 1fr 18px; gap:12px; padding:22px 0; }
+  .fisfin-x-step-icon { width:21px; }
+  .fisfin-x-process-row h3 { font-size:26px; }
+  .fisfin-x-process-row p { grid-column:3 / 5; margin-top:-5px; font-size:11px; }
+  .fisfin-x-reading { display:block; padding:80px 24px; }
+  .fisfin-x-reading-aside .fisfin-x-section-index { margin-bottom:38px; }
+  .fisfin-x-reading h2 { font-size:clamp(3.5rem,14vw,5rem); }
+  .fisfin-x-reading-foot { margin-top:32px; font-size:7px; }
+  .fisfin-x-indicators { margin-top:55px; }
+  .fisfin-x-indicator { grid-template-columns:30px 1fr 18px; gap:12px; padding:22px 0; }
+  .fisfin-x-indicator h3 { font-size:21px; }
+  .fisfin-x-indicator p { font-size:10px; }
+  .fisfin-x-reliability { padding:80px 24px; }
+  .fisfin-x-reliability-heading { display:block; }
+  .fisfin-x-reliability-heading .fisfin-x-section-index { margin-bottom:40px; }
+  .fisfin-x-reliability h2 { font-size:clamp(3rem,12vw,4.5rem); }
+  .fisfin-x-principles { display:block; margin:45px 0 0; }
+  .fisfin-x-principles article, .fisfin-x-principles article + article { padding:25px 0; border-left:0; border-bottom:1px solid var(--x-line); }
+  .fisfin-x-principles h3 { margin:15px 0 7px; }
+  .fisfin-x-closing { display:block; padding:75px 24px; }
+  .fisfin-x-closing-mark { margin-bottom:42px; }
+  .fisfin-x-closing h2 { font-size:clamp(3.1rem,12vw,4.5rem); }
+  .fisfin-x-closing-action { margin-top:28px; }
+  .fisfin-x-footer { flex-wrap:wrap; justify-content:space-between; padding:24px; }
+  .fisfin-x-footer > span:nth-of-type(1) { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .fisfin-x-site *, .fisfin-x-site *::before, .fisfin-x-site *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+}
