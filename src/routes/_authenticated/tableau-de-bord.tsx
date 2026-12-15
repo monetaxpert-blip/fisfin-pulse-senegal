@@ -20,7 +20,7 @@ function Dashboard() {
   if (!ws.activeCompany) return (
     <div className="mx-auto max-w-5xl">
       <PageHeader eyebrow="FISFIN / CONFIGURATION" title={`Bienvenue${first ? `, ${first}` : ""}.`} subtitle="Votre espace de pilotage financier est prêt. Commencez par enregistrer une entreprise pour organiser ses exercices et ses données comptables." />
-      <section className="relative overflow-hidden rounded-xl bg-[#0b2041] p-7 text-white md:p-10">
+      <section data-scroll-reveal className="relative overflow-hidden rounded-xl bg-[#0b2041] p-7 text-white md:p-10">
         <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute -right-8 -top-12 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative max-w-2xl">
@@ -85,7 +85,7 @@ function Dashboard() {
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <Link to="/analyse-financiere" className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35">
+        <Link data-scroll-reveal to="/analyse-financiere" className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><LineChart className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1"><span className="block font-semibold text-navy">Analyse financière</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">Consultez les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie calculés à partir des balances validées.</span></span>
           <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
