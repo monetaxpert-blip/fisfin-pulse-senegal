@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, CalendarRange, History, Landmark, LineChart, Upload, ArrowUpRight, ShieldCheck, Wallet, Activity } from "lucide-react";
+import { Building2, CalendarRange, History, Landmark, LineChart, Upload, ArrowUpRight, ShieldCheck, Activity } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
 import { FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet } from "@/lib/accounting/financial-engine";
@@ -163,11 +163,12 @@ function Dashboard() {
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {dashboardMetrics.map((metric) => {
                   const item = snapshot.indicators[metric.id];
-                  const calculable = item && typeof item.value === "number" && Number.isFinite(item.value);
+                  const numericValue = typeof item?.value === "number" && Number.isFinite(item.value) ? item.value : null;
+                  const calculable = numericValue !== null;
                   return (
                     <article key={metric.id} className="min-w-0 rounded-lg border border-border/80 bg-background/70 p-4">
                       <p className="text-xs font-semibold text-muted-foreground">{metric.label}</p>
-                      <p className="mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(item.value, item.unit) : "Non calculable"}</p>
+                      <p className="mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(numericValue, item.unit) : "Non calculable"}</p>
                       <p className="mt-2 text-xs leading-5 text-muted-foreground">{calculable ? metric.description : item?.explanation ?? "Les données nécessaires ne sont pas disponibles pour cette période."}</p>
                       <span className={`mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{item?.status?.replaceAll("_", " ") ?? "Indisponible"}</span>
                     </article>
