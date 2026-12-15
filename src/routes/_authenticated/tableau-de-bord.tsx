@@ -160,7 +160,7 @@ function Dashboard() {
                 <p className="text-sm text-muted-foreground">Dernière période de référence{snapshotPeriodEnd ? ` · arrêtée au ${formatDate(snapshotPeriodEnd)}` : ""}</p>
                 <Link to="/analyse-financiere" className="text-sm font-semibold text-primary hover:underline">Voir l’analyse complète</Link>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {dashboardMetrics.map((metric) => {
                   const item = snapshot.indicators[metric.id];
                   const numericValue = typeof item?.value === "number" && Number.isFinite(item.value) ? item.value : null;

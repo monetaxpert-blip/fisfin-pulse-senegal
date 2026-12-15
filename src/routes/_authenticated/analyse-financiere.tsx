@@ -443,7 +443,7 @@ function FinancialAnalysisPage() {
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {indicatorCards.map((card) => {
           const value = analysis.indicators[card.id];
           return <Panel key={card.id} className="space-y-2">
