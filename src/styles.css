@@ -1070,7 +1070,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-hero-bottom a { display:flex; align-items:center; gap:8px; color:var(--x-acid); text-decoration:none; }
 .fisfin-x-intro { display:grid; grid-template-columns:100px 1.2fr .8fr; gap:35px; align-items:end; padding:130px max(32px,calc((100vw - 1280px)/2)); background:var(--x-paper); }
 .fisfin-x-section-index { display:flex; flex-direction:column; gap:14px; align-items:flex-start; color:#7b837b; font-size:10px; font-weight:800; letter-spacing:.12em; }
-.fisfin-x-section-index i { width:42px; height:2px; background:var(--x-orange); }
 .fisfin-x-section-index.light { color:rgba(242,242,236,.55); }
 .fisfin-x-intro h2 { margin:24px 0 0; font-family:"Manrope",sans-serif; font-size:clamp(3rem,6.5vw,6.6rem); line-height:.94; letter-spacing:-.085em; }
 .fisfin-x-intro h2 em { color:#6d792d; }
@@ -1329,7 +1328,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-monument-cross { color:#4169e1; }
 .fisfin-x-hero h1 em, .fisfin-x-reading h2 em, .fisfin-x-closing h2 em { color:#4169e1; }
 .fisfin-x-intro h2 em { color:#3023c8; }
-.fisfin-x-section-index i { background:#4169e1; }
 .fisfin-x-process { background:#e8eef9; }
 .fisfin-x-process .fisfin-x-kicker { color:#657796; }
 .fisfin-x-step-icon, .fisfin-x-principles svg { color:#4169e1; }
@@ -1453,7 +1451,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-closing h2 em { color: #4169e1; }
 .fisfin-x-intro h2 em { color: #3023c8; }
 .fisfin-x-kicker > span,
-.fisfin-x-section-index i { background: #4169e1; }
 .fisfin-x-kicker.dark > span { background: #3023c8; }
 .fisfin-x-process { background: #e8eef9; }
 .fisfin-x-process .fisfin-x-kicker,
