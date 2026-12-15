@@ -69,7 +69,7 @@ function DataMonument() {
       <div className="fisfin-x-column fisfin-x-column-two"><i /><i /><i /><i /><i /><i /></div>
       <div className="fisfin-x-column fisfin-x-column-three"><i /><i /><i /><i /></div>
       <div className="fisfin-x-column fisfin-x-column-four"><i /><i /><i /><i /><i /></div>
-      <div className="fisfin-x-monument-core"><Logo className="fisfin-x-hero-logo" /></div><div className="fisfin-x-monument-cross">+</div>
+      <div className="fisfin-x-monument-core"><Logo className="fisfin-x-hero-logo" /></div>
     </div>
   );
 }
