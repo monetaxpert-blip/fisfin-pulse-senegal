@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,17 @@ export const Route = createFileRoute("/auth")({
 
 const emailSchema = z.string().trim().email("Adresse e-mail invalide").max(255);
 
+function authErrorMessage(message: string): string {
+  const value = message.toLowerCase();
+  if (value.includes("invalid login credentials")) return "Identifiants incorrects.";
+  if (value.includes("email not confirmed")) return "Confirmez d’abord votre adresse e-mail.";
+  if (value.includes("email logins are disabled")) return "La connexion par e-mail est désactivée dans la configuration du service.";
+  if (value.includes("email rate limit") || value.includes("over_email_send_rate_limit")) return "Trop de demandes d’e-mail ont été effectuées. Patientez avant de réessayer.";
+  if (value.includes("user already registered")) return "Un compte existe déjà pour cette adresse e-mail.";
+  if (value.includes("password")) return "Le mot de passe ne respecte pas les règles de sécurité.";
+  return "L’opération n’a pas pu aboutir. Vérifiez votre connexion et réessayez.";
+}
+
 function AuthPage() {
   const { redirect, mode } = Route.useSearch();
   const navigate = useNavigate();
@@ -40,6 +51,8 @@ function AuthPage() {
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(mode ?? "signin");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+
+  useEffect(() => { setTab(mode ?? "signin"); }, [mode]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -59,7 +72,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.data, password: String(f.get("password") ?? "") });
     setBusy(false);
-    if (error) toast.error(error.message === "Invalid login credentials" ? "Identifiants incorrects." : error.message === "Email not confirmed" ? "Confirmez d'abord votre adresse e-mail." : error.message);
+    if (error) toast.error(authErrorMessage(error.message));
   }
 
   async function onSignUp(e: FormEvent<HTMLFormElement>) {
@@ -78,7 +91,7 @@ function AuthPage() {
       options: { emailRedirectTo: window.location.origin + target, data: { full_name: name.data } },
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(authErrorMessage(error.message));
     if (!data.session) setSent(`Un e-mail de confirmation a été envoyé à ${email.data}. Cliquez sur le lien pour activer votre compte.`);
   }
 
@@ -89,7 +102,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: `${window.location.origin}/reset-password` });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(authErrorMessage(error.message));
     setSent(`Si un compte existe pour ${email.data}, un lien de réinitialisation vient d'être envoyé.`);
   }
 
@@ -159,10 +172,32 @@ function AuthPage() {
 }
 
 function Field({ label, name, type = "text", autoComplete }: { label: string; name: string; type?: string; autoComplete?: string }) {
+  const [visible, setVisible] = useState(false);
+  const password = type === "password";
   return (
     <div className="space-y-1.5">
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type={type} autoComplete={autoComplete} required />
+      <div className={password ? "relative" : undefined}>
+        <Input
+          id={name}
+          name={name}
+          type={password && visible ? "text" : type}
+          autoComplete={autoComplete}
+          required
+          className={password ? "pr-11" : undefined}
+        />
+        {password && (
+          <button
+            type="button"
+            onClick={() => setVisible((value) => !value)}
+            aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            aria-pressed={visible}
+            className="absolute inset-y-0 right-2 flex w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
