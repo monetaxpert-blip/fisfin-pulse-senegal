@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, Printer, RefreshCw, ShieldAlert, Upload } from "lucide-react";
-import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
@@ -136,8 +135,9 @@ function FinancialAnalysisPage() {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
-  function exportFinancialWorkbook() {
+  async function exportFinancialWorkbook() {
     if (!analysis || !ws.activeCompany) return;
+    const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
     const generatedAt = new Date().toLocaleString("fr-FR");
     const overview = [
