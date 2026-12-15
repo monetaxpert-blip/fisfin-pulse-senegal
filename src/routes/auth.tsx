@@ -113,7 +113,7 @@ function AuthPage() {
               <Button className="mt-6 w-full" variant="outline" onClick={() => { setSent(null); setTab("signin"); }}>Retour à la connexion</Button>
             </div>
           ) : (
-            <div className="rounded-2xl border bg-card p-8 shadow-card">
+            <div data-scroll-reveal className="fisfin-auth-card rounded-2xl border bg-card p-8 shadow-card">
               <h1 className="text-2xl font-bold text-navy">{tab === "signup" ? "Créer un compte" : tab === "forgot" ? "Mot de passe oublié" : "Connexion"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {tab === "forgot" ? "Recevez un lien pour définir un nouveau mot de passe." : "Retrouvez votre espace de suivi financier."}
