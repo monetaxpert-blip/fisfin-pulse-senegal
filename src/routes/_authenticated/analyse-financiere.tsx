@@ -4,6 +4,7 @@ import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, Printe
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
+import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
