@@ -1677,12 +1677,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 
-/* Footer: logo at left, copyright precisely centered. */
-.fisfin-x-footer { position: relative; }
+/* Footer: copyright centered independently from the logo. */
+.fisfin-x-footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.fisfin-x-footer > a:first-child { grid-column: 1; justify-self: start; }
 .fisfin-x-footer-copyright {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  grid-column: 2;
+  justify-self: center;
   text-align: center;
   white-space: nowrap;
   color: rgba(232,239,255,.72);
@@ -1693,15 +1697,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 560px) {
   .fisfin-x-footer {
     min-height: 92px;
-    justify-content: center;
-    padding-bottom: 48px;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 12px;
+    padding: 20px 12px;
   }
+  .fisfin-x-footer > a:first-child { grid-column: 1; justify-self: center; }
   .fisfin-x-footer-copyright {
-    top: auto;
-    bottom: 18px;
-    left: 50%;
+    grid-column: 1;
+    white-space: normal;
     width: 100%;
-    padding-inline: 12px;
     font-size: 9px;
   }
 }
