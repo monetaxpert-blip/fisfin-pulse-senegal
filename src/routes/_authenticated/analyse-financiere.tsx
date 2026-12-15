@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, Printer, RefreshCw, ShieldAlert, Upload } from "lucide-react";
-import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
+import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
@@ -27,6 +27,8 @@ interface StoredFinancialSnapshot {
   controls: FinancialControl[];
   ready: boolean;
   issues: string[];
+  comparisonStatus?: "compare" | "indisponible" | "version_precedente_incompatible" | "aucune_periode_comparable";
+  comparisonPeriodEnd?: string | null;
 }
 
 interface AnalysisHistoryPoint {
@@ -69,6 +71,8 @@ interface SavedAnalysis {
   variables: Record<string, number>;
   ready: boolean;
   issues: string[];
+  comparisonStatus: "compare" | "indisponible" | "version_precedente_incompatible" | "aucune_periode_comparable";
+  comparisonPeriodEnd: string | null;
   history: AnalysisHistoryPoint[];
 }
 
@@ -131,8 +135,9 @@ function FinancialAnalysisPage() {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
-  function exportFinancialWorkbook() {
+  async function exportFinancialWorkbook() {
     if (!analysis || !ws.activeCompany) return;
+    const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
     const generatedAt = new Date().toLocaleString("fr-FR");
     const overview = [
@@ -275,6 +280,8 @@ function FinancialAnalysisPage() {
             variables: latestSnapshot.variables,
             ready: latestSnapshot.ready,
             issues: latestSnapshot.issues,
+            comparisonStatus: latestSnapshot.comparisonStatus ?? "aucune_periode_comparable",
+            comparisonPeriodEnd: latestSnapshot.comparisonPeriodEnd ?? null,
             history: latestHistory,
           });
           setLoading(false);
@@ -363,6 +370,8 @@ function FinancialAnalysisPage() {
           variables: derived.variables,
           ready: aggregation.readyToCalculate,
           issues: aggregation.issues,
+          comparisonStatus: "aucune_periode_comparable",
+          comparisonPeriodEnd: null,
           history: history.some((point) => point.periodEnd === imported.period_end)
             ? history
             : [...history, {
@@ -502,7 +511,15 @@ function FinancialAnalysisPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Diagnostics et alertes" icon={<ShieldAlert className="h-5 w-5 text-primary" />}>
           {analysis.alerts.length === 0 && analysis.diagnostics.length === 0
-            ? <p className="text-sm text-muted-foreground">Aucune alerte calculable sur cette période seule. Les diagnostics comparatifs nécessitent une balance N-1.</p>
+            ? <p className="text-sm text-muted-foreground">
+                {analysis.comparisonStatus === "compare"
+                  ? `Aucun signal n’a été déclenché par les règles de diagnostic sur la période comparée (arrêtée au ${analysis.comparisonPeriodEnd ? formatDate(analysis.comparisonPeriodEnd) : "N-1"}).`
+                  : analysis.comparisonStatus === "indisponible"
+                    ? "La période précédente n’a pas pu être consultée. Les indicateurs et diagnostics comparatifs restent indisponibles."
+                    : analysis.comparisonStatus === "version_precedente_incompatible"
+                      ? "Une période antérieure existe, mais son instantané n’est pas compatible avec la version actuelle du moteur."
+                      : "Aucune période antérieure comparable n’est disponible. Les indicateurs et diagnostics nécessitant N-1 restent non calculables."}
+              </p>
             : <div className="space-y-3">
               {[...analysis.diagnostics, ...analysis.alerts].map((item) => <div key={item.id} className="rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{item.id} · {item.name}</p><span className="text-xs text-muted-foreground">{item.severity}</span></div>

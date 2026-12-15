@@ -12,20 +12,19 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohada
 import { calculateFinancialIndicators } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
-import {
-  inspectBalanceWorkbook,
-  parseBalanceWorksheet,
-  MAX_BALANCE_FILE_BYTES,
-  type BalanceColumn,
-  type BalanceColumnMapping,
-  type ParseBalanceResult,
-  type WorkbookInspection,
+import type {
+  BalanceColumn,
+  BalanceColumnMapping,
+  ParseBalanceResult,
+  WorkbookInspection,
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
   head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel ou CSV avant son intégration." }] }),
   component: BalanceImportPage,
 });
+
+const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
 
 const fields: { key: BalanceColumn; label: string; required?: boolean; aliases: RegExp }[] = [
   { key: "account_number", label: "Numéro de compte", required: true, aliases: /num.*compte|compte.*num|code.*compte|account.*number|^compte$/i },
@@ -169,6 +168,7 @@ function BalanceImportPage() {
     setBusy(true);
     try {
       const buffer = await file.arrayBuffer();
+      const { inspectBalanceWorkbook } = await import("@/lib/accounting/balance-workbook");
       const workbook = inspectBalanceWorkbook(buffer, nextFileType);
       setFileName(file.name);
       setFileBuffer(buffer);
@@ -246,7 +246,7 @@ function BalanceImportPage() {
     toast.success(`${applied} correspondance(s) exactes à confirmer dans le tableau.`);
   }
 
-  function analyse() {
+  async function analyse() {
     if (!fileBuffer || !sheet) return;
     const mapped = Object.values(mapping).filter((value) => value !== undefined);
     if (mapping.account_number === undefined) return toast.error("Associez la colonne du numéro de compte.");
@@ -259,6 +259,7 @@ function BalanceImportPage() {
           index === undefined ? undefined : index + (sheet.startColumn ?? 0),
         ]),
       ) as BalanceColumnMapping;
+      const { parseBalanceWorksheet } = await import("@/lib/accounting/balance-workbook");
       const parsed = parseBalanceWorksheet(fileBuffer, {
         sheetName,
         headerRow: headerRow + (sheet.startRow ?? 0),
@@ -501,7 +502,7 @@ function BalanceImportPage() {
           </div>
           <div className="mt-5 overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[560px] text-left text-xs">
-              <tbody>{(sheet?.preview ?? []).slice(headerRow, headerRow + 5).map((row, rowIndex) => <tr key={rowIndex} className="border-b last:border-0">{row.map((value, colIndex) => <td key={colIndex} className="max-w-48 truncate px-3 py-2">{String(value ?? "—")}</td>)}</tr>)}</tbody>
+              <tbody>{(sheet?.preview ?? []).slice(headerRow, headerRow + 5).map((row, rowIndex) => <tr key={rowIndex} className="border-b last:border-0">{row.map((value, colIndex) => <td key={colIndex} className="max-w-48 truncate px-3 py-2">{String(value ?? "Non renseigné")}</td>)}</tr>)}</tbody>
             </table>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -570,7 +571,7 @@ function BalanceImportPage() {
                         <td className="px-3 py-2">
                           <select className="h-9 w-full min-w-72 rounded-md border bg-background px-2" value={assignments[line.source_row] ?? ""} disabled={excluded} onChange={(event) => setLineAssignment(line.source_row, event.target.value)}>
                             <option value="">Choisir une variable…</option>
-                            {mappableVariables.map((item) => <option key={item.id} value={item.id}>{item.id} — {item.label}</option>)}
+                            {mappableVariables.map((item) => <option key={item.id} value={item.id}>{item.id} · {item.label}</option>)}
                           </select>
                         </td>
                         <td className="px-3 py-2">
@@ -669,7 +670,7 @@ function BalanceImportPage() {
             )}
           </div>
           {allIssues.length > 0 && <div className="mt-5 space-y-2"><h3 className="font-semibold">Anomalies détectées</h3>{allIssues.slice(0, 100).map((issue, index) => <div key={index} className="flex gap-2 rounded-lg border p-3 text-sm"><AlertTriangle className={issue.severity === "bloquant" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} /><div><p className="font-medium">{issue.message}</p><p className="text-xs text-muted-foreground">{issue.sourceRow ? `Ligne source ${issue.sourceRow} · ` : ""}{issue.code}</p></div></div>)}</div>}
-          <div className="mt-5 overflow-x-auto rounded-lg border"><table className="w-full min-w-[700px] text-left text-xs"><thead className="bg-muted/50"><tr><th className="px-3 py-2">Compte</th><th className="px-3 py-2">Intitulé</th><th className="px-3 py-2 text-right">Débit période</th><th className="px-3 py-2 text-right">Crédit période</th><th className="px-3 py-2">Ligne</th></tr></thead><tbody>{result.lines.slice(0, 100).map((line) => <tr key={line.source_row} className="border-t"><td className="px-3 py-2 font-medium">{line.account_number}</td><td className="px-3 py-2">{line.account_label ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_debit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_credit?.toLocaleString("fr-FR") ?? "—"}</td><td className="px-3 py-2">{line.source_row}</td></tr>)}</tbody></table></div>
+          <div className="mt-5 overflow-x-auto rounded-lg border"><table className="w-full min-w-[700px] text-left text-xs"><thead className="bg-muted/50"><tr><th className="px-3 py-2">Compte</th><th className="px-3 py-2">Intitulé</th><th className="px-3 py-2 text-right">Débit période</th><th className="px-3 py-2 text-right">Crédit période</th><th className="px-3 py-2">Ligne</th></tr></thead><tbody>{result.lines.slice(0, 100).map((line) => <tr key={line.source_row} className="border-t"><td className="px-3 py-2 font-medium">{line.account_number}</td><td className="px-3 py-2">{line.account_label ?? "Non renseigné"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_debit?.toLocaleString("fr-FR") ?? "Non renseigné"}</td><td className="px-3 py-2 text-right tabular-nums">{line.period_credit?.toLocaleString("fr-FR") ?? "Non renseigné"}</td><td className="px-3 py-2">{line.source_row}</td></tr>)}</tbody></table></div>
           <p className="mt-3 text-xs text-muted-foreground">Aperçu limité aux 100 premières lignes. Le fichier n'est enregistré qu'après votre confirmation via le contrôle serveur ci-dessus.</p>
         </Panel>
       )}

@@ -47,7 +47,7 @@ function Companies() {
           {ws.companies.map((c) => {
             const active = ws.activeCompany?.id === c.id;
             return (
-              <div key={c.id} className={`rounded-2xl border bg-card p-5 shadow-card ${active ? "ring-2 ring-primary" : ""} ${c.archived_at ? "opacity-60" : ""}`}>
+              <div key={c.id} data-scroll-reveal className={`fisfin-company-card rounded-2xl border bg-card p-5 shadow-card ${active ? "ring-2 ring-primary" : ""} ${c.archived_at ? "opacity-60" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate font-bold text-navy">{c.name}</h3>

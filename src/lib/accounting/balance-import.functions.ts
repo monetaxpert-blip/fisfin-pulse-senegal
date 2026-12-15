@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
@@ -59,7 +59,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: visibleImport, error: accessError } = await context.supabase
       .from("balance_imports")
-      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, status")
+      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, status, period_start, period_end, balance_type, amount_basis")
       .eq("id", data.importId)
       .single();
 
@@ -228,9 +228,65 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
-    const indicators = calculateFinancialIndicators(financialPeriod);
-    const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
-    const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+    // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
+    // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
+    const { data: previousImports, error: previousImportError } = await supabaseAdmin
+      .from("balance_imports")
+      .select("id, period_start, period_end, balance_type, amount_basis, column_mapping, summary")
+      .eq("company_id", visibleImport.company_id)
+      .eq("status", "valide")
+      .eq("is_reference", true)
+      .lt("period_end", visibleImport.period_end)
+      .order("period_end", { ascending: false })
+      .limit(36);
+
+    const currentDuration = aggregation.durationMonths ?? data.periodMonths ?? 12;
+    const comparablePrevious = (previousImports ?? []).find((item) => {
+      if (item.balance_type !== visibleImport.balance_type || item.amount_basis !== visibleImport.amount_basis) return false;
+      const previousMetadata = (item.column_mapping ?? {}) as Record<string, unknown>;
+      if (previousMetadata.periodType !== data.periodType) return false;
+      const previousDeclaredMonths = Number(previousMetadata.periodMonths);
+      const previousStart = new Date(item.period_start + "T00:00:00.000Z");
+      const previousEnd = new Date(item.period_end + "T00:00:00.000Z");
+      const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
+        ? previousDeclaredMonths
+        : Math.max(1, (previousEnd.getUTCFullYear() - previousStart.getUTCFullYear()) * 12 + previousEnd.getUTCMonth() - previousStart.getUTCMonth() + 1);
+      if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
+      if (item.period_end >= visibleImport.period_start) return false;
+      if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
+      return previousDuration === currentDuration;
+    });
+
+    const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
+      ? comparablePrevious.summary as Record<string, unknown>
+      : null;
+    const previousCandidate = previousSummary?.financialSnapshot && typeof previousSummary.financialSnapshot === "object"
+      ? previousSummary.financialSnapshot as {
+          engineVersion?: string;
+          durationMonths?: number | null;
+          variables?: Record<string, number | null | undefined>;
+          indicators?: FinancialIndicatorSet;
+          ready?: boolean;
+          assumedAbsentIds?: string[];
+        }
+      : null;
+    const previousSnapshotReady = previousCandidate?.engineVersion === FINANCIAL_ENGINE_VERSION
+      && previousCandidate.ready === true
+      && !!previousCandidate.variables
+      && !!previousCandidate.indicators;
+    const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate
+      ? {
+          variables: previousCandidate.variables!,
+          durationMonths: previousCandidate.durationMonths ?? undefined,
+          tftProvided: false,
+          structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
+        }
+      : undefined;
+    const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
+
+    const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
+    const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators, previousIndicators);
+    const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
     const financialControls = evaluateFinancialControls(financialPeriod, indicators);
     const financialSnapshot = {
       engineVersion: FINANCIAL_ENGINE_VERSION,
@@ -240,6 +296,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
+      comparisonStatus: previousImportError ? "indisponible" : previousSnapshotReady ? "compare" : comparablePrevious ? "version_precedente_incompatible" : "aucune_periode_comparable",
+      comparisonPeriodEnd: previousSnapshotReady ? comparablePrevious?.period_end ?? null : null,
       indicators,
       diagnostics,
       alerts,
