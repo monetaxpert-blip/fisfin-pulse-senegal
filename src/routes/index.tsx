@@ -71,7 +71,7 @@ function DataMonument() {
       <div className="fisfin-x-column fisfin-x-column-four"><i /><i /><i /><i /><i /></div>
       <div className="fisfin-x-monument-core"><Logo className="fisfin-x-hero-logo" /></div>
       <div className="fisfin-x-monument-label label-top">01 / DONNÉES</div>
-      <div className="fisfin-x-monument-label label-bottom">12 MOIS / 1 VISION</div>
+
       <div className="fisfin-x-monument-cross">+</div>
     </div>
   );
