@@ -18,29 +18,16 @@ const search = z.object({
 
 export const Route = createFileRoute("/auth")({
   validateSearch: search,
-  head: ({ search: routeSearch }) => {
-    const mode = routeSearch?.mode ?? "signin";
-    const title = mode === "signup"
-      ? "Inscription | FISFIN"
-      : mode === "forgot"
-        ? "Mot de passe oublié | FISFIN"
-        : "Connexion | FISFIN";
-    const description = mode === "signup"
-      ? "Créez votre espace de suivi financier FISFIN."
-      : mode === "forgot"
-        ? "Recevez un lien sécurisé pour réinitialiser votre mot de passe FISFIN."
-        : "Connectez-vous à votre espace de suivi financier FISFIN.";
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary" },
-      ],
-    };
-  },
+  head: () => ({
+    meta: [
+      { title: "Accès à FISFIN | FISFIN" },
+      { name: "description", content: "Connectez-vous, créez votre compte ou réinitialisez votre mot de passe FISFIN." },
+      { property: "og:title", content: "Accès à FISFIN | FISFIN" },
+      { property: "og:description", content: "Accédez à votre espace de suivi financier FISFIN." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AuthPage,
 });
 
@@ -66,6 +53,13 @@ function AuthPage() {
   const [sent, setSent] = useState<string | null>(null);
 
   useEffect(() => { setTab(mode ?? "signin"); }, [mode]);
+  useEffect(() => {
+    document.title = mode === "signup"
+      ? "Inscription | FISFIN"
+      : mode === "forgot"
+        ? "Mot de passe oublié | FISFIN"
+        : "Connexion | FISFIN";
+  }, [mode]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
