@@ -19,17 +19,18 @@ export type Database = {
           action: string
           company_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           entity: string
           entity_id: string | null
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           company_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity: string
           entity_id?: string | null
           id?: string
@@ -39,7 +40,7 @@ export type Database = {
           action?: string
           company_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity?: string
           entity_id?: string | null
           id?: string
@@ -63,13 +64,14 @@ export type Database = {
           code: string
           company_id: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           import_id: string
           message: string
           severity: string
           source_row: number | null
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
@@ -77,7 +79,7 @@ export type Database = {
           code: string
           company_id: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           import_id: string
           message: string
@@ -91,7 +93,7 @@ export type Database = {
           code?: string
           company_id?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           import_id?: string
           message?: string
@@ -124,13 +126,13 @@ export type Database = {
           archived_at: string | null
           archived_by: string | null
           balance_type: string
-          column_mapping: Json
+          column_mapping: NonNullable<Json>
           company_id: string
           content_sha256: string | null
           created_at: string
           created_by: string
           currency: string
-          excluded_rows: Json
+          excluded_rows: NonNullable<Json>
           file_name: string
           file_path: string | null
           file_sha256: string | null
@@ -145,13 +147,14 @@ export type Database = {
           replacement_reason: string | null
           sheet_name: string | null
           status: string
-          summary: Json
+          summary: NonNullable<Json>
           supersedes_import_id: string | null
           updated_at: string
           validated_at: string | null
           validated_by: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           abandoned_at?: string | null
           amount_basis: string
@@ -160,13 +163,13 @@ export type Database = {
           archived_at?: string | null
           archived_by?: string | null
           balance_type: string
-          column_mapping?: Json
+          column_mapping?: NonNullable<Json>
           company_id: string
           content_sha256?: string | null
           created_at?: string
           created_by?: string
           currency?: string
-          excluded_rows?: Json
+          excluded_rows?: NonNullable<Json>
           file_name: string
           file_path?: string | null
           file_sha256?: string | null
@@ -181,7 +184,7 @@ export type Database = {
           replacement_reason?: string | null
           sheet_name?: string | null
           status?: string
-          summary?: Json
+          summary?: NonNullable<Json>
           supersedes_import_id?: string | null
           updated_at?: string
           validated_at?: string | null
@@ -196,13 +199,13 @@ export type Database = {
           archived_at?: string | null
           archived_by?: string | null
           balance_type?: string
-          column_mapping?: Json
+          column_mapping?: NonNullable<Json>
           company_id?: string
           content_sha256?: string | null
           created_at?: string
           created_by?: string
           currency?: string
-          excluded_rows?: Json
+          excluded_rows?: NonNullable<Json>
           file_name?: string
           file_path?: string | null
           file_sha256?: string | null
@@ -217,7 +220,7 @@ export type Database = {
           replacement_reason?: string | null
           sheet_name?: string | null
           status?: string
-          summary?: Json
+          summary?: NonNullable<Json>
           supersedes_import_id?: string | null
           updated_at?: string
           validated_at?: string | null
@@ -264,9 +267,10 @@ export type Database = {
           opening_debit: number | null
           period_credit: number | null
           period_debit: number | null
-          raw: Json
+          raw: NonNullable<Json>
           source_row: number
         }
+        ComputedFields: never
         Insert: {
           account_label?: string | null
           account_number?: string | null
@@ -282,7 +286,7 @@ export type Database = {
           opening_debit?: number | null
           period_credit?: number | null
           period_debit?: number | null
-          raw?: Json
+          raw?: NonNullable<Json>
           source_row: number
         }
         Update: {
@@ -300,7 +304,7 @@ export type Database = {
           opening_debit?: number | null
           period_credit?: number | null
           period_debit?: number | null
-          raw?: Json
+          raw?: NonNullable<Json>
           source_row?: number
         }
         Relationships: [
@@ -336,6 +340,7 @@ export type Database = {
           tax_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activity_start_date?: string | null
           address?: string | null
@@ -368,75 +373,6 @@ export type Database = {
         }
         Relationships: []
       }
-      fiscal_obligations: {
-        Row: {
-          archived_at: string | null
-          category: string
-          completed_at: string | null
-          company_id: string
-          created_at: string
-          created_by: string
-          due_date: string
-          fiscal_year_id: string
-          id: string
-          notes: string | null
-          period_label: string | null
-          source_reference: string | null
-          status: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          archived_at?: string | null
-          category: string
-          completed_at?: string | null
-          company_id: string
-          created_at?: string
-          created_by?: string
-          due_date: string
-          fiscal_year_id: string
-          id?: string
-          notes?: string | null
-          period_label?: string | null
-          source_reference?: string | null
-          status?: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          archived_at?: string | null
-          category?: string
-          completed_at?: string | null
-          company_id?: string
-          created_at?: string
-          created_by?: string
-          due_date?: string
-          fiscal_year_id?: string
-          id?: string
-          notes?: string | null
-          period_label?: string | null
-          source_reference?: string | null
-          status?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "fiscal_obligations_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fiscal_obligations_fiscal_year_id_fkey"
-            columns: ["fiscal_year_id"]
-            isOneToOne: false
-            referencedRelation: "fiscal_years"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       fiscal_years: {
         Row: {
           closed_at: string | null
@@ -454,6 +390,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           company_id: string
@@ -506,6 +443,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_company_id?: string | null
           created_at?: string
@@ -549,13 +487,13 @@ export type Database = {
           archived_at: string | null
           archived_by: string | null
           balance_type: string
-          column_mapping: Json
+          column_mapping: NonNullable<Json>
           company_id: string
           content_sha256: string | null
           created_at: string
           created_by: string
           currency: string
-          excluded_rows: Json
+          excluded_rows: NonNullable<Json>
           file_name: string
           file_path: string | null
           file_sha256: string | null
@@ -570,7 +508,7 @@ export type Database = {
           replacement_reason: string | null
           sheet_name: string | null
           status: string
-          summary: Json
+          summary: NonNullable<Json>
           supersedes_import_id: string | null
           updated_at: string
           validated_at: string | null
@@ -593,7 +531,7 @@ export type Database = {
           code: string
           company_id: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           import_id: string
           message: string
@@ -617,13 +555,13 @@ export type Database = {
           archived_at: string | null
           archived_by: string | null
           balance_type: string
-          column_mapping: Json
+          column_mapping: NonNullable<Json>
           company_id: string
           content_sha256: string | null
           created_at: string
           created_by: string
           currency: string
-          excluded_rows: Json
+          excluded_rows: NonNullable<Json>
           file_name: string
           file_path: string | null
           file_sha256: string | null
@@ -638,7 +576,7 @@ export type Database = {
           replacement_reason: string | null
           sheet_name: string | null
           status: string
-          summary: Json
+          summary: NonNullable<Json>
           supersedes_import_id: string | null
           updated_at: string
           validated_at: string | null
@@ -664,13 +602,13 @@ export type Database = {
           archived_at: string | null
           archived_by: string | null
           balance_type: string
-          column_mapping: Json
+          column_mapping: NonNullable<Json>
           company_id: string
           content_sha256: string | null
           created_at: string
           created_by: string
           currency: string
-          excluded_rows: Json
+          excluded_rows: NonNullable<Json>
           file_name: string
           file_path: string | null
           file_sha256: string | null
@@ -685,7 +623,7 @@ export type Database = {
           replacement_reason: string | null
           sheet_name: string | null
           status: string
-          summary: Json
+          summary: NonNullable<Json>
           supersedes_import_id: string | null
           updated_at: string
           validated_at: string | null
@@ -714,13 +652,13 @@ export type Database = {
           archived_at: string | null
           archived_by: string | null
           balance_type: string
-          column_mapping: Json
+          column_mapping: NonNullable<Json>
           company_id: string
           content_sha256: string | null
           created_at: string
           created_by: string
           currency: string
-          excluded_rows: Json
+          excluded_rows: NonNullable<Json>
           file_name: string
           file_path: string | null
           file_sha256: string | null
@@ -735,7 +673,7 @@ export type Database = {
           replacement_reason: string | null
           sheet_name: string | null
           status: string
-          summary: Json
+          summary: NonNullable<Json>
           supersedes_import_id: string | null
           updated_at: string
           validated_at: string | null
