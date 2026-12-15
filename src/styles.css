@@ -1652,7 +1652,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 760px) {
   .fisfin-x-hero { padding-top: 28px; }
   .fisfin-x-hero-grid { padding-top: 26px; }
-  .fisfin-x-intro { display: block; }
+  .fisfin-x-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    gap: 1.25rem;
+  }
+  .fisfin-x-reliability-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .fisfin-x-intro::before,
   .fisfin-x-reliability-heading::before { display: none; }
 }
@@ -1830,12 +1837,14 @@ canvas {
   .fisfin-main {
     padding: 1.25rem .9rem 2rem;
   }
-  .fisfin-main .grid.grid-cols-2,
+  .fisfin-main .grid.grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .fisfin-main .grid.grid-cols-3,
   .fisfin-main .grid.grid-cols-4,
   .fisfin-main .grid.grid-cols-5,
   .fisfin-main .grid.grid-cols-6 {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .fisfin-page-header {
     display: grid;
