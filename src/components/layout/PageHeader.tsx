@@ -5,7 +5,6 @@ export function PageHeader({ title, subtitle, actions, eyebrow = "FISFIN / ESPAC
     <header data-scroll-reveal className="fisfin-page-header mb-8 grid grid-cols-1 gap-5 border-b border-border/80 pb-7 sm:flex sm:items-end sm:justify-between">
       <div className="fisfin-page-heading min-w-0">
         <p className="fisfin-page-eyebrow mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-primary">
-          <span className="h-px w-6 bg-primary/70" aria-hidden="true" />
           {eyebrow}
         </p>
         <h1 className="break-words font-display text-[1.9rem] font-bold leading-[1.08] tracking-[-.05em] text-navy md:text-[2.5rem]">{title}</h1>
