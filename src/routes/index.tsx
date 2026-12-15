@@ -1,425 +1,222 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import {
-  ArrowRight, FileSpreadsheet, CheckCircle2, ShieldCheck, Menu, X, Database, BarChart3, Droplet, Scale, ListChecks, Compass, Lock,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowDownRight, ArrowRight, Check, Menu, X, ShieldCheck, FileSpreadsheet, Activity, LockKeyhole, Layers3, ChartNoAxesCombined } from "lucide-react";
 import { LogoLink } from "@/components/brand/Logo";
-import { Reveal } from "@/components/landing/Reveal";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "FISFIN | Finance et Suivi Financier" },
-      { name: "description", content: "FISFIN transforme vos balances mensuelles en indicateurs financiers clairs. Votre gestion, simplifiée." },
+      { name: "description", content: "FISFIN accompagne les PME dans le suivi de leur santé financière. Votre gestion, simplifiée." },
       { property: "og:title", content: "FISFIN | Finance et Suivi Financier" },
-      { property: "og:description", content: "Vos données comptables transformées en indicateurs clairs, pour les PME sénégalaises." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:description", content: "Importez votre balance chaque mois. Comprenez l’évolution de votre entreprise." },
     ],
   }),
   component: Landing,
 });
 
-const links = [
-  { href: "#decouvrir", label: "Découvrir FISFIN" },
-  { href: "#fonctionnalites", label: "Fonctionnalités" },
-  { href: "#approche", label: "Notre approche" },
+const navigation = [
+  { href: "#plateforme", label: "La plateforme" },
+  { href: "#lecture", label: "Lecture financière" },
+  { href: "#fiabilite", label: "Fiabilité" },
 ];
 
-function Nav() {
+function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 24);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    const update = () => setScrolled(window.scrollY > 32);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
   }, []);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [open]);
 
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-300", scrolled || open ? "border-b bg-card/95 shadow-card backdrop-blur" : "border-b border-transparent bg-transparent")}>
-      <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-5 md:px-8">
-        <LogoLink imgClassName="h-11" className="py-0.5" />
-        <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Navigation principale">
-          {links.map((l) => (
-            <a key={l.href} href={l.href} className={cn("inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", scrolled ? "text-navy hover:bg-accent hover:text-primary" : "text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-foreground")}>
-              {l.label}
-            </a>
-          ))}
+    <header className={cn("fisfin-x-nav", scrolled && "is-scrolled")}>
+      <div className="fisfin-x-nav-inner">
+        <LogoLink imgClassName="h-10" className="py-0" />
+        <nav className="fisfin-x-links" aria-label="Navigation principale">
+          {navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
         </nav>
-        <div className="hidden items-center justify-end gap-2 lg:flex">
-          <Button asChild variant={scrolled ? "outline" : "nav"} className="h-10 px-4"><Link to="/auth">Se connecter</Link></Button>
-          <Button asChild variant="brand" className="h-10 px-5"><Link to="/auth" search={{ mode: "signup" }}>Créer un compte</Link></Button>
+        <div className="fisfin-x-actions">
+          <Link className="fisfin-x-login" to="/auth">Connexion</Link>
+          <Link className="fisfin-x-cta fisfin-x-cta-small" to="/auth" search={{ mode: "signup" }}>Créer mon espace <ArrowRight size={15} /></Link>
         </div>
-        <button
-          type="button"
-          className={cn("col-start-3 flex h-11 w-11 items-center justify-center justify-self-end rounded-lg transition-colors lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", scrolled || open ? "text-navy hover:bg-accent" : "text-sidebar-foreground hover:bg-sidebar-accent")}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        <button className="fisfin-x-menu" aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}>
+          {menuOpen ? <X /> : <Menu />}
         </button>
       </div>
-      <div id="mobile-menu" inert={!open} className={cn("grid overflow-hidden transition-[grid-template-rows] duration-200 lg:hidden", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div className="min-h-0">
-          <nav className="flex flex-col gap-1 px-5 pb-5 pt-1" aria-label="Navigation mobile">
-            {links.map((l) => (
-              <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-navy hover:bg-accent">{l.label}</a>
-            ))}
-            <div className="mt-3 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-              <Button asChild variant="outline" className="h-11"><Link to="/auth">Se connecter</Link></Button>
-              <Button asChild variant="brand" className="h-11"><Link to="/auth" search={{ mode: "signup" }}>Créer un compte</Link></Button>
-            </div>
-          </nav>
-        </div>
-      </div>
+      {menuOpen && <nav className="fisfin-x-mobile">
+        {navigation.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
+        <Link to="/auth" onClick={() => setMenuOpen(false)}>Connexion</Link>
+        <Link to="/auth" search={{ mode: "signup" }} onClick={() => setMenuOpen(false)}>Créer mon espace <ArrowRight size={15} /></Link>
+      </nav>}
     </header>
+  );
+}
+
+function DataMonument() {
+  return (
+    <div className="fisfin-x-monument" aria-label="Composition abstraite représentant les données financières organisées dans le temps" role="img">
+      <div className="fisfin-x-monument-grid" />
+      <div className="fisfin-x-axis fisfin-x-axis-a" />
+      <div className="fisfin-x-axis fisfin-x-axis-b" />
+      <div className="fisfin-x-orbit fisfin-x-orbit-one" />
+      <div className="fisfin-x-orbit fisfin-x-orbit-two" />
+      <div className="fisfin-x-column fisfin-x-column-one"><i /><i /><i /><i /><i /></div>
+      <div className="fisfin-x-column fisfin-x-column-two"><i /><i /><i /><i /><i /><i /></div>
+      <div className="fisfin-x-column fisfin-x-column-three"><i /><i /><i /><i /></div>
+      <div className="fisfin-x-column fisfin-x-column-four"><i /><i /><i /><i /><i /></div>
+      <div className="fisfin-x-monument-core"><span>F</span><small>FINANCE<br />EN MOUVEMENT</small></div>
+      <div className="fisfin-x-monument-label label-top">01 — DONNÉES</div>
+      <div className="fisfin-x-monument-label label-bottom">12 MOIS / 1 VISION</div>
+      <div className="fisfin-x-monument-cross">+</div>
+    </div>
   );
 }
 
 function Hero() {
   return (
-    <section id="top" className="fisfin-door-hero relative overflow-hidden bg-hero text-sidebar-foreground">
-      <div className="fisfin-hero-atmosphere" aria-hidden="true" />
-      <div className="relative mx-auto grid min-h-[760px] max-w-[1440px] items-center gap-5 px-5 pb-16 pt-32 md:px-8 md:pt-36 lg:grid-cols-[.88fr_1.12fr] lg:gap-0 lg:pb-20">
-        <div id="decouvrir" className="relative z-20 flex min-w-0 flex-col items-start py-8 lg:py-0">
-          <p className="animate-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.07] px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[.18em] text-white/70 sm:text-[11px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,.8)]" />
-            Finance et suivi financier · PME
-          </p>
-          <h1 className="animate-rise mt-7 max-w-[11ch] text-[3.2rem] font-bold leading-[.99] tracking-[-.065em] [animation-delay:100ms] sm:text-6xl lg:text-[5.1rem]">
-            Votre gestion,<br /><span className="text-white/55">simplifiée.</span>
-          </h1>
-          <p className="animate-rise mt-7 max-w-[49ch] text-base leading-8 text-white/65 [animation-delay:180ms] md:text-lg">
-            FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
-          </p>
-          <div className="animate-rise mt-8 flex w-full flex-col gap-3 [animation-delay:260ms] sm:w-auto sm:flex-row">
-            <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer mon espace FISFIN<ArrowRight /></Link></Button>
-            <Button asChild variant="nav" size="xl"><a href="#fonctionnalites">Explorer la plateforme</a></Button>
+    <section className="fisfin-x-hero">
+      <div className="fisfin-x-hero-topline"><span>FINANCE & SUIVI FINANCIER</span><span>CONÇU POUR LES PME · SYSCOHADA</span></div>
+      <div className="fisfin-x-hero-grid">
+        <div className="fisfin-x-hero-copy">
+          <p className="fisfin-x-kicker"><span /> LE PILOTAGE FINANCIER, AUTREMENT</p>
+          <h1>Votre gestion,<br /><em>simplifiée.</em></h1>
+          <p className="fisfin-x-lead">FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.</p>
+          <div className="fisfin-x-hero-actions">
+            <Link className="fisfin-x-cta" to="/auth" search={{ mode: "signup" }}>Découvrir mon espace <ArrowRight size={17} /></Link>
+            <a className="fisfin-x-textlink" href="#plateforme">Explorer FISFIN <ArrowDownRight size={17} /></a>
           </div>
-          <div className="mt-10 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.18em] text-white/45">
-            <span className="h-px w-9 bg-white/30" /> Conçu pour les PME · Référentiel SYSCOHADA
-          </div>
+          <div className="fisfin-x-proofline"><ShieldCheck size={16} /><span>Vos données restent privées et isolées par entreprise.</span></div>
         </div>
-
-        <div className="fisfin-cinema-wrap relative z-10 mx-auto w-full max-w-[760px] lg:-ml-5 lg:max-w-none" aria-label="Animation 3D illustrant l’ouverture d’un bureau où un dirigeant consulte FISFIN">
-          <div className="fisfin-cinema-scene" role="img" aria-label="Une porte de bureau s’ouvre et révèle un dirigeant consultant son espace FISFIN.">
-            <div className="fisfin-office-room">
-              <div className="fisfin-office-window"><span /><span /><span /></div>
-              <div className="fisfin-office-shelf"><i /><i /><i /><i /><b /></div>
-              <div className="fisfin-office-light" />
-              <div className="fisfin-office-floor" />
-              <div className="fisfin-office-desk">
-                <div className="fisfin-monitor">
-                  <div className="fisfin-monitor-top"><span>FISFIN</span><i /><i /><i /></div>
-                  <div className="fisfin-monitor-body">
-                    <div className="fisfin-monitor-side"><b /><i /><i /><i /><i /></div>
-                    <div className="fisfin-monitor-content">
-                      <strong>Vue financière</strong>
-                      <small>Suivi de votre entreprise</small>
-                      <div className="fisfin-monitor-panels"><i /><i /><i /></div>
-                      <div className="fisfin-monitor-chart"><b /><b /><b /><b /><b /><b /><b /></div>
-                      <small className="fisfin-monitor-caption">Données de votre espace</small>
-                    </div>
-                  </div>
-                </div>
-                <div className="fisfin-desk-leg fisfin-desk-leg-left" />
-                <div className="fisfin-desk-leg fisfin-desk-leg-right" />
-                <div className="fisfin-desk-object" />
-              </div>
-              <div className="fisfin-executive">
-                <div className="fisfin-executive-head"><span /></div>
-                <div className="fisfin-executive-body"><i /></div>
-                <div className="fisfin-executive-arm" />
-                <div className="fisfin-executive-chair" />
-              </div>
-              <div className="fisfin-office-plant"><i /><i /><i /><b /></div>
-            </div>
-            <div className="fisfin-door-frame"><div className="fisfin-door-depth" /><div className="fisfin-door-leaf"><span className="fisfin-door-inset" /><span className="fisfin-door-handle" /><span className="fisfin-door-plaque">FISFIN</span></div></div>
-            <div className="fisfin-cinema-vignette" />
-            <div className="fisfin-cinema-caption"><span className="fisfin-caption-dot" /> UN NOUVEL ESPACE DE CLARTÉ FINANCIÈRE</div>
-          </div>
-          <p className="mt-4 text-center text-[10px] tracking-wide text-white/35">Une expérience immersive de l’univers FISFIN</p>
-        </div>
+        <DataMonument />
       </div>
-      <a href="#fonctionnalites" className="fisfin-scroll-cue" aria-label="Faire défiler vers les fonctionnalités"><span />Défiler pour découvrir</a>
+      <div className="fisfin-x-hero-bottom"><span>01 / 04</span><span>UNE LECTURE CLAIRE. CHAQUE MOIS.</span><a href="#plateforme">DÉFILER <ArrowDownRight size={14} /></a></div>
     </section>
   );
 }
 
-function StepLabel({ n, label }: { n: string; label: string }) {
+function IntroBand() {
   return (
-    <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-primary">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent font-display text-sm">{n}</span>{label}
-    </p>
-  );
-}
-
-/* A. Comprendre */
-function Understand() {
-  const checkpoints = [
-    { n: "01", title: "Importer", text: "Transmettez la balance de votre entreprise au format Excel ou CSV." },
-    { n: "02", title: "Contrôler", text: "Vérifiez les colonnes, les comptes et l’équilibre avant validation." },
-    { n: "03", title: "Conserver", text: "Chaque période validée reste identifiable et consultable dans l’historique." },
-  ];
-  return (
-    <section id="fonctionnalites" className="scroll-mt-24 bg-background py-20 md:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1fr_1fr]">
-        <Reveal>
-          <StepLabel n="1" label="Comprendre" />
-          <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Votre balance devient une base de lecture financière.</h2>
-          <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-            La balance rassemble l’information comptable de votre entreprise. FISFIN l’organise pour faciliter le suivi de votre activité, sans modifier les données d’origine.
-          </p>
-          <ul className="mt-7 space-y-3">
-            {["Import Excel et CSV avec association des colonnes", "Contrôles de cohérence avant tout calcul", "Aucune correction silencieuse des données source"].map((item) => (
-              <li key={item} className="flex items-start gap-3 text-navy"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />{item}</li>
-            ))}
-          </ul>
-        </Reveal>
-        <Reveal delay={80}>
-          <div className="rounded-2xl border bg-card p-6 shadow-card md:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Un processus contrôlé</p>
-            <div className="mt-6 space-y-5">
-              {checkpoints.map((item, index) => (
-                <div key={item.n} className="flex gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-primary">{item.n}</span>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-navy">{item.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-7 rounded-xl border border-success/20 bg-success/5 p-4 text-sm leading-relaxed text-navy">
-              Les données importées restent la référence. Les indicateurs ne sont calculés qu’après les contrôles requis.
-            </div>
-          </div>
-        </Reveal>
+    <section className="fisfin-x-intro" id="plateforme">
+      <div className="fisfin-x-section-index"><span>02</span><i /></div>
+      <div className="fisfin-x-intro-main">
+        <p className="fisfin-x-kicker dark"><span /> UN OUTIL CONÇU AUTOUR DE VOS DONNÉES</p>
+        <h2>Une seule base.<br /><em>Une vision qui évolue.</em></h2>
+      </div>
+      <div className="fisfin-x-intro-aside">
+        <p>La balance mensuelle devient le point de départ de votre suivi financier. FISFIN organise les informations comptables pour vous aider à lire la situation de votre entreprise, période après période.</p>
+        <a href="#lecture" className="fisfin-x-round-link" aria-label="Voir les indicateurs"><ArrowDownRight /></a>
       </div>
     </section>
   );
 }
 
-/* B. Analyser */
-function Analyze() {
-  const families = [
-    { icon: BarChart3, t: "Rentabilité", d: "Chiffre d’affaires, marges, EBE, résultat net et capacité d’autofinancement." },
-    { icon: Droplet, t: "Liquidité", d: "Lecture des actifs circulants et des engagements à court terme." },
-    { icon: ShieldCheck, t: "Solvabilité", d: "Autonomie financière, endettement et structure des ressources." },
-    { icon: Scale, t: "Équilibre financier", d: "FRNG, besoin en fonds de roulement et trésorerie nette." },
+function ProcessSection() {
+  const steps = [
+    { n: "01", title: "Importer", text: "Transmettez la balance de votre entreprise au format Excel ou CSV, pour la période concernée.", icon: FileSpreadsheet },
+    { n: "02", title: "Contrôler", text: "Vérifiez les colonnes, les comptes, les équilibres et les anomalies avant toute validation.", icon: ShieldCheck },
+    { n: "03", title: "Analyser", text: "Retrouvez les indicateurs calculables à partir des données réellement disponibles.", icon: ChartNoAxesCombined },
   ];
   return (
-    <section className="relative overflow-hidden bg-sidebar-gradient py-20 text-sidebar-foreground md:py-24">
-      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-40" />
-      <div className="relative mx-auto max-w-7xl px-5 md:px-8">
-        <Reveal className="max-w-3xl">
-          <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-sidebar-muted"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-accent font-display text-sidebar-foreground">2</span>Analyser</p>
-          <h2 className="mt-5 text-3xl font-extrabold md:text-4xl">Des indicateurs utiles, fondés sur vos données.</h2>
-          <p className="mt-5 text-lg leading-relaxed text-sidebar-muted">FISFIN structure la lecture de votre situation financière. Chaque résultat dépend des informations réellement disponibles et les limites de calcul sont signalées clairement.</p>
-        </Reveal>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {families.map((family, index) => (
-            <Reveal key={family.t} delay={index * 45}>
-              <div className="flex h-full items-start gap-4 rounded-2xl border border-sidebar-border bg-sidebar-accent/35 p-5 transition-colors hover:bg-sidebar-accent/60 md:p-6">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground"><family.icon className="h-5 w-5" /></span>
-                <div><h3 className="font-bold">{family.t}</h3><p className="mt-1 text-sm leading-relaxed text-sidebar-muted">{family.d}</p></div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-        <Reveal className="mt-7">
-          <p className="text-sm leading-relaxed text-sidebar-muted">Lorsqu’une donnée nécessaire manque, l’indicateur est signalé comme non calculable. FISFIN ne remplace jamais une information absente par une valeur fictive.</p>
-        </Reveal>
+    <section className="fisfin-x-process">
+      <div className="fisfin-x-process-head">
+        <p className="fisfin-x-kicker"><span /> UN PARCOURS MAÎTRISÉ</p>
+        <p className="fisfin-x-process-note">De la donnée comptable à une lecture financière structurée.</p>
+      </div>
+      <div className="fisfin-x-process-list">
+        {steps.map((step) => <article className="fisfin-x-process-row" key={step.n}>
+          <span className="fisfin-x-step-no">{step.n}</span>
+          <step.icon className="fisfin-x-step-icon" strokeWidth={1.4} />
+          <h3>{step.title}</h3>
+          <p>{step.text}</p>
+          <ArrowDownRight className="fisfin-x-step-arrow" />
+        </article>)}
       </div>
     </section>
   );
 }
 
-/* C. Interpréter */
-function Interpret() {
-  const statuses = [
-    { c: "bg-success", l: "Calculé" },
-    { c: "bg-muted-foreground", l: "Non calculable : données manquantes" },
-    { c: "bg-warning", l: "À vérifier" },
-    { c: "bg-destructive", l: "Bloqué par une anomalie" },
-  ];
-  const trace = [
-    ["La règle", "La formule ou le contrôle appliqué."],
-    ["La source", "Les comptes et les données mobilisés."],
-    ["La période", "L’exercice et la période concernés."],
-    ["Les limites", "Les réserves liées aux informations disponibles."],
+function ReadingSection() {
+  const indicators = [
+    { no: "01", title: "Rentabilité", text: "Chiffre d’affaires, marges, EBE, résultat net et capacité d’autofinancement." },
+    { no: "02", title: "Équilibre financier", text: "Fonds de roulement, besoin en fonds de roulement et trésorerie nette." },
+    { no: "03", title: "Liquidité", text: "Lecture des actifs circulants et des engagements à court terme." },
+    { no: "04", title: "Structure financière", text: "Autonomie financière, endettement et capacité de financement." },
   ];
   return (
-    <section className="bg-background py-20 md:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1fr_1fr]">
-        <Reveal className="order-2 lg:order-1">
-          <div className="rounded-2xl border bg-card p-6 shadow-card md:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Lecture des résultats</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {trace.map(([title, description]) => <div key={title} className="border-l-2 border-primary/25 pl-3"><h3 className="text-sm font-bold text-navy">{title}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p></div>)}
-            </div>
-            <div className="mt-6 rounded-xl bg-muted/60 p-4 text-sm leading-relaxed text-muted-foreground">Une alerte de gestion attire l’attention sur un point précis. Elle ne constitue ni un audit ni une certification comptable.</div>
-          </div>
-        </Reveal>
-        <Reveal className="order-1 lg:order-2" delay={70}>
-          <StepLabel n="3" label="Interpréter" />
-          <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Des résultats compréhensibles et traçables.</h2>
-          <p className="mt-5 text-lg leading-relaxed text-muted-foreground">Chaque indicateur est accompagné de son statut. Vous distinguez les résultats exploitables, les points à vérifier et les calculs impossibles faute de données suffisantes.</p>
-          <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-            {statuses.map((status) => <li key={status.l} className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm text-navy"><span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", status.c)} />{status.l}</li>)}
-          </ul>
-        </Reveal>
+    <section className="fisfin-x-reading" id="lecture">
+      <div className="fisfin-x-reading-aside">
+        <div className="fisfin-x-section-index light"><span>03</span><i /></div>
+        <p className="fisfin-x-kicker"><span /> COMPRENDRE LES ÉQUILIBRES</p>
+        <h2>Les chiffres<br />prennent <em>sens.</em></h2>
+        <p className="fisfin-x-reading-desc">Des indicateurs financiers organisés par grandes familles pour rendre votre situation plus lisible. Chaque résultat dépend de la qualité et de la disponibilité des données sources.</p>
+        <div className="fisfin-x-reading-foot"><Activity size={16} /> AUCUNE DONNÉE FICTIVE. AUCUN CALCUL MASQUÉ.</div>
+      </div>
+      <div className="fisfin-x-indicators">
+        {indicators.map((item) => <article className="fisfin-x-indicator" key={item.no}>
+          <span>{item.no}</span><div><h3>{item.title}</h3><p>{item.text}</p></div><ArrowRight size={18} />
+        </article>)}
       </div>
     </section>
   );
 }
 
-/* D. Décider */
-function Decide() {
-  const capabilities = [
-    { icon: Compass, title: "Suivre les périodes", text: "Retrouvez les balances validées et observez l’évolution de votre situation au fil de l’exercice." },
-    { icon: ListChecks, title: "Repérer les points d’attention", text: "Identifiez les indicateurs à surveiller et les contrôles qui demandent une vérification." },
-    { icon: Database, title: "Préparer vos échanges", text: "Appuyez vos décisions sur une lecture structurée et documentée de vos données financières." },
-  ];
-  return (
-    <section className="bg-card py-20 md:py-24">
-      <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <div className="grid items-start gap-10 lg:grid-cols-[.9fr_1.1fr]">
-          <Reveal>
-            <StepLabel n="4" label="Décider" />
-            <h2 className="mt-5 text-3xl font-extrabold text-navy md:text-4xl">Une vision claire pour éclairer vos décisions.</h2>
-            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">FISFIN vous aide à mieux comprendre les équilibres de votre entreprise et à préparer vos échanges avec votre expert-comptable ou votre partenaire financier. La décision reste la vôtre.</p>
-          </Reveal>
-          <div className="grid gap-3">
-            {capabilities.map((item, index) => (
-              <Reveal key={item.title} delay={index * 45}>
-                <div className="flex items-start gap-4 rounded-2xl border bg-background p-5 md:p-6">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><item.icon className="h-5 w-5" /></span>
-                  <div><h3 className="font-bold text-navy">{item.title}</h3><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.text}</p></div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* Les principes de suivi */
-function Approach() {
+function ReliabilitySection() {
   const principles = [
-    { i: Database, t: "Une balance par période", d: "Chaque import est rattaché à une entreprise et à une période précise. Les versions validées restent consultables dans l’historique." },
-    { i: ListChecks, t: "Des calculs traçables", d: "Les indicateurs s’appuient sur des variables identifiées, des formules documentées et des contrôles explicites." },
-    { i: Lock, t: "Des données maîtrisées", d: "Les espaces d’entreprise sont isolés. Une balance validée n’est pas modifiée silencieusement." },
+    { icon: LockKeyhole, title: "Données protégées", text: "Les espaces d’entreprise sont isolés. Les données importées restent privées." },
+    { icon: Layers3, title: "Historique maîtrisé", text: "Chaque version validée reste identifiable et consultable dans son historique." },
+    { icon: Check, title: "Contrôles explicites", text: "Les anomalies bloquantes et les points à vérifier sont signalés avant validation." },
   ];
   return (
-    <section id="approche" className="scroll-mt-24 bg-background py-24 md:py-28">
-      <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <Reveal className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-primary">La méthode de suivi</p>
-          <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Des périodes fiables pour comprendre les évolutions.</h2>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">FISFIN ne juxtapose pas des chiffres : chaque période conserve sa source, ses contrôles et son statut. Les comparaisons ne sont proposées que lorsque les données sont réellement comparables.</p>
-        </Reveal>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {principles.map((p, index) => (
-            <Reveal key={p.t} delay={index * 65}>
-              <article className="h-full rounded-xl border bg-card p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent text-primary"><p.i className="h-5 w-5" /></span>
-                <h3 className="mt-5 font-bold text-navy">{p.t}</h3>
-                <p className="mt-2 text-sm leading-7 text-muted-foreground">{p.d}</p>
-              </article>
-            </Reveal>
-          ))}
-        </div>
+    <section className="fisfin-x-reliability" id="fiabilite">
+      <div className="fisfin-x-reliability-heading">
+        <div className="fisfin-x-section-index"><span>04</span><i /></div>
+        <div><p className="fisfin-x-kicker dark"><span /> LA CONFIANCE SE CONSTRUIT</p><h2>La rigueur n’est<br />pas une option.</h2></div>
+      </div>
+      <div className="fisfin-x-principles">
+        {principles.map((item) => <article key={item.title}>
+          <item.icon size={22} strokeWidth={1.5} />
+          <h3>{item.title}</h3><p>{item.text}</p>
+        </article>)}
       </div>
     </section>
   );
 }
 
-/* Vision produit : le suivi financier au fil de l'exercice */
-function Vision() {
+function ClosingSection() {
   return (
-    <section className="bg-card py-24 md:py-28">
-      <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Un suivi continu</p>
-          <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Votre situation financière, mois après mois.</h2>
-          <p className="mt-4 text-lg text-muted-foreground">Une balance validée devient un point de repère fiable. FISFIN conserve chaque période et permet de suivre l'évolution de votre entreprise sans additionner des soldes qui ne doivent pas l'être.</p>
-        </Reveal>
-        <div className="mt-14 grid gap-6 md:grid-cols-2">
-          <Reveal>
-            <div className="flex h-full flex-col rounded-2xl border bg-background p-7 shadow-card">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><FileSpreadsheet className="h-6 w-6" /></span>
-              <h3 className="mt-5 text-xl font-bold text-navy">Une base comptable contrôlée</h3>
-              <p className="mt-2 text-muted-foreground">Importez votre balance Excel ou CSV. Vérifiez les colonnes, les comptes et les équilibres avant de valider une version conservée dans l'historique.</p>
-              <p className="mt-auto pt-5 text-sm font-medium text-primary">Import, contrôles et versionnement disponibles.</p>
-            </div>
-          </Reveal>
-          <Reveal delay={100}>
-            <div className="flex h-full flex-col rounded-2xl border bg-background p-7 shadow-card">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><BarChart3 className="h-6 w-6" /></span>
-              <h3 className="mt-5 text-xl font-bold text-navy">Une lecture financière évolutive</h3>
-              <p className="mt-2 text-muted-foreground">Retrouvez vos indicateurs, diagnostics et alertes, puis comparez les périodes lorsque les données nécessaires sont disponibles.</p>
-              <p className="mt-auto pt-5 text-sm font-medium text-primary">Résultats liés aux données réellement importées.</p>
-            </div>
-          </Reveal>
-        </div>
+    <section className="fisfin-x-closing">
+      <div className="fisfin-x-closing-mark">F.</div>
+      <div><p className="fisfin-x-kicker"><span /> VOTRE ENTREPRISE, VOTRE CAP</p><h2>Voyez plus clair.<br /><em>Avancez mieux.</em></h2></div>
+      <div className="fisfin-x-closing-action">
+        <p>Commencez à suivre la santé financière de votre entreprise, mois après mois.</p>
+        <Link className="fisfin-x-cta" to="/auth" search={{ mode: "signup" }}>Créer mon espace FISFIN <ArrowRight size={17} /></Link>
       </div>
-    </section>
-  );
-}
-
-function FinalCta() {
-  return (
-    <section className="bg-background px-5 py-24 md:px-8">
-      <Reveal>
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-hero px-6 py-14 text-center text-sidebar-foreground shadow-elevated md:px-16 md:py-16">
-          <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60" />
-          <div className="relative mx-auto flex max-w-2xl flex-col items-center">
-            <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">Gardez le cap sur votre santé financière, chaque mois.</h2>
-            <p className="mt-4 max-w-xl leading-relaxed text-sidebar-muted">Créez votre espace, ajoutez votre entreprise et commencez à structurer le suivi de votre santé financière.</p>
-            <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-              <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer un compte<ArrowRight /></Link></Button>
-              <Button asChild variant="nav" size="xl"><Link to="/auth">Se connecter</Link></Button>
-            </div>
-          </div>
-        </div>
-      </Reveal>
     </section>
   );
 }
 
 function Landing() {
   return (
-    <div className="fisfin-public-site min-h-screen overflow-x-clip bg-background">
-      <Nav />
+    <div className="fisfin-x-site">
+      <SiteNav />
       <main>
         <Hero />
-        <Understand />
-        <Analyze />
-        <Interpret />
-        <Decide />
-        <Vision />
-        <Approach />
-        <FinalCta />
+        <IntroBand />
+        <ProcessSection />
+        <ReadingSection />
+        <ReliabilitySection />
+        <ClosingSection />
       </main>
-      <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 py-10 text-center md:px-8">
-          <LogoLink surface={false} imgClassName="h-14" />
-          <p className="mx-auto max-w-xl text-center text-xs leading-relaxed text-muted-foreground">© {new Date().getFullYear()} FISFIN. Les analyses produites ne constituent ni un audit ni une certification comptable.</p>
-        </div>
+      <footer className="fisfin-x-footer">
+        <LogoLink imgClassName="h-9" />
+        <span>FINANCE ET SUIVI FINANCIER</span>
+        <span>© {new Date().getFullYear()} FISFIN · VOTRE GESTION, SIMPLIFIÉE.</span>
+        <Link to="/auth">Accéder à mon espace <ArrowRight size={14} /></Link>
       </footer>
     </div>
   );
