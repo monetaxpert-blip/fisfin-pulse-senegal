@@ -18,16 +18,28 @@ const search = z.object({
 
 export const Route = createFileRoute("/auth")({
   validateSearch: search,
-  head: () => ({
-    meta: [
-      { title: "Connexion | FISFIN" },
-      { name: "description", content: "Connectez-vous ou créez votre compte FISFIN." },
-      { property: "og:title", content: "Connexion | FISFIN" },
-      { property: "og:description", content: "Accédez à votre espace de pilotage financier FISFIN." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ search: routeSearch }) => {
+    const title = routeSearch.mode === "signup"
+      ? "Inscription | FISFIN"
+      : routeSearch.mode === "forgot"
+        ? "Mot de passe oublié | FISFIN"
+        : "Connexion | FISFIN";
+    const description = routeSearch.mode === "signup"
+      ? "Créez votre espace de suivi financier FISFIN."
+      : routeSearch.mode === "forgot"
+        ? "Recevez un lien sécurisé pour réinitialiser votre mot de passe FISFIN."
+        : "Connectez-vous à votre espace de suivi financier FISFIN.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: AuthPage,
 });
 
