@@ -13,12 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAnalyseFinanciereRouteImport } from './routes/_authenticated/analyse-financiere'
 import { Route as AuthenticatedEntreprisesRouteImport } from './routes/_authenticated/entreprises'
 import { Route as AuthenticatedExercicesRouteImport } from './routes/_authenticated/exercices'
+import { Route as AuthenticatedImportsRouteImport } from './routes/_authenticated/imports'
 import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil'
 import { Route as AuthenticatedTableauDeBordRouteImport } from './routes/_authenticated/tableau-de-bord'
-import { Route as AuthenticatedImportsRouteImport } from './routes/_authenticated/imports'
-import { Route as AuthenticatedAnalyseFinanciereRouteImport } from './routes/_authenticated/analyse-financiere'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,6 +39,12 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAnalyseFinanciereRoute =
+  AuthenticatedAnalyseFinanciereRouteImport.update({
+    id: '/analyse-financiere',
+    path: '/analyse-financiere',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEntreprisesRoute =
   AuthenticatedEntreprisesRouteImport.update({
     id: '/entreprises',
@@ -48,6 +54,11 @@ const AuthenticatedEntreprisesRoute =
 const AuthenticatedExercicesRoute = AuthenticatedExercicesRouteImport.update({
   id: '/exercices',
   path: '/exercices',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedImportsRoute = AuthenticatedImportsRouteImport.update({
+  id: '/imports',
+  path: '/imports',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProfilRoute = AuthenticatedProfilRouteImport.update({
@@ -61,37 +72,28 @@ const AuthenticatedTableauDeBordRoute =
     path: '/tableau-de-bord',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedImportsRoute = AuthenticatedImportsRouteImport.update({
-  id: '/imports',
-  path: '/imports',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAnalyseFinanciereRoute = AuthenticatedAnalyseFinanciereRouteImport.update({
-  id: '/analyse-financiere',
-  path: '/analyse-financiere',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
   '/entreprises': typeof AuthenticatedEntreprisesRoute
   '/exercices': typeof AuthenticatedExercicesRoute
+  '/imports': typeof AuthenticatedImportsRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
-  '/imports': typeof AuthenticatedImportsRoute
-  '/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
   '/entreprises': typeof AuthenticatedEntreprisesRoute
   '/exercices': typeof AuthenticatedExercicesRoute
+  '/imports': typeof AuthenticatedImportsRoute
   '/profil': typeof AuthenticatedProfilRoute
   '/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
-  '/imports': typeof AuthenticatedImportsRoute
-  '/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,12 +101,12 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
   '/_authenticated/entreprises': typeof AuthenticatedEntreprisesRoute
   '/_authenticated/exercices': typeof AuthenticatedExercicesRoute
+  '/_authenticated/imports': typeof AuthenticatedImportsRoute
   '/_authenticated/profil': typeof AuthenticatedProfilRoute
   '/_authenticated/tableau-de-bord': typeof AuthenticatedTableauDeBordRoute
-  '/_authenticated/imports': typeof AuthenticatedImportsRoute
-  '/_authenticated/analyse-financiere': typeof AuthenticatedAnalyseFinanciereRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -112,35 +114,35 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/analyse-financiere'
     | '/entreprises'
     | '/exercices'
+    | '/imports'
     | '/profil'
     | '/tableau-de-bord'
-    | '/imports'
-    | '/analyse-financiere'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/analyse-financiere'
     | '/entreprises'
     | '/exercices'
+    | '/imports'
     | '/profil'
     | '/tableau-de-bord'
-    | '/imports'
-    | '/analyse-financiere'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/analyse-financiere'
     | '/_authenticated/entreprises'
     | '/_authenticated/exercices'
+    | '/_authenticated/imports'
     | '/_authenticated/profil'
     | '/_authenticated/tableau-de-bord'
-    | '/_authenticated/imports'
-    | '/_authenticated/analyse-financiere'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -180,6 +182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/analyse-financiere': {
+      id: '/_authenticated/analyse-financiere'
+      path: '/analyse-financiere'
+      fullPath: '/analyse-financiere'
+      preLoaderRoute: typeof AuthenticatedAnalyseFinanciereRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/entreprises': {
       id: '/_authenticated/entreprises'
       path: '/entreprises'
@@ -192,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/exercices'
       fullPath: '/exercices'
       preLoaderRoute: typeof AuthenticatedExercicesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/imports': {
+      id: '/_authenticated/imports'
+      path: '/imports'
+      fullPath: '/imports'
+      preLoaderRoute: typeof AuthenticatedImportsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/profil': {
@@ -208,39 +224,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTableauDeBordRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/imports': {
-      id: '/_authenticated/imports'
-      path: '/imports'
-      fullPath: '/imports'
-      preLoaderRoute: typeof AuthenticatedImportsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/analyse-financiere': {
-      id: '/_authenticated/analyse-financiere'
-      path: '/analyse-financiere'
-      fullPath: '/analyse-financiere'
-      preLoaderRoute: typeof AuthenticatedAnalyseFinanciereRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAnalyseFinanciereRoute: typeof AuthenticatedAnalyseFinanciereRoute
   AuthenticatedEntreprisesRoute: typeof AuthenticatedEntreprisesRoute
   AuthenticatedExercicesRoute: typeof AuthenticatedExercicesRoute
+  AuthenticatedImportsRoute: typeof AuthenticatedImportsRoute
   AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute
   AuthenticatedTableauDeBordRoute: typeof AuthenticatedTableauDeBordRoute
-  AuthenticatedImportsRoute: typeof AuthenticatedImportsRoute
-  AuthenticatedAnalyseFinanciereRoute: typeof AuthenticatedAnalyseFinanciereRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAnalyseFinanciereRoute: AuthenticatedAnalyseFinanciereRoute,
   AuthenticatedEntreprisesRoute: AuthenticatedEntreprisesRoute,
   AuthenticatedExercicesRoute: AuthenticatedExercicesRoute,
+  AuthenticatedImportsRoute: AuthenticatedImportsRoute,
   AuthenticatedProfilRoute: AuthenticatedProfilRoute,
   AuthenticatedTableauDeBordRoute: AuthenticatedTableauDeBordRoute,
-  AuthenticatedImportsRoute: AuthenticatedImportsRoute,
-  AuthenticatedAnalyseFinanciereRoute: AuthenticatedAnalyseFinanciereRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
