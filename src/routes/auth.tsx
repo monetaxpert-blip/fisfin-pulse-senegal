@@ -54,12 +54,12 @@ function AuthPage() {
 
   useEffect(() => { setTab(mode ?? "signin"); }, [mode]);
   useEffect(() => {
-    document.title = mode === "signup"
+    document.title = tab === "signup"
       ? "Inscription | FISFIN"
-      : mode === "forgot"
+      : tab === "forgot"
         ? "Mot de passe oublié | FISFIN"
         : "Connexion | FISFIN";
-  }, [mode]);
+  }, [tab]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
