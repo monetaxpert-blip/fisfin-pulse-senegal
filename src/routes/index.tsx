@@ -88,59 +88,71 @@ function Nav() {
 }
 
 function Hero() {
-  const pillars = [
-    { n: "01", title: "Données comptables", text: "Une balance mensuelle comme point de départ." },
-    { n: "02", title: "Contrôles documentés", text: "Des vérifications avant toute validation." },
-    { n: "03", title: "Lecture financière", text: "Des indicateurs liés aux données disponibles." },
-  ];
   return (
-    <section id="top" className="relative overflow-hidden bg-hero pt-32 text-sidebar-foreground md:pt-40">
-      <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-30 [mask-image:linear-gradient(180deg,black,transparent_82%)]" />
-      <div className="relative mx-auto max-w-7xl px-5 md:px-8">
-        <div className="grid items-center gap-12 pb-16 lg:grid-cols-[1.15fr_.85fr] lg:gap-20 lg:pb-24">
-          <div id="decouvrir" className="flex min-w-0 flex-col items-start text-left">
-            <p className="animate-rise inline-flex max-w-full items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/55 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[.17em] text-sidebar-muted sm:text-[11px]">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-              Finance et suivi financier · PME
-            </p>
-            <h1 className="animate-rise mt-7 max-w-[12ch] text-[2.8rem] font-bold leading-[1.04] tracking-[-.055em] [animation-delay:80ms] sm:text-6xl lg:text-[4.4rem]">
-              Votre gestion, simplifiée.
-            </h1>
-            <p className="animate-rise mt-6 max-w-[58ch] text-base leading-8 text-sidebar-muted [animation-delay:160ms] md:text-lg">
-              FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
-            </p>
-            <div className="animate-rise mt-8 flex w-full flex-col gap-3 [animation-delay:240ms] sm:w-auto sm:flex-row">
-              <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer mon espace<ArrowRight /></Link></Button>
-              <Button asChild variant="nav" size="xl"><a href="#fonctionnalites">Découvrir le fonctionnement</a></Button>
-            </div>
-            <p className="mt-8 text-[10px] font-semibold uppercase tracking-[.18em] text-sidebar-muted/75">Conçu pour les PME · Référentiel SYSCOHADA</p>
+    <section id="top" className="fisfin-door-hero relative overflow-hidden bg-hero text-sidebar-foreground">
+      <div className="fisfin-hero-atmosphere" aria-hidden="true" />
+      <div className="relative mx-auto grid min-h-[760px] max-w-[1440px] items-center gap-5 px-5 pb-16 pt-32 md:px-8 md:pt-36 lg:grid-cols-[.88fr_1.12fr] lg:gap-0 lg:pb-20">
+        <div id="decouvrir" className="relative z-20 flex min-w-0 flex-col items-start py-8 lg:py-0">
+          <p className="animate-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.07] px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[.18em] text-white/70 sm:text-[11px]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,.8)]" />
+            Finance et suivi financier · PME
+          </p>
+          <h1 className="animate-rise mt-7 max-w-[11ch] text-[3.2rem] font-bold leading-[.99] tracking-[-.065em] [animation-delay:100ms] sm:text-6xl lg:text-[5.1rem]">
+            Votre gestion,<br /><span className="text-white/55">simplifiée.</span>
+          </h1>
+          <p className="animate-rise mt-7 max-w-[49ch] text-base leading-8 text-white/65 [animation-delay:180ms] md:text-lg">
+            Prenez place aux commandes de votre entreprise. FISFIN transforme vos balances mensuelles en une lecture claire de votre santé financière.
+          </p>
+          <div className="animate-rise mt-8 flex w-full flex-col gap-3 [animation-delay:260ms] sm:w-auto sm:flex-row">
+            <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Entrer dans FISFIN<ArrowRight /></Link></Button>
+            <Button asChild variant="nav" size="xl"><a href="#fonctionnalites">Explorer la plateforme</a></Button>
           </div>
-          <div className="animate-rise relative [animation-delay:180ms]">
-            <div className="absolute -inset-5 rounded-2xl border border-white/10" />
-            <div className="relative rounded-xl border border-white/15 bg-white/[.055] p-5 shadow-[0_28px_90px_rgba(0,0,0,.22)] backdrop-blur-sm md:p-7">
-              <div className="flex items-center justify-between border-b border-white/10 pb-5">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-white/45">Méthode FISFIN</p>
-                  <h2 className="mt-2 font-display text-xl font-semibold tracking-tight text-white">Du chiffre à la décision.</h2>
-                </div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-sm font-semibold text-white/80">F.</span>
-              </div>
-              <div className="divide-y divide-white/10">
-                {pillars.map((item) => (
-                  <div key={item.n} className="flex gap-4 py-5">
-                    <span className="pt-0.5 font-display text-xs font-semibold tracking-wider text-[#91a8f4]">{item.n}</span>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-white">{item.title}</h3>
-                      <p className="mt-1 text-sm leading-6 text-white/55">{item.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <p className="border-t border-white/10 pt-4 text-[10px] leading-5 text-white/40">Les résultats sont établis à partir des données importées et validées. Aucune valeur de démonstration n’est présentée comme une donnée réelle.</p>
-            </div>
+          <div className="mt-10 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.18em] text-white/45">
+            <span className="h-px w-9 bg-white/30" /> Conçu pour les PME · Référentiel SYSCOHADA
           </div>
         </div>
+
+        <div className="fisfin-cinema-wrap relative z-10 mx-auto w-full max-w-[760px] lg:-ml-5 lg:max-w-none" aria-label="Animation 3D illustrant l’ouverture d’un bureau où un dirigeant consulte FISFIN">
+          <div className="fisfin-cinema-scene" role="img" aria-label="Une porte de bureau s’ouvre et révèle un dirigeant consultant son espace FISFIN.">
+            <div className="fisfin-office-room">
+              <div className="fisfin-office-window"><span /><span /><span /></div>
+              <div className="fisfin-office-shelf"><i /><i /><i /><i /><b /></div>
+              <div className="fisfin-office-light" />
+              <div className="fisfin-office-floor" />
+              <div className="fisfin-office-desk">
+                <div className="fisfin-monitor">
+                  <div className="fisfin-monitor-top"><span>FISFIN</span><i /><i /><i /></div>
+                  <div className="fisfin-monitor-body">
+                    <div className="fisfin-monitor-side"><b /><i /><i /><i /><i /></div>
+                    <div className="fisfin-monitor-content">
+                      <strong>Vue financière</strong>
+                      <small>Suivi de votre entreprise</small>
+                      <div className="fisfin-monitor-panels"><i /><i /><i /></div>
+                      <div className="fisfin-monitor-chart"><b /><b /><b /><b /><b /><b /><b /></div>
+                      <small className="fisfin-monitor-caption">Données de votre espace</small>
+                    </div>
+                  </div>
+                </div>
+                <div className="fisfin-desk-leg fisfin-desk-leg-left" />
+                <div className="fisfin-desk-leg fisfin-desk-leg-right" />
+                <div className="fisfin-desk-object" />
+              </div>
+              <div className="fisfin-executive">
+                <div className="fisfin-executive-head"><span /></div>
+                <div className="fisfin-executive-body"><i /></div>
+                <div className="fisfin-executive-arm" />
+                <div className="fisfin-executive-chair" />
+              </div>
+              <div className="fisfin-office-plant"><i /><i /><i /><b /></div>
+            </div>
+            <div className="fisfin-door-frame"><div className="fisfin-door-depth" /><div className="fisfin-door-leaf"><span className="fisfin-door-inset" /><span className="fisfin-door-handle" /><span className="fisfin-door-plaque">FISFIN</span></div></div>
+            <div className="fisfin-cinema-vignette" />
+            <div className="fisfin-cinema-caption"><span className="fisfin-caption-dot" /> UN NOUVEL ESPACE DE CLARTÉ FINANCIÈRE</div>
+          </div>
+          <p className="mt-4 text-center text-[10px] tracking-wide text-white/35">Une expérience immersive de l’univers FISFIN</p>
+        </div>
       </div>
+      <a href="#fonctionnalites" className="fisfin-scroll-cue" aria-label="Faire défiler vers les fonctionnalités"><span />Défiler pour découvrir</a>
     </section>
   );
 }
