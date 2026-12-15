@@ -133,7 +133,7 @@ function Dashboard() {
         actions={<Button asChild variant="brand"><Link to="/imports"><Upload className="mr-2 h-4 w-4" />Importer une balance</Link></Button>}
       />
 
-      <section className="relative overflow-hidden rounded-xl bg-[#0b2041] px-6 py-7 text-white md:px-8 md:py-8">
+      <section className="fisfin-dashboard-hero relative overflow-hidden rounded-2xl bg-[#0b2041] px-6 py-7 text-white md:px-8 md:py-8">
         <div className="pointer-events-none absolute right-0 top-0 h-full w-[42%] opacity-30" style={{ backgroundImage: "linear-gradient(135deg, transparent 45%, rgba(255,255,255,.12) 45.2%, transparent 45.6%), linear-gradient(45deg, transparent 60%, rgba(255,255,255,.1) 60.2%, transparent 60.6%)" }} />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
@@ -166,11 +166,11 @@ function Dashboard() {
                   const numericValue = typeof item?.value === "number" && Number.isFinite(item.value) ? item.value : null;
                   const calculable = numericValue !== null;
                   return (
-                    <article key={metric.id} className="min-w-0 rounded-lg border border-border/80 bg-background/70 p-4">
-                      <p className="text-xs font-semibold text-muted-foreground">{metric.label}</p>
-                      <p className="mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(numericValue, item.unit) : "Non calculable"}</p>
-                      <p className="mt-2 text-xs leading-5 text-muted-foreground">{calculable ? metric.description : item?.explanation ?? "Les données nécessaires ne sont pas disponibles pour cette période."}</p>
-                      <span className={`mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{item?.status?.replaceAll("_", " ") ?? "Indisponible"}</span>
+                    <article key={metric.id} className="fisfin-metric-card min-w-0 rounded-xl border border-border/80 bg-background/70 p-4">
+                      <p className="fisfin-metric-label text-xs font-semibold text-muted-foreground">{metric.label}</p>
+                      <p className="fisfin-metric-value mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(numericValue, item.unit) : "Non calculable"}</p>
+                      <p className="fisfin-metric-explanation mt-2 text-xs leading-5 text-muted-foreground">{calculable ? metric.description : item?.explanation ?? "Les données nécessaires ne sont pas disponibles pour cette période."}</p>
+                      <span className={`fisfin-metric-status mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{item?.status?.replaceAll("_", " ") ?? "Indisponible"}</span>
                     </article>
                   );
                 })}
