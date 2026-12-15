@@ -54,8 +54,8 @@ describe("SYSCOHADA account mapping", () => {
       assignments: { 2: "V115", 3: "V218" },
       periodType: "annuelle",
     });
-    expect(result.variables.V115).toBe(100);
-    expect(result.variables.V218).toBe(50);
+    expect(result.variables["V115"]).toBe(100);
+    expect(result.variables["V218"]).toBe(50);
     expect(result.readyToCalculate).toBe(true);
     expect(result.durationMonths).toBe(12);
     expect(result.tftProvided).toBe(false);
@@ -69,7 +69,7 @@ describe("SYSCOHADA account mapping", () => {
       assignments: { 2: "V206" },
       periodType: "annuelle",
     });
-    expect(result.variables.V206).toBe(-10);
+    expect(result.variables["V206"]).toBe(-10);
   });
 
   it("ne considère jamais les lignes non affectées comme zéro", () => {
@@ -78,7 +78,7 @@ describe("SYSCOHADA account mapping", () => {
     ], { mapping: closingMapping, assignments: {}, periodType: "annuelle" });
     expect(result.unmappedRows).toEqual([2]);
     expect(result.readyToCalculate).toBe(false);
-    expect(result.variables.V115).toBeUndefined();
+    expect(result.variables["V115"]).toBeUndefined();
   });
 
   it("n'autorise pas l'affectation d'un sous-total calculé à partir des comptes", () => {
@@ -136,7 +136,7 @@ describe("SYSCOHADA account mapping", () => {
       exclusionReasons: { 3: "Ligne de total déjà calculée dans la balance." },
       periodType: "annuelle",
     });
-    expect(result.variables.V115).toBe(100);
+    expect(result.variables["V115"]).toBe(100);
     expect(result.excludedRows).toEqual([3]);
     expect(result.readyToCalculate).toBe(true);
   });
@@ -158,34 +158,34 @@ describe("SYSCOHADA derived variables", () => {
       V335: 10, V336: 5, V337: 3, V338: 2, V340: 2, V341: 3,
     });
 
-    expect(result.variables.V107).toBe(65);
-    expect(result.variables.V109).toBe(82);
-    expect(result.variables.V117).toBe(29);
-    expect(result.variables.V121).toBe(9);
-    expect(result.variables.V123).toBe(121);
-    expect(result.variables.V210).toBe(114);
-    expect(result.variables.V214).toBe(27);
-    expect(result.variables.V215).toBe(141);
-    expect(result.variables.V221).toBe(15);
-    expect(result.variables.V224).toBe(5);
-    expect(result.variables.V226).toBe(161);
-    expect(result.variables.V304).toBe(55);
-    expect(result.variables.V310).toBe(150);
-    expect(result.variables.V311).toBe(57);
-    expect(result.variables.V321).toBe(95);
-    expect(result.variables.V323).toBe(65);
-    expect(result.variables.V327).toBe(63);
-    expect(result.variables.V333).toBe(3);
-    expect(result.variables.V334).toBe(66);
-    expect(result.variables.V339).toBe(10);
-    expect(result.variables.V342).toBe(71);
-    expect(result.variables.V401).toBe(67);
+    expect(result.variables["V107"]).toBe(65);
+    expect(result.variables["V109"]).toBe(82);
+    expect(result.variables["V117"]).toBe(29);
+    expect(result.variables["V121"]).toBe(9);
+    expect(result.variables["V123"]).toBe(121);
+    expect(result.variables["V210"]).toBe(114);
+    expect(result.variables["V214"]).toBe(27);
+    expect(result.variables["V215"]).toBe(141);
+    expect(result.variables["V221"]).toBe(15);
+    expect(result.variables["V224"]).toBe(5);
+    expect(result.variables["V226"]).toBe(161);
+    expect(result.variables["V304"]).toBe(55);
+    expect(result.variables["V310"]).toBe(150);
+    expect(result.variables["V311"]).toBe(57);
+    expect(result.variables["V321"]).toBe(95);
+    expect(result.variables["V323"]).toBe(65);
+    expect(result.variables["V327"]).toBe(63);
+    expect(result.variables["V333"]).toBe(3);
+    expect(result.variables["V334"]).toBe(66);
+    expect(result.variables["V339"]).toBe(10);
+    expect(result.variables["V342"]).toBe(71);
+    expect(result.variables["V401"]).toBe(67);
     expect(result.derivedIds).toContain("V401");
   });
 
   it("ne remplace pas les composantes manquantes par zéro", () => {
     const result = deriveFinancialVariables({ V301: 100, V302: 40 });
-    expect(result.variables.V304).toBeUndefined();
+    expect(result.variables["V304"]).toBeUndefined();
     expect(result.missingIds).toContain("V304");
     expect(result.missingIds).toContain("V109");
   });
@@ -199,8 +199,8 @@ describe("SYSCOHADA derived variables", () => {
       V324: 0, V325: 0, V326: 0, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
       V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
     });
-    expect(result.variables.V210).toBe(-40);
-    expect(result.variables.V342).toBe(0);
+    expect(result.variables["V210"]).toBe(-40);
+    expect(result.variables["V342"]).toBe(0);
   });
 });
 
@@ -215,8 +215,8 @@ describe("Explicitly absent SYSCOHADA postes", () => {
       V106: 0,
       V108: 0,
     }, ["V102"]);
-    expect(result.variables.V107).toBe(10);
-    expect(result.variables.V109).toBe(15);
+    expect(result.variables["V107"]).toBe(10);
+    expect(result.variables["V109"]).toBe(15);
     expect(result.assumedAbsentIds).toContain("V102");
   });
 });

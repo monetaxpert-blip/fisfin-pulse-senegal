@@ -55,7 +55,7 @@ describe("validateBalanceControls", () => {
   });
 
   it("signale un écart inférieur à 1 FCFA comme point à vérifier", () => {
-    const mapping = { ...fullMapping, opening_debit: undefined, opening_credit: undefined };
+    const { opening_debit, opening_credit, ...mapping } = fullMapping;
     const result = validateBalanceControls([
       line("601", { period_debit: 100.4, closing_debit: 100.4 }),
       line("701", { period_credit: 100, closing_credit: 100 }, 3),

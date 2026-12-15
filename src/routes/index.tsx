@@ -11,6 +11,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "FISFIN accompagne les PME dans le suivi de leur santé financière. Votre gestion, simplifiée." },
       { property: "og:title", content: "FISFIN | Finance et Suivi Financier" },
       { property: "og:description", content: "Importez votre balance chaque mois. Comprenez l’évolution de votre entreprise." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,

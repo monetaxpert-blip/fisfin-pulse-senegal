@@ -275,7 +275,8 @@ export function evaluateFinancialAlerts(
   if (dr.has("DR005")) add("AL025", "Diagnostic", "DR005", "Sur-stockage", "attention", "Le stock immobilise des ressources croissantes plus vite que l'activité.");
   if (dr.has("DR006")) add("AL026", "Diagnostic", "DR006", "Dérive du poste clients", "attention", "Les créances clients croissent plus vite que l'activité, délai en hausse.");
   if (dr.has("DR007")) {
-    const currentRatio = currentBfr !== null && currentBfr > 0 && v("V224") !== null ? v("V224")! / currentBfr : null;
+    const overdraft = v("V224");
+    const currentRatio = currentBfrGlobal !== null && currentBfrGlobal > 0 && overdraft !== null ? overdraft / currentBfrGlobal : null;
     if (currentRatio !== null) {
       // DR007 severity already encodes stable/improving vs aggravating.
       const dr007 = diagnostics.find((item) => item.id === "DR007");

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 # FISFIN engineering rules
+- Embed only allowlisted public Cloud settings at Vite configuration time, preserving injected preview values and providing hosted public defaults. Why: browser bundles must initialize without server secrets or missing deployment variables.
 - Company access is decided only by `private.has_company_access(user, company)` (wrapped by `public.can_access_company` for RLS); future sharing/membership logic goes there, never into individual policies. Why: one audited place for authorization.
 - Companies are never hard-deleted: no DELETE grant or policy, a BEFORE DELETE/TRUNCATE trigger blocks it, child FKs use ON DELETE RESTRICT. Why: archiving preserves accounting history.
 - Every new table referencing `fiscal_years` uses ON DELETE RESTRICT and must be added to `private.fiscal_year_has_accounting_data`. Why: the fiscal-year delete guard relies on it.

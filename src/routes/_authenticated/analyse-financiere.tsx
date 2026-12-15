@@ -13,7 +13,7 @@ import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounti
 import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/analyse-financiere")({
-  head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }] }),
+  head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }, { property: "og:title", content: "Analyse financière | FISFIN" }, { property: "og:description", content: "Analyse de votre balance validée dans FISFIN." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: FinancialAnalysisPage,
 });
 
@@ -42,7 +42,7 @@ interface AnalysisHistoryPoint {
 
 function readFinancialSnapshot(summary: unknown): StoredFinancialSnapshot | null {
   if (!summary || typeof summary !== "object") return null;
-  const candidate = (summary as Record<string, unknown>).financialSnapshot;
+  const candidate = (summary as Record<string, unknown>)["financialSnapshot"];
   if (!candidate || typeof candidate !== "object") return null;
   const snapshot = candidate as StoredFinancialSnapshot;
   if (
@@ -192,8 +192,8 @@ function FinancialAnalysisPage() {
         point.periodEnd,
         point.importName,
         point.version,
-        point.variables.V310 ?? null,
-        point.variables.V342 ?? null,
+        point.variables["V310"] ?? null,
+        point.variables["V342"] ?? null,
         point.indicators.IND013.value,
         point.indicators.IND016.value,
         point.indicators.IND017.value,
@@ -309,13 +309,13 @@ function FinancialAnalysisPage() {
       }
 
       const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
-      const assignmentsSource = (metadata.variableAssignments ?? {}) as Record<string, string>;
+      const assignmentsSource = (metadata["variableAssignments"] ?? {}) as Record<string, string>;
       const assignments = Object.fromEntries(Object.entries(assignmentsSource).map(([row, variable]) => [Number(row), variable]));
-      const structurallyAbsent = Array.isArray(metadata.structurallyAbsentVariables)
-        ? metadata.structurallyAbsentVariables.filter((value): value is string => typeof value === "string")
+      const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
+        ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
-      const periodType = metadata.periodType === "cumulee" || metadata.periodType === "periodique"
-        ? metadata.periodType
+      const periodType = metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique"
+        ? metadata["periodType"]
         : "annuelle";
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
@@ -323,17 +323,12 @@ function FinancialAnalysisPage() {
       const start = new Date(imported.period_start + "T00:00:00.000Z");
       const end = new Date(imported.period_end + "T00:00:00.000Z");
       const inferredMonths = Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
-      const periodMonths = Number(metadata.periodMonths) || inferredMonths;
-      const mapping: BalanceColumnMapping = {
-        account_number: typeof metadata.account_number === "number" ? metadata.account_number : undefined,
-        account_label: typeof metadata.account_label === "number" ? metadata.account_label : undefined,
-        opening_debit: typeof metadata.opening_debit === "number" ? metadata.opening_debit : undefined,
-        opening_credit: typeof metadata.opening_credit === "number" ? metadata.opening_credit : undefined,
-        period_debit: typeof metadata.period_debit === "number" ? metadata.period_debit : undefined,
-        period_credit: typeof metadata.period_credit === "number" ? metadata.period_credit : undefined,
-        closing_debit: typeof metadata.closing_debit === "number" ? metadata.closing_debit : undefined,
-        closing_credit: typeof metadata.closing_credit === "number" ? metadata.closing_credit : undefined,
-      };
+      const periodMonths = Number(metadata["periodMonths"]) || inferredMonths;
+      const mapping = Object.fromEntries(
+        ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
+          .filter((key) => typeof metadata[key] === "number")
+          .map((key) => [key, metadata[key]]),
+      ) as BalanceColumnMapping;
       const lines = storedLines;
       const aggregation = aggregateMappedBalanceLines(lines, {
         mapping,
@@ -341,12 +336,12 @@ function FinancialAnalysisPage() {
         excludedSourceRows: excludedRows,
         exclusionReasons,
         periodType,
-        periodMonths: periodType === "annuelle" ? undefined : periodMonths,
+        ...(periodType === "annuelle" ? {} : { periodMonths }),
       });
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
       const financialPeriod: FinancialPeriod = {
         variables: derived.variables,
-        durationMonths: aggregation.durationMonths ?? undefined,
+        ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
       };
@@ -481,8 +476,8 @@ function FinancialAnalysisPage() {
                       {new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
                       <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables.V310 ?? null, "FCFA")}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables.V342 ?? null, "FCFA")}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V310"] ?? null, "FCFA")}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V342"] ?? null, "FCFA")}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND013.value, point.indicators.IND013.unit)}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND016.value, point.indicators.IND016.unit)}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND017.value, point.indicators.IND017.unit)}</td>

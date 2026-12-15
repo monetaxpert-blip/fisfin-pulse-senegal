@@ -20,7 +20,7 @@ import type {
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
-  head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel ou CSV avant son intégration." }] }),
+  head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel ou CSV avant son intégration." }, { property: "og:title", content: "Importer une balance | FISFIN" }, { property: "og:description", content: "Préparez et contrôlez vos balances comptables dans FISFIN." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: BalanceImportPage,
 });
 
@@ -111,13 +111,13 @@ function BalanceImportPage() {
     excludedSourceRows: excludedRows,
     exclusionReasons,
     periodType,
-    periodMonths: periodType === "cumulee" ? periodMonths : undefined,
+    ...(periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
-    durationMonths: aggregation.durationMonths ?? undefined,
+    ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
   } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
@@ -391,7 +391,7 @@ function BalanceImportPage() {
 
   async function acknowledgePersistedIssue(issueId: string) {
     if (!persistedImportId) return;
-    const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId, _note: null });
+    const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId });
     if (error) return toast.error(error.message);
     const { data, error: readError } = await supabase.from("balance_import_issues")
       .select("id, code, severity, message, source_row, acknowledged_at")
@@ -408,7 +408,7 @@ function BalanceImportPage() {
     const { data, error } = await supabase.rpc("validate_balance_import", {
       _import_id: persistedImportId,
       _replace: replaceExisting,
-      _reason: replaceExisting ? replacementReason.trim() : null,
+      ...(replaceExisting ? { _reason: replacementReason.trim() } : {}),
       _make_reference: true,
     });
     if (error) return toast.error(error.message);

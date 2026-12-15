@@ -13,3 +13,5 @@
 - [ ] Phase 3+: normalisation SYSCOHADA et moteur financier (bloqué: référentiel maître FISFIN non fourni)
 - [ ] Fonctionnalité d'IA (OpenAI) : à cadrer avec l'utilisateur, sans chiffres ni règles inventés
 - [ ] Module fiscal (bloqué: référentiel fiscal non validé)
+
+- [x] Corriger la configuration Cloud du navigateur et vérifier le chargement des pages.

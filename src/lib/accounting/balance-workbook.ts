@@ -177,6 +177,7 @@ export function inspectBalanceWorkbook(data: ArrayBuffer, fileType: "xlsx" | "cs
   const workbook = readWorkbook(data, fileType);
   const sheets = workbook.SheetNames.map((name): SheetPreview => {
     const sheet = workbook.Sheets[name];
+    if (!sheet) throw new Error(`Feuille introuvable : ${name}`);
     const bounds = getSheetBounds(sheet);
     if (bounds.endRow < bounds.startRow || bounds.endCol < bounds.startCol) {
       return { name, startRow: 0, startColumn: 0, rowCount: 0, columnCount: 0, preview: [] };
@@ -428,12 +429,12 @@ export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOp
       account_number: account.value,
       account_number_raw: String(accountRaw),
       account_label: labelValue === null || labelValue === undefined || String(labelValue).trim() === "" ? null : String(labelValue).trim(),
-      opening_debit: parsed.opening_debit ?? null,
-      opening_credit: parsed.opening_credit ?? null,
-      period_debit: parsed.period_debit ?? null,
-      period_credit: parsed.period_credit ?? null,
-      closing_debit: parsed.closing_debit ?? null,
-      closing_credit: parsed.closing_credit ?? null,
+      opening_debit: parsed["opening_debit"] ?? null,
+      opening_credit: parsed["opening_credit"] ?? null,
+      period_debit: parsed["period_debit"] ?? null,
+      period_credit: parsed["period_credit"] ?? null,
+      closing_debit: parsed["closing_debit"] ?? null,
+      closing_credit: parsed["closing_credit"] ?? null,
       raw,
     });
   }

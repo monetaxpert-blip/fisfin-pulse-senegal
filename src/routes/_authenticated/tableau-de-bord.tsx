@@ -10,7 +10,7 @@ import { ActivityList } from "@/components/ActivityList";
 import { formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
-  head: () => ({ meta: [{ title: "Tableau de bord | FISFIN" }, { name: "description", content: "Vue d'ensemble financière de votre entreprise." }, { property: "og:title", content: "Tableau de bord | FISFIN" }, { property: "og:description", content: "Vue d'ensemble financière." }] }),
+  head: () => ({ meta: [{ title: "Tableau de bord | FISFIN" }, { name: "description", content: "Vue d'ensemble financière de votre entreprise." }, { property: "og:title", content: "Tableau de bord | FISFIN" }, { property: "og:description", content: "Vue d'ensemble financière." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
 
@@ -86,8 +86,8 @@ function Dashboard() {
       const summary = data?.summary && typeof data.summary === "object"
         ? data.summary as Record<string, unknown>
         : null;
-      const candidate = summary?.financialSnapshot && typeof summary.financialSnapshot === "object"
-        ? summary.financialSnapshot as DashboardSnapshot
+      const candidate = summary?.["financialSnapshot"] && typeof summary["financialSnapshot"] === "object"
+        ? summary["financialSnapshot"] as DashboardSnapshot
         : null;
       if (candidate?.engineVersion === FINANCIAL_ENGINE_VERSION && candidate.indicators && candidate.ready) {
         setSnapshot(candidate);

@@ -1,5 +1,6 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
@@ -49,7 +50,7 @@ const processSchema = z.object({
 });
 
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -136,7 +137,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       excludedSourceRows: data.excludedRows,
       exclusionReasons: Object.fromEntries(Object.entries(data.exclusionReasons).map(([row, reason]) => [Number(row), reason])),
       periodType: data.periodType,
-      periodMonths: data.periodMonths,
+      ...(data.periodMonths === undefined ? {} : { periodMonths: data.periodMonths }),
       hasBlockingIssues: activeIssues.some((issue) => issue.severity === "bloquant"),
     });
     if (!aggregation.readyToCalculate) {
@@ -151,7 +152,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       code: issue.code,
       severity: issue.severity,
       message: issue.message,
-      details: issue.details ?? {},
+      details: JSON.parse(JSON.stringify(issue.details ?? {})) as NonNullable<Json>,
     }));
 
     const storedLines = parsed.lines.map((line) => ({
@@ -168,7 +169,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       closing_debit: line.closing_debit,
       closing_credit: line.closing_credit,
       included: !excluded.has(line.source_row),
-      exclusion_reason: excluded.has(line.source_row) ? data.exclusionReasons[String(line.source_row)].trim() : null,
+      exclusion_reason: excluded.has(line.source_row) ? data.exclusionReasons[String(line.source_row)]?.trim() ?? null : null,
       raw: line.raw,
     }));
 
@@ -224,7 +225,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
     const financialPeriod = {
       variables: derivedVariables.variables,
-      durationMonths: aggregation.durationMonths ?? undefined,
+      ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
@@ -244,8 +245,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const comparablePrevious = (previousImports ?? []).find((item) => {
       if (item.balance_type !== visibleImport.balance_type || item.amount_basis !== visibleImport.amount_basis) return false;
       const previousMetadata = (item.column_mapping ?? {}) as Record<string, unknown>;
-      if (previousMetadata.periodType !== data.periodType) return false;
-      const previousDeclaredMonths = Number(previousMetadata.periodMonths);
+      if (previousMetadata["periodType"] !== data.periodType) return false;
+      const previousDeclaredMonths = Number(previousMetadata["periodMonths"]);
       const previousStart = new Date(item.period_start + "T00:00:00.000Z");
       const previousEnd = new Date(item.period_end + "T00:00:00.000Z");
       const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
@@ -260,8 +261,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
       ? comparablePrevious.summary as Record<string, unknown>
       : null;
-    const previousCandidate = previousSummary?.financialSnapshot && typeof previousSummary.financialSnapshot === "object"
-      ? previousSummary.financialSnapshot as {
+    const previousCandidate = previousSummary?.["financialSnapshot"] && typeof previousSummary["financialSnapshot"] === "object"
+      ? previousSummary["financialSnapshot"] as {
           engineVersion?: string;
           durationMonths?: number | null;
           variables?: Record<string, number | null | undefined>;
@@ -274,10 +275,10 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       && previousCandidate.ready === true
       && !!previousCandidate.variables
       && !!previousCandidate.indicators;
-    const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate
+    const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate?.variables
       ? {
-          variables: previousCandidate.variables!,
-          durationMonths: previousCandidate.durationMonths ?? undefined,
+          variables: previousCandidate.variables,
+          ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
         }
@@ -329,9 +330,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       sheet_name: parsed.sheetName,
       header_row: parsed.headerRow,
       column_mapping: metadata,
-      excluded_rows: data.excludedRows.map((row) => ({ source_row: row, reason: data.exclusionReasons[String(row)].trim() })),
+      excluded_rows: data.excludedRows.map((row) => ({ source_row: row, reason: data.exclusionReasons[String(row)]?.trim() ?? "" })),
       parser_version: "fisfin-balance-parser-1.1.0",
-      summary,
+      summary: JSON.parse(JSON.stringify(summary)) as NonNullable<Json>,
       analysed_at: new Date().toISOString(),
       status: "analyse",
     }).eq("id", visibleImport.id);

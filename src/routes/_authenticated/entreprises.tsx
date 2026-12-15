@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/entreprises")({
-  head: () => ({ meta: [{ title: "Mes entreprises | FISFIN" }, { name: "description", content: "Gérez vos entreprises." }, { property: "og:title", content: "Mes entreprises | FISFIN" }, { property: "og:description", content: "Gestion des entreprises." }] }),
+  head: () => ({ meta: [{ title: "Mes entreprises | FISFIN" }, { name: "description", content: "Gérez vos entreprises." }, { property: "og:title", content: "Mes entreprises | FISFIN" }, { property: "og:description", content: "Gestion des entreprises." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Companies,
 });
 
