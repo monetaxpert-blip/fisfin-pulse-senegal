@@ -1656,3 +1656,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .fisfin-x-intro::before,
   .fisfin-x-reliability-heading::before { display: none; }
 }
+
+
+/* Refined editorial hierarchy for the financial reading section. */
+.fisfin-x-reading-aside .fisfin-x-reading h2,
+.fisfin-x-reading h2 {
+  font-size: clamp(4rem, 6.8vw, 7.2rem);
+  line-height: .91;
+  letter-spacing: -.095em;
+  max-width: 650px;
+}
+.fisfin-x-reading-desc {
+  max-width: 470px;
+  font-size: 14px;
+  line-height: 1.95;
+}
+@media (max-width: 720px) {
+  .fisfin-x-reading h2 { font-size: clamp(3.8rem, 14.5vw, 5.4rem); }
+  .fisfin-x-reading-desc { font-size: 13px; }
+}
