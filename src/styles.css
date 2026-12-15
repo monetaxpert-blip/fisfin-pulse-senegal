@@ -1710,3 +1710,272 @@ button, a { -webkit-tap-highlight-color: transparent; }
     font-size: 9px;
   }
 }
+
+
+/* Mobile stability pass: prevent layout overflow without changing desktop composition. */
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body {
+  overflow-x: clip;
+}
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+.fisfin-app,
+.fisfin-app > *,
+.fisfin-main,
+.fisfin-main > *,
+.fisfin-main section,
+.fisfin-main article,
+.fisfin-main form {
+  min-width: 0;
+}
+.fisfin-main {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.fisfin-main > * {
+  max-width: 100%;
+}
+.fisfin-main .overflow-x-auto {
+  width: 100%;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.fisfin-main table {
+  max-width: 100%;
+}
+.fisfin-main input,
+.fisfin-main select,
+.fisfin-main textarea,
+.fisfin-main button {
+  max-width: 100%;
+}
+.fisfin-main p,
+.fisfin-main h1,
+.fisfin-main h2,
+.fisfin-main h3,
+.fisfin-main label,
+.fisfin-main td,
+.fisfin-main th {
+  overflow-wrap: anywhere;
+}
+.fisfin-main pre,
+.fisfin-main code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fisfin-page-header,
+.fisfin-panel-heading,
+.fisfin-page-actions {
+  min-width: 0;
+}
+.fisfin-page-actions > * {
+  max-width: 100%;
+}
+.fisfin-context-switchers,
+.fisfin-context-field,
+.fisfin-topbar {
+  min-width: 0;
+}
+.fisfin-topbar [data-radix-select-trigger] {
+  min-width: 0;
+}
+.fisfin-public-auth,
+.fisfin-public-auth > main,
+.fisfin-auth-card {
+  min-width: 0;
+  max-width: 100%;
+}
+.fisfin-x-site,
+.fisfin-x-site main,
+.fisfin-x-site section,
+.fisfin-x-site footer {
+  min-width: 0;
+  max-width: 100%;
+}
+.fisfin-x-site {
+  overflow-x: clip;
+}
+.fisfin-x-hero h1 > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fisfin-x-monument {
+  max-width: 100%;
+}
+[role="dialog"] {
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 767px) {
+  .fisfin-app {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+  .fisfin-main {
+    padding: 1.25rem .9rem 2rem;
+  }
+  .fisfin-main .grid.grid-cols-2,
+  .fisfin-main .grid.grid-cols-3,
+  .fisfin-main .grid.grid-cols-4,
+  .fisfin-main .grid.grid-cols-5,
+  .fisfin-main .grid.grid-cols-6 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fisfin-page-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.1rem;
+  }
+  .fisfin-page-header h1 {
+    font-size: clamp(1.65rem, 7.5vw, 2.15rem);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .fisfin-page-header p {
+    line-height: 1.6;
+  }
+  .fisfin-page-actions {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .fisfin-page-actions > button,
+  .fisfin-page-actions > a {
+    max-width: 100%;
+  }
+  .fisfin-panel {
+    padding: .9rem;
+    border-radius: 11px;
+  }
+  .fisfin-panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .fisfin-topbar {
+    min-height: 60px;
+    gap: .35rem;
+    padding-inline: .55rem;
+  }
+  .fisfin-context-switchers {
+    flex: 1 1 0%;
+    gap: .15rem;
+  }
+  .fisfin-context-field {
+    max-width: min(46vw, 190px);
+  }
+  .fisfin-context-field [data-radix-select-trigger] {
+    max-width: 100%;
+    padding-inline: .35rem;
+    font-size: .78rem;
+  }
+  .fisfin-account-trigger {
+    flex: 0 0 auto;
+    gap: .25rem;
+    padding: .2rem;
+  }
+  .fisfin-account-trigger > span:first-child {
+    width: 2rem;
+    height: 2rem;
+  }
+  .fisfin-main .flex.items-center.justify-between {
+    flex-wrap: wrap;
+  }
+  .fisfin-public-auth > main {
+    padding: 1.1rem;
+  }
+  .fisfin-auth-card {
+    padding: 1.15rem !important;
+  }
+  .fisfin-x-hero {
+    padding-inline: 1.1rem;
+  }
+  .fisfin-x-hero h1 {
+    max-width: 100%;
+    font-size: clamp(2.55rem, 11vw, 4rem);
+    line-height: 1.04;
+    letter-spacing: -.065em;
+  }
+  .fisfin-x-hero-grid {
+    width: 100%;
+    max-width: 100%;
+  }
+  .fisfin-x-intro,
+  .fisfin-x-process,
+  .fisfin-x-reading,
+  .fisfin-x-reliability,
+  .fisfin-x-closing {
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+  .fisfin-x-reading h2 {
+    font-size: clamp(2.7rem, 11.5vw, 4.25rem);
+    overflow-wrap: anywhere;
+  }
+  .fisfin-x-process-row {
+    min-width: 0;
+  }
+  .fisfin-x-footer {
+    gap: .75rem;
+    padding-inline: 1rem;
+  }
+  [role="dialog"] {
+    width: calc(100vw - 1.25rem);
+    max-width: calc(100vw - 1.25rem);
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .fisfin-main {
+    padding-inline: .7rem;
+  }
+  .fisfin-topbar {
+    padding-inline: .35rem;
+  }
+  .fisfin-context-field {
+    max-width: 42vw;
+  }
+  .fisfin-context-field [data-radix-select-trigger] {
+    font-size: .72rem;
+  }
+  .fisfin-account-trigger > svg {
+    display: none;
+  }
+  .fisfin-x-hero {
+    padding-inline: .9rem;
+  }
+  .fisfin-x-hero h1 {
+    font-size: clamp(2.35rem, 10.8vw, 3.35rem);
+  }
+  .fisfin-x-intro,
+  .fisfin-x-process,
+  .fisfin-x-reading,
+  .fisfin-x-reliability,
+  .fisfin-x-closing {
+    padding-left: .9rem;
+    padding-right: .9rem;
+  }
+  .fisfin-x-footer-copyright {
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+}
