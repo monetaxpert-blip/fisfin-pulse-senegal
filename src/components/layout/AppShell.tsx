@@ -111,7 +111,7 @@ function ShellInner() {
     <div className="fisfin-app flex min-h-screen w-full">
       <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[276px] shrink-0 lg:block"><SidebarContentBlock /></aside>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-72 border-0 p-0">
+        <SheetContent side="left" className="fisfin-mobile-sheet border-0 p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SidebarContentBlock onNavigate={() => setOpen(false)} />
         </SheetContent>
