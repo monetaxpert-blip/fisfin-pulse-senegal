@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowDownRight, ArrowRight, Check, Menu, X, ShieldCheck, FileSpreadsheet, Activity, LockKeyhole, Layers3, ChartNoAxesCombined } from "lucide-react";
-import { LogoLink } from "@/components/brand/Logo";
+import { Logo, LogoLink } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -69,8 +69,8 @@ function DataMonument() {
       <div className="fisfin-x-column fisfin-x-column-two"><i /><i /><i /><i /><i /><i /></div>
       <div className="fisfin-x-column fisfin-x-column-three"><i /><i /><i /><i /></div>
       <div className="fisfin-x-column fisfin-x-column-four"><i /><i /><i /><i /><i /></div>
-      <div className="fisfin-x-monument-core"><span>F</span><small>FINANCE<br />EN MOUVEMENT</small></div>
-      <div className="fisfin-x-monument-label label-top">01 — DONNÉES</div>
+      <div className="fisfin-x-monument-core"><Logo className="fisfin-x-hero-logo" /></div>
+      <div className="fisfin-x-monument-label label-top">01 / DONNÉES</div>
       <div className="fisfin-x-monument-label label-bottom">12 MOIS / 1 VISION</div>
       <div className="fisfin-x-monument-cross">+</div>
     </div>
