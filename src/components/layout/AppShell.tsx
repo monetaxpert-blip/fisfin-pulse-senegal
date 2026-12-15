@@ -38,9 +38,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <div className="fisfin-sidebar flex h-full flex-col bg-sidebar-gradient text-sidebar-foreground">
-      <div className="fisfin-sidebar-brand border-b border-sidebar-border/70 px-5 py-6">
-        <LogoLink className="fisfin-workspace-logo flex w-full py-1" imgClassName="h-12" surface={false} />
-        <div className="mt-4 flex items-center gap-2 pl-1">
+      <div className="fisfin-sidebar-brand border-b border-sidebar-border/70 px-4 py-4">\n        <LogoLink className="fisfin-workspace-logo flex w-fit max-w-full py-0.5" imgClassName="h-9 max-w-[108px] object-contain" surface />\n        <div className="mt-2.5 flex items-center gap-2 pl-1">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,.65)]" />
           <p className="text-[9px] font-semibold uppercase tracking-[.2em] text-sidebar-muted/85">Espace de pilotage</p>
         </div>
