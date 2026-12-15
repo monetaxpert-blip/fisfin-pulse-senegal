@@ -102,7 +102,7 @@ function Hero() {
 function IntroBand() {
   return (
     <section className="fisfin-x-intro" id="plateforme">
-      <div className="fisfin-x-section-index"><span>02</span><i /></div>
+      <div className="fisfin-x-section-index"><span>02</span></div>
       <div className="fisfin-x-intro-main">
         <p className="fisfin-x-kicker dark"><span /> UN OUTIL CONÇU AUTOUR DE VOS DONNÉES</p>
         <h2>Une seule base.<br /><em>Une vision qui évolue.</em></h2>
@@ -150,7 +150,7 @@ function ReadingSection() {
   return (
     <section className="fisfin-x-reading" id="lecture">
       <div className="fisfin-x-reading-aside">
-        <div className="fisfin-x-section-index light"><span>03</span><i /></div>
+        <div className="fisfin-x-section-index light"><span>03</span></div>
         <p className="fisfin-x-kicker"><span /> COMPRENDRE LES ÉQUILIBRES</p>
         <h2>Les chiffres<br />prennent <em>sens.</em></h2>
         <p className="fisfin-x-reading-desc">Des indicateurs financiers organisés par grandes familles pour rendre votre situation plus lisible. Chaque résultat dépend de la qualité et de la disponibilité des données sources.</p>
@@ -174,7 +174,7 @@ function ReliabilitySection() {
   return (
     <section className="fisfin-x-reliability" id="fiabilite">
       <div className="fisfin-x-reliability-heading">
-        <div className="fisfin-x-section-index"><span>04</span><i /></div>
+        <div className="fisfin-x-section-index"><span>04</span></div>
         <div><p className="fisfin-x-kicker dark"><span /> LA CONFIANCE SE CONSTRUIT</p><h2>La rigueur n’est<br />pas une option.</h2></div>
       </div>
       <div className="fisfin-x-principles">
