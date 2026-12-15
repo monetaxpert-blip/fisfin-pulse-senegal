@@ -206,8 +206,7 @@ function Landing() {
       </main>
       <footer className="fisfin-x-footer">
         <LogoLink imgClassName="fisfin-x-footer-logo h-9" surface={false} />
-        <span>FINANCE ET SUIVI FINANCIER</span>
-        <span>© {new Date().getFullYear()} FISFIN · VOTRE GESTION, SIMPLIFIÉE.</span>
+        <span className="fisfin-x-footer-copyright">© 2026 FISFIN · TOUS DROITS RÉSERVÉS</span>
       </footer>
     </div>
   );
