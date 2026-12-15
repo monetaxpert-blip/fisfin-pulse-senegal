@@ -12,20 +12,19 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohada
 import { calculateFinancialIndicators } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
-import {
-  inspectBalanceWorkbook,
-  parseBalanceWorksheet,
-  MAX_BALANCE_FILE_BYTES,
-  type BalanceColumn,
-  type BalanceColumnMapping,
-  type ParseBalanceResult,
-  type WorkbookInspection,
+import type {
+  BalanceColumn,
+  BalanceColumnMapping,
+  ParseBalanceResult,
+  WorkbookInspection,
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
   head: () => ({ meta: [{ title: "Importer une balance | FISFIN" }, { name: "description", content: "Préparez et contrôlez une balance comptable Excel ou CSV avant son intégration." }] }),
   component: BalanceImportPage,
 });
+
+const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
 
 const fields: { key: BalanceColumn; label: string; required?: boolean; aliases: RegExp }[] = [
   { key: "account_number", label: "Numéro de compte", required: true, aliases: /num.*compte|compte.*num|code.*compte|account.*number|^compte$/i },
@@ -169,6 +168,7 @@ function BalanceImportPage() {
     setBusy(true);
     try {
       const buffer = await file.arrayBuffer();
+      const { inspectBalanceWorkbook } = await import("@/lib/accounting/balance-workbook");
       const workbook = inspectBalanceWorkbook(buffer, nextFileType);
       setFileName(file.name);
       setFileBuffer(buffer);
@@ -246,7 +246,7 @@ function BalanceImportPage() {
     toast.success(`${applied} correspondance(s) exactes à confirmer dans le tableau.`);
   }
 
-  function analyse() {
+  async function analyse() {
     if (!fileBuffer || !sheet) return;
     const mapped = Object.values(mapping).filter((value) => value !== undefined);
     if (mapping.account_number === undefined) return toast.error("Associez la colonne du numéro de compte.");
@@ -259,6 +259,7 @@ function BalanceImportPage() {
           index === undefined ? undefined : index + (sheet.startColumn ?? 0),
         ]),
       ) as BalanceColumnMapping;
+      const { parseBalanceWorksheet } = await import("@/lib/accounting/balance-workbook");
       const parsed = parseBalanceWorksheet(fileBuffer, {
         sheetName,
         headerRow: headerRow + (sheet.startRow ?? 0),
