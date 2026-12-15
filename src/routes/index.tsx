@@ -101,10 +101,10 @@ function Hero() {
             Votre gestion,<br /><span className="text-white/55">simplifiée.</span>
           </h1>
           <p className="animate-rise mt-7 max-w-[49ch] text-base leading-8 text-white/65 [animation-delay:180ms] md:text-lg">
-            Prenez place aux commandes de votre entreprise. FISFIN transforme vos balances mensuelles en une lecture claire de votre santé financière.
+            FISFIN accompagne les PME dans le suivi de leur santé financière. Importez votre balance chaque mois, retrouvez vos indicateurs clés et comprenez l’évolution de votre entreprise tout au long de l’exercice.
           </p>
           <div className="animate-rise mt-8 flex w-full flex-col gap-3 [animation-delay:260ms] sm:w-auto sm:flex-row">
-            <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Entrer dans FISFIN<ArrowRight /></Link></Button>
+            <Button asChild variant="brand" size="xl"><Link to="/auth" search={{ mode: "signup" }}>Créer mon espace FISFIN<ArrowRight /></Link></Button>
             <Button asChild variant="nav" size="xl"><a href="#fonctionnalites">Explorer la plateforme</a></Button>
           </div>
           <div className="mt-10 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.18em] text-white/45">
@@ -317,47 +317,29 @@ function Decide() {
   );
 }
 
-/* Notre approche */
+/* Les principes de suivi */
 function Approach() {
-  const steps = [
-    { t: "Créez votre entreprise", d: "Raison sociale, forme juridique, secteur et exercice comptable.", live: true },
-    { t: "Importez votre balance", d: "Fichier Excel ou CSV, contrôlé ligne par ligne.", live: true },
-    { t: "Consultez vos indicateurs", d: "Indicateurs financiers, diagnostics et historique des périodes.", live: true },
-  ];
   const principles = [
-    { i: Lock, t: "Données isolées", d: "Chaque entreprise n'est accessible qu'aux utilisateurs autorisés, contrôle appliqué côté serveur." },
-    { i: ShieldCheck, t: "Aucun chiffre inventé", d: "Pas de valeur affichée sans donnée réelle derrière." },
-    { i: ListChecks, t: "Référentiel SYSCOHADA", d: "Formules et seuils issus d'un référentiel documenté et traçable." },
+    { i: Database, t: "Une balance par période", d: "Chaque import est rattaché à une entreprise et à une période précise. Les versions validées restent consultables dans l’historique." },
+    { i: ListChecks, t: "Des calculs traçables", d: "Les indicateurs s’appuient sur des variables identifiées, des formules documentées et des contrôles explicites." },
+    { i: Lock, t: "Des données maîtrisées", d: "Les espaces d’entreprise sont isolés. Une balance validée n’est pas modifiée silencieusement." },
   ];
   return (
     <section id="approche" className="scroll-mt-24 bg-background py-24 md:py-28">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Notre approche</p>
-          <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Comment fonctionne FISFIN</h2>
-          <p className="mt-4 text-lg text-muted-foreground">Un parcours simple, construit par étapes, et une exigence constante de fiabilité.</p>
+        <Reveal className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">La méthode de suivi</p>
+          <h2 className="mt-4 text-3xl font-extrabold text-navy md:text-4xl">Des périodes fiables pour comprendre les évolutions.</h2>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">FISFIN ne juxtapose pas des chiffres : chaque période conserve sa source, ses contrôles et son statut. Les comparaisons ne sont proposées que lorsque les données sont réellement comparables.</p>
         </Reveal>
-        <div className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
-          <div className="absolute left-6 right-6 top-6 hidden h-px bg-border md:block" aria-hidden />
-          {steps.map((s, i) => (
-            <Reveal key={s.t} delay={i * 120}>
-              <div className="relative">
-                <span className={cn("relative z-10 flex h-12 w-12 items-center justify-center rounded-full font-display text-lg font-bold shadow-card", s.live ? "bg-brand-gradient text-primary-foreground" : "border bg-card text-navy")}>{i + 1}</span>
-                <h3 className="mt-5 text-lg font-bold text-navy">{s.t}</h3>
-                <p className="mt-2 max-w-[34ch] text-muted-foreground">{s.d}</p>
-                <span className={cn("mt-3 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", s.live ? "bg-success/15 text-navy" : "bg-secondary text-secondary-foreground")}>{s.live ? "Disponible" : "Bientôt disponible"}</span>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-        <div className="mt-20 grid gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-3">
-          {principles.map((p, i) => (
-            <Reveal key={p.t} delay={i * 80} className="h-full">
-              <div className="h-full bg-card p-7">
-                <p.i className="h-6 w-6 text-primary" />
-                <h3 className="mt-4 font-bold text-navy">{p.t}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{p.d}</p>
-              </div>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {principles.map((p, index) => (
+            <Reveal key={p.t} delay={index * 65}>
+              <article className="h-full rounded-xl border bg-card p-6">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent text-primary"><p.i className="h-5 w-5" /></span>
+                <h3 className="mt-5 font-bold text-navy">{p.t}</h3>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">{p.d}</p>
+              </article>
             </Reveal>
           ))}
         </div>
