@@ -1062,15 +1062,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-monument-core { position:absolute; left:37%; top:39%; width:27%; aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid rgba(214,255,63,.65); background:rgba(21,25,24,.82); box-shadow:0 0 70px rgba(214,255,63,.11),inset 0 0 35px rgba(214,255,63,.06); transform:rotate(-8deg); }
 .fisfin-x-monument-core span { font-family:"Manrope",sans-serif; color:var(--x-acid); font-size:clamp(54px,8vw,100px); font-weight:800; line-height:.8; letter-spacing:-.1em; }
 .fisfin-x-monument-core small { color:rgba(242,242,236,.6); font-size:7px; line-height:1.5; letter-spacing:.22em; text-align:center; }
-.fisfin-x-monument-label { position:absolute; color:rgba(242,242,236,.5); font-size:8px; letter-spacing:.2em; }
-.fisfin-x-monument-label.label-top { top:11%; right:8%; }
-.fisfin-x-monument-label.label-bottom { bottom:9%; left:9%; }
 .fisfin-x-monument-cross { position:absolute; top:19%; left:17%; color:var(--x-orange); font-size:30px; font-weight:200; }
 .fisfin-x-hero-bottom { border-top:1px solid rgba(255,255,255,.15); padding-top:18px; }
 .fisfin-x-hero-bottom a { display:flex; align-items:center; gap:8px; color:var(--x-acid); text-decoration:none; }
 .fisfin-x-intro { display:grid; grid-template-columns:100px 1.2fr .8fr; gap:35px; align-items:end; padding:130px max(32px,calc((100vw - 1280px)/2)); background:var(--x-paper); }
-.fisfin-x-section-index { display:flex; flex-direction:column; gap:14px; align-items:flex-start; color:#7b837b; font-size:10px; font-weight:800; letter-spacing:.12em; }
-.fisfin-x-section-index.light { color:rgba(242,242,236,.55); }
 .fisfin-x-intro h2 { margin:24px 0 0; font-family:"Manrope",sans-serif; font-size:clamp(3rem,6.5vw,6.6rem); line-height:.94; letter-spacing:-.085em; }
 .fisfin-x-intro h2 em { color:#6d792d; }
 .fisfin-x-intro-aside { max-width:390px; padding-bottom:6px; }
@@ -1090,8 +1085,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .fisfin-x-step-arrow { color:#a1a79d; }
 .fisfin-x-reading { display:grid; grid-template-columns:.85fr 1.15fr; gap:8%; padding:125px max(32px,calc((100vw - 1280px)/2)); background:var(--x-ink); color:var(--x-paper-soft); }
 .fisfin-x-reading-aside { position:relative; }
-.fisfin-x-reading-aside .fisfin-x-section-index { margin-bottom:55px; }
-.fisfin-x-reading h2 { margin:28px 0; font-family:"Manrope",sans-serif; font-size:clamp(3.5rem,6vw,6.4rem); line-height:.9; letter-spacing:-.09em; }
+.fisfin-x-reading-aside .fisfin-x-reading h2 { margin:28px 0; font-family:"Manrope",sans-serif; font-size:clamp(3.5rem,6vw,6.4rem); line-height:.9; letter-spacing:-.09em; }
 .fisfin-x-reading-desc { max-width:400px; color:rgba(242,242,236,.55); font-size:13px; line-height:1.9; }
 .fisfin-x-reading-foot { display:flex; align-items:center; gap:10px; margin-top:50px; color:var(--x-acid); font-size:8px; font-weight:800; letter-spacing:.15em; }
 .fisfin-x-indicators { align-self:center; border-top:1px solid rgba(255,255,255,.2); }
@@ -1147,8 +1141,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .fisfin-x-monument { width:min(100%,480px); margin:0 auto; }
   .fisfin-x-hero-bottom { font-size:7px; letter-spacing:.1em; }
   .fisfin-x-intro { display:block; padding:80px 24px; }
-  .fisfin-x-intro .fisfin-x-section-index { margin-bottom:45px; }
-  .fisfin-x-intro h2 { font-size:clamp(3.1rem,13vw,5rem); }
+  .fisfin-x-intro   .fisfin-x-intro h2 { font-size:clamp(3.1rem,13vw,5rem); }
   .fisfin-x-intro-aside { margin-top:28px; }
   .fisfin-x-process { padding:75px 24px 85px; }
   .fisfin-x-process-head { display:block; margin-bottom:32px; }
@@ -1158,8 +1151,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .fisfin-x-process-row h3 { font-size:26px; }
   .fisfin-x-process-row p { grid-column:3 / 5; margin-top:-5px; font-size:11px; }
   .fisfin-x-reading { display:block; padding:80px 24px; }
-  .fisfin-x-reading-aside .fisfin-x-section-index { margin-bottom:38px; }
-  .fisfin-x-reading h2 { font-size:clamp(3.5rem,14vw,5rem); }
+  .fisfin-x-reading-aside   .fisfin-x-reading h2 { font-size:clamp(3.5rem,14vw,5rem); }
   .fisfin-x-reading-foot { margin-top:32px; font-size:7px; }
   .fisfin-x-indicators { margin-top:55px; }
   .fisfin-x-indicator { grid-template-columns:30px 1fr 18px; gap:12px; padding:22px 0; }
@@ -1167,8 +1159,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .fisfin-x-indicator p { font-size:10px; }
   .fisfin-x-reliability { padding:80px 24px; }
   .fisfin-x-reliability-heading { display:block; }
-  .fisfin-x-reliability-heading .fisfin-x-section-index { margin-bottom:40px; }
-  .fisfin-x-reliability h2 { font-size:clamp(3rem,12vw,4.5rem); }
+  .fisfin-x-reliability-heading   .fisfin-x-reliability h2 { font-size:clamp(3rem,12vw,4.5rem); }
   .fisfin-x-principles { display:block; margin:45px 0 0; }
   .fisfin-x-principles article, .fisfin-x-principles article + article { padding:25px 0; border-left:0; border-bottom:1px solid var(--x-line); }
   .fisfin-x-principles h3 { margin:15px 0 7px; }
@@ -1324,7 +1315,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   transform:rotate(-8deg);
 }
 .fisfin-x-hero-logo { display:block; width:78%; max-width:156px; height:auto; object-fit:contain; }
-.fisfin-x-monument-label { color:rgba(230,237,255,.64); }
 .fisfin-x-monument-cross { color:#4169e1; }
 .fisfin-x-hero h1 em, .fisfin-x-reading h2 em, .fisfin-x-closing h2 em { color:#4169e1; }
 .fisfin-x-intro h2 em { color:#3023c8; }
@@ -1642,4 +1632,20 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 767px) {
   .fisfin-main { overflow-x: clip; }
   .fisfin-sidebar-brand { padding-top: .9rem; padding-bottom: .9rem; }
+}
+
+
+/* Landing page: restrained hierarchy without decorative page numbering. */
+.fisfin-x-hero { padding-top: clamp(34px, 5vw, 72px); }
+.fisfin-x-hero-grid { padding-top: clamp(28px, 4vw, 56px); }
+.fisfin-x-hero-copy { max-width: 620px; }
+.fisfin-x-hero-bottom { margin-top: clamp(36px, 5vw, 68px); }
+.fisfin-x-hero-bottom > span { letter-spacing: .12em; }
+.fisfin-x-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(220px, 1fr); }
+.fisfin-x-reading-aside { padding-top: 0; }
+.fisfin-x-reliability-heading { align-items: start; }
+@media (max-width: 760px) {
+  .fisfin-x-hero { padding-top: 28px; }
+  .fisfin-x-hero-grid { padding-top: 26px; }
+  .fisfin-x-intro { grid-template-columns: 1fr; }
 }
