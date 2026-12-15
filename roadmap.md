@@ -15,3 +15,5 @@
 - [ ] Module fiscal (bloqué: référentiel fiscal non validé)
 
 - [x] Corriger la configuration Cloud du navigateur et vérifier le chargement des pages.
+
+- [ ] Audit et correction mobile : composants partagés, pages publiques/privées, vérifications 320–430 px, tablette/ordinateur et rapport précis.

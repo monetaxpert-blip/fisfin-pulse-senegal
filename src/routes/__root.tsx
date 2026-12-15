@@ -73,7 +73,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "FISFIN | Votre gestion simplifiée" },
       { name: "description", content: "Plateforme de pilotage financier des PME sénégalaises selon le référentiel SYSCOHADA." },
       { property: "og:title", content: "FISFIN | Votre gestion simplifiée" },

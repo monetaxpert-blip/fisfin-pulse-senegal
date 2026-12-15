@@ -55,7 +55,7 @@ function FiscalYears() {
         ) : (
           <div className="overflow-x-auto">
             <p className="mb-3 text-xs text-muted-foreground">Un exercice clôturé n'est plus modifiable. Il peut être rouvert pour une correction, avec un motif conservé dans l'historique, mais il ne pourra jamais être supprimé.</p>
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[600px] text-sm">
               <thead><tr className="border-b text-left text-muted-foreground"><th className="py-2 pr-4 font-medium">Libellé</th><th className="py-2 pr-4 font-medium">Début</th><th className="py-2 pr-4 font-medium">Fin</th><th className="py-2 pr-4 font-medium">Statut</th><th className="py-2 text-right font-medium">Actions</th></tr></thead>
               <tbody>
                 {ws.fiscalYears.map((f) => {
@@ -149,7 +149,7 @@ function ReopenDialog({ value, onClose, onSaved }: { value: FiscalYear | null; o
             <Label htmlFor="reason">Motif de la réouverture</Label>
             <Textarea id="reason" name="reason" required minLength={10} maxLength={500} rows={4} placeholder="Exemple : correction d'une écriture d'inventaire constatée après la clôture." />
           </div>
-          <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Annuler</Button><Button type="submit" variant="brand" disabled={busy}>Rouvrir l'exercice</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Annuler</Button><Button type="submit" variant="brand" disabled={busy}>Rouvrir l'exercice</Button></div>
         </form>
       </DialogContent>
     </Dialog>
@@ -181,11 +181,11 @@ function FyDialog({ value, onClose, onSaved }: { value: FiscalYear | "new" | nul
         <DialogHeader><DialogTitle>{f ? "Modifier l'exercice" : "Nouvel exercice"}</DialogTitle><DialogDescription>Les exercices d'une même entreprise ne peuvent pas se chevaucher.</DialogDescription></DialogHeader>
         <form key={f?.id ?? "new"} onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5"><Label htmlFor="label">Libellé</Label><Input id="label" name="label" defaultValue={f?.label ?? def.label} required maxLength={50} /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5"><Label htmlFor="start_date">Début</Label><Input id="start_date" name="start_date" type="date" defaultValue={f?.start_date ?? def.start_date} required /></div>
             <div className="space-y-1.5"><Label htmlFor="end_date">Fin</Label><Input id="end_date" name="end_date" type="date" defaultValue={f?.end_date ?? def.end_date} required /></div>
           </div>
-          <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Annuler</Button><Button type="submit" variant="brand" disabled={busy}>Enregistrer</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Annuler</Button><Button type="submit" variant="brand" disabled={busy}>Enregistrer</Button></div>
         </form>
       </DialogContent>
     </Dialog>

@@ -111,7 +111,7 @@ function ShellInner() {
     <div className="fisfin-app flex min-h-screen w-full">
       <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[276px] shrink-0 lg:block"><SidebarContentBlock /></aside>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="fisfin-mobile-sheet border-0 p-0">
+        <SheetContent side="left" className="fisfin-mobile-sheet border-0 p-0" aria-describedby={undefined}>
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SidebarContentBlock onNavigate={() => setOpen(false)} />
         </SheetContent>
@@ -119,7 +119,7 @@ function ShellInner() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="fisfin-topbar sticky top-0 z-20 flex min-h-[76px] items-center gap-3 border-b px-3 sm:px-5 md:px-8">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>
+          <Button variant="ghost" size="icon" className="fisfin-menu-trigger shrink-0 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>
 
           <div className="fisfin-context-switchers flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             {ws.activeCompanies.length > 0 && (
@@ -143,7 +143,7 @@ function ShellInner() {
               <div className="fisfin-context-field min-w-0">
                 <span className="hidden text-[9px] font-bold uppercase tracking-[.16em] text-muted-foreground sm:block">Période</span>
                 <Select value={ws.activeFiscalYear?.id ?? ""} onValueChange={ws.setActiveFiscalYearId}>
-                  <SelectTrigger className="hidden h-10 w-[160px] border-transparent bg-transparent px-2 text-sm font-semibold shadow-none hover:bg-muted/70 sm:flex" aria-label="Période comptable">
+                  <SelectTrigger className="flex h-10 w-full sm:w-[160px] border-transparent bg-transparent px-2 text-sm font-semibold shadow-none hover:bg-muted/70" aria-label="Période comptable">
                     <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
                     <SelectValue placeholder="Exercice" />
                   </SelectTrigger>

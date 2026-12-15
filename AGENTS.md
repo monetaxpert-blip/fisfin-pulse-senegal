@@ -19,3 +19,6 @@
 - Fiscal-year lifecycle rules (closure lock, reasoned reopening, never deletable once closed, archived company freeze) live only in the `fiscal_years_lifecycle` / `fiscal_years_guard_delete` triggers; the UI mirrors them via `fiscalYearDeletion` / `fiscalYearEditable` in src/lib/validation.ts. Why: the database must enforce them even against direct API calls.
 - `public.can_access_company` and `public.is_company_owner` stay SECURITY DEFINER and callable by `authenticated` (linter warning 0029 accepted): RLS needs them, they take only a company id and answer for `auth.uid()`, anon is denied. Helpers taking an arbitrary user id stay in the non-exposed `private` schema. Why: avoids RLS recursion without leaking other users' rights.
 - Database security scenarios live in `supabase/tests/*.sql` as self-rolling-back DO blocks; rerun them after any RLS or trigger change. Why: they exercise RLS with simulated JWT identities.
+
+- Responsive layouts must fix intrinsic sizing at the owning component; never clip page-level overflow or globally override grid/flex layouts. Why: financial tables need local scrolling and unrelated pages need independent compositions.
+- Shared dialogs own viewport-height fallbacks and scrolling; mobile workspace selectors remain visible and use shrinkable columns. Why: touch and iOS users must reach every control without page overflow.

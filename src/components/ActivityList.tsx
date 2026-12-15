@@ -39,13 +39,13 @@ export function ActivityList({ companyId, limit = 8 }: { companyId: string | nul
       {q.data.map((a) => {
         const Icon = a.entity === "entreprise" ? Building2 : CalendarRange;
         return (
-          <li key={a.id} className="flex items-start gap-3 py-3">
+          <li key={a.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 py-3 sm:flex sm:items-start">
             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><Icon className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1 text-sm">
               <span className="font-medium">{describe(a)}</span>
               {reason(a) && <span className="mt-0.5 block break-words text-xs text-muted-foreground">Motif : {reason(a)}</span>}
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(a.created_at)}</span>
+            <span className="col-start-2 shrink-0 text-xs text-muted-foreground">{formatDateTime(a.created_at)}</span>
           </li>
         );
       })}

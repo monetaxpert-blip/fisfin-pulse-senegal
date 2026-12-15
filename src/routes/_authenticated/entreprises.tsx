@@ -109,7 +109,7 @@ function CompanyDialog({ value, onClose }: { value: Company | "new" | null; onCl
 
   return (
     <Dialog open={!!value} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{c ? "Modifier l'entreprise" : "Nouvelle entreprise"}</DialogTitle>
           <DialogDescription>Les champs marqués * sont obligatoires.</DialogDescription>
@@ -127,7 +127,7 @@ function CompanyDialog({ value, onClose }: { value: Company | "new" | null; onCl
           <div className="space-y-1.5"><Label htmlFor="activity_start_date">Début d'activité (facultatif)</Label><Input id="activity_start_date" name="activity_start_date" type="date" defaultValue={c?.activity_start_date ?? ""} /></div>
           <div className="space-y-1.5"><Label htmlFor="fiscal_year_start_month">Mois de début d'exercice *</Label>
             <select id="fiscal_year_start_month" name="fiscal_year_start_month" className={sel} defaultValue={c?.fiscal_year_start_month ?? 1}>{MONTHS_FR.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></div>
-          <div className="flex justify-end gap-2 sm:col-span-2">
+          <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
             <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
             <Button type="submit" variant="brand" disabled={busy}>{c ? "Enregistrer" : "Créer l'entreprise"}</Button>
           </div>

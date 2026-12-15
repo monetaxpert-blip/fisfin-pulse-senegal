@@ -436,7 +436,7 @@ function BalanceImportPage() {
     <div className="space-y-6">
       <PageHeader title="Importer une balance" subtitle={ws.activeCompany.name + " · Exercice " + ws.activeFiscalYear.label} />
       <Panel title="Historique des imports" icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">Les 20 derniers imports de l’entreprise et de l’exercice actifs, y compris les brouillons, analyses et versions validées.</p>
           <Button type="button" size="sm" variant="outline" onClick={() => setHistoryReload((value) => value + 1)} disabled={historyLoading}>{historyLoading ? "Actualisation…" : "Actualiser"}</Button>
         </div>

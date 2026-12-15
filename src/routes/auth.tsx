@@ -123,7 +123,7 @@ function AuthPage() {
         </div>
         <p className="text-xs text-sidebar-muted">Vos données restent strictement privées et isolées par entreprise.</p>
       </aside>
-      <main className="flex items-center justify-center p-6">
+      <main className="flex min-w-0 items-center justify-center p-6">
         <div className="w-full max-w-md">
           <div className="fisfin-auth-mobile-brand mb-8 flex justify-center lg:hidden"><LogoLink className="fisfin-auth-mobile-logo" imgClassName="h-20" /></div>
           {sent ? (
