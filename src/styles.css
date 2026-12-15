@@ -1675,3 +1675,33 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .fisfin-x-reading h2 { font-size: clamp(3.8rem, 14.5vw, 5.4rem); }
   .fisfin-x-reading-desc { font-size: 13px; }
 }
+
+
+/* Footer: logo at left, copyright precisely centered. */
+.fisfin-x-footer { position: relative; }
+.fisfin-x-footer-copyright {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  color: rgba(232,239,255,.72);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+@media (max-width: 560px) {
+  .fisfin-x-footer {
+    min-height: 92px;
+    justify-content: center;
+    padding-bottom: 48px;
+  }
+  .fisfin-x-footer-copyright {
+    top: auto;
+    bottom: 18px;
+    left: 50%;
+    width: 100%;
+    padding-inline: 12px;
+    font-size: 9px;
+  }
+}
