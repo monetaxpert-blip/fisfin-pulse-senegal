@@ -1806,7 +1806,7 @@ img, video, canvas { max-width: 100%; }
 /* iOS Safari fallback: some embedded Safari contexts retain a desktop layout
    viewport even when the physical screen is narrow. Keep the mobile composition
    tied to the device width as well as the CSS viewport width. */
-@media screen and (max-width: 767px), screen and (max-device-width: 767px) {
+@media screen and (max-width: 1024px), screen and (max-device-width: 1024px) {
   .fisfin-x-site {
     width: 100%;
     max-width: 100%;
