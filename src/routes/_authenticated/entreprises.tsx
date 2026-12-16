@@ -47,10 +47,10 @@ function Companies() {
           {ws.companies.map((c) => {
             const active = ws.activeCompany?.id === c.id;
             return (
-              <div key={c.id} data-scroll-reveal className={`fisfin-company-card rounded-2xl border bg-card p-5 shadow-card ${active ? "ring-2 ring-primary" : ""} ${c.archived_at ? "opacity-60" : ""}`}>
-                <div className="flex items-start justify-between gap-3">
+              <div key={c.id} data-scroll-reveal className={`fisfin-company-card min-w-0 rounded-2xl border bg-card p-5 shadow-card ${active ? "ring-2 ring-primary" : ""} ${c.archived_at ? "opacity-60" : ""}`}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold text-navy">{c.name}</h3>
+                    <h3 className="break-words font-bold text-navy">{c.name}</h3>
                     <p className="text-sm text-muted-foreground">{c.legal_form} · {c.sector}</p>
                   </div>
                   {active && <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-primary"><CheckCircle2 className="h-3.5 w-3.5" />Active</span>}

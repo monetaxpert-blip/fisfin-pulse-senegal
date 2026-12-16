@@ -16,4 +16,5 @@
 
 - [x] Corriger la configuration Cloud du navigateur et vérifier le chargement des pages.
 
-- [ ] Audit et correction mobile : composants partagés, pages publiques/privées, vérifications 320–430 px, tablette/ordinateur et rapport précis.
+- [x] Corrections mobiles à la source et tests Chromium : 320, 375, 390, 414, 430, 768, 1024 et 1280 px ; fenêtres, navigation, tableaux et aperçu d’import.
+- [ ] Vérification sur iPhone 7 Plus / Safari réel et site republié : appareil et publication nécessaires.
