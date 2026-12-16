@@ -10,6 +10,9 @@ import { cloudBrowserDefines } from "./config/cloud-env";
 
 export default defineConfig({
   vite: {
+    // iPhone 7 Plus is limited to Safari 15.x. Keep generated CSS syntax
+    // compatible with that engine (notably legacy max-width media queries).
+    css: { target: "safari15" },
     define: cloudBrowserDefines(loadEnv("", process.cwd(), "VITE_")),
   },
   tanstackStart: {
