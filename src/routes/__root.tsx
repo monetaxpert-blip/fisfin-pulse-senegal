@@ -105,6 +105,49 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <style>{String.raw`
+/* Legacy media-query fallback: iOS Safari 15 (iPhone 7 Plus). Kept inline
+   so the CSS optimizer cannot rewrite max-width into unsupported range syntax. */
+@media only screen and (max-width: 1024px) {
+  .fisfin-x-links, .fisfin-x-actions { display: none !important; }
+  .fisfin-x-menu { display: inline-flex !important; }
+  .fisfin-x-nav-inner {
+    display: flex !important; width: calc(100% - 32px) !important;
+    min-height: 68px !important; height: 68px !important;
+    margin: 0 auto !important; align-items: center !important;
+    justify-content: space-between !important; gap: 16px !important;
+  }
+  .fisfin-x-nav .fisfin-x-logo { display: inline-flex !important; min-width: 0 !important; max-width: calc(100% - 58px) !important; }
+  .fisfin-x-nav .fisfin-x-logo img { display: block !important; height: 34px !important; width: auto !important; max-width: 148px !important; object-fit: contain !important; }
+  .fisfin-x-hero { width: 100% !important; min-height: 0 !important; padding: 88px 22px 24px !important; box-sizing: border-box !important; }
+  .fisfin-x-hero-grid { display: flex !important; width: 100% !important; min-width: 0 !important; min-height: 0 !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; margin: 18px auto 24px !important; }
+  .fisfin-x-hero-copy { width: 100% !important; min-width: 0 !important; padding: 22px 0 0 !important; }
+  .fisfin-x-hero h1 { max-width: 100% !important; font-size: 56px !important; line-height: .98 !important; letter-spacing: -.075em !important; }
+  .fisfin-x-lead { width: 100% !important; max-width: 38rem !important; font-size: 14px !important; line-height: 1.8 !important; }
+  .fisfin-x-monument { width: 100% !important; max-width: 390px !important; margin: 0 auto !important; }
+  .fisfin-x-intro, .fisfin-x-reading, .fisfin-x-reliability, .fisfin-x-closing { display: block !important; width: 100% !important; min-width: 0 !important; padding: 72px 22px !important; box-sizing: border-box !important; }
+  .fisfin-x-intro-main, .fisfin-x-intro-aside, .fisfin-x-reading-aside { min-width: 0 !important; width: 100% !important; }
+  .fisfin-x-intro-aside { margin-top: 28px !important; }
+  .fisfin-x-process { width: 100% !important; min-width: 0 !important; padding: 72px 22px 82px !important; box-sizing: border-box !important; }
+  .fisfin-x-process-head { display: block !important; margin-bottom: 30px !important; }
+  .fisfin-x-process-row { display: grid !important; grid-template-columns: 34px 28px minmax(0,1fr) 20px !important; grid-template-rows: auto auto !important; grid-template-areas: "number icon title arrow" ". . description description" !important; align-items: center !important; column-gap: 11px !important; row-gap: 12px !important; min-width: 0 !important; padding: 22px 0 !important; }
+  .fisfin-x-step-no { grid-area: number !important; }
+  .fisfin-x-step-icon { grid-area: icon !important; width: 22px !important; height: 22px !important; }
+  .fisfin-x-process-row h3 { grid-area: title !important; min-width: 0 !important; margin: 0 !important; font-size: 24px !important; line-height: 1.12 !important; overflow-wrap: break-word !important; }
+  .fisfin-x-process-row p { grid-area: description !important; min-width: 0 !important; max-width: 34rem !important; margin: 0 !important; font-size: 12px !important; line-height: 1.75 !important; overflow-wrap: break-word !important; }
+  .fisfin-x-step-arrow { grid-area: arrow !important; justify-self: end !important; }
+  .fisfin-x-indicators { margin-top: 42px !important; }
+  .fisfin-x-principles { display: block !important; margin-top: 38px !important; }
+  .fisfin-x-principles article, .fisfin-x-principles article + article { min-width: 0 !important; padding: 24px 0 !important; border-left: 0 !important; }
+  .fisfin-x-footer { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; gap: 18px !important; padding: 22px !important; }
+}
+@media only screen and (max-width: 380px) {
+  .fisfin-x-hero, .fisfin-x-intro, .fisfin-x-process, .fisfin-x-reading, .fisfin-x-reliability, .fisfin-x-closing { padding-left: 18px !important; padding-right: 18px !important; }
+  .fisfin-x-hero h1 { font-size: 46px !important; }
+  .fisfin-x-process-row { grid-template-columns: 28px 24px minmax(0,1fr) 18px !important; column-gap: 8px !important; }
+  .fisfin-x-process-row h3 { font-size: 21px !important; }
+}
+`}</style>
         {children}
         <Scripts />
       </body>
