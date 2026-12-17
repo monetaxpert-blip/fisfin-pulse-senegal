@@ -38,10 +38,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
-  it("ne force pas de correspondance pour un libellé inconnu", () => {
+  it("ne force pas de correspondance pour un compte d'attente 471 non détaillé", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "471", "Compte d'attente divers"));
     expect(suggestion.status).toBe("aucune");
     expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
+  it("reconnaît le compte détaillé 4711 comme autres créances", () => {
+    const suggestion = suggestSyscohadaVariable(line(3, "4711", "Débiteurs divers"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V116");
   });
 
   it("agrège les soldes débiteurs et créditeurs selon la nature SYSCOHADA", () => {
