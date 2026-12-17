@@ -50,6 +50,12 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V116");
   });
 
+  it("reconnaît les fournisseurs d'investissements comme dettes circulantes HAO", () => {
+    const suggestion = suggestSyscohadaVariable(line(4, "481", "Fournisseurs d'investissements"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V216");
+  });
+
   it("agrège les soldes débiteurs et créditeurs selon la nature SYSCOHADA", () => {
     const lines = [
       line(2, "411", "Clients", { closing_debit: 100, closing_credit: null }),
