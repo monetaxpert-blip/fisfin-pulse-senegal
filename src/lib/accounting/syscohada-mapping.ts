@@ -125,6 +125,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "2845", id: "V106", confidence: "Élevé" },
   { prefix: "101", id: "V201", confidence: "Élevé" },
   { prefix: "111", id: "V205", confidence: "Élevé" },
+  { prefix: "120", id: "V207", confidence: "Élevé" },
+  { prefix: "129", id: "V207", confidence: "Élevé" },
   { prefix: "121", id: "V206", confidence: "Élevé" },
   { prefix: "162", id: "V211", confidence: "Élevé" },
   { prefix: "213", id: "V101", confidence: "Élevé" },
@@ -323,7 +325,7 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   const variables = { ...source };
   const derivedIds: string[] = [];
   const missingIds: string[] = [];
-  const absent = new Set(structurallyAbsentVariables);
+  const absent = new Set(structurallyAbsentVariables.filter((id) => id !== "V207"));
   for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
   const derive = (id: string, dependencies: string[], signs: number[] = []) => {
     if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
@@ -341,12 +343,9 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   derive("V117", ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]);
   derive("V121", ["V118", "V119", "V120"]);
   derive("V123", ["V109", "V117", "V121", "V122"]);
-  derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
-  derive("V214", ["V211", "V212", "V213"]);
-  derive("V215", ["V210", "V214"]);
-  derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
-  derive("V224", ["V222", "V223"]);
-  derive("V226", ["V215", "V221", "V224", "V225"]);
+
+  // Reconstitute the income statement first. On an interim trial balance, account
+  // 12 (net income carried to equity) is commonly absent before year-end closing.
   derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
   derive("V310", ["V301", "V305", "V306"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
@@ -357,6 +356,17 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   derive("V334", ["V327", "V333"]);
   derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
   derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
+
+  // If account 12 is not present, carry the calculated period result into equity.
+  // An explicitly absent V207 must not erase a result that can be reconstructed.
+  derive("V207", ["V342"]);
+
+  derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
+  derive("V214", ["V211", "V212", "V213"]);
+  derive("V215", ["V210", "V214"]);
+  derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
+  derive("V224", ["V222", "V223"]);
+  derive("V226", ["V215", "V221", "V224", "V225"]);
   derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };

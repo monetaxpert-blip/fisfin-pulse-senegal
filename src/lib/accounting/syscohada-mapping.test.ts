@@ -38,6 +38,12 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
+  it.each(["120", "129"])("reconnaît le compte de résultat net %s dans les capitaux propres", (accountNumber) => {
+    const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Résultat net de l'exercice"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V207");
+  });
+
   it("ne force pas de correspondance pour un compte d'attente 471 non détaillé", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "471", "Compte d'attente divers"));
     expect(suggestion.status).toBe("aucune");
@@ -200,6 +206,24 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V304"]).toBeUndefined();
     expect(result.missingIds).toContain("V304");
     expect(result.missingIds).toContain("V109");
+  });
+
+  it("réintègre le résultat net calculé dans les capitaux propres si le compte 12 est absent", () => {
+    const result = deriveFinancialVariables({
+      V342: 75,
+      V201: 100,
+      V202: 0,
+      V203: 0,
+      V204: 0,
+      V205: 20,
+      V206: 5,
+      V208: 0,
+      V209: 0,
+    }, ["V207"]);
+
+    expect(result.variables["V207"]).toBe(75);
+    expect(result.variables["V210"]).toBe(200);
+    expect(result.assumedAbsentIds).not.toContain("V207");
   });
 
   it("préserve les résultats et capitaux propres négatifs", () => {
