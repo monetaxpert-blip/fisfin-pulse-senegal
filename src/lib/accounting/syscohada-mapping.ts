@@ -119,12 +119,74 @@ export interface MappingSuggestion {
   candidates: Array<{ id: string; label: string; confidence: string }>;
 }
 
+const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confidence: string }> = [
+  { prefix: "2813", id: "V101", confidence: "Élevé" },
+  { prefix: "2844", id: "V105", confidence: "Élevé" },
+  { prefix: "2845", id: "V106", confidence: "Élevé" },
+  { prefix: "101", id: "V201", confidence: "Élevé" },
+  { prefix: "111", id: "V205", confidence: "Élevé" },
+  { prefix: "121", id: "V206", confidence: "Élevé" },
+  { prefix: "162", id: "V211", confidence: "Élevé" },
+  { prefix: "213", id: "V101", confidence: "Élevé" },
+  { prefix: "244", id: "V105", confidence: "Élevé" },
+  { prefix: "245", id: "V106", confidence: "Élevé" },
+  { prefix: "311", id: "V111", confidence: "Élevé" },
+  { prefix: "401", id: "V218", confidence: "Élevé" },
+  { prefix: "411", id: "V115", confidence: "Élevé" },
+  { prefix: "421", id: "V220", confidence: "Élevé" },
+  { prefix: "425", id: "V116", confidence: "Élevé" },
+  { prefix: "431", id: "V219", confidence: "Élevé" },
+  { prefix: "443", id: "V219", confidence: "Élevé" },
+  { prefix: "444", id: "V219", confidence: "Élevé" },
+  { prefix: "445", id: "V116", confidence: "Élevé" },
+  { prefix: "447", id: "V219", confidence: "Élevé" },
+  { prefix: "471", id: "V116", confidence: "Élevé" },
+  { prefix: "476", id: "V116", confidence: "Élevé" },
+  { prefix: "521", id: "V120", confidence: "Élevé" },
+  { prefix: "571", id: "V120", confidence: "Élevé" },
+  { prefix: "601", id: "V302", confidence: "Élevé" },
+  { prefix: "6031", id: "V303", confidence: "Élevé" },
+  { prefix: "604", id: "V314", confidence: "Élevé" },
+  { prefix: "605", id: "V314", confidence: "Élevé" },
+  { prefix: "612", id: "V316", confidence: "Élevé" },
+  { prefix: "616", id: "V317", confidence: "Élevé" },
+  { prefix: "622", id: "V317", confidence: "Élevé" },
+  { prefix: "624", id: "V317", confidence: "Élevé" },
+  { prefix: "627", id: "V317", confidence: "Élevé" },
+  { prefix: "628", id: "V317", confidence: "Élevé" },
+  { prefix: "631", id: "V317", confidence: "Élevé" },
+  { prefix: "661", id: "V322", confidence: "Élevé" },
+  { prefix: "664", id: "V322", confidence: "Élevé" },
+  { prefix: "671", id: "V331", confidence: "Élevé" },
+  { prefix: "681", id: "V326", confidence: "Élevé" },
+  { prefix: "701", id: "V301", confidence: "Élevé" },
+  { prefix: "706", id: "V306", confidence: "Élevé" },
+];
+
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
-  const accountPrefix = line.account_number.trim();
-  const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountPrefix.toLowerCase()) &&
-    (rawLabel.length === accountPrefix.length || /[\s\-–:/.]/.test(rawLabel[accountPrefix.length] ?? ""));
-  const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountPrefix.length).replace(/^[\s\-–:/.]+/, "") : rawLabel);
+  const accountNumber = line.account_number.trim();
+  const codeRule = SYSCOHADA_ACCOUNT_CODE_RULES
+    .filter((rule) => accountNumber.startsWith(rule.prefix))
+    .sort((a, b) => b.prefix.length - a.prefix.length)[0];
+
+  if (codeRule) {
+    const definition = VARIABLE_BY_ID.get(codeRule.id);
+    if (definition) {
+      return {
+        sourceRow: line.source_row,
+        accountNumber: line.account_number,
+        accountLabel: line.account_label,
+        status: "proposition",
+        suggestedVariableId: definition.id,
+        candidates: [{ id: definition.id, label: definition.label, confidence: codeRule.confidence }],
+      };
+    }
+  }
+
+  const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase()) &&
+    (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+  const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel);
   const matches = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
     [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
