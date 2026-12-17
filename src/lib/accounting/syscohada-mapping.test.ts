@@ -38,6 +38,12 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
+  it.each(["120", "129"])("reconnaît le compte de résultat net %s dans les capitaux propres", (accountNumber) => {
+    const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Résultat net de l'exercice"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V207");
+  });
+
   it("ne force pas de correspondance pour un compte d'attente 471 non détaillé", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "471", "Compte d'attente divers"));
     expect(suggestion.status).toBe("aucune");
