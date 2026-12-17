@@ -323,7 +323,7 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   const variables = { ...source };
   const derivedIds: string[] = [];
   const missingIds: string[] = [];
-  const absent = new Set(structurallyAbsentVariables);
+  const absent = new Set(structurallyAbsentVariables.filter((id) => id !== "V207"));
   for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
   const derive = (id: string, dependencies: string[], signs: number[] = []) => {
     if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
