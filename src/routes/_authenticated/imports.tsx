@@ -29,12 +29,12 @@ const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
 const fields: { key: BalanceColumn; label: string; required?: boolean; aliases: RegExp }[] = [
   { key: "account_number", label: "Numéro de compte", required: true, aliases: /num.*compte|compte.*num|code.*compte|account.*number|^compte$/i },
   { key: "account_label", label: "Intitulé du compte", aliases: /libell|intitul|designation|description/i },
-  { key: "opening_debit", label: "Débit ouverture", aliases: /ouv.*deb|deb.*ouv/i },
-  { key: "opening_credit", label: "Crédit ouverture", aliases: /ouv.*cred|cred.*ouv/i },
+  { key: "opening_debit", label: "Débit ouverture", aliases: /solde.*initial.*deb|initial.*solde.*deb|ouv.*deb|deb.*ouv/i },
+  { key: "opening_credit", label: "Crédit ouverture", aliases: /solde.*initial.*cred|initial.*solde.*cred|ouv.*cred|cred.*ouv/i },
   { key: "period_debit", label: "Débit période", aliases: /deb.*peri|peri.*deb|mouvement.*deb|deb.*mouv/i },
   { key: "period_credit", label: "Crédit période", aliases: /cred.*peri|peri.*cred|mouvement.*cred|cred.*mouv/i },
-  { key: "closing_debit", label: "Débit clôture", aliases: /clot.*deb|solde.*deb|deb.*clot/i },
-  { key: "closing_credit", label: "Crédit clôture", aliases: /clot.*cred|solde.*cred|cred.*clot/i },
+  { key: "closing_debit", label: "Débit clôture", aliases: /solde.*final.*deb|final.*solde.*deb|clot.*deb|deb.*clot/i },
+  { key: "closing_credit", label: "Crédit clôture", aliases: /solde.*final.*cred|final.*solde.*cred|clot.*cred|cred.*clot/i },
 ];
 
 function guessMapping(headers: string[]): BalanceColumnMapping {
@@ -495,7 +495,10 @@ function BalanceImportPage() {
                 <span className="font-medium">{field.label}{field.required ? " *" : " (facultatif)"}</span>
                 <select className="h-10 w-full rounded-md border bg-background px-3" value={mapping[field.key] === undefined ? "" : String(mapping[field.key])} onChange={(e) => { setMapping((current) => ({ ...current, [field.key]: e.target.value === "" ? undefined : Number(e.target.value) })); setResult(null); }}>
                   <option value="">Non associé</option>
-                  {headers.map((header, index) => <option key={index} value={index}>{header || `Colonne ${index + 1}`}</option>)}
+                  {headers.map((header, index) => {
+                    const usedByAnotherField = fields.some((otherField) => otherField.key !== field.key && mapping[otherField.key] === index);
+                    return <option key={index} value={index} disabled={usedByAnotherField}>{header || `Colonne ${index + 1}`}{usedByAnotherField ? " · déjà utilisée" : ""}</option>;
+                  })}
                 </select>
               </label>
             ))}
