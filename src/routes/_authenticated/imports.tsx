@@ -69,6 +69,7 @@ function BalanceImportPage() {
   const [persistedImportId, setPersistedImportId] = useState<string | null>(null);
   const [sourceUploaded, setSourceUploaded] = useState(false);
   const [persistedStatus, setPersistedStatus] = useState<string | null>(null);
+  const [persistError, setPersistError] = useState<string | null>(null);
   const [persistedIssues, setPersistedIssues] = useState<Array<{ id: string; code: string; severity: string; message: string; source_row: number | null; acknowledged_at: string | null }>>([]);
   const [replaceExisting, setReplaceExisting] = useState(false);
   const [replacementReason, setReplacementReason] = useState("");
@@ -145,6 +146,7 @@ function BalanceImportPage() {
     setPersistedImportId(null);
     setSourceUploaded(false);
     setPersistedStatus(null);
+    setPersistError(null);
     setPersistedIssues([]);
     setReplaceExisting(false);
     setReplacementReason("");
@@ -313,6 +315,7 @@ function BalanceImportPage() {
       return toast.error("Indiquez un nombre de mois valide, entre 1 et 12.");
     }
 
+    setPersistError(null);
     setPersisting(true);
     try {
       let importId = persistedImportId;
@@ -364,11 +367,14 @@ function BalanceImportPage() {
         },
       });
       setPersistedStatus(processed.status);
+      setPersistError(null);
       setPersistedIssues(processed.issues);
       setHistoryReload((value) => value + 1);
       toast.success(`Balance enregistrée et relue côté serveur : ${processed.summary.includedLines} ligne(s) incluses, ${processed.summary.blockingIssues} anomalie(s) bloquante(s).`);
     } catch (error) {
-      toast.error((error as Error).message || "L'enregistrement sécurisé a échoué. Vous pouvez réessayer sans retéléverser le fichier.");
+      const message = (error as Error).message || "L'enregistrement sécurisé a échoué. Vous pouvez réessayer sans retéléverser le fichier.";
+      setPersistError(message);
+      toast.error(message);
     } finally {
       setPersisting(false);
     }
@@ -629,6 +635,8 @@ function BalanceImportPage() {
                 <Button type="button" variant="brand" onClick={saveAndProcess} disabled={persisting || !aggregation?.readyToCalculate || !fileBuffer}>
                   {persisting ? "Enregistrement et contrôle…" : persistedImportId ? "Relancer le contrôle serveur" : "Enregistrer et contrôler sur serveur"}
                 </Button>
+                {persistError && <p role="alert" className="w-full text-xs text-destructive">{persistError}</p>}
+                {persistedImportId && persistedStatus === null && !persisting && sourceUploaded && <p role="status" className="w-full text-xs text-amber-700">Le fichier est téléversé, mais le contrôle serveur n'a pas encore abouti. Vous pouvez relancer le contrôle sans retéléverser le fichier.</p>}
               </div>
               {persistedImportId && <div className="space-y-3 rounded-lg bg-muted/30 p-3 text-sm">
                 <p><strong>Import :</strong> {persistedImportId.slice(0, 8)}… · <strong>État :</strong> {persistedStatus ?? (sourceUploaded ? "fichier téléversé" : "brouillon")}</p>
@@ -656,6 +664,7 @@ function BalanceImportPage() {
                 <div>
                   <h3 className="font-semibold">5. Analyse financière calculée</h3>
                   <p className="mt-1 text-xs text-muted-foreground">Les valeurs manquantes restent non calculables. Aucun TFT n'a été inventé et aucun exercice N-1 n'a été importé dans cette analyse.</p>
+                  <p className="mt-2 rounded-md border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">Prévisualisation locale uniquement : ces résultats ne sont pas encore enregistrés et ne sont pas visibles dans la page « Analyse financière ». Pour les conserver, terminez le contrôle serveur puis validez définitivement la balance.</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {Object.entries(indicators).map(([id, item]) => (
