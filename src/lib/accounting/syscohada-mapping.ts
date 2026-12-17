@@ -140,7 +140,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "444", id: "V219", confidence: "Élevé" },
   { prefix: "445", id: "V116", confidence: "Élevé" },
   { prefix: "447", id: "V219", confidence: "Élevé" },
-  { prefix: "471", id: "V116", confidence: "Élevé" },
+  { prefix: "4711", id: "V116", confidence: "Élevé" },
   { prefix: "476", id: "V116", confidence: "Élevé" },
   { prefix: "521", id: "V120", confidence: "Élevé" },
   { prefix: "571", id: "V120", confidence: "Élevé" },
