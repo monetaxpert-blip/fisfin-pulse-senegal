@@ -202,6 +202,24 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.missingIds).toContain("V109");
   });
 
+  it("réintègre le résultat net calculé dans les capitaux propres si le compte 12 est absent", () => {
+    const result = deriveFinancialVariables({
+      V342: 75,
+      V201: 100,
+      V202: 0,
+      V203: 0,
+      V204: 0,
+      V205: 20,
+      V206: 5,
+      V208: 0,
+      V209: 0,
+    }, ["V207"]);
+
+    expect(result.variables["V207"]).toBe(75);
+    expect(result.variables["V210"]).toBe(200);
+    expect(result.assumedAbsentIds).not.toContain("V207");
+  });
+
   it("préserve les résultats et capitaux propres négatifs", () => {
     const result = deriveFinancialVariables({
       V201: 10, V202: 0, V203: 0, V204: 0, V205: 0, V206: -30, V207: -20, V208: 0, V209: 0,
