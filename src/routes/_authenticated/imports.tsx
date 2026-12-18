@@ -628,9 +628,12 @@ function BalanceImportPage() {
                         <td className="whitespace-nowrap px-3 py-2">{line.source_row} · {line.account_number}</td>
                         <td className="max-w-56 px-3 py-2">{line.account_label ?? "Intitulé absent"}</td>
                         <td className="px-3 py-2">
-                          {suggestion.status === "proposition" && candidate
-                            ? <span>{candidate.id} · {candidate.label} <span className="text-muted-foreground">({candidate.confidence})</span></span>
-                            : suggestion.status === "ambigue" ? "Correspondance ambiguë" : "Aucune correspondance exacte"}
+                          <div className="space-y-1">
+                            {suggestion.status === "proposition" && candidate
+                              ? <span>{candidate.id} · {candidate.label} <span className="text-muted-foreground">({candidate.confidence})</span></span>
+                              : suggestion.status === "ambigue" ? "Correspondance ambiguë" : "Aucune correspondance exacte"}
+                            {suggestion.reason && <p className="max-w-72 text-xs text-muted-foreground">{suggestion.reason}</p>}
+                          </div>
                         </td>
                         <td className="px-3 py-2">
                           <select className="h-9 w-full min-w-72 rounded-md border bg-background px-2" value={assignments[line.source_row] ?? ""} disabled={excluded} onChange={(event) => setLineAssignment(line.source_row, event.target.value)}>
