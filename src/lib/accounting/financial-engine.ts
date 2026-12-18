@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.3.0";
+export const FINANCIAL_ENGINE_VERSION = "1.4.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -35,6 +35,7 @@ export type FinancialVariables = Record<string, number | null | undefined>;
 
 export interface FinancialPeriod {
   variables: FinancialVariables;
+  openingVariables?: FinancialVariables;
   durationMonths?: number;
   tftProvided?: boolean;
   serviceBusinessWithoutStock?: boolean;
@@ -75,9 +76,9 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / V401", unit: "années" },
-  IND023: { name: "Durée de stockage des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
-  IND024: { name: "Délai de recouvrement des créances clients", formula: "V115 / V310 × 360", unit: "jours" },
-  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND023: { name: "Durée moyenne de stockage des stocks", formula: "(Moyenne(V111) + Moyenne(V112) + Moyenne(V113)) / (V302+V303+V312+V313+V314+V315) × jours de la période (base 30/360)", unit: "jours" },
+  IND024: { name: "Délai moyen de recouvrement des créances clients", formula: "Moyenne(V115) / V310 × jours de la période (base 30/360)", unit: "jours" },
+  IND025: { name: "Délai moyen de règlement des dettes fournisseurs", formula: "Moyenne(V218) / (V302+V303+V312+V313+V314+V315) × jours de la période (base 30/360)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
   IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
   IND028: { name: "Taux de conversion du résultat net en trésorerie", formula: "V403 / V342", unit: "x" },
@@ -221,6 +222,13 @@ function get(period: FinancialPeriod, key: string): number | null {
   return isNumber(value) ? value : null;
 }
 
+function averageBalance(period: FinancialPeriod, key: string): number | null {
+  if (period.structurallyAbsentVariables?.includes(key)) return 0;
+  const opening = period.openingVariables?.[key];
+  const closing = get(period, key);
+  return isNumber(opening) && closing !== null ? (opening + closing) / 2 : null;
+}
+
 function ratio(
   id: IndicatorId,
   numerator: number | null,
@@ -348,34 +356,43 @@ export function calculateFinancialIndicators(
   out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
   out.IND022 = ratio("IND022", get(current, "V214"), get(current, "V401"), ["V214", "V401"], "positive");
 
-  const purchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
+  const purchases = sumValues(current, ["V302", "V303", "V312", "V313", "V314", "V315"]);
   const stockVariableIds = ["V111", "V112", "V113"];
-  const stocks = sumValues(current, stockVariableIds);
+  const averageStocks = stockVariableIds.map((id) => averageBalance(current, id));
+  const stocks = averageStocks.every(isNumber) ? averageStocks.reduce((total, value) => total + value, 0) : null;
   const negativeStockCategories = stockVariableIds.filter((id) => {
-    const value = get(current, id);
-    return value !== null && value < 0;
+    const closing = get(current, id);
+    const opening = current.openingVariables?.[id];
+    return (closing !== null && closing < 0) || (isNumber(opening) && opening < 0);
   });
+  const periodDays = isNumber(current.durationMonths) && current.durationMonths > 0 ? current.durationMonths * 30 : null;
   if (current.serviceBusinessWithoutStock && stocks === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
   } else if (negativeStockCategories.length > 0) {
     const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
-    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), `Un solde créditeur anormal est détecté sur : ${labels}. Vérifiez la balance avant de calculer la durée de stockage.`);
-  } else if (purchases === null || stocks === null) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), `Un solde créditeur anormal est détecté à l'ouverture ou à la clôture sur : ${labels}. Vérifiez la balance avant de calculer la durée de stockage.`);
+  } else if (purchases === null || stocks === null || periodDays === null) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Stocks moyens, achats consommés ou durée de période manquants. Les soldes d'ouverture et de clôture sont nécessaires.");
   } else if (purchases <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
-    out.IND023 = result("IND023", (stocks / purchases) * 360, "calcule", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stock de clôture rapporté aux achats consommés, sur une convention de 360 jours.");
+    out.IND023 = result("IND023", (stocks / purchases) * periodDays, "calcule", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Stock moyen d'ouverture et de clôture rapporté aux achats consommés, sur la durée réelle de la période selon la convention 30/360.");
   }
 
-  out.IND024 = ratio("IND024", get(current, "V115"), get(current, "V310"), ["V115", "V310"], "positive");
-  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * 360, explanation: "Délai clients calculé sur une convention de 360 jours ; base CA HT documentée." };
-  out.IND025 = purchases === null
-    ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
-    : purchases <= 0
-      ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
-      : ratio("IND025", get(current, "V218"), purchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
-  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * 360, explanation: "Délai fournisseurs calculé sur une convention de 360 jours." };
+  const averageReceivables = averageBalance(current, "V115");
+  out.IND024 = averageReceivables === null || averageReceivables < 0 || periodDays === null
+    ? unavailable("IND024", ["V115", "V310"], "Solde moyen des créances clients ou durée de période manquant ; les soldes d'ouverture et de clôture sont nécessaires.")
+    : ratio("IND024", averageReceivables, get(current, "V310"), ["V115", "V310"], "positive");
+  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * periodDays, explanation: "Délai calculé sur la créance client moyenne d'ouverture et de clôture, le chiffre d'affaires HT et la durée de période selon la convention 30/360." };
+  const averagePayables = averageBalance(current, "V218");
+  out.IND025 = averagePayables === null || averagePayables < 0 || periodDays === null
+    ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Solde moyen des dettes fournisseurs ou durée de période manquant ; les soldes d'ouverture et de clôture sont nécessaires.")
+    : purchases === null
+      ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
+      : purchases <= 0
+        ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
+        : ratio("IND025", averagePayables, purchases, ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "positive");
+  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, explanation: "Délai calculé sur la dette fournisseur moyenne d'ouverture et de clôture, les achats consommés HT et la durée de période selon la convention 30/360." };
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
