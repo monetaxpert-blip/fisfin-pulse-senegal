@@ -311,6 +311,7 @@ export interface VariableAggregationResult {
   variables: Record<string, number>;
   /** Soldes d'ouverture agrégés, uniquement lorsqu'ils sont réellement fournis dans le classeur. */
   openingVariables: Record<string, number>;
+  openingIncompleteVariableIds: string[];
   unmappedRows: number[];
   excludedRows: number[];
   issues: string[];
@@ -342,6 +343,7 @@ export function aggregateMappedBalanceLines(
   const excluded = new Set(options.excludedSourceRows ?? []);
   const variables: Record<string, number> = {};
   const openingVariables: Record<string, number> = {};
+  const openingIncompleteVariables = new Set<string>();
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -399,16 +401,21 @@ export function aggregateMappedBalanceLines(
     if (isBalance && options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined) {
       const openingDebitRaw = line.opening_debit;
       const openingCreditRaw = line.opening_credit;
-      if (openingDebitRaw !== null && openingCreditRaw !== null) {
+      if (openingDebitRaw === null || openingCreditRaw === null) {
+        openingIncompleteVariables.add(variableId);
+      } else if (!openingIncompleteVariables.has(variableId)) {
         const openingSigned = debitNature ? openingDebitRaw - openingCreditRaw : openingCreditRaw - openingDebitRaw;
         openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
       }
     }
   }
 
+  for (const variableId of openingIncompleteVariables) delete openingVariables[variableId];
+
   return {
     variables,
     openingVariables,
+    openingIncompleteVariableIds: [...openingIncompleteVariables],
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
     issues,
