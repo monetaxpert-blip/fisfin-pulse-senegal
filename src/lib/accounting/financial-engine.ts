@@ -368,7 +368,7 @@ export function calculateFinancialIndicators(
   const stocks = sumValues(current, stockVariableIds);
   const openingBalancePeriod: FinancialPeriod = {
     variables: current.openingVariables ?? {},
-    structurallyAbsentVariables: current.structurallyAbsentVariables,
+    ...(current.structurallyAbsentVariables ? { structurallyAbsentVariables: current.structurallyAbsentVariables } : {}),
   };
   const openingStocks = current.openingBalancesComplete
     ? sumRequired(openingBalancePeriod, stockVariableIds)
