@@ -157,7 +157,7 @@ function BalanceImportPage() {
     tftProvided: false,
     structurallyAbsentVariables,
     derivedVariableIds: derivedVariables.derivedIds,
-  } : null, [derivedVariables, openingDerivedVariables, aggregation, structurallyAbsentVariables]);
+  } : null, [adjustedFinancialVariables, openingDerivedVariables, aggregation, structurallyAbsentVariables]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
