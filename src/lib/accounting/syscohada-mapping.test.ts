@@ -101,7 +101,7 @@ describe("SYSCOHADA account mapping", () => {
     ["2844", "Amortissements matériel et mobilier", "V105"],
     ["2845", "Amortissements matériel de transport", "V106"],
     ["291", "Dépréciations des immobilisations incorporelles", "V101"],
-    ["2931", "Dépréciations des bâtiments", "V103"],
+    ["2932", "Dépréciations des bâtiments", "V103"],
     ["294", "Dépréciations du matériel", "V105"],
     ["295", "Dépréciations du matériel de transport", "V106"],
     ["391", "Dépréciations des stocks de marchandises", "V111"],
