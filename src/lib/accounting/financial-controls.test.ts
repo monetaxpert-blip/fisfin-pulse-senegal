@@ -49,6 +49,18 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
+  it("détecte aussi un stock créditeur à l'ouverture", () => {
+    const controls = evaluateFinancialControls(
+      {
+        variables: { V111: 0, V112: 0, V113: 0 },
+        openingVariables: { V111: -1_000, V112: 0, V113: 0 },
+        openingBalancesComplete: true,
+      },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
+  });
+
   it("signale un sens anormal des soldes de trésorerie", () => {
     const controls = evaluateFinancialControls(
       { variables: { V120: -5_000, V223: 0 } },
