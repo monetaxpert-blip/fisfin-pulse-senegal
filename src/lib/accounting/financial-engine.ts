@@ -169,6 +169,14 @@ export function getFinancialVariableName(id: string): string {
   return FINANCIAL_VARIABLE_LABELS[id] ?? id;
 }
 
+export function isFinancialVariableAffectedByAssumptions(id: string, period: FinancialPeriod): boolean {
+  return dependsOnAssumedAbsent(
+    id,
+    new Set(period.structurallyAbsentVariables ?? []),
+    new Set(period.derivedVariableIds ?? []),
+  );
+}
+
 export function getReadableFinancialFormula(id: IndicatorId): string {
   return DEFINITIONS[id].formula.replace(
     /\b(V\d{3})(_N-1|_N)?\b|\b(IND\d{3})\b/g,
