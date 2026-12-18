@@ -444,6 +444,13 @@ export function aggregateMappedBalanceLines(
       continue;
     }
 
+    const sideMapping = getBalanceSideMapping(line);
+    if (sideMapping && variableId !== sideMapping.variableId) {
+      const expectedLabel = VARIABLE_BY_ID.get(sideMapping.variableId)?.label ?? sideMapping.variableId;
+      issues.push(`Ligne ${line.source_row} : le solde de clôture impose un reclassement vers « ${expectedLabel} ». L'affectation actuelle « ${definition.label} » fausserait la présentation du bilan.`);
+      continue;
+    }
+
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
     const debitField = isBalance ? "closing_debit" : "period_debit";
     const creditField = isBalance ? "closing_credit" : "period_credit";
@@ -468,14 +475,12 @@ export function aggregateMappedBalanceLines(
     if (isBalance && options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined) {
       const openingDebitRaw = line.opening_debit;
       const openingCreditRaw = line.opening_credit;
-      if (openingDebitRaw !== null || openingCreditRaw !== null) {
-        const openingDebit = openingDebitRaw ?? 0;
-        const openingCredit = openingCreditRaw ?? 0;
-        const openingSigned = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId)
-          ? openingDebit - openingCredit
-          : openingCredit - openingDebit;
-        openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
-      }
+      const openingDebit = openingDebitRaw ?? 0;
+      const openingCredit = openingCreditRaw ?? 0;
+      const openingSigned = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId)
+        ? openingDebit - openingCredit
+        : openingCredit - openingDebit;
+      openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
     }
   }
 
