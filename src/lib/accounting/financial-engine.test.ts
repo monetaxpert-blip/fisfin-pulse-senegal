@@ -6,14 +6,15 @@ import {
   calculateHorizontalAnalysis,
   calculateVerticalAnalysis,
   getFinancialIndicatorName,
+  getFinancialVariableName,
   getReadableFinancialFormula,
   type FinancialPeriod,
 } from "./financial-engine";
 
 const currentVariables: Record<string, number> = {
-  V301: 500, V302: 100, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
+  V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 10, V317: 10,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
-  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
+  V109: 500, V110: 4, V111: 20, V112: 10, V113: 0, V114: 10, V115: 30, V116: 5,
   V117: 80, V121: 50, V123: 1000, V201: 100, V210: 250, V214: 150,
   V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
@@ -21,6 +22,7 @@ const currentVariables: Record<string, number> = {
 
 const current: FinancialPeriod = {
   variables: currentVariables,
+  openingVariables: { V111: 20, V112: 10, V115: 30, V218: 15, V210: 250, V123: 1000 },
   durationMonths: 12,
   tftProvided: true,
 };
@@ -48,19 +50,24 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND016.value).toBe(52);
     expect(indicators.IND017.value).toBe(30);
     expect(indicators.IND018.value).toBeCloseTo(130 / 120, 6);
-    expect(indicators.IND019.value).toBeCloseTo(95 / 120, 6);
+    expect(indicators.IND019.value).toBeCloseTo(100 / 120, 6);
     expect(indicators.IND020.value).toBeCloseTo(50 / 120, 6);
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
-    expect(indicators.IND023.value).toBe(90);
+    expect(indicators.IND023.value).toBeCloseTo((30 / 130) * 360, 6);
     expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
     expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 360, 6);
-    expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
-    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 140) * 360, 6);
+    expect(indicators.IND026.value).toBeCloseTo((30 / 130) * 360 + 10.8, 6);
+    expect(indicators.IND027.value).toBeCloseTo((30 / 130) * 360 + 10.8 - (15 / 140) * 360, 6);
+    expect(indicators.IND024.status).toBe("a_verifier");
+    expect(indicators.IND025.status).toBe("a_verifier");
+    expect(indicators.IND026.status).toBe("a_verifier");
+    expect(indicators.IND027.status).toBe("a_verifier");
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
-    expect(Object.values(indicators).every((indicator) => indicator.status === "calcule")).toBe(true);
+    expect(indicators.IND023.status).toBe("calcule");
+    expect(Object.values(indicators).some((indicator) => indicator.status === "a_verifier")).toBe(true);
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
@@ -94,8 +101,10 @@ describe("FISFIN financial indicator engine", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
     expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
-    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
-    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
+    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (période courante)");
+    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (période comparable précédente)");
+    expect(getFinancialVariableName("V118")).toBe("Titres de placement");
+    expect(getFinancialVariableName("V212")).toBe("Dettes de location-acquisition");
     for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
       expect(getReadableFinancialFormula(id)).not.toMatch(/\b(?:V\d{3}|IND\d{3})\b/);
     }
@@ -125,10 +134,37 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND014.status).toBe("a_verifier");
   });
 
-  it("désactive la croissance si les exercices ne couvrent pas chacun 12 mois", () => {
+  it("désactive la croissance si les périodes comparées ne couvrent pas la même durée", () => {
     const indicators = calculateFinancialIndicators({ ...current, durationMonths: 9 }, previous);
     expect(indicators.IND001.status).toBe("non_applicable");
     expect(indicators.IND001.value).toBeNull();
+  });
+
+  it("calcule la croissance entre deux périodes cumulées de même durée", () => {
+    const currentYtd = { ...current, durationMonths: 3 };
+    const previousYtd = { variables: { V310: 800, V321: 350 }, durationMonths: 3 };
+    const indicators = calculateFinancialIndicators(currentYtd, previousYtd);
+    expect(indicators.IND001.value).toBe(25);
+    expect(indicators.IND002.value).toBeCloseTo(14.285714, 5);
+  });
+
+  it("annualise la CAF avant de présenter une capacité de remboursement en années", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V214: 150, V401: 30 },
+      durationMonths: 3,
+    });
+    expect(indicators.IND022.value).toBeCloseTo(1.25, 8);
+  });
+
+  it("ajuste les délais de rotation à la durée réelle d'une période cumulée", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 0, V113: 0, V302: 40, V303: 0, V312: 0, V313: 0, V315: 0, V310: 100, V115: 10, V218: 5, V314: 0, V316: 0, V317: 0 },
+      openingVariables: { V111: 20, V112: 0, V115: 10, V218: 5 },
+      durationMonths: 3,
+    });
+    expect(indicators.IND023.value).toBeCloseTo(45, 8);
+    expect(indicators.IND024.value).toBeCloseTo(9, 8);
+    expect(indicators.IND025.value).toBeCloseTo(11.25, 8);
   });
 
   it("n'invente jamais les flux de trésorerie quand le TFT est absent", () => {
