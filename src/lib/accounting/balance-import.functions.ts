@@ -1,4 +1,5 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,6 +96,42 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const processingToken = randomUUID();
+    const processingStartedAt = new Date().toISOString();
+    const lockTimeoutMs = 30 * 60 * 1000;
+    const { data: claimedImport, error: claimError } = await supabaseAdmin
+      .from("balance_imports")
+      .update({ processing_token: processingToken, processing_started_at: processingStartedAt })
+      .eq("id", visibleImport.id)
+      .is("processing_token", null)
+      .select("id")
+      .maybeSingle();
+    if (claimError) throw new Error("Impossible de verrouiller cet import pour son traitement : " + claimError.message);
+    if (!claimedImport) {
+      const { data: currentLock, error: lockReadError } = await supabaseAdmin
+        .from("balance_imports")
+        .select("processing_token, processing_started_at")
+        .eq("id", visibleImport.id)
+        .maybeSingle();
+      if (lockReadError) throw new Error("Impossible de vérifier le verrou de traitement de cet import.");
+      const lockStartedAt = currentLock?.processing_started_at ? Date.parse(currentLock.processing_started_at) : NaN;
+      const lockIsStale = Boolean(currentLock?.processing_token) && Number.isFinite(lockStartedAt) && Date.now() - lockStartedAt >= lockTimeoutMs;
+      if (!lockIsStale || !currentLock?.processing_token || !currentLock.processing_started_at) {
+        throw new Error("Un contrôle serveur est déjà en cours pour cet import. Patientez avant de le relancer.");
+      }
+      const { data: reclaimedImport, error: reclaimError } = await supabaseAdmin
+        .from("balance_imports")
+        .update({ processing_token: processingToken, processing_started_at: processingStartedAt })
+        .eq("id", visibleImport.id)
+        .eq("processing_token", currentLock.processing_token)
+        .eq("processing_started_at", currentLock.processing_started_at)
+        .select("id")
+        .maybeSingle();
+      if (reclaimError) throw new Error("Impossible de reprendre le verrou de traitement expiré : " + reclaimError.message);
+      if (!reclaimedImport) throw new Error("Le verrou de traitement vient d'être repris par une autre session. Relancez dans quelques instants.");
+    }
+
+    try {
     const { data: sourceFile, error: downloadError } = await supabaseAdmin.storage.from("balances").download(expectedPath);
     if (downloadError || !sourceFile) throw new Error("Le fichier source privé est introuvable. Vérifiez le téléversement avant de relancer l'analyse.");
 
@@ -454,4 +491,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       summary,
       issues: persistedIssues ?? [],
     };
+    } finally {
+      const { error: releaseError } = await supabaseAdmin
+        .from("balance_imports")
+        .update({ processing_token: null, processing_started_at: null })
+        .eq("id", visibleImport.id)
+        .eq("processing_token", processingToken);
+      if (releaseError) console.error("[FISFIN] Impossible de libérer le verrou de traitement :", releaseError.message);
+    }
   });
