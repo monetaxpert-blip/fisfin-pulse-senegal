@@ -166,7 +166,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       const candidate = suggestion.candidates[0];
       if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé" || candidate.id === assignedVariableId) continue;
 
-      if (line.account_number.startsWith("758") && assignedVariableId !== "V320") {
+      if (line.account_number.trim().startsWith("758") && assignedVariableId !== "V320") {
         throw new Error(`Affectation SYSCOHADA incorrecte pour le compte ${line.account_number} : les produits divers 758 relèvent des autres produits des activités ordinaires (V320), jamais des produits HAO (V336). Corrigez l'affectation avant de poursuivre.`);
       }
 
