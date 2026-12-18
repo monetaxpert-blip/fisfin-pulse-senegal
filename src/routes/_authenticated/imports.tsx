@@ -233,19 +233,32 @@ function BalanceImportPage() {
     if (!result) return;
     const next = { ...assignments };
     let applied = 0;
+    let correctedLegacy = 0;
+    const obsoleteMappings: Record<string, string> = {
+      "758:V336": "V320",
+      "781:V324": "V325",
+    };
     for (const line of result.lines) {
-      if (excludedRows.includes(line.source_row) || next[line.source_row]) continue;
+      if (excludedRows.includes(line.source_row)) continue;
       const suggestion = suggestSyscohadaVariable(line);
       const candidate = suggestion.candidates[0];
-      if (suggestion.status === "proposition" && candidate?.confidence === "Élevé") {
-        next[line.source_row] = candidate.id;
-        applied += 1;
+      if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé") continue;
+      const existing = next[line.source_row];
+      if (existing) {
+        const correction = obsoleteMappings[`${line.account_number}:${existing}`];
+        if (correction === candidate.id) {
+          next[line.source_row] = candidate.id;
+          correctedLegacy += 1;
+        }
+        continue;
       }
+      next[line.source_row] = candidate.id;
+      applied += 1;
     }
     setAssignments(next);
     setStructurallyAbsentVariables((current) => current.filter((id) => !Object.values(next).includes(id)));
     setAnalysisConfirmed(false);
-    toast.success(`${applied} correspondance(s) exactes à confirmer dans le tableau.`);
+    toast.success(`${applied} nouvelle(s) correspondance(s) proposée(s), ${correctedLegacy} ancienne(s) affectation(s) erronée(s) corrigée(s).`);
   }
 
   async function analyse() {
@@ -678,11 +691,11 @@ function BalanceImportPage() {
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="space-y-2">
                     <h4 className="font-semibold">Alertes financières</h4>
-                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.id} · {alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
+                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
                   </div>
                   <div className="space-y-2">
                     <h4 className="font-semibold">Contrôles de cohérence</h4>
-                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.id} · {control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
+                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
                     <p className="text-[11px] text-muted-foreground">Les diagnostics comparatifs nécessitent un exercice N-1. Les contrôles TFT restent non applicables tant qu'un tableau des flux n'est pas fourni.</p>
                   </div>
                 </div>
