@@ -44,6 +44,7 @@ interface AnalysisHistoryPoint {
   periodEnd: string;
   durationMonths: number;
   variables: Record<string, number>;
+  assumedAbsentIds?: string[];
   indicators: FinancialIndicatorSet;
 }
 
@@ -454,6 +455,7 @@ function FinancialAnalysisPage() {
         periodStart: imported.period_start,
         periodEnd: imported.period_end,
         periodType,
+        variables: derived.variables,
       }, 1);
       const previousFinancialPeriod: FinancialPeriod | undefined = previousHistory ? {
         variables: previousHistory.variables,
