@@ -67,7 +67,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND007: { name: "Poids des charges de personnel dans la valeur ajoutée", formula: "V322 / V321", unit: "%" },
   IND008: { name: "Taux de marge nette", formula: "V342 / V310", unit: "%" },
   IND009: { name: "Part du résultat hors activités ordinaires dans le résultat net", formula: "ABS(V339) / ABS(V342)", unit: "%" },
-  IND010: { name: "Taux de rentabilité financière", formula: "V342 / V210", unit: "%" },
+  IND010: { name: "Taux de rentabilité financière", formula: "V342 / moyenne(V210_N, V210_N-1) si exercice annuel N-1 comparable, sinon V210 de clôture", unit: "%" },
   IND011: { name: "Taux de rentabilité économique", formula: "V327 / V123", unit: "%" },
   IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
   IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
@@ -80,7 +80,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / nombre de mois)", unit: "années" },
-  IND023: { name: "Durée de stockage des stocks", formula: "Stock moyen N/N-1 si disponible / achats consommés × (30 × nombre de mois)", unit: "jours" },
+  IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / achats consommés × (30 × nombre de mois)", unit: "jours" },
   IND024: { name: "Délai de recouvrement des créances clients", formula: "Créances clients de clôture / chiffre d’affaires × (30 × nombre de mois)", unit: "jours" },
   IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs de clôture / achats consommés × (30 × nombre de mois)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
@@ -311,7 +311,26 @@ export function calculateFinancialIndicators(
     out.IND009 = { ...out.IND009, explanation: "Ratio supérieur à 100 % : le résultat HAO dépasse le résultat net en valeur absolue. Il existe un effet de compensation entre le résultat des activités ordinaires et le résultat HAO ; ce ratio ne doit pas être lu comme une part ordinaire d’un tout." };
   }
   // Référentiel maître FISFIN V1 : ROE sur capitaux propres de clôture, ROA sur actif total de clôture.
-  out.IND010 = ratio("IND010", get(current, "V342"), get(current, "V210"), ["V342", "V210"], "positive");
+  const currentEquity = get(current, "V210");
+  const hasComparablePriorYear = !!previous && current.periodType === "annuelle" && previous.periodType === "annuelle"
+    && current.durationMonths === 12 && previous.durationMonths === 12;
+  const previousEquity = hasComparablePriorYear ? get(previous!, "V210") : null;
+  const useAverageEquity = currentEquity !== null && previousEquity !== null;
+  const roeEquityBase = useAverageEquity ? (currentEquity + previousEquity!) / 2 : currentEquity;
+  out.IND010 = ratio(
+    "IND010",
+    get(current, "V342"),
+    roeEquityBase,
+    useAverageEquity ? ["V342", "V210", "V210_N-1"] : ["V342", "V210"],
+    "positive",
+  );
+  if (hasComparablePriorYear && !useAverageEquity && out.IND010.value !== null) {
+    out.IND010 = {
+      ...out.IND010,
+      status: "a_verifier",
+      explanation: "Capitaux propres N-1 indisponibles : le ROE utilise provisoirement les capitaux propres de clôture N. Vérifiez la donnée comparative.",
+    };
+  }
   out.IND011 = ratio("IND011", get(current, "V327"), get(current, "V123"), ["V327", "V123"], "positive");
   out.IND012 = ratio("IND012", get(current, "V210"), get(current, "V226"), ["V210", "V226"], "positive");
 
@@ -366,51 +385,16 @@ export function calculateFinancialIndicators(
   const purchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
   const stockVariableIds = ["V111", "V112", "V113"];
   const stocks = sumValues(current, stockVariableIds);
-  const openingBalancePeriod: FinancialPeriod = {
-    variables: current.openingVariables ?? {},
-    ...(current.structurallyAbsentVariables ? { structurallyAbsentVariables: current.structurallyAbsentVariables } : {}),
-  };
-  const openingStocks = current.openingBalancesComplete
-    ? sumRequired(openingBalancePeriod, stockVariableIds)
-    : { value: null, assumed: [] as string[] };
-  const previousComparable = !!previous
-    && current.periodType === previous.periodType
-    && current.durationMonths === previous.durationMonths;
-  // N-1 clôture ne constitue une ouverture de période fiable que pour un exercice annuel complet.
-  const previousStocks = previousComparable && current.periodType === "annuelle"
-    ? sumValues(previous!, stockVariableIds)
-    : null;
-  const previousHasAssumedStock = previousComparable && current.periodType === "annuelle"
-    && stockVariableIds.some((id) => previous!.structurallyAbsentVariables?.includes(id));
-  const previousHasNegativeStock = previousComparable && current.periodType === "annuelle"
-    && stockVariableIds.some((id) => {
-      const value = get(previous!, id);
-      return value !== null && value < 0;
-    });
-  const useOpeningAverageStock = openingStocks.value !== null;
-  const usePreviousAverageStock = !useOpeningAverageStock
-    && previousStocks !== null
-    && !previousHasAssumedStock
-    && !previousHasNegativeStock;
-  const averageOpeningStock = useOpeningAverageStock
-    ? openingStocks.value
-    : usePreviousAverageStock ? previousStocks : null;
-  const useAverageStock = averageOpeningStock !== null;
-  const reliableAverageStock = useAverageStock
-    && (!useOpeningAverageStock || openingStocks.assumed.length === 0);
-  const stockForRotation = useAverageStock && stocks !== null
-    ? (stocks + averageOpeningStock!) / 2
-    : stocks;
   const negativeStockCategories = stockVariableIds.filter((id) => {
     const value = get(current, id);
     return value !== null && value < 0;
   });
   if (negativeStockCategories.length > 0) {
     const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
-    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), `Solde créditeur anormal détecté sur : ${labels}. La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.`);
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
   } else if (current.serviceBusinessWithoutStock && stocks === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
-  } else if (purchases === null || stockForRotation === null) {
+  } else if (purchases === null || stocks === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (periodDays === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "La durée couverte par les mouvements est nécessaire pour calculer le délai de stockage.");
@@ -419,17 +403,12 @@ export function calculateFinancialIndicators(
   } else {
     out.IND023 = result(
       "IND023",
-      (stockForRotation / purchases) * periodDays,
-      reliableAverageStock ? "calcule" : "a_verifier",
+      (stocks / purchases) * periodDays,
+      "calcule",
       ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"],
-      useOpeningAverageStock
-        ? "Stock moyen d'ouverture et de clôture rapporté aux achats consommés sur " + periodDays + " jours." + (openingStocks.assumed.length ? " Des postes de stock déclarés absents sont traités à zéro ; vérification requise." : "")
-        : usePreviousAverageStock
-          ? "Stock moyen entre les clôtures des exercices N et N-1 rapporté aux achats consommés sur " + periodDays + " jours."
-          : "Estimation sur stock de clôture faute de solde d'ouverture complet ou de période annuelle N-1 comparable ; à vérifier. Période de " + periodDays + " jours.",
+      "Stock de clôture rapporté aux achats consommés sur " + periodDays + " jours, conformément à la convention V1.",
     );
   }
-
   // Référentiel FISFIN V1 : le délai clients est calculé sur la créance de clôture.
   // Les soldes d'ouverture servent au stock moyen, pas à modifier cette formule.
   const closingClients = get(current, "V115");
