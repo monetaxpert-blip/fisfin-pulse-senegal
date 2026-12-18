@@ -1,4 +1,4 @@
-import type { FinancialIndicatorSet, FinancialPeriod, FinancialValue } from "./financial-engine";
+import { getFinancialIndicatorName, getFinancialVariableName, type IndicatorId, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
 
 export type InsightSeverity = "info" | "attention" | "critique";
 
@@ -21,7 +21,15 @@ export interface FinancialAlert {
 }
 
 function numeric(value: FinancialValue | undefined): number | null {
-  return typeof value?.value === "number" && Number.isFinite(value.value) ? value.value : null;
+  return value?.status === "calcule" && typeof value.value === "number" && Number.isFinite(value.value)
+    ? value.value
+    : null;
+}
+
+function readableReferences(text: string): string {
+  return text
+    .replace(/\\b(IND\\d{3})\\b/g, (id) => getFinancialIndicatorName(id as IndicatorId))
+    .replace(/\\b(V\\d{3})\\b/g, (id) => getFinancialVariableName(id));
 }
 
 function variable(period: FinancialPeriod | undefined, id: string): number | null {
@@ -46,7 +54,14 @@ function diagnostic(
   recommendation: string,
   conditions: string[],
 ): FinancialDiagnostic {
-  return { id, name, severity, message, recommendation, conditions };
+  return {
+    id,
+    name,
+    severity,
+    message: readableReferences(message),
+    recommendation: readableReferences(recommendation),
+    conditions: conditions.map(readableReferences),
+  };
 }
 
 /** Les 8 règles de diagnostic du classeur maître, sans déclenchement par défaut si une condition manque. */
@@ -214,7 +229,7 @@ export function evaluateFinancialAlerts(
 ): FinancialAlert[] {
   const alerts: FinancialAlert[] = [];
   const add = (id: string, sourceType: FinancialAlert["sourceType"], sourceId: string, name: string, severity: InsightSeverity, message: string) => {
-    alerts.push({ id, sourceType, sourceId, name, severity, message });
+    alerts.push({ id, sourceType, sourceId, name, severity, message: readableReferences(message) });
   };
   const val = (id: keyof FinancialIndicatorSet) => numeric(indicators[id]);
   const dr = new Set(diagnostics.map((item) => item.id));
