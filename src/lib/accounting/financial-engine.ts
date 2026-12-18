@@ -142,7 +142,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V324", "V329", "V325", "V330", "V337", "V335", "V336", "V338"],
+  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
 };
 
 function dependsOnAssumedAbsent(
