@@ -417,6 +417,16 @@ export function parseBalanceWorksheet(data: ArrayBuffer, options: ParseBalanceOp
       } else if (result.kind === "ambiguous") {
         addIssue(issues, "AMOUNT_SEPARATOR_AMBIGUOUS", "a_verifier", `Séparateur numérique ambigu dans la colonne ${field} ; confirmez le format avant validation.`, sourceRow, { field, value: serializable(value) });
         parsed[field] = null;
+      } else if (result.kind === "ok" && result.value < 0) {
+        addIssue(
+          issues,
+          "NEGATIVE_DEBIT_CREDIT_AMOUNT",
+          "bloquant",
+          `Un montant négatif a été détecté dans ${field}. Dans une balance à colonnes Débit/Crédit, utilisez le côté opposé au lieu d'un montant négatif.`,
+          sourceRow,
+          { field, value: result.value },
+        );
+        parsed[field] = null;
       } else {
         parsed[field] = result.kind === "empty" ? null : result.value;
         if (result.kind === "ok") totals[field] += result.value;
