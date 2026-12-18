@@ -488,7 +488,7 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   // Le chiffre d’affaires correspond aux postes TA à TD : marchandises, produits fabriqués, services et produits accessoires (707).
   derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  derive("V321", ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  derive("V321", ["V304", "V311", "V309", "V320", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
   derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
   derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
