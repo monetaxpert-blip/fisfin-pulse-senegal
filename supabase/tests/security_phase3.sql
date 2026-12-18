@@ -58,6 +58,10 @@ BEGIN
     RAISE EXCEPTION 'Balance import issues processing guard is missing.';
   END IF;
 
+  IF NOT has_function_privilege('authenticated', 'private.balance_upload_allowed(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Storage upload policy helper must remain executable by authenticated users.';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -81,7 +85,10 @@ BEGIN
   END IF;
 
   IF has_function_privilege('authenticated', 'private.has_company_access(uuid,uuid)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'private.lock_import_for_caller(uuid)', 'EXECUTE') THEN
+     OR has_function_privilege('authenticated', 'private.lock_import_for_caller(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'private.try_uuid(text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'private.company_is_archived(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'private.fiscal_year_has_accounting_data(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Internal private helpers must not be directly executable by authenticated users.';
   END IF;
 
