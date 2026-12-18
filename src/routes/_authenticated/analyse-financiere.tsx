@@ -247,6 +247,24 @@ function FinancialAnalysisPage() {
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
 
+    const horizontalSheetRows = [
+      ["Poste financier", "Valeur N", "Valeur N-1", "Variation absolue", "Variation relative"],
+      ...horizontalRows.map((row) => [row.label, row.currentValue, row.previousValue, row.absoluteChange, row.relativeChange]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(horizontalSheetRows), "Analyse horizontale");
+
+    const verticalSheetRows = [
+      ["Poste financier", "Valeur", "Base de référence", "Poids relatif (%)"],
+      ...verticalRows.map((row) => [row.label, row.value, row.baseLabel, row.percentage]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(verticalSheetRows), "Analyse verticale");
+
+    const dynamicSheetRows = [
+      ["Poste financier", "Valeur N", "Valeur N-1", "Valeur N-2", "Variation N/N-1 (%)", "Variation N-1/N-2 (%)", "Tendance"],
+      ...dynamicRows.map((row) => [row.label, row.currentValue, row.previousValue, row.previous2Value, row.changeN, row.changeN1, row.trend]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dynamicSheetRows), "Analyse dynamique");
+
     const diagnosticRows = [
       ["Diagnostic", "Sévérité", "Message", "Recommandation"],
       ...analysis.diagnostics.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
