@@ -172,6 +172,15 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND030.explanation).toContain("compte 654");
   });
 
+  it("exclut les provisions pour risques et charges des ratios de dette financière", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V210: 250, V211: 100, V212: 50, V213: 1000, V214: 1150, V401: 30 },
+      durationMonths: 12,
+    });
+    expect(indicators.IND021.value).toBe(60);
+    expect(indicators.IND022.value).toBe(5);
+  });
+
   it("annualise la CAF avant de présenter une capacité de remboursement en années", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V211: 100, V212: 50, V214: 150, V401: 30 },
