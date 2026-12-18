@@ -399,10 +399,8 @@ export function aggregateMappedBalanceLines(
     if (isBalance && options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined) {
       const openingDebitRaw = line.opening_debit;
       const openingCreditRaw = line.opening_credit;
-      if (openingDebitRaw !== null || openingCreditRaw !== null) {
-        const openingDebit = openingDebitRaw ?? 0;
-        const openingCredit = openingCreditRaw ?? 0;
-        const openingSigned = debitNature ? openingDebit - openingCredit : openingCredit - openingDebit;
+      if (openingDebitRaw !== null && openingCreditRaw !== null) {
+        const openingSigned = debitNature ? openingDebitRaw - openingCreditRaw : openingCreditRaw - openingDebitRaw;
         openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
       }
     }
