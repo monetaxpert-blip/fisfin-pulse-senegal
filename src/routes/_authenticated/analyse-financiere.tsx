@@ -363,6 +363,15 @@ function FinancialAnalysisPage() {
       const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
       const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
       const controls = evaluateFinancialControls(financialPeriod, indicators);
+      const blockingControls = controls.filter((control) =>
+        control.severity === "critique" &&
+        (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
+      );
+      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0;
+      const recalculatedIssues = [
+        ...aggregation.issues,
+        ...blockingControls.map((control) => control.message),
+      ];
 
       if (active) {
         setAnalysis({
@@ -377,8 +386,8 @@ function FinancialAnalysisPage() {
           diagnostics,
           controls,
           variables: derived.variables,
-          ready: aggregation.readyToCalculate,
-          issues: aggregation.issues,
+          ready: recalculatedReady,
+          issues: recalculatedIssues,
           comparisonStatus: "aucune_periode_comparable",
           comparisonPeriodEnd: null,
           history: history.some((point) => point.periodEnd === imported.period_end)
