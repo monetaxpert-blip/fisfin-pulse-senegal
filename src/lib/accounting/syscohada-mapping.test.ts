@@ -123,6 +123,47 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.variables.V115).toBe(25);
   });
 
+  it("isole les ajustements CAF des comptes 654, 754, 85 et 86 sans les retirer des SIG", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "654", "Valeurs comptables des cessions courantes", { period_debit: 500, period_credit: 0 }),
+      line(3, "754", "Produits des cessions courantes", { period_debit: 0, period_credit: 300 }),
+      line(4, "851", "Dotations HAO", { period_debit: 100, period_credit: 0 }),
+      line(5, "861", "Reprises HAO", { period_debit: 0, period_credit: 50 }),
+    ], {
+      mapping: { period_debit: 0, period_credit: 1 },
+      assignments: { 2: "V319", 3: "V320", 4: "V338", 5: "V336" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(aggregation.variables.V319).toBe(500);
+    expect(aggregation.variables.V320).toBe(300);
+    expect(aggregation.variables.V338).toBe(100);
+    expect(aggregation.variables.V336).toBe(50);
+    expect(aggregation.variables.V343).toBe(500);
+    expect(aggregation.variables.V344).toBe(300);
+    expect(aggregation.variables.V345).toBe(100);
+    expect(aggregation.variables.V346).toBe(50);
+  });
+
+  it("rend la CAF non calculable lorsqu'un compte d'ajustement CAF est explicitement exclu", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "654", "Valeurs comptables des cessions courantes", { period_debit: 500, period_credit: 0 }),
+      line(3, "701", "Ventes de marchandises", { period_debit: 0, period_credit: 100 }),
+    ], {
+      mapping: { period_debit: 0, period_credit: 1 },
+      assignments: { 3: "V301" },
+      excludedSourceRows: [2],
+      exclusionReasons: { 2: "Compte exclu après contrôle documenté." },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(aggregation.incompleteCafAdjustmentIds).toContain("V343");
+    const derived = deriveFinancialVariables({ V342: 100, V326: 0, V332: 0, V324: 0, V329: 0, V337: 0, V335: 0 }, [], aggregation.incompleteCafAdjustmentIds);
+    expect(derived.variables.V401).toBeUndefined();
+    expect(derived.missingIds).toContain("V401");
+  });
+
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
     expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
   });
