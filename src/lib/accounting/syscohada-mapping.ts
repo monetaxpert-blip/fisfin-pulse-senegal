@@ -336,7 +336,13 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
             || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183")) && closingNet! > 0)
           ) ? "Moyen" : "Élevé",
         }],
-        reason: "Affectation proposée selon le sens du solde ; les comptes de liaison ou de groupe nécessitent une confirmation de leur échéance et de leur nature.",
+        reason: (
+          accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("188")
+          || accountNumber.startsWith("45") || accountNumber.startsWith("46")
+          || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183")) && closingNet! > 0)
+        )
+          ? "Le sens du solde oriente vers cette rubrique, mais la nature ou l'échéance du compte doit être confirmée."
+          : "Affectation proposée selon le sens du solde de clôture.",
       };
     }
   }
