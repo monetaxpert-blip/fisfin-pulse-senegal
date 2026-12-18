@@ -278,9 +278,7 @@ function BalanceImportPage() {
       if (existing) {
         const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
           (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
-            line.account_number.startsWith("781") && existing === "V324" ? "V325" :
-            line.account_number.startsWith("759") && existing === "V324" ? "V320" :
-            line.account_number.startsWith("779") && existing === "V329" ? "V328" : undefined);
+            line.account_number.startsWith("781") && existing === "V324" ? "V325" : undefined);
         if (correction === candidate.id) {
           next[line.source_row] = candidate.id;
           correctedLegacy += 1;
