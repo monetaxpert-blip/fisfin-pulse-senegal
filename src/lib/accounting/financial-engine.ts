@@ -4,13 +4,13 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.4.0";
+export const FINANCIAL_ENGINE_VERSION = "1.5.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
   "V107", "V109", "V117", "V121", "V123",
   "V304", "V310", "V311", "V321", "V323", "V327", "V333", "V334", "V339", "V342",
-  "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401",
+  "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401", "V343", "V344", "V345", "V346",
 ]);
 
 export type FinancialStatus =
@@ -112,7 +112,10 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
   V335: "Produits des cessions d'immobilisations", V336: "Autres produits hors activités ordinaires", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V401: "Capacité d'autofinancement", V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
+  V342: "Résultat net", V401: "Capacité d'autofinancement",
+  V343: "Valeurs comptables des cessions courantes d'immobilisations", V344: "Produits des cessions courantes d'immobilisations",
+  V345: "Dotations hors activités ordinaires", V346: "Reprises hors activités ordinaires",
+  V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
 const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
@@ -138,7 +141,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
+  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335", "V343", "V344", "V345", "V346"],
 };
 
 function dependsOnAssumedAbsent(
