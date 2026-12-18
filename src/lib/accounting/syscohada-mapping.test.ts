@@ -70,6 +70,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
+  it.each([
+    ["401", "Fournisseurs", 100, 0, "V114"],
+    ["411", "Clients", 0, 100, "V217"],
+    ["521", "Banque", 0, 100, "V223"],
+    ["421", "Personnel", 100, 0, "V116"],
+    ["431", "Organismes sociaux", 100, 0, "V116"],
+  ])("reclasse un solde de tiers du côté opposé à sa nature normale (%s)", (account, label, debit, credit, expected) => {
+    const suggestion = suggestSyscohadaVariable(line(8, account, label, {
+      closing_debit: debit,
+      closing_credit: credit,
+    }));
+    expect(suggestion.suggestedVariableId).toBe(expected);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("inclut les transferts de charges 781 dans la valeur ajoutée une seule fois", () => {
     const derived = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 0,
