@@ -143,7 +143,7 @@ function BalanceImportPage() {
       : periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => {
     if (!derivedVariables || !aggregation) return null;
     const openingVariables = { ...aggregation.openingVariables };
