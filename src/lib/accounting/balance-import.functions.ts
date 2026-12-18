@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
+import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
@@ -131,13 +131,22 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`Le poste déclaré absent ${variableId} est inconnu ou non admissible.`);
       }
     }
+    const actualPeriodMonths = data.periodType === "periodique"
+      ? 1
+      : countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
+    if (actualPeriodMonths === null) {
+      throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
+    }
+    if (data.periodType !== "periodique" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
+      throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
+    }
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
       mapping: data.mapping as BalanceColumnMapping,
       assignments,
       excludedSourceRows: data.excludedRows,
       exclusionReasons: Object.fromEntries(Object.entries(data.exclusionReasons).map(([row, reason]) => [Number(row), reason])),
       periodType: data.periodType,
-      ...(data.periodMonths === undefined ? {} : { periodMonths: data.periodMonths }),
+      periodMonths: actualPeriodMonths,
       hasBlockingIssues: activeIssues.some((issue) => issue.severity === "bloquant"),
     });
     if (!aggregation.readyToCalculate) {
