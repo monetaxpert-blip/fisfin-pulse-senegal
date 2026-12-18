@@ -500,7 +500,7 @@ function FinancialAnalysisPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Source : {analysis.importName} · Version {analysis.version}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · Validée le {analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · {analysis.periodType === "periodique" ? "Mouvements du mois" : analysis.periodType === "cumulee" ? "Mouvements cumulés à date" : "Exercice annuel"} · Validée le {analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
       </div>
