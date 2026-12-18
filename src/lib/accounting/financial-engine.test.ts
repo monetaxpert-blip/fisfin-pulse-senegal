@@ -75,7 +75,7 @@ describe("FISFIN financial indicator engine", () => {
   it("expose des intitulés financiers lisibles à la place des identifiants techniques", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
-    expect(getReadableFinancialFormula("IND016")).toContain("BFR d'exploitation");
+    expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
     for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
