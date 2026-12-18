@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
@@ -179,8 +179,10 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
 
     const variableRows = [
-      ["Variable", "Valeur", "Référentiel"],
-      ...Object.entries(analysis.variables).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => [id, value, "SYSCOHADA / FISFIN V1"]),
+      ["Poste financier", "Code de référence", "Valeur", "Référentiel"],
+      ...Object.entries(analysis.variables)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([id, value]) => [getFinancialVariableName(id), id, value, "SYSCOHADA / FISFIN V1"]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
 
@@ -203,7 +205,7 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
     const historyRows = [
-      ["Période", "Fichier", "Version", "CA cumulé", "Résultat net cumulé", "FRNG", "BFR global", "Trésorerie nette"],
+      ["Période", "Fichier", "Version", "Chiffre d'affaires cumulé", "Résultat net cumulé", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
       ...analysis.history.map((point) => [
         point.periodEnd,
         point.importName,
