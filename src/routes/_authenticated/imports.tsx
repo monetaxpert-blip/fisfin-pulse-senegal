@@ -91,6 +91,7 @@ function BalanceImportPage() {
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
   const [structurallyAbsentVariables, setStructurallyAbsentVariables] = useState<string[]>([]);
+  const [confirmedAbsentCafAdjustmentVariables, setConfirmedAbsentCafAdjustmentVariables] = useState<string[]>([]);
   const [persisting, setPersisting] = useState(false);
   const [persistedImportId, setPersistedImportId] = useState<string | null>(null);
   const [sourceUploaded, setSourceUploaded] = useState(false);
@@ -143,7 +144,9 @@ function BalanceImportPage() {
       : periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds) : null, [aggregation, structurallyAbsentVariables]);
+  const confirmedMissingCafAdjustments = aggregation?.missingCafAdjustmentIds.filter((id) => confirmedAbsentCafAdjustmentVariables.includes(id)) ?? [];
+  const missingCafAdjustmentIds = aggregation?.missingCafAdjustmentIds ?? [];
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds, confirmedMissingCafAdjustments, periodType) : null, [aggregation, structurallyAbsentVariables, confirmedMissingCafAdjustments, periodType]);
   const financialPeriod = useMemo(() => {
     if (!derivedVariables || !aggregation) return null;
     const openingVariables = { ...aggregation.openingVariables };
@@ -156,10 +159,11 @@ function BalanceImportPage() {
       openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
-      structurallyAbsentVariables,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
+      periodType,
     };
-  }, [derivedVariables, aggregation, structurallyAbsentVariables]);
+  }, [derivedVariables, aggregation, structurallyAbsentVariables, periodType]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
@@ -181,6 +185,7 @@ function BalanceImportPage() {
     setExcludedRows([]);
     setExclusionReasons({});
     setStructurallyAbsentVariables([]);
+      setConfirmedAbsentCafAdjustmentVariables([]);
     setPersistedImportId(null);
     setSourceUploaded(false);
     setPersistedStatus(null);
@@ -328,6 +333,7 @@ function BalanceImportPage() {
       setExcludedRows([]);
       setExclusionReasons({});
       setStructurallyAbsentVariables([]);
+      setConfirmedAbsentCafAdjustmentVariables([]);
       setAnalysisConfirmed(false);
       setMappingPage(0);
       toast.success("Analyse terminée. Consultez les anomalies avant toute validation.");
@@ -419,6 +425,7 @@ function BalanceImportPage() {
           periodType,
           periodMonths,
           structurallyAbsentVariables,
+          confirmedAbsentCafAdjustmentVariables: confirmedMissingCafAdjustments,
         },
       });
       setPersistedStatus(processed.status);
@@ -607,6 +614,7 @@ function BalanceImportPage() {
                 <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
                 <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
               </label>}
+              {periodType === "periodique" && <p className="rounded-md border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900 sm:col-span-2 xl:col-span-3">Une balance périodique contient uniquement les mouvements du mois. FISFIN ne reconstitue pas le résultat cumulé dans les capitaux propres à partir d’un seul mois ; pour valider une analyse complète du bilan, privilégiez une balance cumulée à date ou fournissez le résultat déjà porté au bilan.</p>}
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
                 <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
@@ -665,19 +673,20 @@ function BalanceImportPage() {
                 <input
                   type="checkbox"
                   className="mt-0.5"
-                  checked={missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
-                  disabled={missingDirectVariables.length === 0}
+                  checked={missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id)) && missingCafAdjustmentIds.every((id) => confirmedMissingCafAdjustments.includes(id))}
+                  disabled={missingDirectVariables.length === 0 && missingCafAdjustmentIds.length === 0}
                   onChange={(event) => {
                     const missingIds = missingDirectVariables.map((item) => item.id);
                     setStructurallyAbsentVariables(event.target.checked ? missingIds : []);
+                    setConfirmedAbsentCafAdjustmentVariables(event.target.checked ? missingCafAdjustmentIds : []);
                     setAnalysisConfirmed(false);
                   }}
                 />
                 <span>
                   <strong>Je confirme que cette balance est complète.</strong>
                   <span className="mt-1 block text-muted-foreground">
-                    {missingDirectVariables.length > 0
-                      ? `${missingDirectVariables.length} poste(s) sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
+                    {missingDirectVariables.length + missingCafAdjustmentIds.length > 0
+                      ? `${missingDirectVariables.length + missingCafAdjustmentIds.length} poste(s) SYSCOHADA ou ajustement(s) CAF sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
                       : "Tous les postes importables sont déjà alimentés par les comptes affectés."}
                   </span>
                 </span>
