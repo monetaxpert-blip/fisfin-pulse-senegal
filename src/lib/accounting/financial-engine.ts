@@ -41,6 +41,8 @@ export interface FinancialPeriod {
   openingVariables?: FinancialVariables;
   /** Postes dont au moins une ligne d'ouverture est vide ou invalide. */
   openingIncompleteVariableIds?: string[];
+  /** Comptes présents dont le retraitement CAF n'est pas isolable du poste agrégé. */
+  cafReviewReasons?: string[];
   durationMonths?: number;
   tftProvided?: boolean;
   serviceBusinessWithoutStock?: boolean;
@@ -140,7 +142,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V324", "V329", "V325", "V330", "V337", "V335"],
+  V401: ["V342", "V326", "V332", "V324", "V329", "V325", "V330", "V337", "V335", "V336", "V338"],
 };
 
 function dependsOnAssumedAbsent(
@@ -239,8 +241,12 @@ function averageBalance(period: FinancialPeriod, key: string): { value: number |
 }
 
 function markForReview(value: FinancialValue, explanation: string): FinancialValue {
-  return value.status === "calcule" && value.value !== null
-    ? { ...value, status: "a_verifier", explanation }
+  return value.value !== null && (value.status === "calcule" || value.status === "a_verifier")
+    ? {
+        ...value,
+        status: "a_verifier",
+        explanation: [value.explanation, explanation].filter(Boolean).join(" "),
+      }
     : value;
 }
 
@@ -479,6 +485,21 @@ export function calculateFinancialIndicators(
       : unavailable("IND029", ["V403", "V406"], "V403 ou V406 manquant malgré le TFT déclaré fourni.");
   }
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
+
+  const cafReviewReasons = [...(current.cafReviewReasons ?? [])];
+  const otherHaoProducts = get(current, "V336");
+  const otherHaoCharges = get(current, "V338");
+  if (otherHaoProducts !== null && otherHaoProducts !== 0) {
+    cafReviewReasons.push("Les autres produits HAO agrègent des produits encaissables et des reprises/transferts non encaissables ; leur retraitement CAF détaillé est nécessaire.");
+  }
+  if (otherHaoCharges !== null && otherHaoCharges !== 0) {
+    cafReviewReasons.push("Les autres charges HAO agrègent des charges décaissables et des dotations non décaissables ; leur retraitement CAF détaillé est nécessaire.");
+  }
+  if (cafReviewReasons.length > 0) {
+    const explanation = `CAFG à confirmer : ${[...new Set(cafReviewReasons)].join(" ")}`;
+    out.IND022 = markForReview(out.IND022, explanation);
+    out.IND030 = markForReview(out.IND030, explanation);
+  }
 
   const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
   const previousAssumedAbsent = new Set(previous?.structurallyAbsentVariables ?? []);
