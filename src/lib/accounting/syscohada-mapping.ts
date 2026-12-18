@@ -256,6 +256,31 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  const openingSide = line.closing_debit !== null && line.closing_credit !== null
+    ? line.closing_debit - line.closing_credit
+    : null;
+  const oppositeSideVariable = openingSide === null ? null
+    : accountNumber.startsWith("409") ? (openingSide < 0 ? "V218" : "V114")
+    : accountNumber.startsWith("419") ? (openingSide > 0 ? "V115" : "V217")
+    : accountNumber.startsWith("40") ? (openingSide > 0 ? "V114" : "V218")
+    : accountNumber.startsWith("41") ? (openingSide < 0 ? "V217" : "V115")
+    : accountNumber.startsWith("52") ? (openingSide < 0 ? "V223" : "V120")
+    : accountNumber.startsWith("42") ? (openingSide > 0 ? "V116" : "V220")
+    : accountNumber.startsWith("43") || accountNumber.startsWith("44") ? (openingSide > 0 ? "V116" : "V219")
+    : null;
+  if (oppositeSideVariable && openingSide !== 0) {
+    const definition = VARIABLE_BY_ID.get(oppositeSideVariable);
+    if (definition) {
+      return {
+        sourceRow: line.source_row,
+        accountNumber: line.account_number,
+        accountLabel: line.account_label,
+        status: "proposition",
+        suggestedVariableId: definition.id,
+        candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
+      };
+    }
+  }
   const codeRule = SYSCOHADA_ACCOUNT_CODE_RULES
     .filter((rule) => accountNumber.startsWith(rule.prefix))
     .sort((a, b) => b.prefix.length - a.prefix.length)[0];
