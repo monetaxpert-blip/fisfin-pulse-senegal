@@ -80,10 +80,10 @@ interface SavedAnalysis {
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
   { id: "IND008", label: "Taux de marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
-  { id: "IND010", label: "Rentabilité financière", description: "Résultat net / capitaux propres" },
+  { id: "IND010", label: "Taux de rentabilité financière", description: "Résultat net / capitaux propres" },
   { id: "IND012", label: "Autonomie financière", description: "Capitaux propres / total passif" },
   { id: "IND013", label: "Fonds de roulement net global", description: "Ressources stables − emplois stables" },
-  { id: "IND016", label: "Besoin en fonds de roulement global", description: "BFR d'exploitation + BFR HAO" },
+  { id: "IND016", label: "Besoin en fonds de roulement global", description: "Besoin en fonds de roulement d'exploitation + besoin en fonds de roulement hors activités ordinaires" },
   { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
   { id: "IND018", label: "Liquidité générale", description: "(Actif circulant + trésorerie-actif) / (passif circulant + trésorerie-passif)" },
   { id: "IND021", label: "Ratio d'endettement financier", description: "Dettes financières / capitaux propres" },
