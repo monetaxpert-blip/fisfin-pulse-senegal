@@ -15,29 +15,41 @@ GRANT ALL ON TABLE public.balance_import_processing_locks TO service_role;
 CREATE INDEX balance_import_processing_locks_started_idx
   ON public.balance_import_processing_locks (started_at);
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION private.prevent_validation_while_processing()
+CREATE OR REPLACE FUNCTION private.guard_balance_import_processing()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO pg_catalog
 AS $function$
+DECLARE
+  lock_exists boolean;
 BEGIN
-  IF NEW.status = 'valide'
-     AND EXISTS (
-       SELECT 1
-       FROM public.balance_import_processing_locks
-       WHERE import_id = OLD.id
-     ) THEN
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.balance_import_processing_locks
+    WHERE import_id = OLD.id
+  ) INTO lock_exists;
+
+  IF lock_exists AND TG_OP = 'UPDATE' AND NEW.status = 'valide' THEN
     RAISE EXCEPTION 'Cet import est encore en cours de traitement par le serveur.'
       USING ERRCODE = '55000';
+  END IF;
+
+  IF lock_exists AND auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'Cet import est verrouillé pendant son retraitement serveur.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
   END IF;
   RETURN NEW;
 END;
 $function$;
 --> statement-breakpoint
-CREATE TRIGGER balance_imports_processing_validation_guard
-  BEFORE UPDATE OF status ON public.balance_imports
+CREATE TRIGGER balance_imports_processing_guard
+  BEFORE UPDATE OR DELETE ON public.balance_imports
   FOR EACH ROW
-  EXECUTE FUNCTION private.prevent_validation_while_processing();
+  EXECUTE FUNCTION private.guard_balance_import_processing();
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION private.prevent_validation_while_processing() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.guard_balance_import_processing() FROM PUBLIC, anon, authenticated;
