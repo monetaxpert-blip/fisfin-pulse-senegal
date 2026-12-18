@@ -1,4 +1,4 @@
-import { getFinancialIndicatorName, getFinancialVariableName, type IndicatorId, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
+import { getFinancialIndicatorName, getFinancialVariableName, isFinancialVariableAffectedByAssumptions, type IndicatorId, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
 
 export type InsightSeverity = "info" | "attention" | "critique";
 
@@ -33,7 +33,8 @@ function readableReferences(text: string): string {
 }
 
 function variable(period: FinancialPeriod | undefined, id: string): number | null {
-  const value = period?.variables[id];
+  if (!period || isFinancialVariableAffectedByAssumptions(id, period)) return null;
+  const value = period.variables[id];
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
