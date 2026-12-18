@@ -6,7 +6,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, applyCafAdjustments, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -365,9 +365,10 @@ function FinancialAnalysisPage() {
         periodMonths,
       });
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
+      const adjustedVariables = applyCafAdjustments(derived.variables, aggregation.cafAdjustments);
       const openingDerived = deriveFinancialVariables(aggregation.openingVariables, structurallyAbsent);
       const financialPeriod: FinancialPeriod = {
-        variables: derived.variables,
+        variables: adjustedVariables,
         openingVariables: openingDerived.variables,
         openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
         cafReviewReasons: aggregation.cafReviewReasons,
