@@ -407,7 +407,7 @@ export function calculateFinancialIndicators(
   });
   if (negativeStockCategories.length > 0) {
     const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
-    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), `Solde créditeur anormal détecté sur : ${labels}. La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.`, "non_applicable");
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), `Solde créditeur anormal détecté sur : ${labels}. La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.`);
   } else if (current.serviceBusinessWithoutStock && stocks === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
   } else if (purchases === null || stockForRotation === null) {
