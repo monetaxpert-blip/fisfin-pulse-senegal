@@ -66,6 +66,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
     if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
+    const storedFileType = visibleImport.file_name.toLowerCase().endsWith(".csv")
+      ? "csv"
+      : visibleImport.file_name.toLowerCase().endsWith(".xlsx") ? "xlsx" : null;
+    if (!storedFileType || storedFileType !== data.fileType) {
+      throw new Error("Le format déclaré ne correspond pas au fichier original enregistré.");
+    }
     if (visibleImport.balance_type === "annuelle" && visibleImport.amount_basis !== "cumulee") {
       throw new Error("Une balance annuelle doit utiliser une base de mouvements cumulés.");
     }
