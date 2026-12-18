@@ -147,6 +147,16 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND001.value).toBeNull();
   });
 
+  it("désactive la croissance relative lorsque la base N-1 est négative", () => {
+    const indicators = calculateFinancialIndicators(current, {
+      variables: { V310: 800, V321: -100 },
+      durationMonths: 12,
+    });
+    expect(indicators.IND001.value).toBe(25);
+    expect(indicators.IND002.value).toBeNull();
+    expect(indicators.IND002.status).toBe("non_applicable");
+  });
+
   it("calcule la croissance entre deux périodes cumulées de même durée", () => {
     const currentYtd = { ...current, durationMonths: 3 };
     const previousYtd = { variables: { V310: 800, V321: 350 }, durationMonths: 3 };
