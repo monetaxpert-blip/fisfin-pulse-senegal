@@ -93,6 +93,19 @@ describe("inspection et parsing du classeur", () => {
     expect(result.issues.map((issue) => issue.code)).toContain("ACCOUNT_NUMBER_MISSING");
   });
 
+  it("bloque les montants négatifs dans les colonnes débit et crédit", () => {
+    const result = parseBalanceWorksheet(workbookBuffer([
+      ["Compte", "Libellé", "Débit", "Crédit"],
+      ["601", "Débit négatif", -100, 0],
+      ["701", "Crédit négatif", 0, -200],
+    ]), { sheetName: "Balance", headerRow: 0, mapping });
+
+    expect(result.issues.filter((issue) => issue.code === "NEGATIVE_DEBIT_CREDIT_AMOUNT")).toHaveLength(2);
+    expect(result.issues.every((issue) => issue.severity === "bloquant")).toBe(true);
+    expect(result.lines[0]?.period_debit).toBeNull();
+    expect(result.lines[1]?.period_credit).toBeNull();
+  });
+
   it("signale les montants invalides et les séparateurs ambigus sans les convertir en zéro", () => {
     const result = parseBalanceWorksheet(workbookBuffer([
       ["Compte", "Libellé", "Débit", "Crédit"],
