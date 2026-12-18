@@ -424,6 +424,12 @@ export function aggregateMappedBalanceLines(
   const openingVariables: Record<string, number> = {};
   const unmappedRows: number[] = [];
   const issues: string[] = [];
+  let currentDisposalBookValue = 0;
+  let currentDisposalProceeds = 0;
+  let currentDisposalBookValueAvailable = true;
+  let currentDisposalProceedsAvailable = true;
+  const excludedCurrentDisposalBookValue = lines.some((line) => excluded.has(line.source_row) && line.account_number.trim().startsWith("654"));
+  const excludedCurrentDisposalProceeds = lines.some((line) => excluded.has(line.source_row) && line.account_number.trim().startsWith("754"));
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
   for (const sourceRow of excluded) {
     const reason = options.exclusionReasons?.[sourceRow]?.trim() ?? "";
@@ -447,6 +453,15 @@ export function aggregateMappedBalanceLines(
       continue;
     }
 
+    const accountNumber = line.account_number.trim();
+    if (accountNumber.startsWith("654") && variableId !== "V319") {
+      issues.push(`Ligne ${line.source_row} : le compte 654 doit être affecté aux autres charges des activités ordinaires (V319) pour préserver le calcul de la CAFG.`);
+      continue;
+    }
+    if (accountNumber.startsWith("754") && variableId !== "V320") {
+      issues.push(`Ligne ${line.source_row} : le compte 754 doit être affecté aux autres produits des activités ordinaires (V320) pour préserver le calcul de la CAFG.`);
+      continue;
+    }
     const sideMapping = getBalanceSideMapping(line);
     if (sideMapping && variableId !== sideMapping.variableId) {
       const expectedLabel = VARIABLE_BY_ID.get(sideMapping.variableId)?.label ?? sideMapping.variableId;
@@ -474,6 +489,8 @@ export function aggregateMappedBalanceLines(
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
+    if (accountNumber.startsWith("654")) currentDisposalBookValue += debit - credit;
+    if (accountNumber.startsWith("754")) currentDisposalProceeds += credit - debit;
 
     if (isBalance && options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined) {
       const openingDebitRaw = line.opening_debit;
@@ -486,6 +503,9 @@ export function aggregateMappedBalanceLines(
       openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
     }
   }
+
+  if (!excludedCurrentDisposalBookValue && currentDisposalBookValueAvailable) variables.V654 = currentDisposalBookValue;
+  if (!excludedCurrentDisposalProceeds && currentDisposalProceedsAvailable) variables.V754 = currentDisposalProceeds;
 
   return {
     variables,
@@ -569,7 +589,9 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
-  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
+  // CAFG SYSCOHADA : EBE + VNC des cessions courantes (654) - produits de cessions courantes (754)
+  // + résultat financier + autres produits HAO - autres charges HAO - participation - impôts.
+  derive("V401", ["V323", "V654", "V754", "V333", "V336", "V338", "V340", "V341"], [1, 1, -1, 1, 1, -1, -1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }
