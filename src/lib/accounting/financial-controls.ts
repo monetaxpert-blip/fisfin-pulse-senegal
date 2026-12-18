@@ -152,7 +152,7 @@ export function evaluateFinancialControls(
     id: "CTRL037",
     name: "Sens des soldes de trésorerie",
     severity: "attention",
-    status: v("V120") === null && v("V223") === null
+    status: v("V120") === null || v("V223") === null
       ? "non_calculable"
       : abnormalTreasuryBalances.length > 0 ? "ecart" : "ok",
     message: abnormalTreasuryBalances.length > 0
