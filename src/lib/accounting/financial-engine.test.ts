@@ -71,6 +71,18 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 30, 6);
   });
 
+  it("rend le BFR et la liquidité générale non calculables si un stock est créditeur à la clôture", () => {
+    const indicators = calculateFinancialIndicators({
+      ...current,
+      variables: { ...currentVariables, V111: -10 },
+      openingVariables: { ...current.openingVariables, V111: 20 },
+    });
+    expect(indicators.IND014.status).toBe("non_calculable");
+    expect(indicators.IND016.status).toBe("non_calculable");
+    expect(indicators.IND018.status).toBe("non_calculable");
+    expect(indicators.IND019.value).not.toBeNull();
+  });
+
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: -18_000_000, V112: 0, V113: 0, V302: 30_000_000, V312: 4_000_000, V313: 0, V314: 0, V315: 0 },
