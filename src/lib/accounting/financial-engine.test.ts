@@ -13,15 +13,15 @@ import {
 const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
-  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
-  V117: 80, V121: 50, V123: 1000, V201: 100, V210: 250, V214: 150,
+  V109: 500, V110: 4, V111: 20, V112: 10, V113: 0, V114: 10, V115: 30, V116: 10,
+  V117: 84, V121: 50, V123: 1000, V201: 100, V210: 250, V214: 150,
   V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
 
 const current: FinancialPeriod = {
   variables: currentVariables,
-  openingVariables: { V111: 20, V112: 10, V113: 5, V115: 30, V218: 15 },
+  openingVariables: { V111: 20, V112: 10, V113: 0, V115: 30, V218: 15 },
   durationMonths: 12,
   tftProvided: true,
 };
@@ -48,16 +48,16 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND015.value).toBe(2);
     expect(indicators.IND016.value).toBe(52);
     expect(indicators.IND017.value).toBe(30);
-    expect(indicators.IND018.value).toBeCloseTo(130 / 120, 6);
-    expect(indicators.IND019.value).toBeCloseTo(95 / 120, 6);
+    expect(indicators.IND018.value).toBeCloseTo(134 / 120, 6);
+    expect(indicators.IND019.value).toBeCloseTo(104 / 120, 6);
     expect(indicators.IND020.value).toBeCloseTo(50 / 120, 6);
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
-    expect(indicators.IND023.value).toBe(90);
+    expect(indicators.IND023.value).toBeCloseTo((30 / 140) * 360, 6);
     expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
     expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 360, 6);
-    expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
-    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 140) * 360, 6);
+    expect(indicators.IND026.value).toBeCloseTo((30 / 140) * 360 + 10.8, 6);
+    expect(indicators.IND027.value).toBeCloseTo((30 / 140) * 360 + 10.8 - (15 / 140) * 360, 6);
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
@@ -66,9 +66,19 @@ describe("FISFIN financial indicator engine", () => {
 
   it("calcule les délais à partir des soldes moyens et de la durée réelle de la période", () => {
     const indicators = calculateFinancialIndicators({ ...current, durationMonths: 1 });
-    expect(indicators.IND023.value).toBeCloseTo(7.5, 6);
+    expect(indicators.IND023.value).toBeCloseTo((30 / 140) * 30, 6);
     expect(indicators.IND024.value).toBeCloseTo(0.9, 6);
     expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 30, 6);
+  });
+
+  it("ne mélange pas les produits finis aux stocks de marchandises sans coût de production distinct", () => {
+    const indicators = calculateFinancialIndicators({
+      ...current,
+      variables: { ...currentVariables, V113: 10 },
+      openingVariables: { ...current.openingVariables, V113: 10 },
+    });
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("coût de production consommé distinct");
   });
 
   it("rend le BFR et la liquidité générale non calculables si un stock est créditeur à la clôture", () => {
