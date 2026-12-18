@@ -38,10 +38,56 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
-  it.each(["120", "129"])("reconnaît le compte de résultat net %s dans les capitaux propres", (accountNumber) => {
+  it("classe les écarts de réévaluation 106 en V204", () => {
+    expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+  });
+
+  it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
+    expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
+  });
+
+  it.each(["120", "129"])("classe le compte de report à nouveau %s en V206", (accountNumber) => {
+    const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Report à nouveau"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V206");
+  });
+
+  it.each(["130", "139"])("classe le résultat net %s en V207", (accountNumber) => {
     const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Résultat net de l'exercice"));
     expect(suggestion.status).toBe("proposition");
     expect(suggestion.suggestedVariableId).toBe("V207");
+  });
+
+  it("classe les constructions en immobilisations corporelles et non incorporelles", () => {
+    const suggestion = suggestSyscohadaVariable(line(4, "213", "Constructions"));
+    expect(suggestion.suggestedVariableId).toBe("V103");
+  });
+
+  it.each([
+    ["2831", "Amortissements bâtiments", "V103"],
+    ["2841", "Amortissements matériel industriel", "V105"],
+    ["2844", "Amortissements matériel et mobilier", "V105"],
+    ["2845", "Amortissements matériel de transport", "V106"],
+    ["602", "Achats matières et fournitures", "V312"],
+    ["641", "Rémunérations du personnel", "V322"],
+    ["645", "Charges sociales", "V322"],
+    ["702", "Ventes de produits finis", "V305"],
+    ["707", "Produits accessoires", "V309"],
+    ["781", "Reprises d'amortissements", "V324"],
+  ])("reconnaît le compte SYSCOHADA %s vers %s", (accountNumber, accountLabel, variableId) => {
+    const suggestion = suggestSyscohadaVariable(line(7, accountNumber, accountLabel));
+    expect(suggestion.suggestedVariableId).toBe(variableId);
+  });
+
+  it("ne force pas une affectation d'amortissement lorsque le sous-compte et le libellé se contredisent", () => {
+    const suggestion = suggestSyscohadaVariable(line(5, "2813", "Amortissements constructions"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
+  it("reconnaît le report à nouveau par son libellé lorsque le numéro source est non standard", () => {
+    const suggestion = suggestSyscohadaVariable(line(6, "110", "Report à nouveau créditeur"));
+    expect(suggestion.suggestedVariableId).toBe("V206");
   });
 
   it("ne force pas de correspondance pour un compte d'attente 471 non détaillé", () => {
