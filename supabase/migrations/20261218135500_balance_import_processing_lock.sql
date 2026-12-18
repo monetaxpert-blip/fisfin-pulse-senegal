@@ -53,3 +53,46 @@ CREATE TRIGGER balance_imports_processing_guard
   EXECUTE FUNCTION private.guard_balance_import_processing();
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION private.guard_balance_import_processing() FROM PUBLIC, anon, authenticated;
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION private.guard_balance_import_child_processing()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO pg_catalog
+AS $function$
+DECLARE
+  v_import_id uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_import_id := OLD.import_id;
+  ELSE
+    v_import_id := NEW.import_id;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.balance_import_processing_locks
+    WHERE import_id = v_import_id
+  ) AND auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'Les lignes de cet import sont verrouillées pendant le retraitement serveur.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+--> statement-breakpoint
+CREATE TRIGGER balance_lines_processing_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON public.balance_lines
+  FOR EACH ROW
+  EXECUTE FUNCTION private.guard_balance_import_child_processing();
+--> statement-breakpoint
+CREATE TRIGGER balance_import_issues_processing_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON public.balance_import_issues
+  FOR EACH ROW
+  EXECUTE FUNCTION private.guard_balance_import_child_processing();
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION private.guard_balance_import_child_processing() FROM PUBLIC, anon, authenticated;
