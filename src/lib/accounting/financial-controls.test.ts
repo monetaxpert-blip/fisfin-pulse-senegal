@@ -69,17 +69,17 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
   });
 
-  it("rapproche la CAF additive d'une seconde reconstitution à partir de l'EBE", () => {
+  it("reconstitue la CAFG selon la méthode officielle SYSCOHADA à partir de l'EBE", () => {
     const period: FinancialPeriod = {
       variables: {
-        V401: 452, V323: 100, V333: 5, V339: 10, V340: 2, V341: 3,
+        V401: 410, V323: 100, V333: 5, V336: 15, V338: 5, V340: 2, V341: 3,
         V332: 4, V329: 1, V337: 2, V335: 3, V343: 500, V344: 200, V345: 50, V346: 10,
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("ok");
     const inconsistent = evaluateFinancialControls(
-      { variables: { ...period.variables, V401: 450 } },
+      { variables: { ...period.variables, V401: 408 } },
       indicators,
     );
     expect(inconsistent.find((item) => item.id === "CTRL023")?.status).toBe("ecart");
