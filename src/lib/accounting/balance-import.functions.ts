@@ -104,6 +104,25 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     const fileBytes = new Uint8Array(await sourceFile.arrayBuffer());
     const fileHash = await sha256(fileBytes);
+    const { data: priorFileUses, error: priorFileUsesError } = await supabaseAdmin
+      .from("balance_imports")
+      .select("id, period_start, period_end")
+      .eq("company_id", visibleImport.company_id)
+      .eq("file_sha256", fileHash)
+      .eq("status", "valide")
+      .neq("id", visibleImport.id);
+    if (priorFileUsesError) throw new Error("Impossible de vérifier la réutilisation du fichier source.");
+
+    const reusedInOtherPeriod = (priorFileUses ?? []).filter((item) =>
+      item.period_start !== visibleImport.period_start || item.period_end !== visibleImport.period_end
+    );
+    const reusedFileIssues = reusedInOtherPeriod.length > 0 ? [{
+      sourceRow: undefined,
+      code: "FICHIER_REUTILISE_AUTRE_PERIODE",
+      severity: "a_verifier" as const,
+      message: "Ce fichier source a déjà servi à une balance validée pour une autre période. Vérifiez que la période sélectionnée correspond bien au contenu du fichier.",
+      details: { previousImports: reusedInOtherPeriod.map((item) => ({ id: item.id, periodStart: item.period_start, periodEnd: item.period_end })) },
+    }] : [];
 
     // Dès qu'une nouvelle tentative est autorisée, invalider l'analyse précédente.
     // Toute erreur ultérieure laisse le brouillon non validable, jamais un ancien calcul actif.
@@ -140,6 +159,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const activeLines = parsed.lines.filter((line) => !excluded.has(line.source_row));
     const controlResult = validateBalanceControls(parsed.lines, data.mapping as BalanceColumnMapping, data.excludedRows);
     const activeIssues = [
+      ...reusedFileIssues,
       ...parsed.issues.filter((issue) => issue.sourceRow === undefined || !excluded.has(issue.sourceRow)),
       ...controlResult.issues,
     ];
