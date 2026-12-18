@@ -121,7 +121,10 @@ export interface MappingSuggestion {
 
 const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confidence: string }> = [
   { prefix: "101", id: "V201", confidence: "Élevé" },
+  { prefix: "106", id: "V204", confidence: "Élevé" },
   { prefix: "111", id: "V205", confidence: "Élevé" },
+  { prefix: "112", id: "V205", confidence: "Élevé" },
+  { prefix: "118", id: "V205", confidence: "Élevé" },
   { prefix: "12", id: "V206", confidence: "Élevé" },
   { prefix: "13", id: "V207", confidence: "Élevé" },
   { prefix: "16", id: "V211", confidence: "Élevé" },
