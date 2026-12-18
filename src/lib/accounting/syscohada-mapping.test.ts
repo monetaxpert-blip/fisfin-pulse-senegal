@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, applyCafAdjustments, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
