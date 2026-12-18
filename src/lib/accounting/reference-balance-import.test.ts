@@ -52,7 +52,7 @@ const fixture: FixtureRow[] = [
   ["681", "Dotations aux amortissements", 0, 0, 1_500_000, 0, 1_500_000, 0, "V326"],
   ["701", "Ventes de marchandises", 0, 0, 0, 50_000_000, 0, 50_000_000, "V301"],
   ["706", "Services vendus", 0, 0, 0, 3_000_000, 0, 3_000_000, "V306"],
-  ["758", "Produits divers", 0, 0, 0, 200_000, 0, 200_000, "V320"],
+  ["758", "Produits divers", 0, 0, 0, 200_000, 0, 200_000, "V343"],
 ];
 
 function toLine(row: FixtureRow, index: number): BalanceLineDraft {
@@ -102,13 +102,7 @@ describe("Régression intégrée — balance de référence FISFIN 2026", () => 
     expect(aggregation.issues).toEqual([]);
     expect(aggregation.openingBalancesComplete).toBe(true);
 
-    const derived = deriveFinancialVariables(
-      aggregation.variables,
-      absentIds,
-      aggregation.incompleteCafAdjustmentIds,
-      ["V343", "V344"],
-      "annuelle",
-    );
+    const derived = deriveFinancialVariables(aggregation.variables, absentIds, "annuelle");
     const period: FinancialPeriod = {
       variables: derived.variables,
       derivedVariableIds: derived.derivedIds,
@@ -121,28 +115,28 @@ describe("Régression intégrée — balance de référence FISFIN 2026", () => 
     const indicators = calculateFinancialIndicators(period);
     const controls = evaluateFinancialControls(period, indicators);
 
-    expect(derived.variables["V320"]).toBe(200_000);
+    expect(derived.variables["V343"]).toBe(200_000);
     expect(derived.variables["V304"]).toBe(2_000_000);
     expect(derived.variables["V310"]).toBe(53_000_000);
-    expect(derived.variables["V321"]).toBe(-1_500_000);
-    expect(derived.variables["V323"]).toBe(-8_500_000);
-    expect(derived.variables["V342"]).toBe(-10_800_000);
-    expect(derived.variables["V401"]).toBe(-9_300_000);
+    expect(derived.variables["V321"]).toBe(-1_300_000);
+    expect(derived.variables["V323"]).toBe(-8_300_000);
+    expect(derived.variables["V342"]).toBe(-10_600_000);
+    expect(derived.variables["V401"]).toBe(-9_100_000);
     expect(derived.variables["V123"]).toBe(96_700_000);
     expect(derived.variables["V226"]).toBe(96_700_000);
 
     expect(indicators.IND013.value).toBe(38_200_000);
     expect(indicators.IND014.value).toBe(-1_500_000);
     expect(indicators.IND017.value).toBe(39_700_000);
-    expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND024.value).toBeCloseTo(166.415094, 4);
-    expect(indicators.IND025.value).toBeCloseTo(142.941176, 4);
+    expect(indicators.IND023.status).toBe("non_applicable");
+    expect(indicators.IND024.value).toBeCloseTo(210.566038, 4);
+    expect(indicators.IND025.value).toBeCloseTo(190.588235, 4);
     expect(indicators.IND026.status).toBe("non_calculable");
     expect(indicators.IND027.status).toBe("non_calculable");
     expect(indicators.IND014.status).toBe("a_verifier");
     expect(indicators.IND018.status).toBe("a_verifier");
 
-    expect(controls.find((control) => control.id === "CTRL023")?.status).toBe("ok");
+    expect(controls.find((control) => control.id === "CTRL023")?.status).toBe("non_calculable");
     expect(controls.find((control) => control.id === "CTRL036")?.status).toBe("ecart");
     expect(controls.find((control) => control.id === "CTRL037")?.status).toBe("ok");
   });
