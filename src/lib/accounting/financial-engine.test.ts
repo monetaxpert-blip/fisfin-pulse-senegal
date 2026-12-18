@@ -79,7 +79,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
     for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
-      expect(getReadableFinancialFormula(id)).not.toMatch(/\\b(?:V\\d{3}|IND\\d{3})\\b/);
+      expect(getReadableFinancialFormula(id)).not.toMatch(/\b(?:V\d{3}|IND\d{3})\b/);
     }
   });
 
@@ -169,7 +169,7 @@ describe("Impact ciblé des postes déclarés absents", () => {
   });
 });
 
-describe("Explicitly absent financial variables", () => {
+describe("Vérification ciblée des postes déclarés absents", () => {
   it("marque les indicateurs calculés comme à vérifier après une hypothèse d'absence", () => {
     const period = {
       ...current,
