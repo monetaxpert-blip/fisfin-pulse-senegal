@@ -146,6 +146,7 @@ function BalanceImportPage() {
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
+    openingVariables: aggregation.openingVariables,
     ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
@@ -266,8 +267,18 @@ function BalanceImportPage() {
     const obsoleteMappings: Record<string, string> = {
       "758:V336": "V320",
       "781:V324": "V325",
-      "759:V324": "V320",
-      "779:V329": "V328",
+      "759:V320": "V324",
+      "779:V328": "V329",
+      "213:V103": "V101",
+      "679:V331": "V332",
+      "2833:V103": "V104",
+      "2834:V103": "V104",
+      "2835:V103": "V104",
+      "2838:V103": "V104",
+      "2933:V103": "V104",
+      "2934:V103": "V104",
+      "2935:V103": "V104",
+      "2938:V103": "V104",
     };
     for (const line of result.lines) {
       if (excludedRows.includes(line.source_row)) continue;
@@ -279,8 +290,11 @@ function BalanceImportPage() {
         const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
           (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
             line.account_number.startsWith("781") && existing === "V324" ? "V325" :
-            line.account_number.startsWith("759") && existing === "V324" ? "V320" :
-            line.account_number.startsWith("779") && existing === "V329" ? "V328" : undefined);
+            line.account_number.startsWith("759") && existing === "V320" ? "V324" :
+            line.account_number.startsWith("779") && existing === "V328" ? "V329" :
+            line.account_number.startsWith("213") && existing === "V103" ? "V101" :
+            line.account_number.startsWith("679") && existing === "V331" ? "V332" :
+            ["2833", "2834", "2835", "2838", "2933", "2934", "2935", "2938"].some((prefix) => line.account_number.startsWith(prefix)) && existing === "V103" ? "V104" : undefined);
         if (correction === candidate.id) {
           next[line.source_row] = candidate.id;
           correctedLegacy += 1;
