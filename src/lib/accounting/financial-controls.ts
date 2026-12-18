@@ -144,6 +144,21 @@ export function evaluateFinancialControls(
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
   });
+  const abnormalTreasuryBalances = [
+    ...(v("V120") !== null && v("V120")! < 0 ? ["trésorerie-actif (banque/caisse)"] : []),
+    ...(v("V223") !== null && v("V223")! < 0 ? ["découverts bancaires"] : []),
+  ];
+  controls.push({
+    id: "CTRL037",
+    name: "Sens des soldes de trésorerie",
+    severity: "attention",
+    status: v("V120") === null && v("V223") === null
+      ? "non_calculable"
+      : abnormalTreasuryBalances.length > 0 ? "ecart" : "ok",
+    message: abnormalTreasuryBalances.length > 0
+      ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Vérifiez l'affectation des comptes bancaires et de caisse.`
+      : "Les soldes agrégés de trésorerie respectent leur sens comptable attendu.",
+  });
   controls.push(evaluatePeriodComparability(period, previous));
   return controls;
 }
