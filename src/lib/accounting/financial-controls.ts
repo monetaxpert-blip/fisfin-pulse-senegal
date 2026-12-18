@@ -133,14 +133,10 @@ export function evaluateFinancialControls(
   if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("taux de marge nette");
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
   const knownStockBalances = ["V111", "V112", "V113"]
-    .map((id) => ({ id, value: v(id) }))
-    .filter((item): item is { id: string; value: number } => item.value !== null);
+    .map((id) => ({ id, value: v(id), opening: period.openingBalancesComplete ? period.openingVariables?.[id] ?? null : null }))
+    .filter((item) => item.value !== null || number(item.opening));
   const negativeStockBalances = knownStockBalances.filter((item) =>
-    item.value < 0 || (
-      period.openingBalancesComplete === true &&
-      number(period.openingVariables?.[item.id]) &&
-      period.openingVariables![item.id]! < 0
-    ),
+    (item.value !== null && item.value < 0) || (number(item.opening) && item.opening < 0),
   );
   const stockLabels: Record<string, string> = {
     V111: "stocks de marchandises",
