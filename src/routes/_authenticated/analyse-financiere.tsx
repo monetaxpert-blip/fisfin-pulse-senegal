@@ -500,10 +500,10 @@ function FinancialAnalysisPage() {
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-3">Période</th>
-                  <th className="px-3 py-3 text-right">CA cumulé</th>
+                  <th className="px-3 py-3 text-right">Chiffre d'affaires cumulé</th>
                   <th className="px-3 py-3 text-right">Résultat net cumulé</th>
-                  <th className="px-3 py-3 text-right">FRNG</th>
-                  <th className="px-3 py-3 text-right">BFR global</th>
+                  <th className="px-3 py-3 text-right">Fonds de roulement net global</th>
+                  <th className="px-3 py-3 text-right">Besoin en fonds de roulement global</th>
                   <th className="px-3 py-3 text-right">Trésorerie nette</th>
                 </tr>
               </thead>
