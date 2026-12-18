@@ -154,9 +154,9 @@ function dependsOnAssumedAbsent(
     return dependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, derivedVariableIds, visited));
   }
 
-  const derivedDependencies = DERIVED_VARIABLE_DEPENDENCIES[normalized];
+  const derivedDependencies = derivedVariableIds.has(normalized) ? DERIVED_VARIABLE_DEPENDENCIES[normalized] : undefined;
   if (derivedDependencies) {
-    return derivedDependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, visited));
+    return derivedDependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, derivedVariableIds, visited));
   }
   return assumedAbsent.has(normalized);
 }
