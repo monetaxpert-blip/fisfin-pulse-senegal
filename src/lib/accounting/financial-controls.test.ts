@@ -30,12 +30,27 @@ describe("FISFIN financial statement controls", () => {
 
   it("contrôle les identités FRNG/BFR/TN indépendamment des autres sous-totaux", () => {
     const period: FinancialPeriod = {
-      variables: { V215: 100, V109: 90, V117: 80, V221: 73, V121: 20, V224: 17 },
+      variables: { V215: 100, V109: 90, V117: 80, V122: 0, V221: 73, V225: 0, V121: 20, V224: 17 },
     };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL017")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL018")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
+  });
+
+  it("contrôle la valeur ajoutée et le résultat d'exploitation sans double compter les transferts", () => {
+    const controls = evaluateFinancialControls(
+      {
+        variables: {
+          V321: 10, V304: 0, V311: 0, V309: 0, V320: 0, V325: 10,
+          V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
+          V323: 10, V324: 2, V326: 1, V327: 11,
+        },
+      },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
   });
 
   it("signale un stock à solde créditeur sans masquer le montant", () => {
