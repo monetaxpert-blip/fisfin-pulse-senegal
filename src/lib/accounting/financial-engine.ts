@@ -487,18 +487,10 @@ export function calculateFinancialIndicators(
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
 
   const cafReviewReasons = [...(current.cafReviewReasons ?? [])];
-  const otherHaoProducts = get(current, "V336");
-  const otherHaoCharges = get(current, "V338");
-  if (otherHaoProducts !== null && otherHaoProducts !== 0) {
-    cafReviewReasons.push("Les autres produits HAO agrègent des produits encaissables et des reprises/transferts non encaissables ; leur retraitement CAF détaillé est nécessaire.");
-  }
-  if (otherHaoCharges !== null && otherHaoCharges !== 0) {
-    cafReviewReasons.push("Les autres charges HAO agrègent des charges décaissables et des dotations non décaissables ; leur retraitement CAF détaillé est nécessaire.");
-  }
   if (cafReviewReasons.length > 0) {
-    const explanation = `CAFG à confirmer : ${[...new Set(cafReviewReasons)].join(" ")}`;
-    out.IND022 = markForReview(out.IND022, explanation);
-    out.IND030 = markForReview(out.IND030, explanation);
+    const explanation = `CAFG non calculable : ${[...new Set(cafReviewReasons)].join(" ")}`;
+    out.IND022 = unavailable("IND022", ["V214", "V401"], explanation);
+    out.IND030 = unavailable("IND030", ["V401", "V310"], explanation);
   }
 
   const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
