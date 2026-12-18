@@ -237,6 +237,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       sheetName: parsed.sheetName,
       headerRow: parsed.headerRow,
       mapping: data.mapping,
+      // L'empreinte métier couvre aussi les décisions qui changent les résultats financiers.
+      variableAssignments: Object.fromEntries(
+        Object.entries(data.variableAssignments).sort(([left], [right]) => Number(left) - Number(right)),
+      ),
+      periodType: data.periodType,
+      periodMonths: actualPeriodMonths,
+      structurallyAbsentVariables: [...data.structurallyAbsentVariables].sort(),
       lines: storedLines.map(({ import_id, company_id, ...line }) => line),
       issues,
     });
