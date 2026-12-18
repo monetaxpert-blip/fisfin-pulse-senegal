@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.0.0";
+export const FINANCIAL_ENGINE_VERSION = "1.1.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -82,6 +82,43 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND029: { name: "Flux de trésorerie disponible", formula: "V403 + V406", unit: "FCFA" },
   IND030: { name: "Taux de CAF", formula: "V401 / V310", unit: "%" },
 };
+
+const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
+  V101: "Immobilisations incorporelles", V102: "Terrains", V103: "Bâtiments", V104: "Aménagements et installations",
+  V105: "Matériel et mobilier", V106: "Matériel de transport", V107: "Immobilisations corporelles", V108: "Immobilisations financières",
+  V109: "Actif immobilisé net", V110: "Actif circulant HAO", V111: "Stocks de marchandises", V112: "Stocks de matières premières",
+  V113: "Stocks de produits et en-cours", V114: "Avances fournisseurs", V115: "Créances clients", V116: "Autres créances",
+  V117: "Actif circulant", V120: "Banques et caisse", V121: "Trésorerie-actif", V123: "Total actif",
+  V201: "Capital", V202: "Capital non appelé", V203: "Primes liées au capital", V204: "Écarts de réévaluation",
+  V205: "Réserves", V206: "Report à nouveau", V207: "Résultat net au bilan", V208: "Subventions d'investissement",
+  V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Dettes financières",
+  V215: "Ressources stables", V216: "Dettes circulantes HAO", V217: "Avances clients", V218: "Dettes fournisseurs",
+  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V224: "Trésorerie-passif", V226: "Total passif",
+  V301: "Ventes de marchandises", V302: "Achats de marchandises", V303: "Variation des stocks de marchandises",
+  V304: "Marge commerciale", V305: "Ventes de produits fabriqués", V306: "Travaux et services vendus",
+  V307: "Production stockée", V308: "Production immobilisée", V309: "Produits accessoires", V310: "Chiffre d'affaires",
+  V311: "Production de l'exercice", V312: "Achats de matières premières", V313: "Variation des stocks de matières premières",
+  V314: "Autres achats", V315: "Variation des autres approvisionnements", V316: "Transports", V317: "Services extérieurs",
+  V318: "Impôts et taxes", V319: "Autres charges", V320: "Autres produits des activités ordinaires",
+  V321: "Valeur ajoutée", V322: "Charges de personnel", V323: "Excédent brut d'exploitation", V324: "Reprises d'exploitation",
+  V325: "Transferts de charges d'exploitation", V326: "Dotations d'exploitation", V327: "Résultat d'exploitation",
+  V328: "Revenus financiers", V329: "Reprises financières", V330: "Transferts de charges financières", V331: "Frais financiers",
+  V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
+  V335: "Produits des cessions d'immobilisations", V336: "Autres produits HAO", V337: "Valeurs comptables des cessions",
+  V338: "Autres charges HAO", V339: "Résultat HAO", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
+  V342: "Résultat net", V401: "Capacité d'autofinancement", V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
+};
+
+export function getFinancialIndicatorName(id: IndicatorId): string {
+  return DEFINITIONS[id].name;
+}
+
+export function getReadableFinancialFormula(id: IndicatorId): string {
+  return DEFINITIONS[id].formula.replace(/\\b(V\\d{3}|IND\\d{3})\\b/g, (reference) => {
+    if (reference.startsWith("IND")) return DEFINITIONS[reference as IndicatorId]?.name ?? reference;
+    return FINANCIAL_VARIABLE_LABELS[reference] ?? reference;
+  });
+}
 
 function isNumber(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -245,7 +282,7 @@ export function calculateFinancialIndicators(
   const stocks = sumValues(current, ["V111", "V112", "V113"]);
   if (current.serviceBusinessWithoutStock && stocks === 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Activité déclarée comme service sans stock significatif.", "non_pertinent");
-  } else if (purchases === null || stocks === null) {
+  } else if (stocks !== null && stocks < 0) {\n    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Le stock agrégé présente un solde créditeur anormal. Vérifiez la balance et le sens du solde avant de calculer le délai de rotation.");\n  } else if (purchases === null || stocks === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (purchases <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
