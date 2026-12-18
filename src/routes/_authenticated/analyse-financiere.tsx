@@ -545,6 +545,58 @@ function FinancialAnalysisPage() {
     </div>;
   }
 
+  const previousComparable = findComparableHistoryPoint(analysis.history, analysis, 1);
+  const previous2Comparable = findComparableHistoryPoint(analysis.history, analysis, 2);
+  const analysisVariableIds = ["V310", "V321", "V323", "V327", "V342", "V109", "V117", "V121", "V210", "V214", "V221", "V123"];
+  const horizontalRows = analysisVariableIds.map((id) => {
+    const currentValue = analysis.variables[id] ?? null;
+    const previousValue = previousComparable?.variables[id] ?? null;
+    const absoluteChange = typeof currentValue === "number" && typeof previousValue === "number"
+      ? currentValue - previousValue
+      : null;
+    return { id, label: getFinancialVariableName(id), currentValue, previousValue, absoluteChange, relativeChange: relativeChange(currentValue, previousValue) };
+  });
+  const verticalSpecs = [
+    { id: "V310", baseId: "V310", baseLabel: "Chiffre d’affaires" },
+    { id: "V321", baseId: "V310", baseLabel: "Chiffre d’affaires" },
+    { id: "V323", baseId: "V310", baseLabel: "Chiffre d’affaires" },
+    { id: "V327", baseId: "V310", baseLabel: "Chiffre d’affaires" },
+    { id: "V342", baseId: "V310", baseLabel: "Chiffre d’affaires" },
+    { id: "V109", baseId: "V123", baseLabel: "Total actif" },
+    { id: "V117", baseId: "V123", baseLabel: "Total actif" },
+    { id: "V121", baseId: "V123", baseLabel: "Total actif" },
+    { id: "V210", baseId: "V226", baseLabel: "Total passif" },
+    { id: "V214", baseId: "V226", baseLabel: "Total passif" },
+    { id: "V221", baseId: "V226", baseLabel: "Total passif" },
+  ];
+  const verticalRows = verticalSpecs.map((spec) => {
+    const value = analysis.variables[spec.id] ?? null;
+    const base = analysis.variables[spec.baseId] ?? null;
+    return {
+      label: getFinancialVariableName(spec.id),
+      value,
+      base,
+      baseLabel: spec.baseLabel,
+      percentage: typeof value === "number" && typeof base === "number" && base !== 0 ? (value / base) * 100 : null,
+    };
+  });
+  const dynamicRows = analysisVariableIds.map((id) => {
+    const currentValue = analysis.variables[id] ?? null;
+    const previousValue = previousComparable?.variables[id] ?? null;
+    const previous2Value = previous2Comparable?.variables[id] ?? null;
+    const changeN = relativeChange(currentValue, previousValue);
+    const changeN1 = relativeChange(previousValue, previous2Value);
+    let trend = "Données insuffisantes";
+    if (changeN !== null && changeN1 !== null) {
+      if (changeN === 0 && changeN1 === 0) trend = "Stabilité";
+      else if (Math.sign(changeN) !== Math.sign(changeN1)) trend = "Inversion de tendance";
+      else if (changeN === 0 || changeN1 === 0) trend = "Stabilisation";
+      else if (changeN > 0) trend = Math.abs(changeN) > Math.abs(changeN1) ? "Accélération de la hausse" : "Ralentissement de la hausse";
+      else trend = Math.abs(changeN) > Math.abs(changeN1) ? "Accélération de la baisse" : "Ralentissement de la baisse";
+    }
+    return { label: getFinancialVariableName(id), currentValue, previousValue, previous2Value, changeN, changeN1, trend };
+  });
+
   return (
     <div className="space-y-6">
       <style>{`
@@ -591,6 +643,43 @@ function FinancialAnalysisPage() {
           </Panel>;
         })}
       </div>
+
+      <Panel title="Analyses complémentaires" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
+        <p className="mb-4 text-xs text-muted-foreground">Trois méthodes de lecture financière : évolution entre périodes comparables, structure des états financiers et trajectoire sur trois exercices. Les comparaisons utilisent les mêmes dates et le même type de balance d’une année à l’autre.</p>
+        <div className="space-y-4">
+          <details className="rounded-lg border p-3" open>
+            <summary className="cursor-pointer text-sm font-semibold">Analyse horizontale — variation absolue et relative N/N-1</summary>
+            {!previousComparable ? <p className="mt-3 text-xs text-muted-foreground">Aucune période N-1 comparable n’est disponible. Importez la même période de l’exercice précédent pour activer cette analyse.</p> : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead className="bg-muted/50"><tr><th className="px-3 py-2">Poste financier</th><th className="px-3 py-2 text-right">N</th><th className="px-3 py-2 text-right">N-1</th><th className="px-3 py-2 text-right">Variation absolue</th><th className="px-3 py-2 text-right">Variation relative</th></tr></thead>
+                  <tbody>{horizontalRows.map((row) => <tr key={row.id} className="border-t"><td className="px-3 py-2 font-medium">{row.label}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.currentValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.previousValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.absoluteChange, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.relativeChange)}</td></tr>)}</tbody>
+                </table>
+              </div>
+            )}
+          </details>
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Analyse verticale — poids des postes dans leur agrégat de référence</summary>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-xs">
+                <thead className="bg-muted/50"><tr><th className="px-3 py-2">Poste financier</th><th className="px-3 py-2 text-right">Valeur</th><th className="px-3 py-2">Base de référence</th><th className="px-3 py-2 text-right">Poids</th></tr></thead>
+                <tbody>{verticalRows.map((row) => <tr key={row.label} className="border-t"><td className="px-3 py-2 font-medium">{row.label}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.value, "FCFA")}</td><td className="px-3 py-2">{row.baseLabel}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.percentage)}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </details>
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Analyse dynamique — évolution et rythme N/N-1/N-2</summary>
+            {!previousComparable || !previous2Comparable ? <p className="mt-3 text-xs text-muted-foreground">Deux périodes antérieures comparables sont nécessaires. Les variations ne sont pas extrapolées lorsque N-1 ou N-2 manque.</p> : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[820px] text-left text-xs">
+                  <thead className="bg-muted/50"><tr><th className="px-3 py-2">Poste financier</th><th className="px-3 py-2 text-right">N</th><th className="px-3 py-2 text-right">N-1</th><th className="px-3 py-2 text-right">N-2</th><th className="px-3 py-2 text-right">Variation N/N-1</th><th className="px-3 py-2 text-right">Variation N-1/N-2</th><th className="px-3 py-2">Tendance</th></tr></thead>
+                  <tbody>{dynamicRows.map((row) => <tr key={row.label} className="border-t"><td className="px-3 py-2 font-medium">{row.label}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.currentValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.previousValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.previous2Value, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.changeN)}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.changeN1)}</td><td className="px-3 py-2">{row.trend}</td></tr>)}</tbody>
+                </table>
+              </div>
+            )}
+          </details>
+        </div>
+      </Panel>
 
       <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
