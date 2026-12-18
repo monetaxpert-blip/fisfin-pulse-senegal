@@ -287,7 +287,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "791", id: "V324", confidence: "Élevé" },
   { prefix: "797", id: "V329", confidence: "Élevé" },
   { prefix: "798", id: "V324", confidence: "Élevé" },
-  { prefix: "799", id: "V324", confidence: "Élevé" },
   { prefix: "81", id: "V337", confidence: "Élevé" },
   { prefix: "82", id: "V335", confidence: "Élevé" },
   { prefix: "83", id: "V338", confidence: "Élevé" },
@@ -304,6 +303,17 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  if (accountNumber.startsWith("799")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Le compte 799 correspond aux reprises de subventions d’investissement. Il ne doit pas être assimilé aux reprises de provisions d’exploitation (V324) ; le référentiel FISFIN actuel ne dispose pas encore d’un poste dédié. Affectation manuelle ou exclusion explicite requise.",
+    };
+  }
   if (accountNumber.startsWith("295")) {
     return {
       sourceRow: line.source_row,
