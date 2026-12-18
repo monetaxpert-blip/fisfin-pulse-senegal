@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping, type BalanceImportIssue } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, applyCafAdjustments, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
@@ -317,9 +317,10 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
+    const adjustedVariables = applyCafAdjustments(derivedVariables.variables, aggregation.cafAdjustments);
     const openingDerivedVariables = deriveFinancialVariables(aggregation.openingVariables, data.structurallyAbsentVariables);
     const financialPeriod = {
-      variables: derivedVariables.variables,
+      variables: adjustedVariables,
       openingVariables: openingDerivedVariables.variables,
       openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
       cafReviewReasons: aggregation.cafReviewReasons,
@@ -425,7 +426,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       engineVersion: FINANCIAL_ENGINE_VERSION,
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
-      variables: derivedVariables.variables,
+      variables: adjustedVariables,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
