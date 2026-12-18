@@ -69,7 +69,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: visibleImport, error: accessError } = await context.supabase
       .from("balance_imports")
-      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, status, period_start, period_end, balance_type, amount_basis")
+      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, file_sha256, status, period_start, period_end, balance_type, amount_basis")
       .eq("id", data.importId)
       .single();
 
@@ -374,7 +374,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
           derivedVariableIds: previousCandidate.derivedIds ?? [],
-          periodType: previousCandidate.periodType,
+          ...(previousCandidate.periodType ? { periodType: previousCandidate.periodType } : {}),
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
