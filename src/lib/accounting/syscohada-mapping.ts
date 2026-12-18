@@ -299,7 +299,8 @@ export function aggregateMappedBalanceLines(
     const credit = creditRaw ?? 0;
     // Les variations de stocks sont des charges : leur solde débiteur augmente la charge et leur solde créditeur la diminue.
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
-    const debitNatureVariableIds = new Set(["V303", "V313", "V315"]);\n    const signed = definition.nature.startsWith("Débiteur") || debitNatureVariableIds.has(variableId) ? debit - credit : credit - debit;
+    const debitNatureVariableIds = new Set(["V303", "V313", "V315"]);
+    const signed = definition.nature.startsWith("Débiteur") || debitNatureVariableIds.has(variableId) ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
   }
 
