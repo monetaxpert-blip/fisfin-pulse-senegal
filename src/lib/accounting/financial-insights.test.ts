@@ -103,6 +103,17 @@ describe("FISFIN diagnostics and alerts", () => {
     expect(netIncomeAlerts[0]?.severity).toBe("critique");
   });
 
+  it("n'émet pas d'alerte à partir d'une variable dérivée affectée par un poste absent", () => {
+    const uncertainPeriod: FinancialPeriod = {
+      ...currentPeriod,
+      structurallyAbsentVariables: ["V112"],
+      derivedVariableIds: ["V342", "V334", "V327", "V323", "V321"],
+    };
+    const indicators = calculateFinancialIndicators(uncertainPeriod, previousPeriod);
+    const alerts = evaluateFinancialAlerts(uncertainPeriod, previousPeriod, indicators, []);
+    expect(alerts.some((item) => item.sourceId === "IND008")).toBe(false);
+  });
+
   it("n'émet pas d'alerte TFT lorsque le tableau des flux est absent", () => {
     const period = { ...currentPeriod, tftProvided: false };
     const indicators = calculateFinancialIndicators(period);
