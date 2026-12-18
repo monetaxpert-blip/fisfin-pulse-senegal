@@ -119,22 +119,27 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
   controls.push(compare("CTRL027", "Cohérence cycle de conversion", "attention", i("IND027"), i("IND026") !== null && i("IND025") !== null ? i("IND026")! - i("IND025")! : null, "Cycle de conversion incohérent avec ses composantes.", 1));
   const signFailures: string[] = [];
-  if (v("V210") !== null && v("V210")! <= 0 && i("IND012") !== null && i("IND012")! > 0) signFailures.push("V210 / IND012");
-  if (v("V215") !== null && v("V109") !== null && v("V215")! < v("V109")! && i("IND013") !== null && i("IND013")! >= 0) signFailures.push("FRNG / IND013");
-  if (v("V121") !== null && v("V224") !== null && v("V121")! < v("V224")! && i("IND017") !== null && i("IND017")! >= 0) signFailures.push("trésorerie nette / IND017");
-  if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("résultat net / IND008");
+  if (v("V210") !== null && v("V210")! <= 0 && i("IND012") !== null && i("IND012")! > 0) signFailures.push("autonomie financière");
+  if (v("V215") !== null && v("V109") !== null && v("V215")! < v("V109")! && i("IND013") !== null && i("IND013")! >= 0) signFailures.push("fonds de roulement net global");
+  if (v("V121") !== null && v("V224") !== null && v("V121")! < v("V224")! && i("IND017") !== null && i("IND017")! >= 0) signFailures.push("trésorerie nette");
+  if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("taux de marge nette");
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
   const knownStockBalances = ["V111", "V112", "V113"]
     .map((id) => ({ id, value: v(id) }))
     .filter((item): item is { id: string; value: number } => item.value !== null);
   const negativeStockBalances = knownStockBalances.filter((item) => item.value < 0);
+  const stockLabels: Record<string, string> = {
+    V111: "stocks de marchandises",
+    V112: "stocks de matières premières et approvisionnements",
+    V113: "stocks de produits et en-cours",
+  };
   controls.push({
     id: "CTRL036",
-    name: "Sens des soldes — stocks débiteurs",
+    name: "Sens des soldes des stocks",
     severity: "attention",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal sur les stocks : ${negativeStockBalances.map((item) => item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la rotation des stocks.`
+      ? `Solde créditeur anormal sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la durée de stockage.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
