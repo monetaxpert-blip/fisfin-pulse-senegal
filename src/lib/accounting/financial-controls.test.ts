@@ -49,7 +49,7 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
-  it("détecte aussi un stock créditeur à l'ouverture", () => {
+  it("ne confond pas un solde d'ouverture avec le contrôle du stock de clôture", () => {
     const controls = evaluateFinancialControls(
       {
         variables: { V111: 0, V112: 0, V113: 0 },
@@ -58,7 +58,7 @@ describe("FISFIN financial statement controls", () => {
       },
       indicators,
     );
-    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ok");
   });
 
   it("signale un sens anormal des soldes de trésorerie", () => {
@@ -69,28 +69,21 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
   });
 
-  it("reconstitue la CAFG selon la méthode officielle SYSCOHADA à partir de l'EBE", () => {
-    const period: FinancialPeriod = {
-      variables: {
-        V401: 410, V323: 100, V333: 5, V336: 15, V338: 5, V340: 2, V341: 3,
-        V332: 4, V329: 1, V337: 2, V335: 3, V343: 500, V344: 200, V345: 50, V346: 10,
-      },
-    };
-    const controls = evaluateFinancialControls(period, indicators);
-    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("ok");
-    const inconsistent = evaluateFinancialControls(
-      { variables: { ...period.variables, V401: 408 } },
+  it("ne simule pas le contrôle soustractif de CAF tant que la formule de référence est incomplète", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V401: 410, V342: 300, V326: 20, V332: 5, V324: 10, V329: 2, V337: 4, V335: 3 } },
       indicators,
     );
-    expect(inconsistent.find((item) => item.id === "CTRL023")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("non_calculable");
+    expect(controls.find((item) => item.id === "CTRL023")?.message).toContain("méthode soustractive");
   });
 
-  it("inclut les transferts de charges 781 dans la valeur ajoutée sans les recompter dans le résultat d'exploitation", () => {
+  it("exclut les transferts de charges 781 de la valeur ajoutée et les inclut dans le résultat d'exploitation", () => {
     const period: FinancialPeriod = {
       variables: {
-        V304: 60, V311: 0, V309: 0, V320: 0, V325: 10,
+        V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V325: 10,
         V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
-        V321: 70, V322: 0, V323: 70, V324: 0, V326: 0, V327: 70,
+        V321: 60, V322: 0, V323: 60, V324: 0, V326: 0, V327: 70,
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
@@ -135,7 +128,7 @@ describe("FISFIN financial statement controls", () => {
 
   it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {
     const period: FinancialPeriod = {
-      variables: { V123: 100, V226: 100.5, V109: 10, V101: 1, V102: 1, V103: 1, V104: 1, V105: 1, V106: 1, V108: 3, V124: 0 },
+      variables: { V123: 100, V226: 100.5, V109: 10, V101: 1, V102: 1, V103: 1, V104: 1, V105: 1, V106: 1, V108: 3 },
     };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL001")?.status).toBe("ok");
