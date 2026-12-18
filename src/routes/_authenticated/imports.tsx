@@ -615,6 +615,9 @@ function BalanceImportPage() {
                     const suggestion = suggestSyscohadaVariable(line);
                     const candidate = suggestion.candidates[0];
                     const excluded = excludedRows.includes(line.source_row);
+                    const assignedVariableId = assignments[line.source_row];
+                    const mappingMismatch = !excluded && !!assignedVariableId && suggestion.status === "proposition" && candidate?.confidence === "Élevé" && candidate.id !== assignedVariableId;
+                    const invalid758Assignment = mappingMismatch && line.account_number.startsWith("758") && assignedVariableId !== "V320";
                     return (
                       <tr key={line.source_row} className="border-t align-middle">
                         <td className="whitespace-nowrap px-3 py-2">{line.source_row} · {line.account_number}</td>
@@ -629,6 +632,11 @@ function BalanceImportPage() {
                             <option value="">Choisir une variable…</option>
                             {mappableVariables.map((item) => <option key={item.id} value={item.id}>{item.id} · {item.label}</option>)}
                           </select>
+                          {mappingMismatch && <p className={invalid758Assignment ? "mt-1 max-w-72 text-[10px] font-semibold text-destructive" : "mt-1 max-w-72 text-[10px] text-amber-700"}>
+                            {invalid758Assignment
+                              ? "Affectation bloquante : le compte 758 doit être classé en V320 (autres produits ordinaires), jamais en V336 (HAO)."
+                              : `Dérogation à confirmer : le référentiel propose ${candidate.id} · ${candidate.label}. Le contrôle serveur demandera une confirmation explicite.`}
+                          </p>}
                         </td>
                         <td className="px-3 py-2">
                           <div className="space-y-2"><label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>{excluded && <input aria-label="Motif d’exclusion" className="h-8 w-64 rounded-md border bg-background px-2" placeholder="Motif obligatoire (10–500 caractères)" value={exclusionReasons[line.source_row] ?? ""} onChange={(event) => { setExclusionReasons((current) => ({ ...current, [line.source_row]: event.target.value })); setAnalysisConfirmed(false); }} />}</div>
