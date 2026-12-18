@@ -428,7 +428,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       durationMonths: aggregation.durationMonths,
       variables: adjustedVariables,
       derivedIds: derivedVariables.derivedIds,
-      missingIds: derivedVariables.missingIds,
+      missingIds: aggregation.cafAdjustments.complete
+        ? derivedVariables.missingIds
+        : [...new Set([...derivedVariables.missingIds, "V401"])],
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
       comparisonStatus: previousImportError ? "indisponible" : previousSnapshotReady ? "compare" : comparablePrevious ? "version_precedente_incompatible" : "aucune_periode_comparable",
       comparisonPeriodEnd: previousSnapshotReady ? comparablePrevious?.period_end ?? null : null,
