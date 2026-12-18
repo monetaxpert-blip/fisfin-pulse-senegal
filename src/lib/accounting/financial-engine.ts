@@ -405,18 +405,22 @@ export function calculateFinancialIndicators(
     ? unavailable("IND024", ["V115", "V310"], "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
     : closingClients === null || get(current, "V310") === null
       ? unavailable("IND024", ["V115", "V310"], "Créances clients ou chiffre d'affaires manquants.")
-      : get(current, "V310")! <= 0
-        ? unavailable("IND024", ["V115", "V310"], "Chiffre d'affaires nul ou négatif.", "non_applicable")
-        : result("IND024", (closingClients / get(current, "V310")!) * periodDays, "a_verifier", ["V115", "V310"], "Délai calculé sur les créances clients de clôture et le chiffre d'affaires HT ; vérifier l'effet de la TVA.");
+      : closingClients < 0
+        ? unavailable("IND024", ["V115", "V310"], "Solde créditeur sur les créances clients : le poste doit être reclassé en avance reçue avant de calculer un délai de recouvrement.", "non_applicable")
+        : get(current, "V310")! <= 0
+          ? unavailable("IND024", ["V115", "V310"], "Chiffre d'affaires nul ou négatif.", "non_applicable")
+          : result("IND024", (closingClients / get(current, "V310")!) * periodDays, "a_verifier", ["V115", "V310"], "Délai calculé sur les créances clients de clôture et le chiffre d'affaires HT ; vérifier l'effet de la TVA.");
 
   const closingSuppliers = get(current, "V218");
   out.IND025 = periodDays === null
     ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
     : purchases === null || closingSuppliers === null
       ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés ou dettes fournisseurs manquants.")
-      : purchases <= 0
-        ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
-        : result("IND025", (closingSuppliers / purchases) * periodDays, "a_verifier", ["V218", "V302", "V312", "V313", "V314", "V315"], "Délai calculé sur les dettes fournisseurs de clôture et les achats HT ; vérifier l'effet de la TVA.");
+      : closingSuppliers < 0
+        ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Solde débiteur sur les dettes fournisseurs : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
+        : purchases <= 0
+          ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
+          : result("IND025", (closingSuppliers / purchases) * periodDays, "a_verifier", ["V218", "V302", "V312", "V313", "V314", "V315"], "Délai calculé sur les dettes fournisseurs de clôture et les achats HT ; vérifier l'effet de la TVA.");
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
