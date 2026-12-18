@@ -27,7 +27,7 @@ function numeric(value: FinancialValue | undefined): number | null {
 }
 
 function readableReferences(text: string): string {
-  return text
+  const readable = text
     .replace(/\b(IND\d{3})\b/g, (id) => getFinancialIndicatorName(id as IndicatorId))
     .replace(/\b(V\d{3})\b/g, (id) => getFinancialVariableName(id))
     .replace(/\bBFR\b/g, "besoin en fonds de roulement")
@@ -39,6 +39,7 @@ function readableReferences(text: string): string {
     .replace(/\bCAF\b/g, "capacité d'autofinancement")
     .replace(/\bCA\b/g, "chiffre d'affaires")
     .replace(/\bTFT\b/g, "tableau des flux de trésorerie");
+  return readable ? readable[0]!.toUpperCase() + readable.slice(1) : readable;
 }
 
 function variable(period: FinancialPeriod | undefined, id: string): number | null {
