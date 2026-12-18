@@ -98,6 +98,31 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables.V327).toBe(70);
   });
 
+  it("permet de calculer les mouvements de résultat d'une balance mensuelle périodique", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "701", "Ventes de marchandises", {
+        period_debit: 0, period_credit: 100,
+        closing_debit: 0, closing_credit: 100,
+      }),
+      line(3, "411", "Clients", {
+        period_debit: 0, period_credit: 0,
+        closing_debit: 25, closing_credit: 0,
+      }),
+    ], {
+      mapping: {
+        period_debit: 4, period_credit: 5,
+        closing_debit: 2, closing_credit: 3,
+      },
+      assignments: { 2: "V301", 3: "V115" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(aggregation.durationMonths).toBe(1);
+    expect(aggregation.variables.V301).toBe(100);
+    expect(aggregation.variables.V115).toBe(25);
+  });
+
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
     expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
   });
