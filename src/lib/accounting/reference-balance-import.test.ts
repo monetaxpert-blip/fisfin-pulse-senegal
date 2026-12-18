@@ -106,6 +106,8 @@ describe("Régression intégrée — balance de référence FISFIN 2026", () => 
       aggregation.variables,
       absentIds,
       aggregation.incompleteCafAdjustmentIds,
+      ["V343", "V344"],
+      "annuelle",
     );
     const period: FinancialPeriod = {
       variables: derived.variables,
