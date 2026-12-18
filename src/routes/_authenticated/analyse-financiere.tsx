@@ -369,6 +369,7 @@ function FinancialAnalysisPage() {
       const financialPeriod: FinancialPeriod = {
         variables: derived.variables,
         openingVariables: openingDerived.variables,
+        openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
