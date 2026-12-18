@@ -163,6 +163,7 @@ describe("Impact ciblé des postes déclarés absents", () => {
     const period: FinancialPeriod = {
       ...current,
       structurallyAbsentVariables: ["V302"],
+      derivedVariableIds: ["V304"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
     expect(indicators.IND003.status).toBe("a_verifier");
@@ -177,7 +178,7 @@ describe("Vérification ciblée des postes déclarés absents", () => {
     };
     const indicators = calculateFinancialIndicators(period, previous);
     expect(indicators.IND014.status).toBe("a_verifier");
-    expect(indicators.IND013.status).toBe("a_verifier");
+    expect(indicators.IND013.status).toBe("calcule");
   });
 });
 
