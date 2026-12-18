@@ -327,7 +327,16 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         accountLabel: line.account_label,
         status: "proposition",
         suggestedVariableId: definition.id,
-        candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
+        candidates: [{
+          id: definition.id,
+          label: definition.label,
+          confidence: (
+            accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("188")
+            || accountNumber.startsWith("45") || accountNumber.startsWith("46")
+            || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183")) && closingNet! > 0)
+          ) ? "Moyen" : "Élevé",
+        }],
+        reason: "Affectation proposée selon le sens du solde ; les comptes de liaison ou de groupe nécessitent une confirmation de leur échéance et de leur nature.",
       };
     }
   }
