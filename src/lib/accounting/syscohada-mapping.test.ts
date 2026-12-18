@@ -262,7 +262,7 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V224"]).toBe(5);
     expect(result.variables["V226"]).toBe(161);
     expect(result.variables["V304"]).toBe(55);
-    expect(result.variables["V310"]).toBe(150);
+    expect(result.variables["V310"]).toBe(153);
     expect(result.variables["V311"]).toBe(57);
     expect(result.variables["V321"]).toBe(95);
     expect(result.variables["V323"]).toBe(65);
@@ -273,6 +273,16 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V342"]).toBe(71);
     expect(result.variables["V401"]).toBe(67);
     expect(result.derivedIds).toContain("V401");
+  });
+
+  it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
+    const result = deriveFinancialVariables({
+      V301: 100,
+      V305: 20,
+      V306: 30,
+      V309: 7,
+    });
+    expect(result.variables["V310"]).toBe(157);
   });
 
   it("ne remplace pas les composantes manquantes par zéro", () => {
