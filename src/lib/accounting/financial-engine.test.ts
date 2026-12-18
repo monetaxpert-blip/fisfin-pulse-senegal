@@ -61,7 +61,8 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
-    expect(Object.values(indicators).every((indicator) => indicator.status === "calcule")).toBe(true);
+    expect(["IND024", "IND025", "IND026", "IND027"].every((id) => indicators[id as keyof typeof indicators].status === "a_verifier")).toBe(true);
+    expect(Object.entries(indicators).filter(([id]) => !["IND024", "IND025", "IND026", "IND027"].includes(id)).every(([, indicator]) => indicator.status === "calcule")).toBe(true);
   });
 
   it("calcule les délais à partir des soldes moyens et de la durée réelle de la période", () => {
