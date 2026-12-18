@@ -336,6 +336,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 export interface VariableAggregationResult {
   variables: Record<string, number>;
   openingVariables: Record<string, number>;
+  incompleteCafAdjustmentIds: string[];
   openingBalancesComplete: boolean;
   unmappedRows: number[];
   excludedRows: number[];
@@ -344,6 +345,13 @@ export interface VariableAggregationResult {
   tftProvided: false;
   durationMonths: number | null;
 }
+
+const CAF_ADJUSTMENT_ACCOUNT_RULES = [
+  { prefix: "654", variableId: "V343", requiredMainVariableId: "V319" },
+  { prefix: "754", variableId: "V344", requiredMainVariableId: "V320" },
+  { prefix: "85", variableId: "V345", requiredMainVariableId: "V338" },
+  { prefix: "86", variableId: "V346", requiredMainVariableId: "V336" },
+] as const;
 
 export interface VariableAggregationOptions {
   mapping: BalanceColumnMapping;
@@ -368,12 +376,17 @@ export function aggregateMappedBalanceLines(
   const excluded = new Set(options.excludedSourceRows ?? []);
   const variables: Record<string, number> = {};
   const openingVariables: Record<string, number> = {};
+  const incompleteCafAdjustmentIds = new Set<string>();
   const hasOpeningColumns = options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined;
   let hasBalanceLines = false;
   let openingBalancesComplete = hasOpeningColumns;
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
+  for (const line of lines.filter((item) => excluded.has(item.source_row))) {
+    const adjustment = CAF_ADJUSTMENT_ACCOUNT_RULES.find((rule) => line.account_number.startsWith(rule.prefix));
+    if (adjustment) incompleteCafAdjustmentIds.add(adjustment.variableId);
+  }
   for (const sourceRow of excluded) {
     const reason = options.exclusionReasons?.[sourceRow]?.trim() ?? "";
     if (reason.length < 10 || reason.length > 500) {
@@ -418,7 +431,15 @@ export function aggregateMappedBalanceLines(
     // Les variations de stocks sont des charges : leur solde débiteur augmente la charge et leur solde créditeur la diminue.
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
+    const cafAdjustment = CAF_ADJUSTMENT_ACCOUNT_RULES.find((rule) => line.account_number.startsWith(rule.prefix));
+    if (cafAdjustment && variableId !== cafAdjustment.requiredMainVariableId) {
+      issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${cafAdjustment.requiredMainVariableId} pour préserver le calcul de la CAF.`);
+      continue;
+    }
     variables[variableId] = (variables[variableId] ?? 0) + signed;
+    if (cafAdjustment) {
+      variables[cafAdjustment.variableId] = (variables[cafAdjustment.variableId] ?? 0) + signed;
+    }
 
     if (isBalance) {
       hasBalanceLines = true;
@@ -438,6 +459,7 @@ export function aggregateMappedBalanceLines(
   return {
     variables,
     openingVariables,
+    incompleteCafAdjustmentIds: [...incompleteCafAdjustmentIds],
     openingBalancesComplete: hasBalanceLines && openingBalancesComplete,
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
@@ -471,12 +493,22 @@ function sumIfComplete(values: Record<string, number>, ids: string[], signs: num
 }
 
 /** Reconstitue uniquement les sous-totaux dont les formules sont explicites dans le dictionnaire V1. */
-export function deriveFinancialVariables(source: Record<string, number>, structurallyAbsentVariables: string[] = []): DerivedVariableResult {
+export function deriveFinancialVariables(
+  source: Record<string, number>,
+  structurallyAbsentVariables: string[] = [],
+  unavailableAdjustmentVariables: string[] = [],
+): DerivedVariableResult {
   const variables = { ...source };
   const derivedIds: string[] = [];
   const missingIds: string[] = [];
   const absent = new Set(structurallyAbsentVariables.filter((id) => id !== "V207"));
+  const unavailableAdjustments = new Set(unavailableAdjustmentVariables);
   for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
+  // Ces sous-comptes servent uniquement aux retraitements CAF ; leur absence
+  // dans une balance complète équivaut à zéro, mais une ligne exclue les rend indisponibles.
+  for (const id of ["V343", "V344", "V345", "V346"]) {
+    if (variables[id] === undefined && !unavailableAdjustments.has(id)) variables[id] = 0;
+  }
   const derive = (id: string, dependencies: string[], signs: number[] = []) => {
     if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
     const value = sumIfComplete(variables, dependencies, signs, absent);
@@ -521,7 +553,7 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
-  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
+  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335", "V343", "V344", "V345", "V346"], [1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }
