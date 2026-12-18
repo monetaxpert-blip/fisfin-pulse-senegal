@@ -76,6 +76,7 @@ interface SavedAnalysis {
   comparisonStatus: "compare" | "indisponible" | "version_precedente_incompatible" | "aucune_periode_comparable";
   comparisonPeriodEnd: string | null;
   history: AnalysisHistoryPoint[];
+  historyUnavailableCount: number;
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
@@ -258,6 +259,10 @@ function FinancialAnalysisPage() {
         return;
       }
 
+      const historyUnavailableCount = imports.slice(0, -1).filter((item) => {
+        const snapshot = readFinancialSnapshot(item.summary);
+        return !snapshot || !snapshot.ready;
+      }).length;
       const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
@@ -301,6 +306,7 @@ function FinancialAnalysisPage() {
             comparisonStatus: latestSnapshot.comparisonStatus ?? "aucune_periode_comparable",
             comparisonPeriodEnd: latestSnapshot.comparisonPeriodEnd ?? null,
             history: latestHistory,
+            historyUnavailableCount,
           });
           setLoading(false);
         }
@@ -415,6 +421,7 @@ function FinancialAnalysisPage() {
                 variables: derived.variables,
                 indicators,
               }],
+          historyUnavailableCount,
         });
         setLoading(false);
       }
@@ -492,6 +499,11 @@ function FinancialAnalysisPage() {
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
           Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
         </p>
+        {analysis.historyUnavailableCount > 0 && (
+          <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+            {analysis.historyUnavailableCount} période(s) antérieure(s) ne sont pas incluses dans cet historique : leur analyse utilise une ancienne version du moteur ou comporte des réserves bloquantes. Réimportez et remplacez ces balances avec le moteur actuel pour les rendre comparables.
+          </p>
+        )}
         {analysis.history.length === 0 ? (
           <p className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">L’historique apparaîtra à mesure que les balances validées seront analysées avec le moteur financier actuel.</p>
         ) : (
