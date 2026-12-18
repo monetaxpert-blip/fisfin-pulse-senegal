@@ -139,6 +139,16 @@ describe("CTRL020–CTRL022 — tests TFT du référentiel", () => {
 });
 
 
+describe("CTRL023 — rapprochement de la CAFG", () => {
+  it("n'invente pas un contrôle additif sans les comptes détaillés nécessaires", () => {
+    const controls = evaluateFinancialControls({ variables: { V401: 100 } }, indicators);
+    const control = controls.find((item) => item.id === "CTRL023");
+    expect(control?.status).toBe("non_calculable");
+    expect(control?.message).toContain("rubriques agrégées disponibles");
+    expect(control?.message).toContain("fondée sur l'EBE");
+  });
+});
+
 describe("CTRL038 — sens du solde bancaire et de caisse", () => {
   it("bloque une trésorerie-actif créditrice non reclassée", () => {
     const controls = evaluateFinancialControls({ variables: { V120: -500 } }, indicators);
