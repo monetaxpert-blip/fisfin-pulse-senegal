@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { buildDynamicAnalysis, buildHorizontalAnalysis, buildVerticalAnalysis, findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -119,39 +120,6 @@ function resolvePeriodType(
   if (amountBasis === "cumulee") return "cumulee";
   if (amountBasis === "periodique") return "periodique";
   return "annuelle";
-}
-
-function getPeriodDurationMonths(periodStart: string, periodEnd: string): number {
-  const start = new Date(`${periodStart}T00:00:00.000Z`);
-  const end = new Date(`${periodEnd}T00:00:00.000Z`);
-  return Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
-}
-
-function shiftIsoDateByYears(value: string, years: number): string {
-  const date = new Date(`${value}T00:00:00.000Z`);
-  const month = date.getUTCMonth();
-  date.setUTCFullYear(date.getUTCFullYear() + years);
-  if (date.getUTCMonth() !== month) date.setUTCDate(0);
-  return date.toISOString().slice(0, 10);
-}
-
-function findComparableHistoryPoint(
-  history: AnalysisHistoryPoint[],
-  current: Pick<SavedAnalysis, "periodStart" | "periodEnd" | "periodType">,
-  yearsBack: number,
-): AnalysisHistoryPoint | null {
-  const expectedStart = shiftIsoDateByYears(current.periodStart, -yearsBack);
-  const expectedEnd = shiftIsoDateByYears(current.periodEnd, -yearsBack);
-  return history.find((point) =>
-    point.periodStart === expectedStart &&
-    point.periodEnd === expectedEnd &&
-    point.periodType === current.periodType,
-  ) ?? null;
-}
-
-function relativeChange(current: number | null | undefined, previous: number | null | undefined): number | null {
-  if (typeof current !== "number" || typeof previous !== "number" || previous === 0) return null;
-  return ((current - previous) / Math.abs(previous)) * 100;
 }
 
 function formatPercentage(value: number | null): string {
@@ -584,55 +552,9 @@ function FinancialAnalysisPage() {
 
   const previousComparable = findComparableHistoryPoint(analysis.history, analysis, 1);
   const previous2Comparable = findComparableHistoryPoint(analysis.history, analysis, 2);
-  const analysisVariableIds = ["V310", "V321", "V323", "V327", "V342", "V109", "V117", "V121", "V210", "V214", "V221", "V123"];
-  const horizontalRows = analysisVariableIds.map((id) => {
-    const currentValue = analysis.variables[id] ?? null;
-    const previousValue = previousComparable?.variables[id] ?? null;
-    const absoluteChange = typeof currentValue === "number" && typeof previousValue === "number"
-      ? currentValue - previousValue
-      : null;
-    return { id, label: getFinancialVariableName(id), currentValue, previousValue, absoluteChange, relativeChange: relativeChange(currentValue, previousValue) };
-  });
-  const verticalSpecs = [
-    { id: "V310", baseId: "V310", baseLabel: "Chiffre d’affaires" },
-    { id: "V321", baseId: "V310", baseLabel: "Chiffre d’affaires" },
-    { id: "V323", baseId: "V310", baseLabel: "Chiffre d’affaires" },
-    { id: "V327", baseId: "V310", baseLabel: "Chiffre d’affaires" },
-    { id: "V342", baseId: "V310", baseLabel: "Chiffre d’affaires" },
-    { id: "V109", baseId: "V123", baseLabel: "Total actif" },
-    { id: "V117", baseId: "V123", baseLabel: "Total actif" },
-    { id: "V121", baseId: "V123", baseLabel: "Total actif" },
-    { id: "V210", baseId: "V226", baseLabel: "Total passif" },
-    { id: "V214", baseId: "V226", baseLabel: "Total passif" },
-    { id: "V221", baseId: "V226", baseLabel: "Total passif" },
-  ];
-  const verticalRows = verticalSpecs.map((spec) => {
-    const value = analysis.variables[spec.id] ?? null;
-    const base = analysis.variables[spec.baseId] ?? null;
-    return {
-      label: getFinancialVariableName(spec.id),
-      value,
-      base,
-      baseLabel: spec.baseLabel,
-      percentage: typeof value === "number" && typeof base === "number" && base !== 0 ? (value / base) * 100 : null,
-    };
-  });
-  const dynamicRows = analysisVariableIds.map((id) => {
-    const currentValue = analysis.variables[id] ?? null;
-    const previousValue = previousComparable?.variables[id] ?? null;
-    const previous2Value = previous2Comparable?.variables[id] ?? null;
-    const changeN = relativeChange(currentValue, previousValue);
-    const changeN1 = relativeChange(previousValue, previous2Value);
-    let trend = "Données insuffisantes";
-    if (changeN !== null && changeN1 !== null) {
-      if (changeN === 0 && changeN1 === 0) trend = "Stabilité";
-      else if (Math.sign(changeN) !== Math.sign(changeN1)) trend = "Inversion de tendance";
-      else if (changeN === 0 || changeN1 === 0) trend = "Stabilisation";
-      else if (changeN > 0) trend = Math.abs(changeN) > Math.abs(changeN1) ? "Accélération de la hausse" : "Ralentissement de la hausse";
-      else trend = Math.abs(changeN) > Math.abs(changeN1) ? "Accélération de la baisse" : "Ralentissement de la baisse";
-    }
-    return { label: getFinancialVariableName(id), currentValue, previousValue, previous2Value, changeN, changeN1, trend };
-  });
+  const horizontalRows = buildHorizontalAnalysis(analysis, previousComparable);
+  const verticalRows = buildVerticalAnalysis(analysis);
+  const dynamicRows = buildDynamicAnalysis(analysis, previousComparable, previous2Comparable);
 
   return (
     <div className="space-y-6">
