@@ -142,8 +142,6 @@ export type Database = {
           id: string
           is_reference: boolean
           parser_version: string | null
-          processing_started_at: string | null
-          processing_token: string | null
           period_end: string
           period_start: string
           replacement_reason: string | null
@@ -181,8 +179,6 @@ export type Database = {
           id?: string
           is_reference?: boolean
           parser_version?: string | null
-          processing_started_at?: string | null
-          processing_token?: string | null
           period_end: string
           period_start: string
           replacement_reason?: string | null
@@ -251,6 +247,32 @@ export type Database = {
           {
             foreignKeyName: "balance_imports_supersedes_import_id_fkey"
             columns: ["supersedes_import_id"]
+            isOneToOne: true
+            referencedRelation: "balance_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      balance_import_processing_locks: {
+        Row: {
+          import_id: string
+          started_at: string
+          token: string
+        }
+        Insert: {
+          import_id: string
+          started_at?: string
+          token: string
+        }
+        Update: {
+          import_id?: string
+          started_at?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "balance_import_processing_locks_import_id_fkey"
+            columns: ["import_id"]
             isOneToOne: true
             referencedRelation: "balance_imports"
             referencedColumns: ["id"]
