@@ -34,6 +34,7 @@ function importStatusLabel(status: string): string {
     valide: "Validée",
     remplace: "Remplacée",
     archive: "Retirée",
+    retire: "Retirée",
     abandonne: "Abandonnée",
   };
   return labels[status] ?? status.replaceAll("_", " ");
