@@ -77,6 +77,7 @@ interface SavedAnalysis {
   comparisonPeriodEnd: string | null;
   history: AnalysisHistoryPoint[];
   historyUnavailableCount: number;
+  isRecalculatedPreview: boolean;
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
@@ -307,6 +308,7 @@ function FinancialAnalysisPage() {
             comparisonPeriodEnd: latestSnapshot.comparisonPeriodEnd ?? null,
             history: latestHistory,
             historyUnavailableCount,
+            isRecalculatedPreview: false,
           });
           setLoading(false);
         }
@@ -422,6 +424,7 @@ function FinancialAnalysisPage() {
                 indicators,
               }],
           historyUnavailableCount,
+          isRecalculatedPreview: true,
         });
         setLoading(false);
       }
@@ -476,6 +479,12 @@ function FinancialAnalysisPage() {
         </div>
         <Button type="button" size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
       </div>
+
+      {analysis.isRecalculatedPreview && (
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+          Cette analyse a été recalculée localement avec le moteur financier 1.3.0 à partir de la balance enregistrée. Elle n'est pas encore enregistrée : réimportez et remplacez cette balance pour actualiser les résultats conservés et le tableau de bord.
+        </p>
+      )}
 
       {!analysis.ready && <Panel title="Analyse incomplète" icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}>
         <p className="text-sm text-muted-foreground">La balance validée ne peut pas être recalculée avec les paramètres enregistrés. Les indicateurs ci-dessous sont présentés avec leurs statuts, sans compléter artificiellement les données.</p>
