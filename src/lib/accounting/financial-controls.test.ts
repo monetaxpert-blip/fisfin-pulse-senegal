@@ -38,6 +38,24 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
   });
 
+  it("réconcilie la CAF additive avec la méthode SYSCOHADA à partir de l'EBE", () => {
+    const period: FinancialPeriod = {
+      variables: { V401: 40, V323: 30, V333: 20, V336: 5, V338: 2, V340: 3, V341: 4 },
+      cafAdjustments: { currentDisposalBookValue: 10, currentDisposalProceeds: 16, complete: true },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("ok");
+  });
+
+  it("ne simule pas le contrôle CAF si les mouvements de cessions sont incomplets", () => {
+    const period: FinancialPeriod = {
+      variables: { V401: 40, V323: 30, V333: 20, V336: 5, V338: 2, V340: 3, V341: 4 },
+      cafAdjustments: { currentDisposalBookValue: 10, currentDisposalProceeds: 16, complete: false },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("non_calculable");
+  });
+
   it("contrôle la valeur ajoutée et le résultat d'exploitation sans double compter les transferts", () => {
     const controls = evaluateFinancialControls(
       {
