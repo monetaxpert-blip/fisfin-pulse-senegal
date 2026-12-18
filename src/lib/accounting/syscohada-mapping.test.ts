@@ -148,9 +148,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe(variableId);
   });
 
-  it("ne force pas une affectation d'amortissement lorsque le sous-compte et le libellé se contredisent", () => {
+  it("demande confirmation lorsque le libellé contredit le sous-compte SYSCOHADA", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "2813", "Amortissements constructions"));
-    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V103"]);
+  });
+
+  it("ne classe pas automatiquement un compte 758 en HAO si son libellé évoque des produits exceptionnels", () => {
+    const suggestion = suggestSyscohadaVariable(line(6, "758", "Produits exceptionnels"));
+    expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
   });
 
