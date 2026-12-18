@@ -142,7 +142,9 @@ export function evaluateFinancialControls(
   controls.push({
     id: "CTRL036",
     name: "Sens des soldes des stocks",
-    severity: "attention",
+    // Un stock créditeur à la clôture est une anomalie bloquante : il fausse
+    // le bilan, le BFR et les indicateurs de rotation tant qu'il n'est pas reclassé.
+    severity: "critique",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
       ? `Solde créditeur anormal détecté à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
