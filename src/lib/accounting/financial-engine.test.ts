@@ -11,7 +11,7 @@ import {
 } from "./financial-engine";
 
 const currentVariables: Record<string, number> = {
-  V301: 500, V302: 100, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
+  V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
   V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
   V117: 80, V121: 50, V123: 1000, V201: 100, V210: 250, V214: 150,
@@ -21,6 +21,7 @@ const currentVariables: Record<string, number> = {
 
 const current: FinancialPeriod = {
   variables: currentVariables,
+  openingVariables: { V111: 20, V112: 10, V113: 5, V115: 30, V218: 15 },
   durationMonths: 12,
   tftProvided: true,
 };
@@ -61,6 +62,13 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
     expect(Object.values(indicators).every((indicator) => indicator.status === "calcule")).toBe(true);
+  });
+
+  it("calcule les délais à partir des soldes moyens et de la durée réelle de la période", () => {
+    const indicators = calculateFinancialIndicators({ ...current, durationMonths: 1 });
+    expect(indicators.IND023.value).toBeCloseTo(7.5, 6);
+    expect(indicators.IND024.value).toBeCloseTo(0.9, 6);
+    expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 30, 6);
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
