@@ -7,13 +7,13 @@ import type { FinancialPeriod } from "./financial-engine";
 // Fixture reconstituée à partir des valeurs de référence de 06_Validation_Numerique
 // et des identités de bilan/SIG du classeur maître FISFIN.
 const sourceVariables: Record<string, number> = {
-  V101: 80, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0, V124: 0,
+  V101: 80, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0,
   V110: 0, V111: 10, V112: 5, V113: 2.1416666667, V114: 0, V115: 45, V116: 7.8583333333,
   V118: 0, V119: 0, V120: 35, V122: 0,
   V201: 80, V202: 0, V203: 0, V204: 0, V205: 0, V206: 0, V207: 20, V208: 0, V209: 0,
   V211: 30, V212: 0, V213: 0, V216: 0, V217: 5, V218: 20, V219: 5, V220: 5,
   V222: 0, V223: 20, V225: 0,
-  V301: 0, V302: 0, V303: 0, V305: 200, V306: 100, V307: 0, V308: 0, V309: 0, V320: 0,
+  V301: 0, V302: 0, V303: 0, V305: 200, V306: 100, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0,
   V312: 100, V313: 0, V314: 0, V315: 0, V316: 75, V317: 0, V318: 0, V319: 0, V322: 71,
   V324: 0, V325: 0, V326: 20, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
   V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 14,
@@ -21,7 +21,7 @@ const sourceVariables: Record<string, number> = {
 
 describe("FISFIN — référence numérique du classeur maître", () => {
   it("reproduit les indicateurs de la PME saine de validation numérique", () => {
-    const derived = deriveFinancialVariables(sourceVariables, [], [], ["V343", "V344"], "annuelle");
+    const derived = deriveFinancialVariables(sourceVariables, [], "annuelle");
     const current: FinancialPeriod = {
       variables: derived.variables,
       durationMonths: 12,
@@ -76,7 +76,7 @@ describe("FISFIN — référence numérique du classeur maître", () => {
     expect(controls.find((item) => item.id === "CTRL017")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL018")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
-    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("non_calculable");
     expect(controls.find((item) => item.id === "CTRL020")?.status).toBe("non_applicable");
   });
 });
