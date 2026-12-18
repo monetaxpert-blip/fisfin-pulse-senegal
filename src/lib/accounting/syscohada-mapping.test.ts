@@ -108,6 +108,9 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(15, "482", "Fournisseurs d'investissements, effets à payer")).suggestedVariableId).toBe("V216");
     expect(suggestSyscohadaVariable(line(16, "485", "Créances sur cessions d'immobilisations")).suggestedVariableId).toBe("V110");
     expect(suggestSyscohadaVariable(line(17, "477", "Produits constatés d'avance")).suggestedVariableId).toBe("V220");
+    expect(suggestSyscohadaVariable(line(18, "4712", "Créditeurs divers")).suggestedVariableId).toBe("V220");
+    expect(suggestSyscohadaVariable(line(19, "4781", "Différences de conversion actif")).suggestedVariableId).toBe("V122");
+    expect(suggestSyscohadaVariable(line(20, "4782", "Différences de conversion passif")).suggestedVariableId).toBe("V225");
   });
 
   it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
