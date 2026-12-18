@@ -188,9 +188,9 @@ export function getReadableFinancialFormula(id: IndicatorId): string {
     /\b(V\d{3})(_N-1|_N)?\b|\b(IND\d{3})\b/g,
     (_match, variableId: string | undefined, periodSuffix: string | undefined, indicatorId: string | undefined) => {
       if (indicatorId) return DEFINITIONS[indicatorId as IndicatorId]?.name ?? indicatorId;
-      const label = FINANCIAL_VARIABLE_LABELS[variableId ?? ""] ?? variableId ?? _match;
-      if (periodSuffix === "_N-1") return label + " (exercice précédent)";
-      if (periodSuffix === "_N") return label + " (exercice courant)";
+      const label = variableId ? getFinancialVariableName(variableId) : _match;
+      if (periodSuffix === "_N-1") return label + " (période comparable précédente)";
+      if (periodSuffix === "_N") return label + " (période courante)";
       return label;
     },
   );
@@ -306,10 +306,10 @@ export function calculateFinancialIndicators(
     const before = prior(key);
     if (!previous || before === null || now === null) return unavailable(id, [key + "_N", key + "_N-1"], "Historique N-1 absent ou donnée manquante.");
     if (before <= 0) return unavailable(id, [key + "_N", key + "_N-1"], "La valeur N-1 doit être strictement positive.", "non_applicable");
-    if (current.durationMonths !== 12 || previous.durationMonths !== 12) {
-      return unavailable(id, [key + "_N", key + "_N-1"], "Les deux exercices ne couvrent pas chacun 12 mois comparables ; croissance désactivée.", "non_applicable");
+    if (!current.durationMonths || !previous.durationMonths || current.durationMonths !== previous.durationMonths) {
+      return unavailable(id, [key + "_N", key + "_N-1"], "Les deux périodes ne couvrent pas une durée identique ; croissance désactivée.", "non_applicable");
     }
-    return result(id, ((now - before) / before) * 100, "calcule", [key + "_N", key + "_N-1"], "Variation relative calculée entre deux exercices de 12 mois.");
+    return result(id, ((now - before) / before) * 100, "calcule", [key + "_N", key + "_N-1"], "Variation relative calculée entre deux périodes comparables de même durée.");
   };
 
   out.IND001 = growth("IND001", "V310");
