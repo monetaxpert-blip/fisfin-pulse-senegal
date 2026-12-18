@@ -74,10 +74,10 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND019: { name: "Liquidité réduite", formula: "(V117−V111−V112−V113+V121) / (V221+V224)", unit: "x" },
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
-  IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / V401", unit: "années" },
-  IND023: { name: "Durée de stockage des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
-  IND024: { name: "Délai de recouvrement des créances clients", formula: "V115 / V310 × 360", unit: "jours" },
-  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / nombre de mois)", unit: "années" },
+  IND023: { name: "Durée de stockage des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × (30 × nombre de mois)", unit: "jours" },
+  IND024: { name: "Délai de recouvrement des créances clients", formula: "V115 / V310 × (30 × nombre de mois)", unit: "jours" },
+  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × (30 × nombre de mois)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
   IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
   IND028: { name: "Taux de conversion du résultat net en trésorerie", formula: "V403 / V342", unit: "x" },
@@ -346,8 +346,16 @@ export function calculateFinancialIndicators(
   out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
   out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
   out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
-  out.IND022 = ratio("IND022", get(current, "V214"), get(current, "V401"), ["V214", "V401"], "positive");
+  const annualizedCaf = current.durationMonths && current.durationMonths > 0 && get(current, "V401") !== null
+    ? get(current, "V401")! * 12 / current.durationMonths
+    : null;
+  out.IND022 = current.durationMonths && current.durationMonths > 0
+    ? ratio("IND022", get(current, "V214"), annualizedCaf, ["V214", "V401"], "positive")
+    : unavailable("IND022", ["V214", "V401"], "La durée de la période est nécessaire pour annualiser la capacité d'autofinancement.");
 
+  const periodDays = current.durationMonths && current.durationMonths > 0
+    ? current.durationMonths * 30
+    : null;
   const purchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
   const stockVariableIds = ["V111", "V112", "V113"];
   const stocks = sumValues(current, stockVariableIds);
@@ -362,20 +370,26 @@ export function calculateFinancialIndicators(
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), `Un solde créditeur anormal est détecté sur : ${labels}. Vérifiez la balance avant de calculer la durée de stockage.`);
   } else if (purchases === null || stocks === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
+  } else if (periodDays === null) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "La durée couverte par les mouvements est nécessaire pour calculer le délai de stockage.");
   } else if (purchases <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
-    out.IND023 = result("IND023", (stocks / purchases) * 360, "calcule", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stock de clôture rapporté aux achats consommés, sur une convention de 360 jours.");
+    out.IND023 = result("IND023", (stocks / purchases) * periodDays, "calcule", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], `Stock de clôture rapporté aux achats consommés sur ${periodDays} jours correspondant à la période importée.`);
   }
 
-  out.IND024 = ratio("IND024", get(current, "V115"), get(current, "V310"), ["V115", "V310"], "positive");
-  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * 360, explanation: "Délai clients calculé sur une convention de 360 jours ; base CA HT documentée." };
-  out.IND025 = purchases === null
-    ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
-    : purchases <= 0
-      ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
-      : ratio("IND025", get(current, "V218"), purchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
-  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * 360, explanation: "Délai fournisseurs calculé sur une convention de 360 jours." };
+  out.IND024 = periodDays === null
+    ? unavailable("IND024", ["V115", "V310"], "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
+    : ratio("IND024", get(current, "V115"), get(current, "V310"), ["V115", "V310"], "positive");
+  if (out.IND024.value !== null && periodDays !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * periodDays, explanation: `Délai clients calculé sur ${periodDays} jours correspondant à la période importée ; base CA HT.` };
+  out.IND025 = periodDays === null
+    ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
+    : purchases === null
+      ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
+      : purchases <= 0
+        ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
+        : ratio("IND025", get(current, "V218"), purchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
+  if (out.IND025.value !== null && periodDays !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, explanation: `Délai fournisseurs calculé sur ${periodDays} jours correspondant à la période importée.` };
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
