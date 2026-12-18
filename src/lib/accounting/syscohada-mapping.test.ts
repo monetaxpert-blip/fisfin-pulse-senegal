@@ -95,6 +95,26 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
+  it("classe les comptes de capitaux et dettes financières selon leur rubrique SYSCOHADA", () => {
+    expect(suggestSyscohadaVariable(line(9, "1011", "Capital souscrit non appelé")).suggestedVariableId).toBe("V202");
+    expect(suggestSyscohadaVariable(line(10, "102", "Capital par dotation")).suggestedVariableId).toBe("V201");
+    expect(suggestSyscohadaVariable(line(11, "181", "Dettes liées à des participations")).suggestedVariableId).toBe("V211");
+  });
+
+  it("classe les dépréciations et créances HAO dans les postes d'actif correspondants", () => {
+    expect(suggestSyscohadaVariable(line(12, "490", "Dépréciations des comptes fournisseurs")).suggestedVariableId).toBe("V114");
+    expect(suggestSyscohadaVariable(line(13, "492", "Dépréciations des comptes personnel")).suggestedVariableId).toBe("V116");
+    expect(suggestSyscohadaVariable(line(14, "498", "Dépréciations des créances HAO")).suggestedVariableId).toBe("V110");
+    expect(suggestSyscohadaVariable(line(15, "482", "Fournisseurs d'investissements, effets à payer")).suggestedVariableId).toBe("V216");
+    expect(suggestSyscohadaVariable(line(16, "485", "Créances sur cessions d'immobilisations")).suggestedVariableId).toBe("V110");
+    expect(suggestSyscohadaVariable(line(17, "477", "Produits constatés d'avance")).suggestedVariableId).toBe("V220");
+  });
+
+  it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
+    expect(suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 })).suggestedVariableId).toBe("V116");
+    expect(suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 })).suggestedVariableId).toBe("V220");
+  });
+
   it("inclut les transferts de charges 781 dans la valeur ajoutée une seule fois", () => {
     const derived = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 0,
