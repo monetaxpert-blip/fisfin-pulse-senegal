@@ -119,6 +119,7 @@ describe("SYSCOHADA account mapping", () => {
     ["27", "Autres immobilisations financières", "V108"],
     ["491", "Dépréciations des comptes clients", "V115"],
     ["241", "Matériel et outillage industriel", "V105"],
+    ["242", "Matériel et outillage agricole", "V105"],
     ["702", "Ventes de produits finis", "V305"],
     ["703", "Ventes de produits intermédiaires", "V305"],
     ["704", "Ventes de produits résiduels", "V305"],
