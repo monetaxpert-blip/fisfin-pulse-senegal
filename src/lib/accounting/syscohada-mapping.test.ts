@@ -46,10 +46,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
   });
 
-  it("ne classe pas automatiquement les produits divers 758 en produits HAO", () => {
+  it("classe les produits divers 758 parmi les autres produits des activités ordinaires, jamais en HAO", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "758", "Produits divers"));
-    expect(suggestion.status).toBe("aucune");
-    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V320");
+  });
+
+  it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
+    expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
+    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
+    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
