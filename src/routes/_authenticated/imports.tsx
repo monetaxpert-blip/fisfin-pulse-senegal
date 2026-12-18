@@ -275,7 +275,8 @@ function BalanceImportPage() {
     let applied = 0;
     let correctedLegacy = 0;
     const obsoleteMappings: Record<string, string> = {
-      "758:V336": "V320",
+      "758:V336": "V343",
+      "758:V320": "V343",
       "781:V324": "V325",
     };
     for (const line of result.lines) {
@@ -286,7 +287,7 @@ function BalanceImportPage() {
       const existing = next[line.source_row];
       if (existing) {
         const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
-          (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
+          (line.account_number.startsWith("758") && (existing === "V336" || existing === "V320") ? "V343" :
             line.account_number.startsWith("781") && existing === "V324" ? "V325" :
             line.account_number.startsWith("759") && existing === "V320" ? "V324" :
             line.account_number.startsWith("779") && existing === "V328" ? "V329" : undefined);
