@@ -365,8 +365,10 @@ function FinancialAnalysisPage() {
         periodMonths,
       });
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
+      const openingDerived = deriveFinancialVariables(aggregation.openingVariables, structurallyAbsent);
       const financialPeriod: FinancialPeriod = {
         variables: derived.variables,
+        openingVariables: openingDerived.variables,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
