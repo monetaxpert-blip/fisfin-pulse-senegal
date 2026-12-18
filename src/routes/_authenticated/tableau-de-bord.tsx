@@ -214,7 +214,7 @@ function Dashboard() {
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <Link data-scroll-reveal to="/analyse-financiere" className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><LineChart className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold text-navy">Analyse financière</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">Consultez les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie calculés à partir des balances validées.</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold text-navy">Analyse financière</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">Consultez les indicateurs de rentabilité, liquidité, solvabilité, fonds de roulement net global, besoin en fonds de roulement et trésorerie calculés à partir des balances validées.</span></span>
           <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </Link>
         <Link to="/analyse-financiere" className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35">
