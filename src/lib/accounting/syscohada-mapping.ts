@@ -65,7 +65,7 @@ const RAW_MAPPING = [
 ["V318","Impôts et taxes",["Impôts et taxes","Contribution des patentes","Taxes diverses d'exploitation"],"Compte de résultat","Débiteur","Élevé"],
 ["V319","Autres charges",["Autres charges","Charges diverses de gestion courante"],"Compte de résultat","Débiteur","Moyen"],
 ["V320","Autres produits des activités ordinaires (subventions et produits divers)",["Subventions d'exploitation","Autres produits ordinaires","Produits divers"],"Compte de résultat","Créditeur","Élevé"],
-["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales"],"Compte de résultat","Débiteur","Élevé"],
+["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales","Rémunérations du personnel","Rémunérations et charges sociales","Personnel"],"Compte de résultat","Débiteur","Élevé"],
 ["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
@@ -205,8 +205,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "61", id: "V316", confidence: "Élevé" },
   { prefix: "62", id: "V317", confidence: "Élevé" },
   { prefix: "63", id: "V317", confidence: "Élevé" },
-  { prefix: "641", id: "V322", confidence: "Élevé" },
-  { prefix: "645", id: "V322", confidence: "Élevé" },
   { prefix: "64", id: "V318", confidence: "Élevé" },
   { prefix: "659", id: "V319", confidence: "Élevé" },
   { prefix: "65", id: "V319", confidence: "Élevé" },
@@ -278,13 +276,16 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   if (codeRule && codeDefinition) {
     if (codeRule.prefix.length <= 2 && labelCandidates.length === 1) {
       const candidate = labelCandidates[0]!;
+      // Un libellé peut affiner une famille générique, mais une contradiction
+      // entre le compte SYSCOHADA et son intitulé abaisse la confiance.
+      const labelConflictsWithAccountFamily = candidate.id !== codeRule.id;
       return {
         sourceRow: line.source_row,
         accountNumber: line.account_number,
         accountLabel: line.account_label,
         status: "proposition",
         suggestedVariableId: candidate.id,
-        candidates: [candidate],
+        candidates: [{ ...candidate, confidence: labelConflictsWithAccountFamily ? "Moyen" : candidate.confidence }],
       };
     }
     return {
@@ -454,9 +455,12 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   // Le chiffre d’affaires correspond aux postes TA à TD : marchandises, produits fabriqués, services et produits accessoires (707).
   derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  derive("V321", ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  // La valeur ajoutée SYSCOHADA inclut les transferts de charges d'exploitation (781).
+  derive("V321", ["V304", "V311", "V309", "V320", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
+  // Les transferts 781 étant déjà intégrés à la valeur ajoutée, ils ne doivent
+  // pas être ajoutés une seconde fois au résultat d'exploitation.
+  derive("V327", ["V323", "V324", "V326"], [1, 1, -1]);
   derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
   derive("V334", ["V327", "V333"]);
   derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
