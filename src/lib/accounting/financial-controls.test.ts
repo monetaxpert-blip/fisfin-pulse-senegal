@@ -39,14 +39,15 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL025")?.status).toBe("ok");
   });
 
-  it("signale un stock à solde créditeur sans masquer le montant", () => {
+  it("bloque un stock de matières premières créditeur (ex. compte 311) sans masquer le montant", () => {
     const controls = evaluateFinancialControls(
-      { variables: { V111: -18_000_000, V112: 0, V113: 0 } },
+      { variables: { V111: 0, V112: -18_000_000, V113: 0 } },
       indicators,
     );
     const stockControl = controls.find((item) => item.id === "CTRL036");
     expect(stockControl?.status).toBe("ecart");
-    expect(stockControl?.message).toContain("stocks de marchandises");
+    expect(stockControl?.severity).toBe("critique");
+    expect(stockControl?.message).toContain("stocks de matières premières");
   });
 
   it("ne confond pas un solde d'ouverture avec le contrôle du stock de clôture", () => {
