@@ -9,7 +9,7 @@ import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, getBalanceSideMapping, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
@@ -287,7 +287,9 @@ function BalanceImportPage() {
       if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé") continue;
       const existing = next[line.source_row];
       if (existing) {
-        const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
+        const sideMapping = getBalanceSideMapping(line);
+        const sideCorrection = sideMapping && existing === sideMapping.defaultVariableId ? sideMapping.variableId : undefined;
+        const correction = sideCorrection ?? obsoleteMappings[`${line.account_number}:${existing}`] ??
           (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
             line.account_number.startsWith("781") && existing === "V324" ? "V325" :
             line.account_number.startsWith("759") && existing === "V320" ? "V324" :
