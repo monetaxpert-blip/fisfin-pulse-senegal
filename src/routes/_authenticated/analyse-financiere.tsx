@@ -85,7 +85,7 @@ const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; de
   { id: "IND013", label: "Fonds de roulement net global", description: "Ressources stables − emplois stables" },
   { id: "IND016", label: "Besoin en fonds de roulement global", description: "BFR d'exploitation + BFR HAO" },
   { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
-  { id: "IND018", label: "Liquidité générale", description: "Actif circulant + trésorerie-actif / passif circulant + trésorerie-passif" },
+  { id: "IND018", label: "Liquidité générale", description: "(Actif circulant + trésorerie-actif) / (passif circulant + trésorerie-passif)" },
   { id: "IND021", label: "Ratio d'endettement financier", description: "Dettes financières / capitaux propres" },
 ];
 
