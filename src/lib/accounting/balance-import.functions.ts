@@ -43,11 +43,24 @@ const processSchema = z.object({
   periodType: z.enum(["annuelle", "cumulee", "periodique"]),
   periodMonths: z.number().int().min(1).max(12).optional(),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
+  confirmedAbsentCafAdjustmentVariables: z.array(z.enum(["V343", "V344"])).max(2).default([]),
 }).superRefine((data, context) => {
+  if (new Set(data.confirmedAbsentCafAdjustmentVariables).size !== data.confirmedAbsentCafAdjustmentVariables.length) {
+    context.addIssue({ code: "custom", path: ["confirmedAbsentCafAdjustmentVariables"], message: "Un ajustement CAF ne peut être confirmé absent qu’une seule fois." });
+  }
   if (data.periodType !== "annuelle" && (!data.periodMonths || data.periodMonths < 1 || data.periodMonths > 12)) {
     context.addIssue({ code: "custom", path: ["periodMonths"], message: "Une durée de période comprise entre 1 et 12 mois est obligatoire." });
   }
 });
+
+function shiftIsoDateByYear(value: string, delta: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
+  date.setUTCFullYear(date.getUTCFullYear() + delta);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
 
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
@@ -182,22 +195,28 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       throw new Error("Le serveur refuse cet import incomplet : " + reasons.slice(0, 20).join(" "));
     }
 
+    const invalidConfirmedCafAdjustments = data.confirmedAbsentCafAdjustmentVariables.filter((id) => !aggregation.missingCafAdjustmentIds.includes(id));
+    if (invalidConfirmedCafAdjustments.length > 0) {
+      throw new Error(`Les ajustements CAF ${invalidConfirmedCafAdjustments.join(", ")} ne sont pas absents de cette balance et ne peuvent pas être déclarés à zéro.`);
+    }
+    const unconfirmedMissingCafAdjustments = aggregation.missingCafAdjustmentIds.filter((id) => !data.confirmedAbsentCafAdjustmentVariables.includes(id));
     const unconfirmedMissingVariables = SYSCOHADA_VARIABLES.filter((item) =>
       item.statement !== "TFT" &&
       !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
       aggregation.variables[item.id] === undefined &&
       !absentVariableIds.has(item.id),
     );
-    const completenessIssues = unconfirmedMissingVariables.length > 0
+    const completenessIssues = unconfirmedMissingVariables.length > 0 || unconfirmedMissingCafAdjustments.length > 0
       ? [{
           import_id: visibleImport.id,
           company_id: visibleImport.company_id,
           source_row: null,
           code: "BALANCE_COMPLETENESS_UNCONFIRMED",
           severity: "bloquant" as const,
-          message: `Postes SYSCOHADA non présents et non confirmés comme absents : ${unconfirmedMissingVariables.map((item) => item.label).join(", ")}. Confirmez la complétude uniquement si le fichier représente toute la balance de la période.`,
+          message: `Postes ou ajustements non présents et non confirmés comme absents : ${[...unconfirmedMissingVariables.map((item) => item.label), ...unconfirmedMissingCafAdjustments.map((id) => id === "V343" ? "compte 654 — valeurs comptables des cessions courantes" : "compte 754 — produits des cessions courantes")].join(", ")}. Confirmez la complétude uniquement si le fichier représente toute la balance de la période.`,
           details: JSON.parse(JSON.stringify({
             missingVariableIds: unconfirmedMissingVariables.map((item) => item.id),
+            missingCafAdjustmentIds: unconfirmedMissingCafAdjustments,
           })) as NonNullable<Json>,
         }]
       : [];
@@ -237,6 +256,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       sheetName: parsed.sheetName,
       headerRow: parsed.headerRow,
       mapping: data.mapping,
+      variableAssignments: data.variableAssignments,
+      periodType: data.periodType,
+      periodMonths: actualPeriodMonths,
+      structurallyAbsentVariables: data.structurallyAbsentVariables,
+      confirmedAbsentCafAdjustmentVariables: data.confirmedAbsentCafAdjustmentVariables,
       lines: storedLines.map(({ import_id, company_id, ...line }) => line),
       issues,
     });
@@ -281,8 +305,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
+      confirmedAbsentCafAdjustmentVariables: data.confirmedAbsentCafAdjustmentVariables,
     };
-    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds);
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds, data.confirmedAbsentCafAdjustmentVariables, data.periodType);
     const openingVariables = { ...aggregation.openingVariables };
     for (const variableId of data.structurallyAbsentVariables) {
       if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
@@ -293,8 +318,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
-      structurallyAbsentVariables: data.structurallyAbsentVariables,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
+      periodType: data.periodType,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -319,10 +345,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
         ? previousDeclaredMonths
         : Math.max(1, (previousEnd.getUTCFullYear() - previousStart.getUTCFullYear()) * 12 + previousEnd.getUTCMonth() - previousStart.getUTCMonth() + 1);
-      if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
-      if (item.period_end >= visibleImport.period_start) return false;
-      if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
-      return previousDuration === currentDuration;
+      const expectedPreviousStart = shiftIsoDateByYear(visibleImport.period_start, -1);
+      const expectedPreviousEnd = shiftIsoDateByYear(visibleImport.period_end, -1);
+      return item.period_start === expectedPreviousStart
+        && item.period_end === expectedPreviousEnd
+        && previousDuration === currentDuration;
     });
 
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
@@ -339,6 +366,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
+          periodType?: "annuelle" | "cumulee" | "periodique";
         }
       : null;
     const previousSnapshotReady = previousCandidate?.engineVersion === FINANCIAL_ENGINE_VERSION
@@ -354,6 +382,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
           derivedVariableIds: previousCandidate.derivedIds ?? [],
+          periodType: previousCandidate.periodType,
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
@@ -392,6 +421,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const allPersistedIssues = [...issues, ...financialControlIssues];
     const financialSnapshot = {
       engineVersion: FINANCIAL_ENGINE_VERSION,
+      periodType: data.periodType,
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
       variables: derivedVariables.variables,
