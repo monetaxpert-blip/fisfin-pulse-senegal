@@ -48,6 +48,14 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
+  it("signale un sens anormal des soldes de trésorerie", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V120: -5_000, V223: 0 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+  });
+
   it("inclut les transferts de charges 781 dans la valeur ajoutée sans les recompter dans le résultat d'exploitation", () => {
     const period: FinancialPeriod = {
       variables: {
