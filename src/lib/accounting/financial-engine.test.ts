@@ -5,6 +5,8 @@ import {
   calculateFinancialIndicators,
   calculateHorizontalAnalysis,
   calculateVerticalAnalysis,
+  getFinancialIndicatorName,
+  getReadableFinancialFormula,
   type FinancialPeriod,
 } from "./financial-engine";
 
@@ -59,6 +61,21 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
     expect(Object.values(indicators).every((indicator) => indicator.status === "calcule")).toBe(true);
+  });
+
+  it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: -18_000_000, V112: 0, V113: 0, V302: 30_000_000, V312: 4_000_000, V313: 0, V314: 0, V315: 0 },
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
+  });
+
+  it("expose des intitulés financiers lisibles à la place des identifiants techniques", () => {
+    expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
+    expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
+    expect(getReadableFinancialFormula("IND016")).toContain("BFR d'exploitation");
   });
 
   it("ne remplace jamais les postes manquants par zéro dans le BFR", () => {

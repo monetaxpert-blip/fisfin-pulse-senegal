@@ -38,6 +38,16 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
   });
 
+  it("signale un stock à solde créditeur sans masquer le montant", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V111: -18_000_000, V112: 0, V113: 0 } },
+      indicators,
+    );
+    const stockControl = controls.find((item) => item.id === "CTRL036");
+    expect(stockControl?.status).toBe("ecart");
+    expect(stockControl?.message).toContain("V111");
+  });
+
   it("détecte les références orphelines et les cycles de dépendance", () => {
     const result = evaluateReferenceIntegrity({
       knownVariableIds: ["V101", "V102"],
