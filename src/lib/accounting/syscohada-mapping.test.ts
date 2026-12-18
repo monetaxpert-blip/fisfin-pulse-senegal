@@ -31,6 +31,12 @@ const closingMapping: BalanceColumnMapping = {
   closing_credit: 3,
 };
 
+const openingAndClosingMapping: BalanceColumnMapping = {
+  ...closingMapping,
+  opening_debit: 4,
+  opening_credit: 5,
+};
+
 describe("SYSCOHADA account mapping", () => {
   it("propose un mapping exact sur un libellé du référentiel sans l'appliquer automatiquement", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "411", "Clients"));
@@ -194,6 +200,33 @@ describe("SYSCOHADA account mapping", () => {
       periodType: "annuelle",
     });
     expect(result.variables[variableId]).toBe(expected);
+  });
+
+  it("agrège les soldes d'ouverture avec la même convention de signe que les soldes de clôture", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { opening_debit: 100, opening_credit: 0, closing_debit: 150, closing_credit: 0 }),
+      line(3, "401", "Fournisseurs", { opening_debit: 0, opening_credit: 80, closing_debit: 0, closing_credit: 100 }),
+    ], {
+      mapping: openingAndClosingMapping,
+      assignments: { 2: "V115", 3: "V218" },
+      periodType: "annuelle",
+    });
+    expect(result.openingVariables.V115).toBe(100);
+    expect(result.openingVariables.V218).toBe(80);
+    expect(result.openingIncompleteVariableIds).toEqual([]);
+  });
+
+  it("invalide le solde d'ouverture d'un poste dès qu'une de ses lignes est incomplète", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "4111", "Clients A", { opening_debit: 100, opening_credit: 0, closing_debit: 150, closing_credit: 0 }),
+      line(3, "4112", "Clients B", { opening_debit: 50, opening_credit: null, closing_debit: 60, closing_credit: 0 }),
+    ], {
+      mapping: openingAndClosingMapping,
+      assignments: { 2: "V115", 3: "V115" },
+      periodType: "annuelle",
+    });
+    expect(result.openingVariables.V115).toBeUndefined();
+    expect(result.openingIncompleteVariableIds).toContain("V115");
   });
 
   it("conserve le signe des comptes créditeurs ou débiteurs selon le signe", () => {
