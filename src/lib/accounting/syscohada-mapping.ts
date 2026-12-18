@@ -17,7 +17,6 @@ const RAW_MAPPING = [
 ["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage industriel","Matériel de bureau","Mobilier de bureau","Matériel informatique","Actifs biologiques"],"Bilan actif","Débiteur","Élevé"],
 ["V106","Matériel de transport",["Matériel de transport","Véhicules","Matériel roulant"],"Bilan actif","Débiteur","Élevé"],
 ["V108","Immobilisations financières",["Immobilisations financières","Titres de participation","Prêts et créances non courants","Dépôts et cautionnements"],"Bilan actif","Débiteur","Moyen"],
-["V124","Avances et acomptes versés sur immobilisations",["Avances sur immobilisations","Acomptes versés sur immobilisations"],"Bilan actif","Débiteur","Moyen"],
 ["V110","Actif circulant HAO",["Actif circulant HAO","Actif HAO"],"Bilan actif","Débiteur","Moyen"],
 ["V111","Stocks de marchandises",["Stocks de marchandises","Marchandises en stock"],"Bilan actif","Débiteur","Élevé"],
 ["V112","Stocks de matières premières et autres approvisionnements",["Matières premières","Approvisionnements","Fournitures stockées"],"Bilan actif","Débiteur","Élevé"],
@@ -65,7 +64,7 @@ const RAW_MAPPING = [
 ["V317","Services extérieurs",["Services extérieurs","Autres services extérieurs","Locations et charges locatives","Honoraires","Assurances"],"Compte de résultat","Débiteur","Élevé"],
 ["V318","Impôts et taxes",["Impôts et taxes","Contribution des patentes","Taxes diverses d'exploitation"],"Compte de résultat","Débiteur","Élevé"],
 ["V319","Autres charges",["Autres charges","Charges diverses de gestion courante"],"Compte de résultat","Débiteur","Moyen"],
-["V320","Autres produits des activités ordinaires (subventions et produits divers)",["Subventions d'exploitation","Autres produits ordinaires","Produits divers"],"Compte de résultat","Créditeur","Élevé"],
+["V320","Subventions d’exploitation",["Subventions d’exploitation","Subventions d’équilibre d’exploitation"],"Compte de résultat","Créditeur","Élevé"],
 ["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales","Rémunérations du personnel","Rémunérations et charges sociales","Charges sociales"],"Compte de résultat","Débiteur","Élevé"],
 ["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
@@ -81,6 +80,7 @@ const RAW_MAPPING = [
 ["V338","Autres charges HAO",["Autres charges HAO","Charges exceptionnelles"],"Compte de résultat","Débiteur","Moyen"],
 ["V340","Participation des travailleurs",["Participation des travailleurs","Intéressement"],"Compte de résultat","Débiteur","Faible variance mais rare"],
 ["V341","Impôts sur le résultat",["Impôts sur les bénéfices","Impôt sur les sociétés","IS"],"Compte de résultat","Débiteur","Élevé"],
+["V343","Autres produits des activités ordinaires (comptes 75)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
 ["V404","Décaissements liés aux acquisitions d'immobilisations",["Acquisitions d'immobilisations","Investissements"],"TFT","Débiteur","Moyen"],
 ["V405","Encaissements liés aux cessions d'immobilisations",["Cessions d'immobilisations","Produits de cession encaissés"],"TFT","Créditeur","Moyen"],
 ["V407","Augmentations de capital par apports nouveaux",["Augmentation de capital","Apports en capital"],"TFT","Créditeur","Faible variance mais rare"],
@@ -146,7 +146,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "19", id: "V213", confidence: "Élevé" },
   { prefix: "109", id: "V202", confidence: "Élevé" },
   { prefix: "11", id: "V205", confidence: "Élevé" },
-  { prefix: "20", id: "V101", confidence: "Élevé" },
   { prefix: "22", id: "V102", confidence: "Élevé" },
   { prefix: "213", id: "V101", confidence: "Élevé" },
   { prefix: "21", id: "V101", confidence: "Élevé" },
@@ -165,7 +164,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "246", id: "V105", confidence: "Élevé" },
   { prefix: "247", id: "V105", confidence: "Élevé" },
   { prefix: "248", id: "V105", confidence: "Élevé" },
-  { prefix: "25", id: "V124", confidence: "Élevé" },
   { prefix: "26", id: "V108", confidence: "Élevé" },
   { prefix: "27", id: "V108", confidence: "Élevé" },
   { prefix: "281", id: "V101", confidence: "Élevé" },
@@ -186,8 +184,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "292", id: "V102", confidence: "Élevé" },
   { prefix: "293", id: "V103", confidence: "Élevé" },
   { prefix: "294", id: "V105", confidence: "Élevé" },
-  { prefix: "295", id: "V124", confidence: "Élevé" },
-  { prefix: "249", id: "V105", confidence: "Élevé" },
   
   { prefix: "296", id: "V108", confidence: "Élevé" },
   { prefix: "297", id: "V108", confidence: "Élevé" },
@@ -275,13 +271,13 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "71", id: "V320", confidence: "Élevé" },
   { prefix: "72", id: "V308", confidence: "Élevé" },
   { prefix: "73", id: "V307", confidence: "Élevé" },
-  { prefix: "751", id: "V320", confidence: "Élevé" },
-  { prefix: "752", id: "V320", confidence: "Élevé" },
-  { prefix: "753", id: "V320", confidence: "Élevé" },
-  { prefix: "754", id: "V320", confidence: "Élevé" },
-  { prefix: "755", id: "V320", confidence: "Élevé" },
-  { prefix: "756", id: "V320", confidence: "Élevé" },
-  { prefix: "758", id: "V320", confidence: "Élevé" },
+  { prefix: "751", id: "V343", confidence: "Élevé" },
+  { prefix: "752", id: "V343", confidence: "Élevé" },
+  { prefix: "753", id: "V343", confidence: "Élevé" },
+  { prefix: "754", id: "V343", confidence: "Élevé" },
+  { prefix: "755", id: "V343", confidence: "Élevé" },
+  { prefix: "756", id: "V343", confidence: "Élevé" },
+  { prefix: "758", id: "V343", confidence: "Élevé" },
   { prefix: "759", id: "V324", confidence: "Élevé" },
   { prefix: "779", id: "V329", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
@@ -422,8 +418,6 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 export interface VariableAggregationResult {
   variables: Record<string, number>;
   openingVariables: Record<string, number>;
-  incompleteCafAdjustmentIds: string[];
-  missingCafAdjustmentIds: string[];
   openingBalancesComplete: boolean;
   unmappedRows: number[];
   excludedRows: number[];
@@ -432,11 +426,6 @@ export interface VariableAggregationResult {
   tftProvided: false;
   durationMonths: number | null;
 }
-
-const CAF_ADJUSTMENT_ACCOUNT_RULES = [
-  { prefix: "654", variableId: "V343", requiredMainVariableId: "V319" },
-  { prefix: "754", variableId: "V344", requiredMainVariableId: "V320" },
-] as const;
 
 export interface VariableAggregationOptions {
   mapping: BalanceColumnMapping;
@@ -461,24 +450,12 @@ export function aggregateMappedBalanceLines(
   const excluded = new Set(options.excludedSourceRows ?? []);
   const variables: Record<string, number> = {};
   const openingVariables: Record<string, number> = {};
-  const incompleteCafAdjustmentIds = new Set<string>();
   const hasOpeningColumns = options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined;
   let hasBalanceLines = false;
   let openingBalancesComplete = hasOpeningColumns;
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
-  const presentCafAdjustmentIds = new Set(lines.flatMap((line) => {
-    const rule = CAF_ADJUSTMENT_ACCOUNT_RULES.find((item) => line.account_number.startsWith(item.prefix));
-    return rule ? [rule.variableId] : [];
-  }));
-  const missingCafAdjustmentIds = CAF_ADJUSTMENT_ACCOUNT_RULES
-    .filter((rule) => !presentCafAdjustmentIds.has(rule.variableId))
-    .map((rule) => rule.variableId);
-  for (const line of lines.filter((item) => excluded.has(item.source_row))) {
-    const adjustment = CAF_ADJUSTMENT_ACCOUNT_RULES.find((rule) => line.account_number.startsWith(rule.prefix));
-    if (adjustment) incompleteCafAdjustmentIds.add(adjustment.variableId);
-  }
   for (const sourceRow of excluded) {
     const reason = options.exclusionReasons?.[sourceRow]?.trim() ?? "";
     if (reason.length < 10 || reason.length > 500) {
@@ -524,21 +501,13 @@ export function aggregateMappedBalanceLines(
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
     if (line.account_number.startsWith("75")) {
-      const expectedVariableId = line.account_number.startsWith("759") ? "V324" : "V320";
+      const expectedVariableId = line.account_number.startsWith("759") ? "V324" : "V343";
       if (variableId !== expectedVariableId) {
         issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} relève des produits des activités ordinaires et doit être affecté à ${expectedVariableId}, pas à ${variableId}.`);
         continue;
       }
     }
-    const cafAdjustment = CAF_ADJUSTMENT_ACCOUNT_RULES.find((rule) => line.account_number.startsWith(rule.prefix));
-    if (cafAdjustment && variableId !== cafAdjustment.requiredMainVariableId) {
-      issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${cafAdjustment.requiredMainVariableId} pour préserver le calcul de la CAF.`);
-      continue;
-    }
     variables[variableId] = (variables[variableId] ?? 0) + signed;
-    if (cafAdjustment) {
-      variables[cafAdjustment.variableId] = (variables[cafAdjustment.variableId] ?? 0) + signed;
-    }
 
     if (isBalance) {
       hasBalanceLines = true;
@@ -558,8 +527,6 @@ export function aggregateMappedBalanceLines(
   return {
     variables,
     openingVariables,
-    incompleteCafAdjustmentIds: [...incompleteCafAdjustmentIds],
-    missingCafAdjustmentIds,
     openingBalancesComplete: hasBalanceLines && openingBalancesComplete,
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
@@ -596,21 +563,13 @@ function sumIfComplete(values: Record<string, number>, ids: string[], signs: num
 export function deriveFinancialVariables(
   source: Record<string, number>,
   structurallyAbsentVariables: string[] = [],
-  unavailableAdjustmentVariables: string[] = [],
-  confirmedAbsentCafAdjustmentVariables: string[] = [],
   periodType: "annuelle" | "cumulee" | "periodique" = "annuelle",
 ): DerivedVariableResult {
   const variables = { ...source };
   const derivedIds: string[] = [];
   const missingIds: string[] = [];
-  const absent = new Set([...structurallyAbsentVariables.filter((id) => id !== "V207"), ...confirmedAbsentCafAdjustmentVariables]);
-  const unavailableAdjustments = new Set(unavailableAdjustmentVariables);
+  const absent = new Set(structurallyAbsentVariables.filter((id) => id !== "V207"));
   for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
-  // Ces sous-comptes servent uniquement aux retraitements CAF ; leur absence
-  // dans une balance complète équivaut à zéro, mais une ligne exclue les rend indisponibles.
-  for (const id of ["V343", "V344"]) {
-    if (variables[id] === undefined && absent.has(id) && !unavailableAdjustments.has(id)) variables[id] = 0;
-  }
   const derive = (id: string, dependencies: string[], signs: number[] = []) => {
     if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
     const value = sumIfComplete(variables, dependencies, signs, absent);
@@ -623,7 +582,7 @@ export function deriveFinancialVariables(
   };
 
   derive("V107", ["V102", "V103", "V104", "V105", "V106"]);
-  derive("V109", ["V101", "V107", "V108", "V124"]);
+  derive("V109", ["V101", "V107", "V108"]);
   derive("V117", ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]);
   derive("V121", ["V118", "V119", "V120"]);
   derive("V123", ["V109", "V117", "V121", "V122"]);
@@ -631,15 +590,14 @@ export function deriveFinancialVariables(
   // Reconstitute the income statement first. On an interim trial balance, account
   // 12 (net income carried to equity) is commonly absent before year-end closing.
   derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
-  // Le chiffre d’affaires correspond aux postes TA à TD : marchandises, produits fabriqués, services et produits accessoires (707).
-  derive("V310", ["V301", "V305", "V306", "V309"]);
+  // Le chiffre d’affaires V1 comprend les ventes de marchandises, produits fabriqués et services ; V309 reste hors CA.
+  derive("V310", ["V301", "V305", "V306"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  // La valeur ajoutée SYSCOHADA inclut les transferts de charges d'exploitation (781).
-  derive("V321", ["V304", "V311", "V309", "V320", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  // V1 : V325 intervient dans le résultat d’exploitation, pas dans la valeur ajoutée.
+  // V343 isole les autres produits ordinaires de la classe 75, absents du dictionnaire maître initial.
+  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  // Les transferts 781 étant déjà intégrés à la valeur ajoutée, ils ne doivent
-  // pas être ajoutés une seconde fois au résultat d'exploitation.
-  derive("V327", ["V323", "V324", "V326"], [1, 1, -1]);
+  derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
   derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
   derive("V334", ["V327", "V333"]);
   derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
@@ -656,8 +614,8 @@ export function deriveFinancialVariables(
   derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
-  // CAFG SYSCOHADA : EBE + ajustement 654/754 + résultat financier + produits HAO - charges HAO - participation - impôt.
-  derive("V401", ["V323", "V333", "V336", "V338", "V340", "V341", "V343", "V344"], [1, 1, 1, -1, -1, -1, 1, -1]);
+  // CAF additive retenue par le référentiel maître FISFIN V1.
+  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }
