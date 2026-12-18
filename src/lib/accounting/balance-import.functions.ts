@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
@@ -140,6 +140,29 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`La variable ${variableId} est inconnue ou ne peut pas être alimentée depuis une balance.`);
       }
     }
+    const mappingOverrideIssues = [];
+    for (const line of parsed.lines) {
+      if (excluded.has(line.source_row)) continue;
+      const assignedVariableId = assignments[line.source_row];
+      if (!assignedVariableId) continue;
+      const suggestion = suggestSyscohadaVariable(line);
+      const candidate = suggestion.candidates[0];
+      if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé" || candidate.id === assignedVariableId) continue;
+
+      if (line.account_number.startsWith("758") && assignedVariableId !== "V320") {
+        throw new Error(`Affectation SYSCOHADA incorrecte pour le compte ${line.account_number} : les produits divers 758 relèvent des autres produits des activités ordinaires (V320), jamais des produits HAO (V336). Corrigez l'affectation avant de poursuivre.`);
+      }
+
+      mappingOverrideIssues.push({
+        code: "MAPPING_OVERRIDE",
+        severity: "a_verifier" as const,
+        message: `L'affectation confirmée du compte ${line.account_number} (${assignedVariableId}) diffère de la correspondance SYSCOHADA à confiance élevée proposée (${candidate.id} — ${candidate.label}). Vérifiez et confirmez explicitement cette dérogation.`,
+        sourceRow: line.source_row,
+        details: { accountNumber: line.account_number, assignedVariableId, suggestedVariableId: candidate.id },
+      });
+    }
+    activeIssues.push(...mappingOverrideIssues);
+
     if (new Set(data.structurallyAbsentVariables).size !== data.structurallyAbsentVariables.length) {
       throw new Error("La liste des postes déclarés absents contient des doublons.");
     }
