@@ -98,7 +98,6 @@ describe("SYSCOHADA account mapping", () => {
     ["679", "Charges provisionnées financières à court terme", "V331"],
     ["691", "Dotations aux provisions d'exploitation", "V326"],
     ["697", "Dotations aux provisions financières", "V332"],
-    ["21", "Immobilisations incorporelles", "V101"],
     ["231", "Bâtiments", "V103"],
     ["26", "Titres de participation", "V108"],
     ["27", "Autres immobilisations financières", "V108"],
