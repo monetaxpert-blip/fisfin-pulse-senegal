@@ -39,6 +39,8 @@ export interface FinancialPeriod {
   tftProvided?: boolean;
   serviceBusinessWithoutStock?: boolean;
   structurallyAbsentVariables?: string[];
+  /** Variables effectivement reconstituées par le moteur, pour propager précisément les réserves. */
+  derivedVariableIds?: string[];
 }
 
 export type IndicatorId =
@@ -135,7 +137,12 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
 };
 
-function dependsOnAssumedAbsent(reference: string, assumedAbsent: Set<string>, visited = new Set<string>()): boolean {
+function dependsOnAssumedAbsent(
+  reference: string,
+  assumedAbsent: Set<string>,
+  derivedVariableIds: Set<string>,
+  visited = new Set<string>(),
+): boolean {
   const normalized = reference.replace(/_N-1$|_N$/, "");
   if (visited.has(normalized)) return false;
   visited.add(normalized);
@@ -144,7 +151,7 @@ function dependsOnAssumedAbsent(reference: string, assumedAbsent: Set<string>, v
     const definition = DEFINITIONS[normalized as IndicatorId];
     if (!definition) return false;
     const dependencies = definition.formula.match(/\b(?:V\d{3}|IND\d{3})\b/g) ?? [];
-    return dependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, visited));
+    return dependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, derivedVariableIds, visited));
   }
 
   const derivedDependencies = DERIVED_VARIABLE_DEPENDENCIES[normalized];
@@ -378,6 +385,8 @@ export function calculateFinancialIndicators(
 
   const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
   const previousAssumedAbsent = new Set(previous?.structurallyAbsentVariables ?? []);
+  const currentDerivedVariables = new Set(current.derivedVariableIds ?? []);
+  const previousDerivedVariables = new Set(previous?.derivedVariableIds ?? []);
   for (const id of Object.keys(out) as IndicatorId[]) {
     const item = out[id];
     if (item.status !== "calcule") continue;
@@ -385,6 +394,7 @@ export function calculateFinancialIndicators(
       dependsOnAssumedAbsent(
         dependency,
         dependency.endsWith("_N-1") ? previousAssumedAbsent : currentAssumedAbsent,
+        dependency.endsWith("_N-1") ? previousDerivedVariables : currentDerivedVariables,
       ),
     );
     if (affectedByAssumption) {
