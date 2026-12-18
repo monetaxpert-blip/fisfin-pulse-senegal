@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
@@ -125,10 +125,18 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`La variable ${variableId} est inconnue ou ne peut pas être alimentée depuis une balance.`);
       }
     }
+    if (new Set(data.structurallyAbsentVariables).size !== data.structurallyAbsentVariables.length) {
+      throw new Error("La liste des postes déclarés absents contient des doublons.");
+    }
+    const mappedVariableIds = new Set(Object.values(assignments));
+    const absentVariableIds = new Set(data.structurallyAbsentVariables);
     for (const variableId of data.structurallyAbsentVariables) {
       const definition = SYSCOHADA_VARIABLES.find((item) => item.id === variableId);
-      if (!definition || definition.statement === "TFT") {
-        throw new Error(`Le poste déclaré absent ${variableId} est inconnu ou non admissible.`);
+      if (!definition || definition.statement === "TFT" || DERIVED_FINANCIAL_VARIABLE_IDS.has(variableId)) {
+        throw new Error(`Le poste déclaré absent ${variableId} est inconnu, calculé par le moteur ou non admissible.`);
+      }
+      if (mappedVariableIds.has(variableId)) {
+        throw new Error(`Le poste ${definition.label} est déjà alimenté par une ligne de la balance et ne peut pas être déclaré absent.`);
       }
     }
     const actualPeriodMonths = data.periodType === "periodique"
@@ -153,6 +161,26 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       const reasons = [...aggregation.issues, ...aggregation.unmappedRows.slice(0, 20).map((row) => `Ligne ${row} sans affectation SYSCOHADA ni exclusion.`)];
       throw new Error("Le serveur refuse cet import incomplet : " + reasons.slice(0, 20).join(" "));
     }
+
+    const unconfirmedMissingVariables = SYSCOHADA_VARIABLES.filter((item) =>
+      item.statement !== "TFT" &&
+      !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
+      aggregation.variables[item.id] === undefined &&
+      !absentVariableIds.has(item.id),
+    );
+    const completenessIssues = unconfirmedMissingVariables.length > 0
+      ? [{
+          import_id: visibleImport.id,
+          company_id: visibleImport.company_id,
+          source_row: null,
+          code: "BALANCE_COMPLETENESS_UNCONFIRMED",
+          severity: "bloquant" as const,
+          message: `Postes SYSCOHADA non présents et non confirmés comme absents : ${unconfirmedMissingVariables.map((item) => item.label).join(", ")}. Confirmez la complétude uniquement si le fichier représente toute la balance de la période.`,
+          details: JSON.parse(JSON.stringify({
+            missingVariableIds: unconfirmedMissingVariables.map((item) => item.id),
+          })) as NonNullable<Json>,
+        }]
+      : [];
 
     const issues = activeIssues.map((issue) => ({
       import_id: visibleImport.id,
