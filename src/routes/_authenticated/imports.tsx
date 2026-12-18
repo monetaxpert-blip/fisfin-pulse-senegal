@@ -274,10 +274,12 @@ function BalanceImportPage() {
       "2833:V103": "V104",
       "2834:V103": "V104",
       "2835:V103": "V104",
+      "2836:V103": "V104",
       "2838:V103": "V104",
       "2933:V103": "V104",
       "2934:V103": "V104",
       "2935:V103": "V104",
+      "2936:V103": "V104",
       "2938:V103": "V104",
     };
     for (const line of result.lines) {
@@ -296,7 +298,7 @@ function BalanceImportPage() {
             line.account_number.startsWith("779") && existing === "V328" ? "V329" :
             line.account_number.startsWith("213") && existing === "V103" ? "V101" :
             line.account_number.startsWith("679") && existing === "V331" ? "V332" :
-            ["2833", "2834", "2835", "2838", "2933", "2934", "2935", "2938"].some((prefix) => line.account_number.startsWith(prefix)) && existing === "V103" ? "V104" : undefined);
+            ["2833", "2834", "2835", "2836", "2838", "2933", "2934", "2935", "2936", "2938"].some((prefix) => line.account_number.startsWith(prefix)) && existing === "V103" ? "V104" : undefined);
         if (correction === candidate.id) {
           next[line.source_row] = candidate.id;
           correctedLegacy += 1;
