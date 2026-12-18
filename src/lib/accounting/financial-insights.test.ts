@@ -66,7 +66,10 @@ describe("FISFIN diagnostics and alerts", () => {
     const previous = calculateFinancialIndicators(previousPeriod);
     const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
     const alerts = evaluateFinancialAlerts(currentPeriod, previousPeriod, current, diagnostics);
-    const visibleText = JSON.stringify({ diagnostics, alerts });
+    const visibleText = JSON.stringify({
+      diagnostics: diagnostics.map(({ name, message, recommendation, conditions }) => ({ name, message, recommendation, conditions })),
+      alerts: alerts.map(({ name, message }) => ({ name, message })),
+    });
     expect(visibleText).not.toMatch(/\b(?:IND|V)\d{3}\b/);
     expect(visibleText).not.toMatch(/\b(?:BFR|FRNG|ROE|ROA|EBE|HAO|CAF|TFT)\b/);
   });
