@@ -112,7 +112,11 @@ export function normalizeAccountingLabel(value: string): string {
 }
 
 function normalizeAccountDescriptor(value: string): string {
-  return normalizeAccountingLabel(value).replace(
+  const normalized = normalizeAccountingLabel(value);
+  // Le compte 799 est une reprise de subvention d'investissement (poste de reprises d'exploitation),
+  // et ne doit pas être confondu avec le compte de bilan des subventions d'investissement.
+  if (normalized.startsWith("reprises de subventions d investissement")) return normalized;
+  return normalized.replace(
     /^(?:amortissements?|depreciations?|provisions?|reprises?|dotations?)\s+(?:(?:des|de|du|d|aux|pour)\s+)?/,
     "",
   ).trim();
