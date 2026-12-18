@@ -422,6 +422,17 @@ export function calculateFinancialIndicators(
         : ratio("IND025", payables, supplierPurchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
   if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, status: "a_verifier", explanation: "Estimation fondée sur le solde de clôture des dettes fournisseurs et les achats HT/variations de stocks disponibles. Un délai TTC exact nécessite les achats TTC de la période." };
 
+  if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
+    out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
+  } else {
+    out.IND026 = out.IND023.value !== null && out.IND024.value !== null
+      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), out.IND023.status === "a_verifier" || out.IND024.status === "a_verifier" ? "a_verifier" : "calcule", ["IND023", "IND024"], "Somme de la durée de stockage et du délai clients estimé.");
+      : unavailable("IND026", ["IND023", "IND024"], "IND023 et IND024 doivent être calculables.");
+  }
+  out.IND027 = out.IND026.value !== null && out.IND025.value !== null
+    ? result("IND027", Number(out.IND026.value) - Number(out.IND025.value), out.IND026.status === "a_verifier" || out.IND025.status === "a_verifier" ? "a_verifier" : "calcule", ["IND026", "IND025"], "Cycle d'exploitation diminué du délai fournisseurs estimé.")
+    : unavailable("IND027", ["IND026", "IND025"], "IND026 et IND025 doivent être calculables.");
+
   if (!current.tftProvided) {
     out.IND028 = unavailable("IND028", ["V403", "V342"], "TFT non fourni : cet indicateur n'est jamais estimé indirectement.");
     out.IND029 = unavailable("IND029", ["V403", "V406"], "TFT non fourni : flux de trésorerie disponible non calculable.");
