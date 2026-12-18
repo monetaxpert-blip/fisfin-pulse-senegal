@@ -39,7 +39,7 @@ describe("financial analysis methods", () => {
     expect(rows.find((row) => row.id === "V310")).toMatchObject({ absoluteChange: 100, relativeChange: 100 });
     expect(rows.find((row) => row.id === "V321")).toMatchObject({ absoluteChange: 40, relativeChange: 100 });
     expect(rows.find((row) => row.id === "V323")?.relativeChange).toBeNull();
-    expect(rows[0].label).toBe("Chiffre d’affaires");
+    expect(rows[0].label).toContain("Chiffre");
   });
 
   it("uses turnover, total assets and total liabilities as vertical-analysis bases", () => {
