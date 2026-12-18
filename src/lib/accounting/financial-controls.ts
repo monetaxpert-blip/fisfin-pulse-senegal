@@ -161,6 +161,18 @@ export function evaluateFinancialControls(
         ? "Soldes d'ouverture des stocks indisponibles."
         : "Les soldes d'ouverture des stocks sont débiteurs ou nuls.",
   });
+  const cashAssets = v("V120");
+  controls.push({
+    id: "CTRL038",
+    name: "Sens du solde bancaire et de caisse",
+    severity: "critique",
+    status: cashAssets === null ? "non_calculable" : cashAssets < 0 ? "ecart" : "ok",
+    message: cashAssets === null
+      ? "Solde des banques et de la caisse indisponible pour contrôler le sens de la trésorerie-actif."
+      : cashAssets < 0
+        ? "La trésorerie-actif présente un solde créditeur. Vérifiez les comptes bancaires : un découvert doit être classé en trésorerie-passif. Un solde créditeur de caisse doit être corrigé."
+        : "La trésorerie-actif présente un solde débiteur ou nul.",
+  });
   controls.push(evaluatePeriodComparability(period, previous));
   return controls;
 }
