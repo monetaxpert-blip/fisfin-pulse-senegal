@@ -97,7 +97,16 @@ function formatFinancialValue(value: number | string | null, unit: string): stri
 }
 
 function statusLabel(status: string): string {
-  return status.replaceAll("_", " ");
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    a_verifier: "À vérifier",
+    non_pertinent: "Non pertinent",
+    ok: "Conforme",
+    ecart: "Écart détecté",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
 }
 
 /**
