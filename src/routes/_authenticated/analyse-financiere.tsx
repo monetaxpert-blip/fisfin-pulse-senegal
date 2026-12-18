@@ -370,6 +370,7 @@ function FinancialAnalysisPage() {
         variables: derived.variables,
         openingVariables: openingDerived.variables,
         openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
+        cafReviewReasons: aggregation.cafReviewReasons,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
