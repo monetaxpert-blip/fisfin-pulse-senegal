@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.1.0";
+export const FINANCIAL_ENGINE_VERSION = "1.2.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -73,7 +73,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier (gearing)", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement", formula: "V214 / V401", unit: "années" },
-  IND023: { name: "Rotation des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND023: { name: "Durée de stockage des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
   IND024: { name: "Délai clients", formula: "V115 / V310 × 360", unit: "jours" },
   IND025: { name: "Délai fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
   IND026: { name: "Cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
@@ -109,15 +109,66 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V342: "Résultat net", V401: "Capacité d'autofinancement", V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
+const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
+  V107: ["V102", "V103", "V104", "V105", "V106"],
+  V109: ["V101", "V107", "V108"],
+  V117: ["V110", "V111", "V112", "V113", "V114", "V115", "V116"],
+  V121: ["V118", "V119", "V120"],
+  V123: ["V109", "V117", "V121", "V122"],
+  V304: ["V301", "V302", "V303"],
+  V310: ["V301", "V305", "V306", "V309"],
+  V311: ["V305", "V306", "V307", "V308"],
+  V321: ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"],
+  V323: ["V321", "V322"],
+  V327: ["V323", "V324", "V325", "V326"],
+  V333: ["V328", "V329", "V330", "V331", "V332"],
+  V334: ["V327", "V333"],
+  V339: ["V335", "V336", "V337", "V338"],
+  V342: ["V334", "V339", "V340", "V341"],
+  V207: ["V342"],
+  V210: ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"],
+  V214: ["V211", "V212", "V213"],
+  V215: ["V210", "V214"],
+  V221: ["V216", "V217", "V218", "V219", "V220"],
+  V224: ["V222", "V223"],
+  V226: ["V215", "V221", "V224", "V225"],
+  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
+};
+
+function dependsOnAssumedAbsent(reference: string, assumedAbsent: Set<string>, visited = new Set<string>()): boolean {
+  const normalized = reference.replace(/_N-1$|_N$/, "");
+  if (visited.has(normalized)) return false;
+  visited.add(normalized);
+
+  if (normalized.startsWith("IND")) {
+    const definition = DEFINITIONS[normalized as IndicatorId];
+    if (!definition) return false;
+    const dependencies = definition.formula.match(/\b(?:V\d{3}|IND\d{3})\b/g) ?? [];
+    return dependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, visited));
+  }
+
+  const derivedDependencies = DERIVED_VARIABLE_DEPENDENCIES[normalized];
+  if (derivedDependencies) {
+    return derivedDependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, visited));
+  }
+  return assumedAbsent.has(normalized);
+}
+
 export function getFinancialIndicatorName(id: IndicatorId): string {
   return DEFINITIONS[id].name;
 }
 
 export function getReadableFinancialFormula(id: IndicatorId): string {
-  return DEFINITIONS[id].formula.replace(/\b(V\d{3}|IND\d{3})\b/g, (reference) => {
-    if (reference.startsWith("IND")) return DEFINITIONS[reference as IndicatorId]?.name ?? reference;
-    return FINANCIAL_VARIABLE_LABELS[reference] ?? reference;
-  });
+  return DEFINITIONS[id].formula.replace(
+    /\b(V\d{3})(_N-1|_N)?\b|\b(IND\d{3})\b/g,
+    (_match, variableId: string | undefined, periodSuffix: string | undefined, indicatorId: string | undefined) => {
+      if (indicatorId) return DEFINITIONS[indicatorId as IndicatorId]?.name ?? indicatorId;
+      const label = FINANCIAL_VARIABLE_LABELS[variableId ?? ""] ?? variableId ?? _match;
+      if (periodSuffix === "_N-1") return label + " (exercice précédent)";
+      if (periodSuffix === "_N") return label + " (exercice courant)";
+      return label;
+    },
+  );
 }
 
 function isNumber(value: number | null | undefined): value is number {
@@ -325,17 +376,23 @@ export function calculateFinancialIndicators(
   }
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
 
-  const assumedAbsent = current.structurallyAbsentVariables ?? [];
-  if (assumedAbsent.length > 0) {
-    for (const id of Object.keys(out) as IndicatorId[]) {
-      const item = out[id];
-      if (item.status === "calcule") {
-        out[id] = {
-          ...item,
-          status: "a_verifier",
-          explanation: item.explanation + " Au moins un poste a été explicitement déclaré absent : vérifier cette hypothèse avant toute décision.",
-        };
-      }
+  const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
+  const previousAssumedAbsent = new Set(previous?.structurallyAbsentVariables ?? []);
+  for (const id of Object.keys(out) as IndicatorId[]) {
+    const item = out[id];
+    if (item.status !== "calcule") continue;
+    const affectedByAssumption = item.dependencies.some((dependency) =>
+      dependsOnAssumedAbsent(
+        dependency,
+        dependency.endsWith("_N-1") ? previousAssumedAbsent : currentAssumedAbsent,
+      ),
+    );
+    if (affectedByAssumption) {
+      out[id] = {
+        ...item,
+        status: "a_verifier",
+        explanation: item.explanation + " Un poste déclaré absent intervient dans la chaîne de calcul de cet indicateur ; vérifier cette hypothèse.",
+      };
     }
   }
 
