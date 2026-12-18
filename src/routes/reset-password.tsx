@@ -49,10 +49,11 @@ function ResetPassword() {
     try {
       const { error } = await supabase.auth.updateUser({ password: pwd.data });
       if (error) {
-        const message = error.message.toLowerCase().includes("password")
-          ? "Le mot de passe ne respecte pas les règles de sécurité."
-          : error.message.toLowerCase().includes("expired") || error.message.toLowerCase().includes("session")
-            ? "Le lien de réinitialisation a expiré. Demandez-en un nouveau depuis la page de connexion."
+        const errorText = error.message.toLowerCase();
+        const message = errorText.includes("expired") || errorText.includes("invalid refresh token") || errorText.includes("session_not_found")
+          ? "Le lien de réinitialisation a expiré. Demandez-en un nouveau depuis la page de connexion."
+          : errorText.includes("password")
+            ? "Le mot de passe ne respecte pas les règles de sécurité."
             : "Impossible de mettre à jour le mot de passe. Réessayez.";
         return toast.error(message);
       }
