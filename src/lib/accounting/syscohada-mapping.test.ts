@@ -53,24 +53,17 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(5, "2341", "Installations techniques")).suggestedVariableId).toBe("V104");
     expect(suggestSyscohadaVariable(line(6, "2834", "Amortissements des installations techniques")).suggestedVariableId).toBe("V104");
     expect(suggestSyscohadaVariable(line(7, "296", "Dépréciations des titres de participation")).suggestedVariableId).toBe("V108");
-    expect(suggestSyscohadaVariable(line(8, "295", "Dépréciations des avances sur immobilisations")).suggestedVariableId).toBe("V124");
-    expect(suggestSyscohadaVariable(line(9, "25", "Avances et acomptes versés sur immobilisations")).suggestedVariableId).toBe("V124");
-    expect(suggestSyscohadaVariable(line(10, "249", "Matériel et actifs biologiques en cours")).suggestedVariableId).toBe("V105");
+    expect(suggestSyscohadaVariable(line(8, "295", "Dépréciations des avances sur immobilisations")).suggestedVariableId).toBeNull();
+    expect(suggestSyscohadaVariable(line(9, "25", "Avances et acomptes versés sur immobilisations")).suggestedVariableId).toBeNull();
+    expect(suggestSyscohadaVariable(line(10, "249", "Matériel et actifs biologiques en cours")).suggestedVariableId).toBeNull();
   });
 
-  it("classe les produits divers 758 parmi les autres produits des activités ordinaires, jamais en HAO", () => {
-    const suggestion = suggestSyscohadaVariable(line(2, "758", "Produits divers"));
-    expect(suggestion.status).toBe("proposition");
-    expect(suggestion.suggestedVariableId).toBe("V320");
-  });
-
-  it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
+  it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V320");
+    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V343");
+    expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
     expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V324");
     expect(suggestSyscohadaVariable(line(6, "779", "Reprises de provisions financières")).suggestedVariableId).toBe("V329");
-    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
   });
 
   it("ne donne pas une confiance élevée à un compte 64 dont le libellé indique des charges de personnel", () => {
@@ -133,16 +126,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(creditSuggestion.candidates[0]?.confidence).toBe("Moyen");
   });
 
-  it("inclut les transferts de charges 781 dans la valeur ajoutée une seule fois", () => {
+  it("exclut les transferts de charges 781 de la valeur ajoutée et les ajoute au résultat d'exploitation", () => {
     const derived = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 0,
-      V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0,
+      V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0,
       V325: 10, V312: 0, V313: 0, V314: 0, V315: 0,
       V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
       V324: 0, V326: 0,
     });
-    expect(derived.variables["V321"]).toBe(70);
-    expect(derived.variables["V323"]).toBe(70);
+    expect(derived.variables["V321"]).toBe(60);
+    expect(derived.variables["V323"]).toBe(60);
     expect(derived.variables["V327"]).toBe(70);
   });
 
@@ -191,58 +184,31 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.variables["V115"]).toBe(25);
   });
 
-  it("isole les ajustements CAF des comptes 654, 754, 85 et 86 sans les retirer des SIG", () => {
+  it("agrège les comptes 75 dans la variable dédiée aux autres produits ordinaires", () => {
     const aggregation = aggregateMappedBalanceLines([
-      line(2, "654", "Valeurs comptables des cessions courantes", { period_debit: 500, period_credit: 0 }),
-      line(3, "754", "Produits des cessions courantes", { period_debit: 0, period_credit: 300 }),
-      line(4, "851", "Dotations HAO", { period_debit: 100, period_credit: 0 }),
-      line(5, "861", "Reprises HAO", { period_debit: 0, period_credit: 50 }),
+      line(2, "758", "Produits divers", { period_debit: 0, period_credit: 200 }),
+      line(3, "711", "Subventions d'exploitation", { period_debit: 0, period_credit: 100 }),
     ], {
       mapping: { period_debit: 0, period_credit: 1 },
-      assignments: { 2: "V319", 3: "V320", 4: "V338", 5: "V336" },
+      assignments: { 2: "V343", 3: "V320" },
       periodType: "annuelle",
       periodMonths: 12,
     });
     expect(aggregation.readyToCalculate).toBe(true);
-    expect(aggregation.variables["V319"]).toBe(500);
-    expect(aggregation.variables["V320"]).toBe(300);
-    expect(aggregation.variables["V338"]).toBe(100);
-    expect(aggregation.variables["V336"]).toBe(50);
-    expect(aggregation.variables["V343"]).toBe(500);
-    expect(aggregation.variables["V344"]).toBe(300);
-    expect(aggregation.variables["V345"]).toBeUndefined();
-    expect(aggregation.variables["V346"]).toBeUndefined();
+    expect(aggregation.variables["V343"]).toBe(200);
+    expect(aggregation.variables["V320"]).toBe(100);
   });
 
-  it("rend la CAF non calculable lorsqu'un compte d'ajustement CAF est explicitement exclu", () => {
-    const aggregation = aggregateMappedBalanceLines([
-      line(2, "654", "Valeurs comptables des cessions courantes", { period_debit: 500, period_credit: 0 }),
-      line(3, "701", "Ventes de marchandises", { period_debit: 0, period_credit: 100 }),
-    ], {
-      mapping: { period_debit: 0, period_credit: 1 },
-      assignments: { 3: "V301" },
-      excludedSourceRows: [2],
-      exclusionReasons: { 2: "Compte exclu après contrôle documenté." },
-      periodType: "annuelle",
-      periodMonths: 12,
-    });
-    expect(aggregation.incompleteCafAdjustmentIds).toContain("V343");
-    const derived = deriveFinancialVariables({ V342: 100, V326: 0, V332: 0, V324: 0, V329: 0, V337: 0, V335: 0 }, [], aggregation.incompleteCafAdjustmentIds);
-    expect(derived.variables["V401"]).toBeUndefined();
-    expect(derived.missingIds).toContain("V401");
-  });
-
-  it("calcule la CAF additive avec les retraitements de cessions courantes et HAO", () => {
+  it("calcule la CAF additive selon le référentiel maître FISFIN V1", () => {
     const derived = deriveFinancialVariables({
-      V323: 100, V333: 5, V336: 10, V338: 2, V340: 0, V341: 0,
-      V343: 500, V344: 300,
+      V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
     });
-    expect(derived.variables["V401"]).toBe(313);
+    expect(derived.variables["V401"]).toBe(111);
   });
 
-  it("bloque une affectation incohérente d'un compte participant au calcul de la CAF", () => {
+  it("bloque une affectation HAO du compte 758", () => {
     const aggregation = aggregateMappedBalanceLines([
-      line(2, "754", "Produits des cessions courantes", { period_debit: 0, period_credit: 300 }),
+      line(2, "758", "Produits divers", { period_debit: 0, period_credit: 200 }),
     ], {
       mapping: { period_debit: 0, period_credit: 1 },
       assignments: { 2: "V336" },
@@ -250,7 +216,7 @@ describe("SYSCOHADA account mapping", () => {
       periodMonths: 12,
     });
     expect(aggregation.readyToCalculate).toBe(false);
-    expect(aggregation.issues[0]).toContain("doit être affecté à V320");
+    expect(aggregation.issues.join(" ")).toContain("doit être affecté à V343");
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
@@ -520,10 +486,10 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V224"]).toBe(5);
     expect(result.variables["V226"]).toBe(161);
     expect(result.variables["V304"]).toBe(55);
-    expect(result.variables["V310"]).toBe(153);
+    expect(result.variables["V310"]).toBe(150);
     expect(result.variables["V311"]).toBe(57);
-    expect(result.variables["V321"]).toBe(96);
-    expect(result.variables["V323"]).toBe(66);
+    expect(result.variables["V321"]).toBe(95);
+    expect(result.variables["V323"]).toBe(65);
     expect(result.variables["V327"]).toBe(63);
     expect(result.variables["V333"]).toBe(3);
     expect(result.variables["V334"]).toBe(66);
@@ -533,14 +499,14 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.derivedIds).toContain("V401");
   });
 
-  it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
+  it("exclut les produits accessoires 707 du chiffre d'affaires mais les inclut dans la valeur ajoutée", () => {
     const result = deriveFinancialVariables({
-      V301: 100,
-      V305: 20,
-      V306: 30,
-      V309: 7,
+      V301: 100, V302: 40, V303: 5,
+      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0,
+      V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
     });
-    expect(result.variables["V310"]).toBe(157);
+    expect(result.variables["V310"]).toBe(150);
+    expect(result.variables["V321"]).toBe(126);
   });
 
   it("ne remplace pas les composantes manquantes par zéro", () => {
@@ -624,41 +590,11 @@ describe("Normalisation des libellés de comptes", () => {
   });
 });
 
-describe("Completeness and balance-sheet safeguards", () => {
-  it("does not calculate CAFG until missing 654 and 754 adjustments are explicitly confirmed absent", () => {
-    const source = { V323: 100, V333: 5, V336: 10, V338: 2, V340: 0, V341: 0 };
-    const withoutConfirmation = deriveFinancialVariables(source);
-    expect(withoutConfirmation.variables["V401"]).toBeUndefined();
-    expect(withoutConfirmation.missingIds).toContain("V401");
-    const confirmed = deriveFinancialVariables(source, [], [], ["V343", "V344"], "annuelle");
-    expect(confirmed.variables["V401"]).toBe(113);
-    expect(confirmed.assumedAbsentIds).toEqual(expect.arrayContaining(["V343", "V344"]));
-  });
-
+describe("Monthly-period safeguards", () => {
   it("does not derive an annual balance-sheet result from one isolated monthly income statement", () => {
-    const result = deriveFinancialVariables({ V342: 75 }, [], [], ["V343", "V344"], "periodique");
+    const result = deriveFinancialVariables({ V342: 75 }, [], "periodique");
     expect(result.variables["V207"]).toBeUndefined();
     expect(result.variables["V210"]).toBeUndefined();
     expect(result.missingIds).toContain("V207");
-  });
-
-  it("includes fixed-asset advances and their depreciation in net fixed assets", () => {
-    const result = deriveFinancialVariables({
-      V101: 0, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0, V124: 75,
-    }, ["V110", "V111", "V112", "V113", "V114", "V115", "V116", "V118", "V119", "V120", "V122"]);
-    expect(result.variables["V109"]).toBe(75);
-  });
-
-  it("refuses to classify account 758 as an HAO product even when manually assigned", () => {
-    const aggregation = aggregateMappedBalanceLines([
-      line(2, "758", "Produits divers", { period_debit: 0, period_credit: 200 }),
-    ], {
-      mapping: { period_debit: 0, period_credit: 1 },
-      assignments: { 2: "V336" },
-      periodType: "annuelle",
-      periodMonths: 12,
-    });
-    expect(aggregation.readyToCalculate).toBe(false);
-    expect(aggregation.issues.join(" ")).toContain("doit être affecté à V320");
   });
 });
