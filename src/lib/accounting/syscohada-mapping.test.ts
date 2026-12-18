@@ -205,6 +205,15 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.variables["V320"]).toBe(100);
   });
 
+  it("preserves a supplied net-income balance on a monthly period", () => {
+    const withResult = deriveFinancialVariables({ V207: 25, V342: 10 }, [], "periodique");
+    expect(withResult.variables["V207"]).toBe(25);
+    expect(withResult.missingIds).not.toContain("V207");
+
+    const withoutResult = deriveFinancialVariables({ V342: 10 }, [], "periodique");
+    expect(withoutResult.missingIds).toContain("V207");
+  });
+
   it("calcule la CAF additive selon le référentiel maître FISFIN V1", () => {
     const derived = deriveFinancialVariables({
       V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
