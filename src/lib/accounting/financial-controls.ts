@@ -123,7 +123,7 @@ export function evaluateFinancialControls(
     1,
   ));
   controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
-  controls.push(compare("CTRL025", "Cohérence trésorerie nette — haut / bas de bilan", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et FRNG − BFR."));
+  controls.push(compare("CTRL025", "Cohérence trésorerie nette — composantes du bilan", "critique", i("IND017"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "Trésorerie nette incohérente avec la trésorerie-actif et la trésorerie-passif.", 1));
   controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
   controls.push(compare("CTRL027", "Cohérence cycle de conversion", "attention", i("IND027"), i("IND026") !== null && i("IND025") !== null ? i("IND026")! - i("IND025")! : null, "Cycle de conversion incohérent avec ses composantes.", 1));
   const signFailures: string[] = [];
