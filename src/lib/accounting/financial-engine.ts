@@ -81,8 +81,8 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND018: { name: "Liquidité générale", formula: "(V117+V121) / (V221+V224)", unit: "x" },
   IND019: { name: "Liquidité réduite", formula: "(V117−V111−V112−V113+V121) / (V221+V224)", unit: "x" },
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
-  IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
-  IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / durée en mois)", unit: "années" },
+  IND021: { name: "Ratio d'endettement financier", formula: "(V211+V212) / V210", unit: "%" },
+  IND022: { name: "Capacité de remboursement des dettes financières", formula: "(V211+V212) / (V401 × 12 / durée en mois)", unit: "années" },
   IND023: { name: "Durée moyenne de stockage des marchandises et matières premières", formula: "Stock moyen / consommation des stocks × durée en jours", unit: "jours" },
   IND024: { name: "Délai moyen de recouvrement des créances clients", formula: "Créances clients moyennes / chiffre d'affaires × durée en jours", unit: "jours" },
   IND025: { name: "Délai moyen de règlement des fournisseurs", formula: "Dettes fournisseurs moyennes / achats et services × durée en jours", unit: "jours" },
@@ -101,7 +101,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V117: "Actif circulant", V120: "Banques et caisse", V121: "Trésorerie-actif", V123: "Total actif",
   V201: "Capital", V202: "Capital non appelé", V203: "Primes liées au capital", V204: "Écarts de réévaluation",
   V205: "Réserves", V206: "Report à nouveau", V207: "Résultat net au bilan", V208: "Subventions d'investissement",
-  V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Dettes financières",
+  V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Total dettes financières et ressources assimilées",
   V215: "Ressources stables", V216: "Dettes circulantes HAO", V217: "Avances clients", V218: "Dettes fournisseurs",
   V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V224: "Trésorerie-passif", V226: "Total passif",
   V301: "Ventes de marchandises", V302: "Achats de marchandises", V303: "Variation des stocks de marchandises",
@@ -379,13 +379,14 @@ export function calculateFinancialIndicators(
     : null;
   out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
   out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
-  out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
+  const interestBearingDebt = sumValues(current, ["V211", "V212"]);
+  out.IND021 = ratio("IND021", interestBearingDebt, get(current, "V210"), ["V211", "V212", "V210"], "positive");
   const periodMonths = current.durationMonths;
   const annualizedCaf = periodMonths && periodMonths > 0 && get(current, "V401") !== null
     ? get(current, "V401")! * 12 / periodMonths
     : null;
   out.IND022 = periodMonths && periodMonths > 0
-    ? ratio("IND022", get(current, "V214"), annualizedCaf, ["V214", "V401"], "positive")
+    ? ratio("IND022", interestBearingDebt, annualizedCaf, ["V211", "V212", "V401"], "positive")
     : unavailable("IND022", ["V214", "V401"], "La durée de la période est inconnue ; la CAF ne peut pas être annualisée pour exprimer un délai en années.");
 
   const periodDays = periodMonths && periodMonths > 0 ? periodMonths * 30 : null;
