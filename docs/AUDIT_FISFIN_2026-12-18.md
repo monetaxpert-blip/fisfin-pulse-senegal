@@ -11,7 +11,8 @@ Base de départ : branche `main`, commit `9f2c8ab`. Corrections : `cto/full-fina
 ### 1. Affectations SYSCOHADA
 
 - Le compte 758 « Produits divers » ne doit pas être envoyé vers V336 (produits HAO). La correspondance retenue est V320, autres produits des activités ordinaires.
-- Les correspondances des comptes 759, 779 et 799 ont été distinguées : 759 vers V320, 779 vers V328, 799 vers V324.
+- Les comptes 759 et 779 sont des reprises de charges provisionnées respectivement d'exploitation et financières ; ils sont donc classés en V324 et V329, et non avec les produits ordinaires ou les revenus financiers.
+- Les correspondances des comptes 759, 779 et 799 ont été distinguées : 759 vers V324, 779 vers V329, 799 vers V324.
 - Les transferts 781 et 787 sont séparés entre V325 (exploitation) et V330 (financier).
 - Les reprises 791, 798 et 799 sont rattachées à V324 ; les reprises financières 797 à V329.
 - Les dotations financières 697 sont séparées des dotations d'exploitation 681/691 (V326) et les charges financières 67 restent en V331.
@@ -69,7 +70,7 @@ Inspection Supabase en lecture seule :
 1. Relancer le déploiement Vercel de `main` après le renouvellement du quota ou après résolution de la limite de déploiement du compte.
 2. Réimporter le classeur de référence dans l'application déployée et vérifier les valeurs calculées, les anomalies persistées et le blocage de validation.
 3. Refaire une vérification responsive réelle sur Safari/iPhone ; la CI valide le build mais ne remplace pas ce contrôle sur appareil.
-4. Les imports historiques calculés avec un moteur antérieur à 1.3.0 doivent être réimportés/remplacés pour alimenter les comparaisons N-1 ; l'interface signale les périodes non comparables.
+4. Les imports historiques calculés avec un moteur antérieur à 1.3.1 doivent être réimportés/remplacés pour alimenter les comparaisons N-1 ; l'interface signale les périodes non comparables.
 5. Le contrôle Supabase `auth_leaked_password_protection` reste désactivé. C'est un réglage de projet Auth, pas un réglage de code ; l'activer dans Authentication / Password Security du tableau de bord Supabase.
 
 ## Vérification du classeur de référence
