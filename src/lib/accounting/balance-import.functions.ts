@@ -294,7 +294,6 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
-      confirmedAbsentCafAdjustmentVariables: data.confirmedAbsentCafAdjustmentVariables,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
     const openingVariables = { ...aggregation.openingVariables };
