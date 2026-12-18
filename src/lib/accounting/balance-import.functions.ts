@@ -182,7 +182,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         }]
       : [];
 
-    const issues = activeIssues.map((issue) => ({
+    const issues = [
+      ...activeIssues.map((issue) => ({
       import_id: visibleImport.id,
       company_id: visibleImport.company_id,
       source_row: issue.sourceRow ?? null,
@@ -190,7 +191,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       severity: issue.severity,
       message: issue.message,
       details: JSON.parse(JSON.stringify(issue.details ?? {})) as NonNullable<Json>,
-    }));
+      })),
+      ...completenessIssues,
+    ];
 
     const storedLines = parsed.lines.map((line) => ({
       import_id: visibleImport.id,
@@ -258,7 +261,6 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       periodMonths: data.periodMonths ?? null,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
-      derivedVariableIds: derivedVariables.derivedIds,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
     const financialPeriod = {
@@ -266,6 +268,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
+      derivedVariableIds: derivedVariables.derivedIds,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -370,8 +373,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       diagnostics,
       alerts,
       controls: financialControls,
-      ready: aggregation.readyToCalculate && !blockingFinancialControls,
-      issues: [...aggregation.issues, ...financialControlIssues.map((issue) => issue.message)],
+      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls,
+      issues: [
+        ...aggregation.issues,
+        ...completenessIssues.map((issue) => issue.message),
+        ...financialControlIssues.map((issue) => issue.message),
+      ],
     };
 
     const summary = {
