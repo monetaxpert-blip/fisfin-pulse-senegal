@@ -322,10 +322,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
         ? previousDeclaredMonths
         : Math.max(1, (previousEnd.getUTCFullYear() - previousStart.getUTCFullYear()) * 12 + previousEnd.getUTCMonth() - previousStart.getUTCMonth() + 1);
-      if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
+      // Compare une période cumulée au même rang de mois de l'exercice précédent,
+      // jamais au mois précédent du même exercice.
       if (item.period_end >= visibleImport.period_start) return false;
+      if (data.periodType === "cumulee") return previousDuration === currentDuration;
       if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
-      return previousDuration === currentDuration;
+      const currentEnd = new Date(visibleImport.period_end + "T00:00:00.000Z");
+      return previousDuration === currentDuration && previousEnd.getUTCMonth() === currentEnd.getUTCMonth();
     });
 
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
