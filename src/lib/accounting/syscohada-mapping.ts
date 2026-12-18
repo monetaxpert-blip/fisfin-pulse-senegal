@@ -346,6 +346,18 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       };
     }
   }
+  if (accountNumber.startsWith("295")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Le compte 295 concerne les dépréciations d'avances sur immobilisations ; le dictionnaire FISFIN ne dispose pas d'un poste dédié permettant une affectation automatique fiable.",
+    };
+  }
+
   const codeRule = SYSCOHADA_ACCOUNT_CODE_RULES
     .filter((rule) => accountNumber.startsWith(rule.prefix))
     .sort((a, b) => b.prefix.length - a.prefix.length)[0];
@@ -353,9 +365,12 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase()) &&
     (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
   const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\s\-–:/.]+/, "") : rawLabel);
+  const labelForMatching = label
+    .replace(/^(?:amortissements?|depreciations?)\s+/, "")
+    .replace(/^(?:des?|du|de la|de l)\s+/, "");
   const matches = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
-    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
+    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === labelForMatching),
   );
   const labelCandidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
   const codeDefinition = codeRule ? VARIABLE_BY_ID.get(codeRule.id) : undefined;
