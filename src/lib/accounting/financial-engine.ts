@@ -426,7 +426,7 @@ export function calculateFinancialIndicators(
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
   } else {
     out.IND026 = out.IND023.value !== null && out.IND024.value !== null
-      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), out.IND023.status === "a_verifier" || out.IND024.status === "a_verifier" ? "a_verifier" : "calcule", ["IND023", "IND024"], "Somme de la durée de stockage et du délai clients estimé.");
+      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), out.IND023.status === "a_verifier" || out.IND024.status === "a_verifier" ? "a_verifier" : "calcule", ["IND023", "IND024"], "Somme de la durée de stockage et du délai clients estimé.")
       : unavailable("IND026", ["IND023", "IND024"], "IND023 et IND024 doivent être calculables.");
   }
   out.IND027 = out.IND026.value !== null && out.IND025.value !== null
