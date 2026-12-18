@@ -441,12 +441,14 @@ export function calculateFinancialIndicators(
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
   } else {
+    const cycleStatus = out.IND023.status === "a_verifier" || out.IND024.status === "a_verifier" ? "a_verifier" : "calcule";
     out.IND026 = out.IND023.value !== null && out.IND024.value !== null
-      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), "calcule", ["IND023", "IND024"], "Somme de la rotation des stocks et du délai clients.")
+      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), cycleStatus, ["IND023", "IND024"], "Somme de la rotation des stocks et du délai clients ; le statut reprend les réserves des composantes.")
       : unavailable("IND026", ["IND023", "IND024"], "IND023 et IND024 doivent être calculables.");
   }
+  const cashCycleStatus = out.IND026.status === "a_verifier" || out.IND025.status === "a_verifier" ? "a_verifier" : "calcule";
   out.IND027 = out.IND026.value !== null && out.IND025.value !== null
-    ? result("IND027", Number(out.IND026.value) - Number(out.IND025.value), "calcule", ["IND026", "IND025"], "Cycle d'exploitation diminué du délai fournisseurs.")
+    ? result("IND027", Number(out.IND026.value) - Number(out.IND025.value), cashCycleStatus, ["IND026", "IND025"], "Cycle d'exploitation diminué du délai fournisseurs ; le statut reprend les réserves des composantes.")
     : unavailable("IND027", ["IND026", "IND025"], "IND026 et IND025 doivent être calculables.");
 
   if (!current.tftProvided) {
