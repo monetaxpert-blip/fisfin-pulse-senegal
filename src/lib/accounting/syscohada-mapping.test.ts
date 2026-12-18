@@ -292,7 +292,6 @@ describe("SYSCOHADA account mapping", () => {
     ["791", "Reprises de provisions d'exploitation", "V324"],
     ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
     ["7791", "Reprises de charges provisionnées financières", "V329"],
-    ["799", "Reprises de subventions d'investissement", "V324"],
     ["848", "Transferts de charges HAO", "V336"],
     ["849", "Reprises de charges provisionnées HAO", "V336"],
     ["797", "Reprises de provisions financières", "V329"],
@@ -312,6 +311,13 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V103"]);
+  });
+
+  it("ne confond pas les reprises de subventions d'investissement 799 avec les reprises d'exploitation", () => {
+    const suggestion = suggestSyscohadaVariable(line(6, "799", "Reprises de subventions d'investissement"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("reprises de subventions d’investissement");
   });
 
   it("ne classe pas automatiquement les dépréciations d'avances sur immobilisations dans le matériel de transport", () => {
