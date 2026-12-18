@@ -185,6 +185,19 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V216");
   });
 
+  it.each([
+    ["401", "Fournisseurs", 500, 0, "V114"],
+    ["411", "Clients", 0, 500, "V217"],
+    ["421", "Personnel rémunérations dues", 500, 0, "V116"],
+    ["431", "Organismes sociaux", 500, 0, "V116"],
+    ["4441", "TVA due", 500, 0, "V116"],
+    ["4452", "TVA récupérable", 0, 500, "V219"],
+  ])("reclasse le compte %s selon le sens du solde de clôture", (account, label, debit, credit, expected) => {
+    const suggestion = suggestSyscohadaVariable(line(8, String(account), String(label), { closing_debit: Number(debit), closing_credit: Number(credit) }));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe(expected);
+  });
+
   it("conserve les soldes d'ouverture séparément des soldes de clôture", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "401", "Fournisseurs", { opening_credit: 40, closing_credit: 50 }),
