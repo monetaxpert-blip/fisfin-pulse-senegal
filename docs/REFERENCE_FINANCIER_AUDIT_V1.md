@@ -80,6 +80,7 @@ Le classeur consigne 56 lignes de résultats de tests marquées « OK » et un v
 Le classeur maître V1 demeure la référence des 105 variables initiales. L'audit du code a toutefois identifié un compte ordinaire de la classe 75 non couvert par sa grille : le compte 758 « Produits divers ». Pour éviter son classement erroné en subvention ou en HAO, FISFIN introduit une extension documentée :
 
 - **V343 — Autres produits des activités ordinaires (comptes 75)** : variable directe dédiée aux comptes 751 à 758.
+- **659 — Charges pour dépréciations et provisions d'exploitation à court terme** est affecté à V326 ; **679 — Charges pour dépréciations financières à court terme** est affecté à V332. Ces reclassements les font entrer dans les dotations/réintégrations prévues par la CAF additive, sans les confondre avec les autres charges d'exploitation ou financières.
 - **759** reste affecté aux reprises d'exploitation (V324).
 - **V320** reste réservé aux subventions d'exploitation (compte 71).
 - Cette extension porte le dictionnaire applicatif à 106 variables ; le classeur maître de 105 variables devra être révisé séparément pour intégrer V343.
