@@ -85,5 +85,8 @@ Les autres résultats doivent être recalculés dans l'application après déplo
 
 - Guide d'application du SYSCOHADA révisé, OHADA : https://www.ohada.com/uploads/actualite/3504/Guide-d-application-du-SYSCOHADA.pdf
 - Présentation SYSCOHADA du compte de résultat et des postes de reprises/dotations : https://www.msg-innov.online/gallery/ACTE%20UNIFORME%20SYSCOHADA%20REVISE.pdf#page=1050
+- Compte 75 (autres produits, sauf 759) : https://plan-comptable-ohada.com/nouvelle-norme-2016/compte/75.html
+- Compte 79 (reprises) et exclusions 759/779/849 : https://plan-comptable-ohada.com/nouvelle-norme-2016/compte/79.html
+- Guide d'application SYSCOHADA, parallélisme 659/759, 679/779 et 839/849 : https://icamo.sn/wp-content/uploads/2026/04/guidesyscohada.pdf#page=84
 - Plan comptable SYSCOHADA révisé : https://plan-comptable-ohada.com/nouvelle-norme-2016/plan-comptable-syscohada.html
 
