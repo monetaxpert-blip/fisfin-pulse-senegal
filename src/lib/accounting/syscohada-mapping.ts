@@ -99,6 +99,7 @@ export const SYSCOHADA_VARIABLES: SyscohadaVariable[] = RAW_MAPPING.map(([id, la
 }));
 
 const VARIABLE_BY_ID = new Map(SYSCOHADA_VARIABLES.map((item) => [item.id, item]));
+const DEBIT_NATURE_VARIABLE_IDS = new Set(["V303", "V313", "V315"]);
 
 export function normalizeAccountingLabel(value: string): string {
   return value
@@ -371,8 +372,7 @@ export function aggregateMappedBalanceLines(
     const credit = creditRaw ?? 0;
     // Les variations de stocks sont des charges : leur solde débiteur augmente la charge et leur solde créditeur la diminue.
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
-    const debitNatureVariableIds = new Set(["V303", "V313", "V315"]);
-    const signed = definition.nature.startsWith("Débiteur") || debitNatureVariableIds.has(variableId) ? debit - credit : credit - debit;
+    const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
   }
 
