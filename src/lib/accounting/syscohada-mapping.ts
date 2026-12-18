@@ -307,12 +307,19 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   };
 }
 
+export interface CafAdjustments {
+  currentDisposalBookValue: number;
+  currentDisposalProceeds: number;
+  complete: boolean;
+}
+
 export interface VariableAggregationResult {
   variables: Record<string, number>;
   /** Soldes d'ouverture agrégés, uniquement lorsqu'ils sont réellement fournis dans le classeur. */
   openingVariables: Record<string, number>;
   openingIncompleteVariableIds: string[];
-  /** Retraitements CAF impossibles à isoler des variables agrégées. */
+  cafAdjustments: CafAdjustments;
+  /** Motifs empêchant un retraitement fiable de la CAF. */
   cafReviewReasons: string[];
   unmappedRows: number[];
   excludedRows: number[];
@@ -347,6 +354,11 @@ export function aggregateMappedBalanceLines(
   const openingVariables: Record<string, number> = {};
   const openingIncompleteVariables = new Set<string>();
   const cafReviewReasons = new Set<string>();
+  const cafAdjustments: CafAdjustments = {
+    currentDisposalBookValue: 0,
+    currentDisposalProceeds: 0,
+    complete: true,
+  };
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -368,10 +380,20 @@ export function aggregateMappedBalanceLines(
     }
     const accountNumber = line.account_number.trim();
     if (accountNumber.startsWith("654")) {
-      cafReviewReasons.add("Le compte 654 (valeur comptable des cessions courantes) est agrégé dans les autres charges ; son retraitement CAF ne peut pas être isolé.");
+      if (line.period_debit === null || line.period_credit === null) {
+        cafAdjustments.complete = false;
+        cafReviewReasons.add("Le compte 654 est présent mais ses mouvements débit/crédit ne sont pas complets ; le retraitement CAF ne peut pas être calculé.");
+      } else {
+        cafAdjustments.currentDisposalBookValue += line.period_debit - line.period_credit;
+      }
     }
     if (accountNumber.startsWith("754")) {
-      cafReviewReasons.add("Le compte 754 (produits des cessions courantes) est agrégé dans les autres produits ; son retraitement CAF ne peut pas être isolé.");
+      if (line.period_debit === null || line.period_credit === null) {
+        cafAdjustments.complete = false;
+        cafReviewReasons.add("Le compte 754 est présent mais ses mouvements débit/crédit ne sont pas complets ; le retraitement CAF ne peut pas être calculé.");
+      } else {
+        cafAdjustments.currentDisposalProceeds += line.period_credit - line.period_debit;
+      }
     }
     const definition = VARIABLE_BY_ID.get(variableId);
     if (!definition || definition.statement === "TFT") {
@@ -426,6 +448,7 @@ export function aggregateMappedBalanceLines(
     variables,
     openingVariables,
     openingIncompleteVariableIds: [...openingIncompleteVariables],
+    cafAdjustments,
     cafReviewReasons: [...cafReviewReasons],
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
@@ -459,6 +482,19 @@ function sumIfComplete(values: Record<string, number>, ids: string[], signs: num
 }
 
 /** Reconstitue uniquement les sous-totaux dont les formules sont explicites dans le dictionnaire V1. */
+export function applyCafAdjustments(
+  variables: Record<string, number | null | undefined>,
+  adjustments: CafAdjustments,
+): Record<string, number | null | undefined> {
+  const baseCaf = variables.V401;
+  if (!adjustments.complete) return { ...variables, V401: undefined };
+  if (typeof baseCaf !== "number" || !Number.isFinite(baseCaf)) return variables;
+  return {
+    ...variables,
+    V401: baseCaf + adjustments.currentDisposalBookValue - adjustments.currentDisposalProceeds,
+  };
+}
+
 export function deriveFinancialVariables(source: Record<string, number>, structurallyAbsentVariables: string[] = []): DerivedVariableResult {
   const variables = { ...source };
   const derivedIds: string[] = [];
