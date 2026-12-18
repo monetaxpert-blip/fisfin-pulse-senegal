@@ -77,14 +77,14 @@ interface SavedAnalysis {
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
-  { id: "IND008", label: "Marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
-  { id: "IND010", label: "Rentabilité financière", description: "ROE : résultat net / capitaux propres" },
+  { id: "IND008", label: "Taux de marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
+  { id: "IND010", label: "Rentabilité financière", description: "Résultat net / capitaux propres" },
   { id: "IND012", label: "Autonomie financière", description: "Capitaux propres / total passif" },
-  { id: "IND013", label: "FRNG", description: "Ressources stables − emplois stables" },
-  { id: "IND016", label: "BFR global", description: "BFR exploitation + BFR HAO" },
-  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie actif − trésorerie passif" },
-  { id: "IND018", label: "Liquidité générale", description: "Actifs circulants / dettes à court terme" },
-  { id: "IND021", label: "Gearing", description: "Dettes financières / capitaux propres" },
+  { id: "IND013", label: "Fonds de roulement net global", description: "Ressources stables − emplois stables" },
+  { id: "IND016", label: "Besoin en fonds de roulement global", description: "BFR d'exploitation + BFR HAO" },
+  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
+  { id: "IND018", label: "Liquidité générale", description: "Actif circulant + trésorerie-actif / passif circulant + trésorerie-passif" },
+  { id: "IND021", label: "Ratio d'endettement financier", description: "Dettes financières / capitaux propres" },
 ];
 
 function formatFinancialValue(value: number | string | null, unit: string): string {
@@ -174,20 +174,20 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
 
     const diagnosticRows = [
-      ["Identifiant", "Diagnostic", "Sévérité", "Message", "Recommandation"],
-      ...analysis.diagnostics.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
+      ["Diagnostic", "Sévérité", "Message", "Recommandation"],
+      ...analysis.diagnostics.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
 
     const alertRows = [
-      ["Identifiant", "Alerte", "Sévérité", "Message", "Recommandation"],
-      ...analysis.alerts.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
+      ["Alerte", "Sévérité", "Message", "Recommandation"],
+      ...analysis.alerts.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
 
     const controlRows = [
-      ["Identifiant", "Contrôle", "Statut", "Sévérité", "Message"],
-      ...analysis.controls.map((item) => [item.id, item.name, item.status, item.severity, item.message]),
+      ["Contrôle de cohérence", "Statut", "Sévérité", "Message"],
+      ...analysis.controls.map((item) => [item.name, item.status, item.severity, item.message]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
