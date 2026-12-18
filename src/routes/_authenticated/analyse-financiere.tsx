@@ -358,6 +358,7 @@ function FinancialAnalysisPage() {
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
+        derivedVariableIds: derived.derivedIds,
       };
       const indicators = calculateFinancialIndicators(financialPeriod);
       const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
