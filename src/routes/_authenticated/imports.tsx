@@ -144,13 +144,22 @@ function BalanceImportPage() {
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
-  const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
-    variables: derivedVariables.variables,
-    ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
-    tftProvided: false,
-    structurallyAbsentVariables,
-    derivedVariableIds: derivedVariables.derivedIds,
-  } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
+  const financialPeriod = useMemo(() => {
+    if (!derivedVariables || !aggregation) return null;
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of structurallyAbsentVariables) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
+    return {
+      variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
+      ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
+      tftProvided: false,
+      structurallyAbsentVariables,
+      derivedVariableIds: derivedVariables.derivedIds,
+    };
+  }, [derivedVariables, aggregation, structurallyAbsentVariables]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
