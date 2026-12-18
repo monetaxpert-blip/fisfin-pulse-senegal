@@ -64,7 +64,9 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND030.value).toBe(3);
     expect(indicators.IND024.status).toBe("a_verifier");
     expect(indicators.IND025.status).toBe("a_verifier");
-    expect(Object.entries(indicators).filter(([id]) => id !== "IND024" && id !== "IND025").every(([, indicator]) => indicator.status === "calcule")).toBe(true);
+    expect(indicators.IND026.status).toBe("a_verifier");
+    expect(indicators.IND027.status).toBe("a_verifier");
+    expect(Object.entries(indicators).filter(([id]) => !["IND024", "IND025", "IND026", "IND027"].includes(id)).every(([, indicator]) => indicator.status === "calcule")).toBe(true);
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
