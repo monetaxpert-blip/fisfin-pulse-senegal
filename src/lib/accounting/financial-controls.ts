@@ -226,12 +226,18 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
 }
 
 export function evaluatePeriodComparability(current: FinancialPeriod, previous?: FinancialPeriod): FinancialControl {
-  const comparable = current.durationMonths === 12 && previous?.durationMonths === 12;
+  const comparable = !!previous
+    && current.periodType === previous.periodType
+    && current.durationMonths === previous.durationMonths;
   return {
     id: "CTRL033",
     name: "Cohérence des périodes — durée comparable",
     severity: "attention",
     status: !previous ? "non_applicable" : comparable ? "ok" : "ecart",
-    message: !previous ? "Exercice N-1 absent : les indicateurs de croissance et diagnostics comparatifs restent non calculables." : comparable ? "Les deux exercices couvrent chacun 12 mois." : "Les indicateurs de croissance doivent être désactivés : les exercices ne couvrent pas chacun 12 mois comparables.",
+    message: !previous
+      ? "Période précédente comparable absente : les indicateurs de croissance et diagnostics comparatifs restent non calculables."
+      : comparable
+        ? "Les deux périodes sont de même nature et couvrent une durée identique."
+        : "Les périodes ne sont pas comparables : type de balance ou durée différente.",
   };
 }
