@@ -121,7 +121,15 @@ export interface MappingSuggestion {
 }
 
 const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confidence: string }> = [
+  { prefix: "1011", id: "V202", confidence: "Élevé" },
+  { prefix: "1012", id: "V202", confidence: "Élevé" },
   { prefix: "101", id: "V201", confidence: "Élevé" },
+  { prefix: "102", id: "V201", confidence: "Élevé" },
+  { prefix: "103", id: "V201", confidence: "Élevé" },
+  { prefix: "104", id: "V201", confidence: "Élevé" },
+  { prefix: "181", id: "V211", confidence: "Élevé" },
+  { prefix: "182", id: "V211", confidence: "Élevé" },
+  { prefix: "183", id: "V211", confidence: "Élevé" },
   { prefix: "105", id: "V203", confidence: "Élevé" },
   { prefix: "106", id: "V204", confidence: "Élevé" },
   { prefix: "111", id: "V205", confidence: "Élevé" },
@@ -191,6 +199,14 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "396", id: "V113", confidence: "Élevé" },
   { prefix: "397", id: "V113", confidence: "Élevé" },
   { prefix: "409", id: "V114", confidence: "Élevé" },
+  { prefix: "490", id: "V114", confidence: "Élevé" },
+  { prefix: "492", id: "V116", confidence: "Élevé" },
+  { prefix: "493", id: "V116", confidence: "Élevé" },
+  { prefix: "494", id: "V116", confidence: "Élevé" },
+  { prefix: "495", id: "V116", confidence: "Élevé" },
+  { prefix: "496", id: "V116", confidence: "Élevé" },
+  { prefix: "497", id: "V116", confidence: "Élevé" },
+  { prefix: "498", id: "V110", confidence: "Élevé" },
   { prefix: "40", id: "V218", confidence: "Élevé" },
   { prefix: "419", id: "V217", confidence: "Élevé" },
   { prefix: "41", id: "V115", confidence: "Élevé" },
@@ -205,6 +221,15 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "4711", id: "V116", confidence: "Élevé" },
   { prefix: "476", id: "V116", confidence: "Élevé" },
   { prefix: "481", id: "V216", confidence: "Élevé" },
+  { prefix: "482", id: "V216", confidence: "Élevé" },
+  { prefix: "483", id: "V216", confidence: "Élevé" },
+  { prefix: "484", id: "V216", confidence: "Élevé" },
+  { prefix: "485", id: "V110", confidence: "Élevé" },
+  { prefix: "486", id: "V110", confidence: "Élevé" },
+  { prefix: "488", id: "V110", confidence: "Élevé" },
+  { prefix: "477", id: "V220", confidence: "Élevé" },
+  { prefix: "4781", id: "V122", confidence: "Élevé" },
+  { prefix: "4782", id: "V225", confidence: "Élevé" },
   { prefix: "491", id: "V115", confidence: "Élevé" },
   { prefix: "50", id: "V118", confidence: "Élevé" },
   { prefix: "51", id: "V119", confidence: "Élevé" },
@@ -285,6 +310,8 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     : accountNumber.startsWith("52") ? (closingNet < 0 ? "V223" : "V120")
     : accountNumber.startsWith("42") ? (closingNet > 0 ? "V116" : "V220")
     : accountNumber.startsWith("43") || accountNumber.startsWith("44") ? (closingNet > 0 ? "V116" : "V219")
+    : accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") ? (closingNet > 0 ? "V116" : "V211")
+    : accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("188") || accountNumber.startsWith("45") || accountNumber.startsWith("46") ? (closingNet > 0 ? "V116" : "V220")
     : null;
   if (oppositeSideVariable && closingNet !== 0) {
     const definition = VARIABLE_BY_ID.get(oppositeSideVariable);
