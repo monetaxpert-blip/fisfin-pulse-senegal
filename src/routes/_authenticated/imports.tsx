@@ -148,6 +148,7 @@ function BalanceImportPage() {
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
     openingVariables: openingDerivedVariables?.variables,
+    openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
     ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
