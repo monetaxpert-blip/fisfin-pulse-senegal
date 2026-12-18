@@ -164,6 +164,14 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.missingIds).toContain("V401");
   });
 
+  it("calcule la CAF additive avec les retraitements de cessions courantes et HAO", () => {
+    const derived = deriveFinancialVariables({
+      V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
+      V343: 500, V344: 300, V345: 100, V346: 50,
+    });
+    expect(derived.variables.V401).toBe(361);
+  });
+
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
     expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
   });
