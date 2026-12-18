@@ -269,6 +269,13 @@ function BalanceImportPage() {
       "781:V324": "V325",
       "759:V324": "V320",
       "779:V329": "V328",
+      "791:V320": "V324",
+      "791:V336": "V324",
+      "797:V328": "V329",
+      "798:V320": "V324",
+      "798:V336": "V324",
+      "799:V320": "V324",
+      "799:V336": "V324",
       "213:V103": "V101",
       "679:V331": "V332",
       "2833:V103": "V104",
@@ -296,6 +303,8 @@ function BalanceImportPage() {
             line.account_number.startsWith("781") && existing === "V324" ? "V325" :
             line.account_number.startsWith("759") && existing === "V324" ? "V320" :
             line.account_number.startsWith("779") && existing === "V329" ? "V328" :
+            ["791", "798", "799"].some((prefix) => line.account_number.startsWith(prefix)) && ["V320", "V336"].includes(existing) ? "V324" :
+            line.account_number.startsWith("797") && existing === "V328" ? "V329" :
             line.account_number.startsWith("213") && existing === "V103" ? "V101" :
             line.account_number.startsWith("679") && existing === "V331" ? "V332" :
             ["2833", "2834", "2835", "2836", "2838", "2933", "2934", "2935", "2936", "2938"].some((prefix) => line.account_number.startsWith(prefix)) && existing === "V103" ? "V104" : undefined);
