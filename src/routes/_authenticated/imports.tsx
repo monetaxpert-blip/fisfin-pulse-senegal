@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import type {
@@ -669,9 +669,9 @@ function BalanceImportPage() {
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {Object.entries(indicators).map(([id, item]) => (
                     <div key={id} className="rounded-lg bg-muted/30 p-3">
-                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{id}</span><span className="text-[10px] text-muted-foreground">{item.status.replaceAll("_", " ")}</span></div>
+                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{item.status.replaceAll("_", " ")}</span></div>
                       <p className="mt-1 text-lg font-semibold tabular-nums">{typeof item.value === "number" ? item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : item.value ?? "Non calculable"}</p>
-                      <p className="text-[11px] text-muted-foreground">{item.unit} · {item.formula}</p>
+                      <p className="text-[11px] text-muted-foreground">{item.unit} · {getReadableFinancialFormula(id as IndicatorId)}</p>
                     </div>
                   ))}
                 </div>
