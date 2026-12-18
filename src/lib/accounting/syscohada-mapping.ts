@@ -310,8 +310,6 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 export interface CafAdjustments {
   currentDisposalBookValue: number;
   currentDisposalProceeds: number;
-  haoDotations: number;
-  haoReprises: number;
   complete: boolean;
 }
 
@@ -359,8 +357,6 @@ export function aggregateMappedBalanceLines(
   const cafAdjustments: CafAdjustments = {
     currentDisposalBookValue: 0,
     currentDisposalProceeds: 0,
-    haoDotations: 0,
-    haoReprises: 0,
     complete: true,
   };
   const unmappedRows: number[] = [];
@@ -397,22 +393,6 @@ export function aggregateMappedBalanceLines(
         cafReviewReasons.add("Le compte 754 est présent mais ses mouvements débit/crédit ne sont pas complets ; le retraitement CAF ne peut pas être calculé.");
       } else {
         cafAdjustments.currentDisposalProceeds += line.period_credit - line.period_debit;
-      }
-    }
-    if (accountNumber.startsWith("85")) {
-      if (line.period_debit === null || line.period_credit === null) {
-        cafAdjustments.complete = false;
-        cafReviewReasons.add("Les dotations HAO (comptes 85) sont présentes mais leurs mouvements débit/crédit sont incomplets ; le retraitement CAF ne peut pas être calculé.");
-      } else {
-        cafAdjustments.haoDotations += line.period_debit - line.period_credit;
-      }
-    }
-    if (accountNumber.startsWith("86")) {
-      if (line.period_debit === null || line.period_credit === null) {
-        cafAdjustments.complete = false;
-        cafReviewReasons.add("Les reprises HAO (comptes 86) sont présentes mais leurs mouvements débit/crédit sont incomplets ; le retraitement CAF ne peut pas être calculé.");
-      } else {
-        cafAdjustments.haoReprises += line.period_credit - line.period_debit;
       }
     }
     const definition = VARIABLE_BY_ID.get(variableId);
@@ -511,11 +491,7 @@ export function applyCafAdjustments(
   if (typeof baseCaf !== "number" || !Number.isFinite(baseCaf)) return variables;
   return {
     ...variables,
-    V401: baseCaf
-      + adjustments.currentDisposalBookValue
-      - adjustments.currentDisposalProceeds
-      + adjustments.haoDotations
-      - adjustments.haoReprises,
+    V401: baseCaf + adjustments.currentDisposalBookValue - adjustments.currentDisposalProceeds,
   };
 }
 
