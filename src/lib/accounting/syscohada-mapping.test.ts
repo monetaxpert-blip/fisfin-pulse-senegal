@@ -407,6 +407,17 @@ describe("SYSCOHADA derived variables", () => {
     expect(incomplete.V401).toBeUndefined();
   });
 
+  it("intègre les transferts de charges dans la valeur ajoutée sans les compter deux fois dans le résultat d'exploitation", () => {
+    const result = deriveFinancialVariables({
+      V304: 0, V311: 0, V309: 0, V320: 0, V325: 10,
+      V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
+      V322: 0, V324: 0, V326: 0,
+    });
+    expect(result.variables.V321).toBe(10);
+    expect(result.variables.V323).toBe(10);
+    expect(result.variables.V327).toBe(10);
+  });
+
   it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
     const result = deriveFinancialVariables({
       V301: 100,
