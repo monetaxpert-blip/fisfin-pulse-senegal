@@ -58,6 +58,31 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
   });
 
+  it("ne donne pas une confiance élevée à un compte 64 dont le libellé indique des charges de personnel", () => {
+    const suggestion = suggestSyscohadaVariable(line(5, "641", "Rémunérations du personnel"));
+    expect(suggestion.suggestedVariableId).toBe("V322");
+    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+  });
+
+  it("reconnaît les charges de personnel SYSCOHADA dans la famille 66", () => {
+    const suggestion = suggestSyscohadaVariable(line(6, "661", "Rémunérations du personnel"));
+    expect(suggestion.suggestedVariableId).toBe("V322");
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("inclut les transferts de charges 781 dans la valeur ajoutée une seule fois", () => {
+    const derived = deriveFinancialVariables({
+      V301: 100, V302: 40, V303: 0,
+      V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0,
+      V325: 10, V312: 0, V313: 0, V314: 0, V315: 0,
+      V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
+      V324: 0, V326: 0,
+    });
+    expect(derived.variables.V321).toBe(70);
+    expect(derived.variables.V323).toBe(70);
+    expect(derived.variables.V327).toBe(70);
+  });
+
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
     expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
   });
