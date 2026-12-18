@@ -39,6 +39,8 @@ export interface FinancialPeriod {
   variables: FinancialVariables;
   /** Soldes d'ouverture fournis par la balance, pour calculer des moyennes fiables. */
   openingVariables?: FinancialVariables;
+  /** Postes dont au moins une ligne d'ouverture est vide ou invalide. */
+  openingIncompleteVariableIds?: string[];
   durationMonths?: number;
   tftProvided?: boolean;
   serviceBusinessWithoutStock?: boolean;
@@ -230,8 +232,9 @@ function get(period: FinancialPeriod, key: string): number | null {
 function averageBalance(period: FinancialPeriod, key: string): { value: number | null; averaged: boolean } {
   const closing = get(period, key);
   const opening = period.openingVariables?.[key];
+  const openingIncomplete = (period.openingIncompleteVariableIds ?? []).includes(key);
   if (closing === null) return { value: null, averaged: false };
-  if (isNumber(opening)) return { value: (opening + closing) / 2, averaged: true };
+  if (!openingIncomplete && isNumber(opening)) return { value: (opening + closing) / 2, averaged: true };
   return { value: closing, averaged: false };
 }
 
