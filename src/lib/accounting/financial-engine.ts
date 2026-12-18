@@ -6,6 +6,13 @@
 
 export const FINANCIAL_ENGINE_VERSION = "1.0.0";
 
+/** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
+export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
+  "V107", "V109", "V117", "V121", "V123",
+  "V304", "V310", "V311", "V321", "V323", "V327", "V333", "V334", "V339", "V342",
+  "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401",
+]);
+
 export type FinancialStatus =
   | "calcule"
   | "non_calculable"

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import type {
@@ -129,7 +129,7 @@ function BalanceImportPage() {
   const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
   const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
   const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
-  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => item.id !== "V207" && aggregation.variables[item.id] === undefined && !(periodType === "periodique" && item.statement === "Compte de résultat")) : [];
+  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined && !(periodType === "periodique" && item.statement === "Compte de résultat")) : [];
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
