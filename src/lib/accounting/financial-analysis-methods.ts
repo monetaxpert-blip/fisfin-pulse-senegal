@@ -1,4 +1,4 @@
-import { getFinancialVariableName } from "./syscohada-mapping";
+import { getFinancialVariableName } from "./financial-engine";
 
 export interface ComparableFinancialPeriod {
   periodStart: string;
