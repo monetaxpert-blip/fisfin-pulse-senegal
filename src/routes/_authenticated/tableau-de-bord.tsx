@@ -27,10 +27,10 @@ interface DashboardImport {
 }
 
 const dashboardMetrics: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
-  { id: "IND008", label: "Marge nette", description: "Résultat net / chiffre d'affaires" },
-  { id: "IND013", label: "FRNG", description: "Ressources stables − emplois stables" },
-  { id: "IND016", label: "BFR global", description: "Besoin en fonds de roulement" },
-  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie actif − passif" },
+  { id: "IND008", label: "Taux de marge nette", description: "Résultat net / chiffre d'affaires" },
+  { id: "IND013", label: "Fonds de roulement net global", description: "Ressources stables − emplois stables" },
+  { id: "IND016", label: "Besoin en fonds de roulement global", description: "BFR d'exploitation + BFR HAO" },
+  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
 ];
 
 function formatMetric(value: number | null, unit: string): string {
