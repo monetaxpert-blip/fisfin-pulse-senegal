@@ -1733,7 +1733,8 @@ img, video, canvas { max-width: 100%; }
 .fisfin-main .overflow-x-auto {
   min-width: 0; max-width: 100%; overscroll-behavior-x: contain;
 }
-.fisfin-main .overflow-x-auto > table { min-width: 100%; max-width: none; }
+.fisfin-main .overflow-x-auto > table:not([class*="min-w-"]) { min-width: 100%; max-width: none; }
+.fisfin-main .overflow-x-auto > table[class*="min-w-"] { max-width: none; }
 .fisfin-page-actions > * { max-width: 100%; }
 .fisfin-x-hero h1 > span { white-space: normal; }
 .fisfin-x-monument { aspect-ratio: 1.08; }
