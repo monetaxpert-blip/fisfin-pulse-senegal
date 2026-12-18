@@ -78,6 +78,24 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
   });
 
+  it("marque les ratios de liquidité et de BFR à vérifier en présence de soldes anormaux", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      variables: {
+        V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
+        V117: 10, V121: 20, V120: -5, V221: 30, V224: 0,
+        V216: 0, V217: 0, V218: 10, V219: 0, V220: 0,
+        V302: 100, V312: 0, V313: 0, V314: 0, V315: 0, V310: 100,
+      },
+    });
+    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND016.status).toBe("a_verifier");
+    expect(indicators.IND018.status).toBe("a_verifier");
+    expect(indicators.IND019.status).toBe("a_verifier");
+    expect(indicators.IND017.status).toBe("a_verifier");
+    expect(indicators.IND020.status).toBe("a_verifier");
+  });
+
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 1,
