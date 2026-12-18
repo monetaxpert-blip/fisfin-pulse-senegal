@@ -164,6 +164,7 @@ function FinancialAnalysisPage() {
       ["Fichier source", analysis.importName],
       ["Version de la balance", analysis.version],
       ["Période", analysis.periodStart + " au " + analysis.periodEnd],
+      ["Type de balance", analysis.periodType === "periodique" ? "Mouvements du mois" : analysis.periodType === "cumulee" ? "Mouvements cumulés à date" : "Exercice annuel"],
       ["Validation", analysis.validatedAt ?? "Date indisponible"],
       ["Généré le", generatedAt],
       ["Version du moteur", FINANCIAL_ENGINE_VERSION],
@@ -560,6 +561,7 @@ function FinancialAnalysisPage() {
                     <td className="whitespace-nowrap px-3 py-3 font-medium">
                       {new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
                       <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
+                      <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.periodType === "periodique" ? "Mois isolé" : point.periodType === "cumulee" ? "Cumul à date" : "Exercice annuel"}</span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V310"] ?? null, "FCFA")}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V342"] ?? null, "FCFA")}</td>
