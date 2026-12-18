@@ -284,9 +284,44 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "89", id: "V341", confidence: "Élevé" },
 ];
 
+export function getBalanceSideMapping(line: BalanceLineDraft): { variableId: string; defaultVariableId: string } | null {
+  if (line.closing_debit === null || line.closing_credit === null) return null;
+  const debit = line.closing_debit;
+  const credit = line.closing_credit;
+  if (debit === credit) return null;
+  const accountNumber = line.account_number.trim();
+  const rules: Array<{ prefix: string; debitVariableId: string; creditVariableId: string; defaultVariableId: string }> = [
+    { prefix: "401", debitVariableId: "V114", creditVariableId: "V218", defaultVariableId: "V218" },
+    { prefix: "409", debitVariableId: "V114", creditVariableId: "V218", defaultVariableId: "V114" },
+    { prefix: "411", debitVariableId: "V115", creditVariableId: "V217", defaultVariableId: "V115" },
+    { prefix: "419", debitVariableId: "V115", creditVariableId: "V217", defaultVariableId: "V217" },
+    { prefix: "421", debitVariableId: "V116", creditVariableId: "V220", defaultVariableId: "V220" },
+    { prefix: "425", debitVariableId: "V116", creditVariableId: "V220", defaultVariableId: "V220" },
+    { prefix: "43", debitVariableId: "V116", creditVariableId: "V219", defaultVariableId: "V219" },
+    { prefix: "44", debitVariableId: "V116", creditVariableId: "V219", defaultVariableId: accountNumber.startsWith("445") ? "V116" : "V219" },
+  ];
+  const rule = rules.filter((candidate) => accountNumber.startsWith(candidate.prefix)).sort((a, b) => b.prefix.length - a.prefix.length)[0];
+  if (!rule) return null;
+  return { variableId: debit > credit ? rule.debitVariableId : rule.creditVariableId, defaultVariableId: rule.defaultVariableId };
+}
+
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  const sideMapping = getBalanceSideMapping(line);
+  if (sideMapping) {
+    const candidate = VARIABLE_BY_ID.get(sideMapping.variableId);
+    if (candidate) {
+      return {
+        sourceRow: line.source_row,
+        accountNumber: line.account_number,
+        accountLabel: line.account_label,
+        status: "proposition",
+        suggestedVariableId: candidate.id,
+        candidates: [{ id: candidate.id, label: candidate.label, confidence: "Élevé" }],
+      };
+    }
+  }
   const codeRule = SYSCOHADA_ACCOUNT_CODE_RULES
     .filter((rule) => accountNumber.startsWith(rule.prefix))
     .sort((a, b) => b.prefix.length - a.prefix.length)[0];
