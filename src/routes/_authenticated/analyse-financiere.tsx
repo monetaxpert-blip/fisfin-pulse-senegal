@@ -38,6 +38,7 @@ interface StoredFinancialSnapshot {
 interface AnalysisHistoryPoint {
   importName: string;
   version: number;
+  periodType: "annuelle" | "cumulee" | "periodique";
   periodStart: string;
   periodEnd: string;
   variables: Record<string, number>;
@@ -67,6 +68,7 @@ interface SavedAnalysis {
   validatedAt: string | null;
   periodStart: string;
   periodEnd: string;
+  periodType: "annuelle" | "cumulee" | "periodique";
   durationMonths: number | null;
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
@@ -209,7 +211,7 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
     const historyRows = [
-      ["Période", "Fichier", "Version", "Chiffre d'affaires cumulé", "Résultat net cumulé", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
+      ["Période", "Fichier", "Version", "Chiffre d'affaires de la période", "Résultat net de la période", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
       ...analysis.history.map((point) => [
         point.periodEnd,
         point.importName,
@@ -269,11 +271,16 @@ function FinancialAnalysisPage() {
       const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
+        const metadata = (item.column_mapping ?? {}) as Record<string, unknown>;
+        const periodType = metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique"
+          ? metadata["periodType"]
+          : "annuelle";
         return [{
           importName: item.file_name,
           version: item.version,
           periodStart: item.period_start,
           periodEnd: item.period_end,
+          periodType,
           variables: snapshot.variables,
           indicators: snapshot.indicators,
         }];
@@ -288,6 +295,10 @@ function FinancialAnalysisPage() {
               version: imported.version,
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
+              periodType: (() => {
+                const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
+                return metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique" ? metadata["periodType"] : "annuelle";
+              })(),
               variables: latestSnapshot.variables,
               indicators: latestSnapshot.indicators,
             }];
@@ -298,6 +309,10 @@ function FinancialAnalysisPage() {
             validatedAt: imported.validated_at,
             periodStart: imported.period_start,
             periodEnd: imported.period_end,
+            periodType: (() => {
+              const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
+              return metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique" ? metadata["periodType"] : "annuelle";
+            })(),
             durationMonths: latestSnapshot.durationMonths,
             indicators: latestSnapshot.indicators,
             alerts: latestSnapshot.alerts,
@@ -411,6 +426,7 @@ function FinancialAnalysisPage() {
           validatedAt: imported.validated_at,
           periodStart: imported.period_start,
           periodEnd: imported.period_end,
+          periodType,
           durationMonths: aggregation.durationMonths,
           indicators,
           alerts,
@@ -428,6 +444,7 @@ function FinancialAnalysisPage() {
                 version: imported.version,
                 periodStart: imported.period_start,
                 periodEnd: imported.period_end,
+                periodType,
                 variables: derived.variables,
                 indicators,
               }],
@@ -514,7 +531,7 @@ function FinancialAnalysisPage() {
 
       <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
+          Les mouvements du compte de résultat sont lus selon le type de balance : exercice annuel, cumul à date ou mois isolé. Les postes du bilan correspondent à la situation de clôture de chaque période ; les soldes de clôture ne sont jamais additionnés entre les mois.
         </p>
         {analysis.historyUnavailableCount > 0 && (
           <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
@@ -529,8 +546,8 @@ function FinancialAnalysisPage() {
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-3">Période</th>
-                  <th className="px-3 py-3 text-right">Chiffre d'affaires cumulé</th>
-                  <th className="px-3 py-3 text-right">Résultat net cumulé</th>
+                  <th className="px-3 py-3 text-right">Chiffre d'affaires de la période</th>
+                  <th className="px-3 py-3 text-right">Résultat net de la période</th>
                   <th className="px-3 py-3 text-right">Fonds de roulement net global</th>
                   <th className="px-3 py-3 text-right">Besoin en fonds de roulement global</th>
                   <th className="px-3 py-3 text-right">Trésorerie nette</th>
