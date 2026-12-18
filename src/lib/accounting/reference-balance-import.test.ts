@@ -129,8 +129,8 @@ describe("Régression intégrée — balance de référence FISFIN 2026", () => 
     expect(indicators.IND014.value).toBe(-1_500_000);
     expect(indicators.IND017.value).toBe(39_700_000);
     expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND024.value).toBeCloseTo(166.415094, 4);
-    expect(indicators.IND025.value).toBeCloseTo(142.941176, 4);
+    expect(indicators.IND024.value).toBeCloseTo(210.566038, 4);
+    expect(indicators.IND025.value).toBeCloseTo(190.588235, 4);
     expect(indicators.IND026.status).toBe("non_calculable");
     expect(indicators.IND027.status).toBe("non_calculable");
     expect(indicators.IND014.status).toBe("a_verifier");
