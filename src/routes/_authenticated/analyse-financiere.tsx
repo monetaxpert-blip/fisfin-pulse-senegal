@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
@@ -155,9 +155,14 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(overview), "Synthèse");
 
     const indicatorRows = [
-      ["Identifiant", "Valeur", "Unité", "Statut", "Formule", "Dépendances", "Explication"],
+      ["Indicateur financier", "Valeur", "Unité", "Statut", "Formule de calcul", "Explication"],
       ...Object.entries(analysis.indicators).map(([id, item]) => [
-        id, item.value, item.unit, item.status, item.formula, item.dependencies.join(", "), item.explanation,
+        getFinancialIndicatorName(id as IndicatorId),
+        item.value,
+        item.unit,
+        item.status,
+        getReadableFinancialFormula(id as IndicatorId),
+        item.explanation,
       ]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
@@ -494,9 +499,9 @@ function FinancialAnalysisPage() {
           {(["IND001", "IND002", "IND003", "IND004", "IND005", "IND006", "IND007", "IND009", "IND022", "IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as Array<keyof FinancialIndicatorSet>).map((id) => {
             const value = analysis.indicators[id];
             return <div key={id} className="rounded-lg border p-3">
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{id}</span><span className="text-[10px] text-muted-foreground">{statusLabel(value.status)}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{statusLabel(value.status)}</span></div>
               <p className="mt-1 text-lg font-semibold">{formatFinancialValue(value.value, value.unit)}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{value.formula}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{getReadableFinancialFormula(id as IndicatorId)}</p>
               <p className="mt-2 text-xs text-muted-foreground">{value.explanation}</p>
             </div>;
           })}
