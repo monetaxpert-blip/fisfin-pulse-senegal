@@ -459,7 +459,7 @@ function FinancialAnalysisPage() {
       }, 1);
       const previousFinancialPeriod: FinancialPeriod | undefined = previousHistory ? {
         variables: previousHistory.variables,
-        structurallyAbsentVariables: previousHistory.assumedAbsentIds,
+        structurallyAbsentVariables: previousHistory.assumedAbsentIds ?? [],
         durationMonths: previousHistory.durationMonths,
         periodType: previousHistory.periodType,
       } : undefined;
