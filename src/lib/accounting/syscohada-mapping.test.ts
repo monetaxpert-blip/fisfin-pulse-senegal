@@ -38,6 +38,14 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
+  it("classe les écarts de réévaluation 106 en V204", () => {
+    expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+  });
+
+  it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
+    expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
+  });
+
   it.each(["120", "129"])("classe le compte de report à nouveau %s en V206", (accountNumber) => {
     const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Report à nouveau"));
     expect(suggestion.status).toBe("proposition");
