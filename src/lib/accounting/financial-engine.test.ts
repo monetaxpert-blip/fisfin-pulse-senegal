@@ -15,7 +15,7 @@ const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 10, V317: 10,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
   V109: 500, V110: 4, V111: 20, V112: 10, V113: 0, V114: 10, V115: 30, V116: 5,
-  V117: 80, V121: 50, V123: 1000, V201: 100, V210: 250, V214: 150,
+  V117: 80, V121: 50, V123: 1000, V201: 100, V210: 250, V211: 100, V212: 50, V214: 150,
   V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
@@ -150,7 +150,7 @@ describe("FISFIN financial indicator engine", () => {
 
   it("conserve les produits et charges HAO déjà intégrés au résultat net dans la CAFG", () => {
     const indicators = calculateFinancialIndicators({
-      variables: { V214: 150, V401: 30, V310: 1000, V336: 5, V338: 2 },
+      variables: { V211: 100, V212: 50, V214: 150, V401: 30, V310: 1000, V336: 5, V338: 2 },
       durationMonths: 12,
     });
     expect(indicators.IND022.value).toBe(5);
@@ -161,7 +161,7 @@ describe("FISFIN financial indicator engine", () => {
 
   it("bloque les ratios CAF si le retraitement des cessions courantes est incomplet", () => {
     const indicators = calculateFinancialIndicators({
-      variables: { V214: 150, V401: 30, V310: 1000 },
+      variables: { V211: 100, V212: 50, V214: 150, V401: 30, V310: 1000 },
       durationMonths: 12,
       cafReviewReasons: ["Le compte 654 doit être retraité séparément."],
     });
@@ -174,7 +174,7 @@ describe("FISFIN financial indicator engine", () => {
 
   it("annualise la CAF avant de présenter une capacité de remboursement en années", () => {
     const indicators = calculateFinancialIndicators({
-      variables: { V214: 150, V401: 30 },
+      variables: { V211: 100, V212: 50, V214: 150, V401: 30 },
       durationMonths: 3,
     });
     expect(indicators.IND022.value).toBeCloseTo(1.25, 8);
