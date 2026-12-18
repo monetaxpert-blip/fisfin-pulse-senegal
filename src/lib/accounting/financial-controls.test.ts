@@ -36,6 +36,7 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL017")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL018")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL025")?.status).toBe("ok");
   });
 
   it("signale un stock à solde créditeur sans masquer le montant", () => {
