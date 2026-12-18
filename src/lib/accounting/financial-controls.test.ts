@@ -137,3 +137,24 @@ describe("CTRL020–CTRL022 — tests TFT du référentiel", () => {
     expect(controls.find((item) => item.id === "CTRL022")?.status).toBe("ecart");
   });
 });
+
+
+describe("CTRL036–CTRL037 — sens des soldes de stocks", () => {
+  it("bloque une balance dont les stocks de clôture sont créditeurs", () => {
+    const controls = evaluateFinancialControls({
+      variables: { V111: -10, V112: 0, V113: 0 },
+    }, indicators);
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL036")?.severity).toBe("critique");
+  });
+
+  it("signale sans bloquer un stock créditeur uniquement à l'ouverture", () => {
+    const controls = evaluateFinancialControls({
+      variables: { V111: 10, V112: 0, V113: 0 },
+      openingVariables: { V111: -5, V112: 0, V113: 0 },
+    }, indicators);
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL037")?.severity).toBe("attention");
+  });
+});
