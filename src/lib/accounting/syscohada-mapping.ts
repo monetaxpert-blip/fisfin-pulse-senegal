@@ -391,10 +391,8 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    if (!isBalance && options.periodType === "periodique") {
-      issues.push(`Ligne ${line.source_row} : un mouvement mensuel isolé ne permet pas de calculer un état annuel. Reconstituer l'exercice complet avant analyse.`);
-      continue;
-    }
+    // En balance périodique, les classes 6 et 7 représentent les mouvements du mois.
+    // Le moteur adapte ensuite les indicateurs exprimés en jours/années à la durée réelle.
 
     const debitField = isBalance ? "closing_debit" : "period_debit";
     const creditField = isBalance ? "closing_credit" : "period_credit";
