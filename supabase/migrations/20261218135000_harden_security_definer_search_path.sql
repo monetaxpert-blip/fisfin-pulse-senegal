@@ -48,3 +48,18 @@ ALTER FUNCTION public.profiles_validate_active_company() SET search_path = pg_ca
 ALTER FUNCTION public.set_reference_balance_import(uuid) SET search_path = pg_catalog;
 --> statement-breakpoint
 ALTER FUNCTION public.validate_balance_import(uuid, boolean, text, boolean) SET search_path = pg_catalog;
+
+-- Internal helpers are invoked by SECURITY DEFINER owners or triggers, not directly by API users.
+REVOKE EXECUTE ON FUNCTION private.company_is_archived(uuid) FROM PUBLIC, anon, authenticated;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION private.fiscal_year_has_accounting_data(uuid) FROM PUBLIC, anon, authenticated;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION private.has_company_access(uuid, uuid) FROM PUBLIC, anon, authenticated;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION private.lock_import_for_caller(uuid) FROM PUBLIC, anon, authenticated;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION private.try_uuid(text) FROM PUBLIC, anon, authenticated;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION private.balance_upload_allowed(text) FROM PUBLIC, anon;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION private.balance_upload_allowed(text) TO authenticated;
