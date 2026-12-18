@@ -324,6 +324,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       openingVariables: openingDerivedVariables.variables,
       openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
       cafReviewReasons: aggregation.cafReviewReasons,
+      cafAdjustments: aggregation.cafAdjustments,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
