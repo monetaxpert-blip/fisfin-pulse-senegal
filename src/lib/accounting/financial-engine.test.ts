@@ -189,7 +189,7 @@ describe("Impact ciblé des postes déclarés absents", () => {
 });
 
 describe("Vérification ciblée des postes déclarés absents", () => {
-  it("marque les indicateurs calculés comme à vérifier après une hypothèse d'absence", () => {
+  it("marque uniquement les indicateurs dépendant directement d'un poste absent", () => {
     const period = {
       ...current,
       structurallyAbsentVariables: ["V112"],
@@ -200,6 +200,23 @@ describe("Vérification ciblée des postes déclarés absents", () => {
   });
 });
 
+
+describe("Comparaisons entre périodes", () => {
+  it("propage les réserves de N-1 uniquement vers les indicateurs comparatifs", () => {
+    const currentPeriod: FinancialPeriod = {
+      ...current,
+      derivedVariableIds: ["V310"],
+    };
+    const previousPeriod: FinancialPeriod = {
+      ...previous,
+      structurallyAbsentVariables: ["V309"],
+      derivedVariableIds: ["V310"],
+    };
+    const indicators = calculateFinancialIndicators(currentPeriod, previousPeriod);
+    expect(indicators.IND001.status).toBe("a_verifier");
+    expect(indicators.IND003.status).toBe("calcule");
+  });
+});
 
 describe("IND009 — résultat HAO supérieur au résultat net", () => {
   it("explique la compensation lorsque le ratio dépasse 100 %", () => {
