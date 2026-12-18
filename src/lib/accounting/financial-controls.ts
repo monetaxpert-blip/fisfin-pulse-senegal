@@ -135,7 +135,13 @@ export function evaluateFinancialControls(
   const knownStockBalances = ["V111", "V112", "V113"]
     .map((id) => ({ id, value: v(id) }))
     .filter((item): item is { id: string; value: number } => item.value !== null);
-  const negativeStockBalances = knownStockBalances.filter((item) => item.value < 0);
+  const negativeStockBalances = knownStockBalances.filter((item) =>
+    item.value < 0 || (
+      period.openingBalancesComplete === true &&
+      number(period.openingVariables?.[item.id]) &&
+      period.openingVariables![item.id]! < 0
+    ),
+  );
   const stockLabels: Record<string, string> = {
     V111: "stocks de marchandises",
     V112: "stocks de matières premières et approvisionnements",
@@ -147,7 +153,7 @@ export function evaluateFinancialControls(
     severity: "attention",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la durée de stockage.`
+      ? `Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
