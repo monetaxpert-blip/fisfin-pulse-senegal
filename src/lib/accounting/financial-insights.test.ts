@@ -65,7 +65,10 @@ describe("FISFIN diagnostics and alerts", () => {
     const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
     const previous = calculateFinancialIndicators(previousPeriod);
     const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
-    expect(JSON.stringify(diagnostics)).not.toMatch(/\b(?:IND|V)\d{3}\b/);
+    const alerts = evaluateFinancialAlerts(currentPeriod, previousPeriod, current, previous);
+    const visibleText = JSON.stringify({ diagnostics, alerts });
+    expect(visibleText).not.toMatch(/\b(?:IND|V)\d{3}\b/);
+    expect(visibleText).not.toMatch(/\b(?:BFR|FRNG|ROE|ROA|EBE|HAO|CAF|TFT)\b/);
   });
 
   it("ne déclenche pas DR001 lorsque la base N-1 du BFR est nulle", () => {
