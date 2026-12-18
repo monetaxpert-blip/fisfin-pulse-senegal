@@ -143,14 +143,25 @@ function BalanceImportPage() {
       : periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
-  const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
-    variables: derivedVariables.variables,
-    ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
-    tftProvided: false,
-    structurallyAbsentVariables,
-    derivedVariableIds: derivedVariables.derivedIds,
-  } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
+  const confirmedMissingDirectVariables = structurallyAbsentVariables.filter((id) => aggregation?.variables[id] === undefined);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, confirmedMissingDirectVariables, periodType) : null, [aggregation, confirmedMissingDirectVariables, periodType]);
+  const financialPeriod = useMemo(() => {
+    if (!derivedVariables || !aggregation) return null;
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of derivedVariables.assumedAbsentIds) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
+    return {
+      variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
+      ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
+      tftProvided: false,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
+      derivedVariableIds: derivedVariables.derivedIds,
+      periodType,
+    };
+  }, [derivedVariables, aggregation, structurallyAbsentVariables, periodType]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
@@ -158,7 +169,7 @@ function BalanceImportPage() {
   const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
   const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
   const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
-  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined && !(periodType === "periodique" && item.statement === "Compte de résultat")) : [];
+  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined) : [];
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
@@ -264,7 +275,8 @@ function BalanceImportPage() {
     let applied = 0;
     let correctedLegacy = 0;
     const obsoleteMappings: Record<string, string> = {
-      "758:V336": "V320",
+      "758:V336": "V343",
+      "758:V320": "V343",
       "781:V324": "V325",
     };
     for (const line of result.lines) {
@@ -275,10 +287,10 @@ function BalanceImportPage() {
       const existing = next[line.source_row];
       if (existing) {
         const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
-          (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
+          (line.account_number.startsWith("758") && (existing === "V336" || existing === "V320") ? "V343" :
             line.account_number.startsWith("781") && existing === "V324" ? "V325" :
-            line.account_number.startsWith("759") && existing === "V324" ? "V320" :
-            line.account_number.startsWith("779") && existing === "V329" ? "V328" : undefined);
+            line.account_number.startsWith("759") && existing === "V320" ? "V324" :
+            line.account_number.startsWith("779") && existing === "V328" ? "V329" : undefined);
         if (correction === candidate.id) {
           next[line.source_row] = candidate.id;
           correctedLegacy += 1;
@@ -409,7 +421,7 @@ function BalanceImportPage() {
           variableAssignments: Object.fromEntries(Object.entries(assignments)),
           periodType,
           periodMonths,
-          structurallyAbsentVariables,
+          structurallyAbsentVariables: confirmedMissingDirectVariables,
         },
       });
       setPersistedStatus(processed.status);
@@ -598,6 +610,7 @@ function BalanceImportPage() {
                 <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
                 <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
               </label>}
+              {periodType === "periodique" && <p className="rounded-md border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900 sm:col-span-2 xl:col-span-3">Une balance périodique contient uniquement les mouvements du mois. FISFIN ne reconstitue pas le résultat cumulé dans les capitaux propres à partir d’un seul mois ; pour valider une analyse complète du bilan, privilégiez une balance cumulée à date ou fournissez le résultat déjà porté au bilan.</p>}
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
                 <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
@@ -619,9 +632,12 @@ function BalanceImportPage() {
                         <td className="whitespace-nowrap px-3 py-2">{line.source_row} · {line.account_number}</td>
                         <td className="max-w-56 px-3 py-2">{line.account_label ?? "Intitulé absent"}</td>
                         <td className="px-3 py-2">
-                          {suggestion.status === "proposition" && candidate
-                            ? <span>{candidate.id} · {candidate.label} <span className="text-muted-foreground">({candidate.confidence})</span></span>
-                            : suggestion.status === "ambigue" ? "Correspondance ambiguë" : "Aucune correspondance exacte"}
+                          <div className="space-y-1">
+                            {suggestion.status === "proposition" && candidate
+                              ? <span>{candidate.id} · {candidate.label} <span className="text-muted-foreground">({candidate.confidence})</span></span>
+                              : suggestion.status === "ambigue" ? "Correspondance ambiguë" : "Aucune correspondance exacte"}
+                            {suggestion.reason && <p className="max-w-72 text-xs text-muted-foreground">{suggestion.reason}</p>}
+                          </div>
                         </td>
                         <td className="px-3 py-2">
                           <select className="h-9 w-full min-w-72 rounded-md border bg-background px-2" value={assignments[line.source_row] ?? ""} disabled={excluded} onChange={(event) => setLineAssignment(line.source_row, event.target.value)}>
@@ -647,13 +663,13 @@ function BalanceImportPage() {
             </div>
             {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
             <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {structurallyAbsentVariables.length} poste(s) confirmé(s) absent(s)</summary>
+              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {confirmedMissingDirectVariables.length} poste(s) confirmé(s) absent(s)</summary>
               <p className="mt-2 text-xs text-muted-foreground">Si le fichier est bien l'intégralité de la balance de l'entreprise pour cette période, FISFIN peut traiter à zéro les postes SYSCOHADA pour lesquels aucun compte n'est présent. Ne confirmez pas si le fichier est un extrait partiel ou si certaines classes de comptes manquent.</p>
               <label className="mt-3 flex items-start gap-2 rounded-md bg-muted/30 p-3 text-xs">
                 <input
                   type="checkbox"
                   className="mt-0.5"
-                  checked={missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
+                  checked={missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
                   disabled={missingDirectVariables.length === 0}
                   onChange={(event) => {
                     const missingIds = missingDirectVariables.map((item) => item.id);
@@ -665,7 +681,7 @@ function BalanceImportPage() {
                   <strong>Je confirme que cette balance est complète.</strong>
                   <span className="mt-1 block text-muted-foreground">
                     {missingDirectVariables.length > 0
-                      ? `${missingDirectVariables.length} poste(s) sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
+                      ? `${missingDirectVariables.length} poste(s) SYSCOHADA sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
                       : "Tous les postes importables sont déjà alimentés par les comptes affectés."}
                   </span>
                 </span>
@@ -718,6 +734,7 @@ function BalanceImportPage() {
                       <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{financialStatusLabel(item.status)}</span></div>
                       <p className="mt-1 text-lg font-semibold tabular-nums">{typeof item.value === "number" ? item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : item.value ?? "Non calculable"}</p>
                       <p className="text-[11px] text-muted-foreground">{item.unit} · {getReadableFinancialFormula(id as IndicatorId)}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">{item.explanation}</p>
                     </div>
                   ))}
                 </div>

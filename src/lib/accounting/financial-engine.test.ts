@@ -13,21 +13,31 @@ import {
 const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
-  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
-  V117: 80, V121: 50, V123: 1000, V201: 100, V210: 250, V214: 150,
+  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V214: 150,
   V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
 
 const current: FinancialPeriod = {
   variables: currentVariables,
+  openingVariables: {
+    V101: 500, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0,     V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V116: 5,
+    V118: 0, V119: 0, V120: 50, V122: 366,
+    V201: 100, V202: 0, V203: 0, V204: 0, V205: 0, V206: 150, V207: 0, V208: 0, V209: 0,
+    // Valeurs volontairement différentes : IND024/IND025 doivent utiliser les soldes de clôture.
+    V115: 10,
+    V218: 100,
+  },
+  openingBalancesComplete: true,
   durationMonths: 12,
+  periodType: "annuelle",
   tftProvided: true,
 };
 
 const previous: FinancialPeriod = {
   variables: { V310: 800, V321: 350 },
   durationMonths: 12,
+  periodType: "annuelle",
 };
 
 describe("FISFIN financial indicator engine", () => {
@@ -60,7 +70,11 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
-    expect(Object.values(indicators).every((indicator) => indicator.status === "calcule")).toBe(true);
+    expect(indicators.IND024.status).toBe("a_verifier");
+    expect(indicators.IND025.status).toBe("a_verifier");
+    expect(indicators.IND026.status).toBe("a_verifier");
+    expect(indicators.IND027.status).toBe("a_verifier");
+    expect(Object.entries(indicators).filter(([id]) => !["IND010", "IND024", "IND025", "IND026", "IND027"].includes(id)).every(([, indicator]) => indicator.status === "calcule")).toBe(true);
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
@@ -69,7 +83,69 @@ describe("FISFIN financial indicator engine", () => {
     });
     expect(indicators.IND023.value).toBeNull();
     expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
+    expect(indicators.IND023.explanation).toContain("Solde créditeur anormal");
+  });
+
+  it("marque les ratios de liquidité et de BFR à vérifier en présence de soldes anormaux", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      variables: {
+        V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
+        V117: 10, V121: 20, V120: -5, V221: 30, V224: 0,
+        V216: 0, V217: 0, V218: 10, V219: 0, V220: 0,
+        V302: 100, V312: 0, V313: 0, V314: 0, V315: 0, V310: 100,
+      },
+    });
+    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND016.status).toBe("a_verifier");
+    expect(indicators.IND018.status).toBe("a_verifier");
+    expect(indicators.IND019.status).toBe("a_verifier");
+    expect(indicators.IND017.status).toBe("a_verifier");
+    expect(indicators.IND020.status).toBe("a_verifier");
+  });
+
+  it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 1,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 10, V112: 0, V113: 0, V115: 20, V218: 40 },
+      variables: {
+        V111: 10, V112: 0, V113: 0,
+        V302: 100, V312: 0, V313: 0, V314: 0, V315: 0,
+        V115: 20, V310: 100, V218: 40,
+        V214: 1_200, V401: 100,
+      },
+    });
+    expect(indicators.IND022.value).toBe(1);
+    expect(indicators.IND023.value).toBe(3);
+    expect(indicators.IND024.value).toBe(6);
+    expect(indicators.IND025.value).toBe(12);
+  });
+
+  it("annualise les flux de CAF selon la durée réelle pour exprimer la capacité de remboursement en années", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 6,
+      variables: { V214: 1_200, V401: 100 },
+    });
+    expect(indicators.IND022.value).toBe(6);
+  });
+
+  it("utilise le stock de clôture et les soldes de clôture selon la convention V1", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 100, V112: 0, V113: 0, V115: 100, V218: 200 },
+      variables: {
+        V111: 300, V112: 0, V113: 0,
+        V302: 600, V312: 0, V313: 0, V314: 0, V315: 0,
+        V115: 300, V310: 400, V218: 400,
+      },
+    });
+    expect(indicators.IND023.value).toBe(180);
+    expect(indicators.IND024.value).toBe(270);
+    expect(indicators.IND025.value).toBe(240);
+    expect(indicators.IND024.status).toBe("a_verifier");
+    expect(indicators.IND025.status).toBe("a_verifier");
   });
 
   it("bloque la durée de stockage si une catégorie reste créditrice malgré un stock total positif", () => {
@@ -209,7 +285,7 @@ describe("Comparaisons entre périodes", () => {
     };
     const previousPeriod: FinancialPeriod = {
       ...previous,
-      structurallyAbsentVariables: ["V309"],
+      structurallyAbsentVariables: ["V305"],
       derivedVariableIds: ["V310"],
     };
     const indicators = calculateFinancialIndicators(currentPeriod, previousPeriod);
@@ -250,5 +326,78 @@ describe("Derived variables are never declared structurally absent", () => {
     expect(DERIVED_FINANCIAL_VARIABLE_IDS.has("V301")).toBe(false);
     expect(DERIVED_FINANCIAL_VARIABLE_IDS.has("V312")).toBe(false);
     expect(DERIVED_FINANCIAL_VARIABLE_IDS.has("V218")).toBe(false);
+  });
+});
+
+describe("FISFIN V1 balance bases for profitability and operating cycle", () => {
+  it("uses average annual equity when N-1 is comparable and closing total assets for ROA", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V342: 50, V210: 250, V327: 100, V123: 1_000 },
+      openingVariables: { V201: 10, V206: 20, V101: 50, V120: 50 },
+      openingBalancesComplete: true,
+      durationMonths: 12,
+      periodType: "annuelle",
+    }, {
+      variables: { V342: 20, V210: 100, V327: 80, V123: 500 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND010.value).toBeCloseTo((50 / ((250 + 100) / 2)) * 100, 6);
+    expect(indicators.IND011.value).toBe(10);
+  });
+
+  it("uses closing stock under the V1 method even when N-1 is available", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 10, V113: 5, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    }, {
+      variables: { V111: 15, V112: 8, V113: 4 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
+    expect(indicators.IND023.status).toBe("calcule");
+  });
+
+  it("uses closing equity when no comparable annual N-1 is available", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V342: 50, V210: 250, V327: 100, V123: 1_000 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND010.value).toBe(20);
+    expect(indicators.IND010.status).toBe("calcule");
+  });
+  it("uses closing stock without a prior comparable year", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 10, V113: 5, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
+    expect(indicators.IND023.status).toBe("calcule");
+  });
+
+  it("does not calculate client or supplier delays on balances that belong on the opposite side", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: {
+        V115: -5, V218: -10, V310: 100, V302: 50, V312: 10, V313: 0, V314: 0, V315: 0,
+      },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND024.status).toBe("non_applicable");
+    expect(indicators.IND025.status).toBe("non_applicable");
+  });
+
+  it("does not calculate stock rotation when a stock category has a credit balance", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: -10, V112: 30, V113: 0, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
   });
 });

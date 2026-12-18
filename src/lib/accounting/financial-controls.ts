@@ -95,9 +95,9 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL008", "Sous-total passif circulant", "attention", v("V221"), sum(period, ["V216", "V217", "V218", "V219", "V220"]), "Sous-total passif circulant incohérent."));
   controls.push(compare("CTRL009", "Sous-total trésorerie-passif", "attention", v("V224"), sum(period, ["V222", "V223"]), "Sous-total trésorerie-passif incohérent."));
   controls.push(compare("CTRL010", "Cohérence SIG — marge commerciale", "attention", v("V304"), v("V301") !== null && v("V302") !== null && v("V303") !== null ? v("V301")! - v("V302")! - v("V303")! : null, "Marge commerciale incohérente avec ses composantes."));
-  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
+  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V343", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
   controls.push(compare("CTRL012", "Cohérence SIG — EBE", "attention", v("V323"), v("V321") !== null && v("V322") !== null ? v("V321")! - v("V322")! : null, "EBE incohérent avec la VA et les charges de personnel."));
-  controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V325") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V325")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE et les dotations."));
+  controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V325")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE, les reprises et les dotations."));
   controls.push(compare("CTRL014", "Cohérence SIG — résultat des activités ordinaires", "attention", v("V334"), v("V327") !== null && v("V333") !== null ? v("V327")! + v("V333")! : null, "Résultat des activités ordinaires incohérent."));
   controls.push(compare("CTRL015", "Cohérence SIG — résultat net", "critique", v("V342"), v("V334") !== null && v("V339") !== null && v("V340") !== null && v("V341") !== null ? v("V334")! + v("V339")! - v("V340")! - v("V341")! : null, "Résultat net incohérent avec la cascade complète."));
   controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), v("V342"), "Le résultat net du bilan diffère de celui du compte de résultat.", 1));
@@ -113,9 +113,15 @@ export function evaluateFinancialControls(
     controls.push(compare("CTRL021", "Cohérence du tableau des flux de trésorerie — ouverture / clôture", "attention", v("V414"), v("V413") !== null && v("V412") !== null ? v("V413")! + v("V412")! : null, "Trésorerie de clôture TFT incohérente avec l'ouverture et la variation."));
     controls.push(compare("CTRL022", "Cohérence du tableau des flux de trésorerie / bilan", "critique", v("V414"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "La trésorerie de clôture du TFT ne correspond pas à celle du bilan."));
   }
-  controls.push({ id: "CTRL023", name: "Cohérence de la capacité d'autofinancement — méthode additive / soustractive", severity: "attention", status: "non_calculable", message: "La formule soustractive et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel exploitable ; aucun contrôle n'est simulé." });
+  controls.push({
+    id: "CTRL023",
+    name: "Cohérence de la capacité d’autofinancement — double reconstitution",
+    severity: "attention",
+    status: "non_calculable",
+    message: "La méthode soustractive de la CAF et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel maître FISFIN ; aucun contrôle comparatif n’est simulé.",
+  });
   controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
-  controls.push(compare("CTRL025", "Cohérence trésorerie nette — haut / bas de bilan", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et FRNG − BFR."));
+  controls.push(compare("CTRL025", "Cohérence trésorerie nette — composantes du bilan", "critique", i("IND017"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "Trésorerie nette incohérente avec la trésorerie-actif et la trésorerie-passif.", 1));
   controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
   controls.push(compare("CTRL027", "Cohérence cycle de conversion", "attention", i("IND027"), i("IND026") !== null && i("IND025") !== null ? i("IND026")! - i("IND025")! : null, "Cycle de conversion incohérent avec ses composantes.", 1));
   const signFailures: string[] = [];
@@ -126,8 +132,8 @@ export function evaluateFinancialControls(
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
   const knownStockBalances = ["V111", "V112", "V113"]
     .map((id) => ({ id, value: v(id) }))
-    .filter((item): item is { id: string; value: number } => item.value !== null);
-  const negativeStockBalances = knownStockBalances.filter((item) => item.value < 0);
+    .filter((item) => item.value !== null);
+  const negativeStockBalances = knownStockBalances.filter((item) => item.value !== null && item.value < 0);
   const stockLabels: Record<string, string> = {
     V111: "stocks de marchandises",
     V112: "stocks de matières premières et approvisionnements",
@@ -136,13 +142,52 @@ export function evaluateFinancialControls(
   controls.push({
     id: "CTRL036",
     name: "Sens des soldes des stocks",
-    severity: "attention",
+    // Un stock créditeur à la clôture est une anomalie bloquante : il fausse
+    // le bilan, le BFR et les indicateurs de rotation tant qu'il n'est pas reclassé.
+    severity: "critique",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la durée de stockage.`
+      ? `Solde créditeur anormal détecté à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
+  });
+  const abnormalTreasuryBalances = [
+    ...(v("V120") !== null && v("V120")! < 0 ? ["trésorerie-actif (banque/caisse)"] : []),
+    ...(v("V223") !== null && v("V223")! < 0 ? ["découverts bancaires"] : []),
+  ];
+  controls.push({
+    id: "CTRL037",
+    name: "Sens des soldes de trésorerie",
+    severity: "attention",
+    status: v("V120") === null || v("V223") === null
+      ? "non_calculable"
+      : abnormalTreasuryBalances.length > 0 ? "ecart" : "ok",
+    message: abnormalTreasuryBalances.length > 0
+      ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Vérifiez l'affectation des comptes bancaires et de caisse.`
+      : "Les soldes agrégés de trésorerie respectent leur sens comptable attendu.",
+  });
+  controls.push({
+    id: "CTRL038",
+    name: "Sens des soldes clients",
+    severity: "attention",
+    status: v("V115") === null ? "non_calculable" : v("V115")! < 0 ? "ecart" : "ok",
+    message: v("V115") === null
+      ? "Créances clients non disponibles pour contrôler le sens du solde."
+      : v("V115")! < 0
+        ? "Solde créditeur clients : reclasser les avances reçues avant d'interpréter le délai de recouvrement."
+        : "Le solde des créances clients est débiteur ou nul.",
+  });
+  controls.push({
+    id: "CTRL039",
+    name: "Sens des soldes fournisseurs",
+    severity: "attention",
+    status: v("V218") === null ? "non_calculable" : v("V218")! < 0 ? "ecart" : "ok",
+    message: v("V218") === null
+      ? "Dettes fournisseurs non disponibles pour contrôler le sens du solde."
+      : v("V218")! < 0
+        ? "Solde débiteur fournisseurs : reclasser les avances versées avant d’interpréter le délai de règlement."
+        : "Le solde des dettes fournisseurs est créditeur ou nul.",
   });
   controls.push(evaluatePeriodComparability(period, previous));
   return controls;
@@ -201,12 +246,18 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
 }
 
 export function evaluatePeriodComparability(current: FinancialPeriod, previous?: FinancialPeriod): FinancialControl {
-  const comparable = current.durationMonths === 12 && previous?.durationMonths === 12;
+  const comparable = !!previous
+    && current.periodType === previous.periodType
+    && current.durationMonths === previous.durationMonths;
   return {
     id: "CTRL033",
     name: "Cohérence des périodes — durée comparable",
     severity: "attention",
     status: !previous ? "non_applicable" : comparable ? "ok" : "ecart",
-    message: !previous ? "Exercice N-1 absent : les indicateurs de croissance et diagnostics comparatifs restent non calculables." : comparable ? "Les deux exercices couvrent chacun 12 mois." : "Les indicateurs de croissance doivent être désactivés : les exercices ne couvrent pas chacun 12 mois comparables.",
+    message: !previous
+      ? "Période précédente comparable absente : les indicateurs de croissance et diagnostics comparatifs restent non calculables."
+      : comparable
+        ? "Les deux périodes sont de même nature et couvrent une durée identique."
+        : "Les périodes ne sont pas comparables : type de balance ou durée différente.",
   };
 }
