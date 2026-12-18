@@ -149,6 +149,7 @@ function BalanceImportPage() {
     variables: derivedVariables.variables,
     openingVariables: openingDerivedVariables?.variables,
     openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
+    cafReviewReasons: aggregation.cafReviewReasons,
     ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
