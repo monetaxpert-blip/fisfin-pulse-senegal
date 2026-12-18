@@ -367,13 +367,17 @@ describe("SYSCOHADA derived variables", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "6541", "Valeur comptable des cessions courantes", { period_debit: 100, period_credit: 0 }),
       line(3, "7541", "Produits des cessions courantes", { period_debit: 0, period_credit: 200 }),
+      line(4, "8511", "Dotations HAO", { period_debit: 50, period_credit: 0 }),
+      line(5, "8611", "Reprises HAO", { period_debit: 0, period_credit: 20 }),
     ], {
       mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
-      assignments: { 2: "V319", 3: "V320" },
+      assignments: { 2: "V319", 3: "V320", 4: "V338", 5: "V336" },
       periodType: "annuelle",
     });
     expect(result.cafAdjustments.currentDisposalBookValue).toBe(100);
     expect(result.cafAdjustments.currentDisposalProceeds).toBe(200);
+    expect(result.cafAdjustments.haoDotations).toBe(50);
+    expect(result.cafAdjustments.haoReprises).toBe(20);
     expect(result.cafAdjustments.complete).toBe(true);
     expect(result.cafReviewReasons).toEqual([]);
   });
@@ -393,12 +397,12 @@ describe("SYSCOHADA derived variables", () => {
   it("applique les ajustements des cessions courantes à la CAF de base", () => {
     const adjusted = applyCafAdjustments(
       { V401: 100, V342: 80 },
-      { currentDisposalBookValue: 100, currentDisposalProceeds: 200, complete: true },
+      { currentDisposalBookValue: 100, currentDisposalProceeds: 200, haoDotations: 0, haoReprises: 0, complete: true },
     );
     expect(adjusted.V401).toBe(0);
     const incomplete = applyCafAdjustments(
       { V401: 100 },
-      { currentDisposalBookValue: 100, currentDisposalProceeds: 200, complete: false },
+      { currentDisposalBookValue: 100, currentDisposalProceeds: 200, haoDotations: 0, haoReprises: 0, complete: false },
     );
     expect(incomplete.V401).toBeUndefined();
   });
