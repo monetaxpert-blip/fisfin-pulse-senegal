@@ -101,10 +101,15 @@ function ShellInner() {
   const name = ws.profile?.full_name || ws.user.email || "";
 
   async function signOut() {
-    await qc.cancelQueries();
-    qc.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      await qc.cancelQueries();
+      qc.clear();
+      navigate({ to: "/auth", replace: true });
+    } catch {
+      toast.error("La déconnexion n'a pas abouti. Vérifiez votre connexion et réessayez.");
+    }
   }
 
   return (
@@ -160,7 +165,7 @@ function ShellInner() {
           </span>
 
           <DropdownMenu>
-            <DropdownMenuTrigger className="fisfin-account-trigger flex items-center gap-2 rounded-xl border border-transparent p-1.5 pr-2.5 transition-colors hover:border-border hover:bg-muted/70">
+            <DropdownMenuTrigger aria-label="Ouvrir le menu du compte" className="fisfin-account-trigger flex items-center gap-2 rounded-xl border border-transparent p-1.5 pr-2.5 transition-colors hover:border-border hover:bg-muted/70">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy text-xs font-bold tracking-wide text-primary-foreground">{initials(name)}</span>
               <span className="hidden min-w-0 text-left md:block">
                 <span className="block max-w-[150px] truncate text-[12px] font-bold text-navy">{name}</span>
