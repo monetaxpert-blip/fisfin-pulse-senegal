@@ -44,6 +44,11 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
+  it("affecte le compte 311 aux stocks de marchandises", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "311", "Marchandises A"));
+    expect(suggestion.suggestedVariableId).toBe("V111");
+  });
+
   it("classe les primes liées au capital 105 en V203", () => {
     expect(suggestSyscohadaVariable(line(2, "105", "Primes liées au capital")).suggestedVariableId).toBe("V203");
   });
