@@ -336,6 +336,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           engineVersion?: string;
           durationMonths?: number | null;
           variables?: Record<string, number | null | undefined>;
+          derivedIds?: string[];
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
