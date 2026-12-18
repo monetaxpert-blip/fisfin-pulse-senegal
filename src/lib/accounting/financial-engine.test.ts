@@ -148,12 +148,58 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND002.value).toBeCloseTo(14.285714, 5);
   });
 
+  it("signale la CAF et ses ratios lorsque les retraitements HAO ne sont pas isolables", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V214: 150, V401: 30, V310: 1000, V336: 5, V338: 0 },
+      durationMonths: 12,
+    });
+    expect(indicators.IND022.value).toBe(5);
+    expect(indicators.IND030.value).toBe(3);
+    expect(indicators.IND022.status).toBe("a_verifier");
+    expect(indicators.IND030.status).toBe("a_verifier");
+    expect(indicators.IND030.explanation).toContain("reprises/transferts");
+  });
+
+  it("signale une CAF affectée par les cessions courantes non isolables", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V214: 150, V401: 30, V310: 1000 },
+      durationMonths: 12,
+      cafReviewReasons: ["Le compte 654 doit être retraité séparément."],
+    });
+    expect(indicators.IND022.status).toBe("a_verifier");
+    expect(indicators.IND030.status).toBe("a_verifier");
+    expect(indicators.IND030.explanation).toContain("compte 654");
+  });
+
   it("annualise la CAF avant de présenter une capacité de remboursement en années", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V214: 150, V401: 30 },
       durationMonths: 3,
     });
     expect(indicators.IND022.value).toBeCloseTo(1.25, 8);
+  });
+
+  it("n'évalue pas la durée de stockage lorsque les produits finis ou en-cours sont présents", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 10, V113: 5, V302: 40, V303: 0, V312: 10, V313: 0, V315: 0 },
+      openingVariables: { V111: 20, V112: 10 },
+      durationMonths: 12,
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("coût de production vendu");
+  });
+
+  it("marque à vérifier les délais lorsque le solde d'ouverture est incomplet", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 0, V113: 0, V302: 40, V303: 0, V312: 0, V313: 0, V315: 0 },
+      openingVariables: { V111: 10 },
+      openingIncompleteVariableIds: ["V112"],
+      durationMonths: 12,
+    });
+    expect(indicators.IND023.value).toBeCloseTo(180, 8);
+    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.explanation).toContain("faute de soldes d'ouverture complets");
   });
 
   it("ajuste les délais de rotation à la durée réelle d'une période cumulée", () => {
