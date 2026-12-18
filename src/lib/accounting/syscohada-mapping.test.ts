@@ -86,8 +86,8 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V101");
   });
 
-  it("classe les reprises de dépréciations d'exploitation 759 en V324", () => {
-    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
+  it("classe les reprises de charges provisionnées d'exploitation 759 en V320", () => {
+    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V320");
   });
 
   it.each([
