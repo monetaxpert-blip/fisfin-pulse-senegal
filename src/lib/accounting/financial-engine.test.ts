@@ -76,6 +76,11 @@ describe("FISFIN financial indicator engine", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
     expect(getReadableFinancialFormula("IND016")).toContain("BFR d'exploitation");
+    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
+    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
+    for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
+      expect(getReadableFinancialFormula(id)).not.toMatch(/\\b(?:V\\d{3}|IND\\d{3})\\b/);
+    }
   });
 
   it("ne remplace jamais les postes manquants par zéro dans le BFR", () => {
@@ -143,6 +148,27 @@ describe("Extended indicators IND031–IND033", () => {
 });
 
 
+describe("Impact ciblé des postes déclarés absents", () => {
+  it("ne dégrade que les indicateurs dépendant réellement du poste absent", () => {
+    const period: FinancialPeriod = {
+      ...current,
+      structurallyAbsentVariables: ["V112"],
+    };
+    const indicators = calculateFinancialIndicators(period, previous);
+    expect(indicators.IND003.status).toBe("calcule");
+    expect(indicators.IND014.status).toBe("a_verifier");
+  });
+
+  it("propage la réserve lorsqu'un poste absent intervient dans un sous-total dérivé", () => {
+    const period: FinancialPeriod = {
+      ...current,
+      structurallyAbsentVariables: ["V302"],
+    };
+    const indicators = calculateFinancialIndicators(period, previous);
+    expect(indicators.IND003.status).toBe("a_verifier");
+  });
+});
+
 describe("Explicitly absent financial variables", () => {
   it("marque les indicateurs calculés comme à vérifier après une hypothèse d'absence", () => {
     const period = {
@@ -151,7 +177,7 @@ describe("Explicitly absent financial variables", () => {
     };
     const indicators = calculateFinancialIndicators(period, previous);
     expect(indicators.IND014.status).toBe("a_verifier");
-    expect(indicators.IND013.status).toBe("a_verifier");
+    expect(indicators.IND013.status).toBe("calcule");
   });
 });
 
