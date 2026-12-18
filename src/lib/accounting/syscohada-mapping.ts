@@ -66,7 +66,7 @@ const RAW_MAPPING = [
 ["V319","Autres charges",["Autres charges","Charges diverses de gestion courante"],"Compte de résultat","Débiteur","Moyen"],
 ["V320","Autres produits des activités ordinaires (subventions et produits divers)",["Subventions d'exploitation","Autres produits ordinaires","Produits divers"],"Compte de résultat","Créditeur","Élevé"],
 ["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales"],"Compte de résultat","Débiteur","Élevé"],
-["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
+["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements","Reprises de subventions d'investissement"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
 ["V328","Revenus financiers",["Revenus financiers","Produits financiers","Intérêts reçus"],"Compte de résultat","Créditeur","Élevé"],
