@@ -46,6 +46,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
   });
 
+  it("classe les immobilisations incorporelles et les amortissements selon leur famille SYSCOHADA", () => {
+    expect(suggestSyscohadaVariable(line(2, "213", "Logiciels")).suggestedVariableId).toBe("V101");
+    expect(suggestSyscohadaVariable(line(3, "2813", "Amortissements des logiciels")).suggestedVariableId).toBe("V101");
+    expect(suggestSyscohadaVariable(line(4, "2824", "Amortissements des travaux de mise en valeur des terrains")).suggestedVariableId).toBe("V102");
+    expect(suggestSyscohadaVariable(line(5, "2341", "Installations techniques")).suggestedVariableId).toBe("V104");
+    expect(suggestSyscohadaVariable(line(6, "2834", "Amortissements des installations techniques")).suggestedVariableId).toBe("V104");
+    expect(suggestSyscohadaVariable(line(7, "296", "Dépréciations des titres de participation")).suggestedVariableId).toBe("V108");
+    expect(suggestSyscohadaVariable(line(8, "295", "Dépréciations des avances sur immobilisations")).status).toBe("aucune");
+  });
+
   it("classe les produits divers 758 parmi les autres produits des activités ordinaires, jamais en HAO", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "758", "Produits divers"));
     expect(suggestion.status).toBe("proposition");
