@@ -55,6 +55,22 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V103");
   });
 
+  it.each([
+    ["2831", "Amortissements bâtiments", "V103"],
+    ["2841", "Amortissements matériel industriel", "V105"],
+    ["2844", "Amortissements matériel et mobilier", "V105"],
+    ["2845", "Amortissements matériel de transport", "V106"],
+    ["602", "Achats matières et fournitures", "V312"],
+    ["641", "Rémunérations du personnel", "V322"],
+    ["645", "Charges sociales", "V322"],
+    ["702", "Ventes de produits finis", "V305"],
+    ["707", "Produits accessoires", "V309"],
+    ["781", "Reprises d'amortissements", "V324"],
+  ])("reconnaît le compte SYSCOHADA %s vers %s", (accountNumber, accountLabel, variableId) => {
+    const suggestion = suggestSyscohadaVariable(line(7, accountNumber, accountLabel));
+    expect(suggestion.suggestedVariableId).toBe(variableId);
+  });
+
   it("ne force pas une affectation d'amortissement lorsque le sous-compte et le libellé se contredisent", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "2813", "Amortissements constructions"));
     expect(suggestion.status).toBe("aucune");
