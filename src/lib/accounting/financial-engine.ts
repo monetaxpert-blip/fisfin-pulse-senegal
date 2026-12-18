@@ -4,13 +4,13 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.5.0";
+export const FINANCIAL_ENGINE_VERSION = "1.6.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
   "V107", "V109", "V117", "V121", "V123",
   "V304", "V310", "V311", "V321", "V323", "V327", "V333", "V334", "V339", "V342",
-  "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401", "V343", "V344", "V345", "V346",
+  "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401",
 ]);
 
 export type FinancialStatus =
@@ -45,6 +45,7 @@ export interface FinancialPeriod {
   structurallyAbsentVariables?: string[];
   /** Variables effectivement reconstituées par le moteur, pour propager précisément les réserves. */
   derivedVariableIds?: string[];
+  periodType?: "annuelle" | "cumulee" | "periodique";
 }
 
 export type IndicatorId =
@@ -66,8 +67,8 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND007: { name: "Poids des charges de personnel dans la valeur ajoutée", formula: "V322 / V321", unit: "%" },
   IND008: { name: "Taux de marge nette", formula: "V342 / V310", unit: "%" },
   IND009: { name: "Part du résultat hors activités ordinaires dans le résultat net", formula: "ABS(V339) / ABS(V342)", unit: "%" },
-  IND010: { name: "Taux de rentabilité financière", formula: "V342 / V210", unit: "%" },
-  IND011: { name: "Taux de rentabilité économique", formula: "V327 / V123", unit: "%" },
+  IND010: { name: "Taux de rentabilité financière", formula: "Résultat net / Capitaux propres moyens", unit: "%" },
+  IND011: { name: "Taux de rentabilité économique", formula: "Résultat d’exploitation / Actif total moyen", unit: "%" },
   IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
   IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
   IND014: { name: "Besoin en fonds de roulement d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
@@ -94,7 +95,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V105: "Matériel et mobilier", V106: "Matériel de transport", V107: "Immobilisations corporelles", V108: "Immobilisations financières",
   V109: "Actif immobilisé net", V110: "Actif circulant HAO", V111: "Stocks de marchandises", V112: "Stocks de matières premières",
   V113: "Stocks de produits et en-cours", V114: "Avances fournisseurs", V115: "Créances clients", V116: "Autres créances",
-  V117: "Actif circulant", V120: "Banques et caisse", V121: "Trésorerie-actif", V123: "Total actif",
+  V117: "Actif circulant", V120: "Banques et caisse", V121: "Trésorerie-actif", V123: "Total actif", V124: "Avances et acomptes versés sur immobilisations",
   V201: "Capital", V202: "Capital non appelé", V203: "Primes liées au capital", V204: "Écarts de réévaluation",
   V205: "Réserves", V206: "Report à nouveau", V207: "Résultat net au bilan", V208: "Subventions d'investissement",
   V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Dettes financières",
@@ -120,7 +121,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
 
 const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V107: ["V102", "V103", "V104", "V105", "V106"],
-  V109: ["V101", "V107", "V108"],
+  V109: ["V101", "V107", "V108", "V124"],
   V117: ["V110", "V111", "V112", "V113", "V114", "V115", "V116"],
   V121: ["V118", "V119", "V120"],
   V123: ["V109", "V117", "V121", "V122"],
@@ -141,7 +142,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335", "V343", "V344", "V345", "V346"],
+  V401: ["V323", "V333", "V336", "V338", "V340", "V341", "V343", "V344"],
 };
 
 function dependsOnAssumedAbsent(
@@ -280,9 +281,11 @@ function getOpening(period: FinancialPeriod, key: string): number | null {
   return period.structurallyAbsentVariables?.includes(key) ? 0 : null;
 }
 
-function sumOpeningValues(period: FinancialPeriod, keys: string[]): number | null {
+function sumOpeningValues(period: FinancialPeriod, keys: string[], signs: number[] = []): number | null {
   const values = keys.map((key) => getOpening(period, key));
-  return values.every(isNumber) ? values.reduce((sum, value) => sum + value, 0) : null;
+  return values.every(isNumber)
+    ? values.reduce((sum, value, index) => sum + value * (signs[index] ?? 1), 0)
+    : null;
 }
 
 export function calculateFinancialIndicators(
@@ -322,8 +325,30 @@ export function calculateFinancialIndicators(
   if (out.IND009.value !== null && Number(out.IND009.value) > 100) {
     out.IND009 = { ...out.IND009, explanation: "Ratio supérieur à 100 % : le résultat HAO dépasse le résultat net en valeur absolue. Il existe un effet de compensation entre le résultat des activités ordinaires et le résultat HAO ; ce ratio ne doit pas être lu comme une part ordinaire d’un tout." };
   }
-  out.IND010 = ratio("IND010", get(current, "V342"), get(current, "V210"), ["V342", "V210"], "positive");
-  out.IND011 = ratio("IND011", get(current, "V327"), get(current, "V123"), ["V327", "V123"], "positive");
+  const openingEquity = current.openingBalancesComplete
+    ? sumOpeningValues(current, ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1])
+    : null;
+  const closingEquity = get(current, "V210");
+  const hasAverageEquity = openingEquity !== null && closingEquity !== null;
+  const averageEquity = hasAverageEquity ? (openingEquity + closingEquity!) / 2 : closingEquity;
+  out.IND010 = ratio("IND010", get(current, "V342"), averageEquity, ["V342", "V210"], "positive");
+  if (out.IND010.value !== null && !hasAverageEquity) {
+    out.IND010 = { ...out.IND010, status: "a_verifier", explanation: "Rentabilité calculée sur les capitaux propres de clôture faute de soldes d'ouverture complets ; la moyenne d'ouverture et de clôture est préférable." };
+  }
+  const assetOpeningIds = ["V101", "V102", "V103", "V104", "V105", "V106", "V108", "V124", "V110", "V111", "V112", "V113", "V114", "V115", "V116", "V118", "V119", "V120", "V122"];
+  const openingAssets = current.openingBalancesComplete ? sumOpeningValues(current, assetOpeningIds) : null;
+  const closingAssets = get(current, "V123");
+  const hasAverageAssets = openingAssets !== null && closingAssets !== null;
+  const averageAssets = hasAverageAssets ? (openingAssets + closingAssets!) / 2 : closingAssets;
+  out.IND011 = ratio("IND011", get(current, "V327"), averageAssets, ["V327", "V123"], "positive");
+  if (out.IND011.value !== null && !hasAverageAssets) {
+    out.IND011 = { ...out.IND011, status: "a_verifier", explanation: "Rentabilité calculée sur l'actif de clôture faute de soldes d'ouverture complets ; l'actif moyen d'ouverture et de clôture est préférable." };
+  }
+  if (current.periodType === "periodique") {
+    for (const id of ["IND010", "IND011"] as const) {
+      if (out[id].value !== null) out[id] = { ...out[id], status: "a_verifier", explanation: out[id].explanation + " Le résultat couvre uniquement les mouvements du mois ; ne pas comparer directement ce taux à un exercice complet." };
+    }
+  }
   out.IND012 = ratio("IND012", get(current, "V210"), get(current, "V226"), ["V210", "V226"], "positive");
 
   const frngDeps = ["V215", "V109"];
