@@ -111,6 +111,13 @@ export function normalizeAccountingLabel(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+function normalizeAccountDescriptor(value: string): string {
+  return normalizeAccountingLabel(value).replace(
+    /^(?:amortissements?|depreciations?|provisions?|reprises?|dotations?)\s+(?:(?:des|de|du|d|aux|pour)\s+)?/,
+    "",
+  ).trim();
+}
+
 export interface MappingSuggestion {
   sourceRow: number;
   accountNumber: string;
@@ -139,6 +146,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "11", id: "V205", confidence: "Élevé" },
   { prefix: "20", id: "V101", confidence: "Élevé" },
   { prefix: "21", id: "V101", confidence: "Élevé" },
+  { prefix: "213", id: "V101", confidence: "Élevé" },
   { prefix: "22", id: "V102", confidence: "Élevé" },
   { prefix: "231", id: "V103", confidence: "Élevé" },
   { prefix: "232", id: "V103", confidence: "Élevé" },
@@ -285,9 +293,10 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase()) &&
     (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
   const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\s\-–:/.]+/, "") : rawLabel);
+  const descriptor = normalizeAccountDescriptor(label);
   const matches = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
-    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
+    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === descriptor),
   );
   const labelCandidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
   const codeDefinition = codeRule ? VARIABLE_BY_ID.get(codeRule.id) : undefined;
@@ -305,6 +314,19 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         status: "proposition",
         suggestedVariableId: candidate.id,
         candidates: [candidate],
+      };
+    }
+    if (codeRule.prefix.length >= 3 && labelCandidates.length > 0 && !labelCandidates.some((candidate) => candidate.id === codeDefinition.id)) {
+      return {
+        sourceRow: line.source_row,
+        accountNumber: line.account_number,
+        accountLabel: line.account_label,
+        status: "ambigue",
+        suggestedVariableId: null,
+        candidates: [
+          { id: codeDefinition.id, label: codeDefinition.label, confidence: codeRule.confidence },
+          ...labelCandidates,
+        ],
       };
     }
     return {
