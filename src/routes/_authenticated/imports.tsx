@@ -144,8 +144,10 @@ function BalanceImportPage() {
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
+  const openingDerivedVariables = useMemo(() => aggregation ? deriveFinancialVariables(aggregation.openingVariables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
+    openingVariables: openingDerivedVariables?.variables,
     ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
