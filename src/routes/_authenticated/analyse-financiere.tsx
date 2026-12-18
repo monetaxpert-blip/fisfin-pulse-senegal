@@ -366,6 +366,9 @@ function FinancialAnalysisPage() {
       const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
         ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
+      const confirmedAbsentCafAdjustmentVariables = Array.isArray(metadata["confirmedAbsentCafAdjustmentVariables"])
+        ? metadata["confirmedAbsentCafAdjustmentVariables"].filter((value): value is string => value === "V343" || value === "V344")
+        : [];
       const periodType = resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis);
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
@@ -388,9 +391,9 @@ function FinancialAnalysisPage() {
         periodType,
         periodMonths,
       });
-      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent, aggregation.incompleteCafAdjustmentIds);
+      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent, aggregation.incompleteCafAdjustmentIds, confirmedAbsentCafAdjustmentVariables, periodType);
       const openingVariables = { ...aggregation.openingVariables };
-      for (const variableId of structurallyAbsent) {
+      for (const variableId of derived.assumedAbsentIds) {
         if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
       }
       const financialPeriod: FinancialPeriod = {
@@ -399,8 +402,9 @@ function FinancialAnalysisPage() {
         openingBalancesComplete: aggregation.openingBalancesComplete,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
-        structurallyAbsentVariables: structurallyAbsent,
+        structurallyAbsentVariables: derived.assumedAbsentIds,
         derivedVariableIds: derived.derivedIds,
+        periodType,
       };
       const indicators = calculateFinancialIndicators(financialPeriod);
       const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
@@ -416,10 +420,11 @@ function FinancialAnalysisPage() {
         aggregation.variables[item.id] === undefined &&
         !structurallyAbsent.includes(item.id),
       );
-      const completenessMessage = missingDirectVariables.length > 0
-        ? `Postes SYSCOHADA non présents et non confirmés comme absents : ${missingDirectVariables.map((item) => item.label).join(", ")}.`
+      const missingCafAdjustments = aggregation.missingCafAdjustmentIds.filter((id) => !confirmedAbsentCafAdjustmentVariables.includes(id));
+      const completenessMessage = missingDirectVariables.length > 0 || missingCafAdjustments.length > 0
+        ? `Postes ou ajustements non présents et non confirmés comme absents : ${[...missingDirectVariables.map((item) => item.label), ...missingCafAdjustments.map((id) => id === "V343" ? "compte 654 — cessions courantes" : "compte 754 — produits de cessions courantes")].join(", ")}.`
         : null;
-      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0;
+      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && missingCafAdjustments.length === 0;
       const recalculatedIssues = [
         ...aggregation.issues,
         ...(completenessMessage ? [completenessMessage] : []),
