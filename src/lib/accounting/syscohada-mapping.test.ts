@@ -139,9 +139,9 @@ describe("SYSCOHADA account mapping", () => {
       V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
       V324: 0, V326: 0,
     });
-    expect(derived.variables.V321).toBe(70);
-    expect(derived.variables.V323).toBe(70);
-    expect(derived.variables.V327).toBe(70);
+    expect(derived.variables["V321"]).toBe(70);
+    expect(derived.variables["V323"]).toBe(70);
+    expect(derived.variables["V327"]).toBe(70);
   });
 
   it("conserve les soldes d'ouverture pour calculer les moyennes de bilan", () => {
@@ -160,8 +160,8 @@ describe("SYSCOHADA account mapping", () => {
       periodMonths: 12,
     });
     expect(aggregation.openingBalancesComplete).toBe(true);
-    expect(aggregation.openingVariables.V111).toBe(100);
-    expect(aggregation.variables.V111).toBe(150);
+    expect(aggregation.openingVariables["V111"]).toBe(100);
+    expect(aggregation.variables["V111"]).toBe(150);
   });
 
   it("permet de calculer les mouvements de résultat d'une balance mensuelle périodique", () => {
@@ -185,8 +185,8 @@ describe("SYSCOHADA account mapping", () => {
     });
     expect(aggregation.readyToCalculate).toBe(true);
     expect(aggregation.durationMonths).toBe(1);
-    expect(aggregation.variables.V301).toBe(100);
-    expect(aggregation.variables.V115).toBe(25);
+    expect(aggregation.variables["V301"]).toBe(100);
+    expect(aggregation.variables["V115"]).toBe(25);
   });
 
   it("isole les ajustements CAF des comptes 654, 754, 85 et 86 sans les retirer des SIG", () => {
@@ -202,14 +202,14 @@ describe("SYSCOHADA account mapping", () => {
       periodMonths: 12,
     });
     expect(aggregation.readyToCalculate).toBe(true);
-    expect(aggregation.variables.V319).toBe(500);
-    expect(aggregation.variables.V320).toBe(300);
-    expect(aggregation.variables.V338).toBe(100);
-    expect(aggregation.variables.V336).toBe(50);
-    expect(aggregation.variables.V343).toBe(500);
-    expect(aggregation.variables.V344).toBe(300);
-    expect(aggregation.variables.V345).toBe(100);
-    expect(aggregation.variables.V346).toBe(50);
+    expect(aggregation.variables["V319"]).toBe(500);
+    expect(aggregation.variables["V320"]).toBe(300);
+    expect(aggregation.variables["V338"]).toBe(100);
+    expect(aggregation.variables["V336"]).toBe(50);
+    expect(aggregation.variables["V343"]).toBe(500);
+    expect(aggregation.variables["V344"]).toBe(300);
+    expect(aggregation.variables["V345"]).toBe(100);
+    expect(aggregation.variables["V346"]).toBe(50);
   });
 
   it("rend la CAF non calculable lorsqu'un compte d'ajustement CAF est explicitement exclu", () => {
@@ -226,7 +226,7 @@ describe("SYSCOHADA account mapping", () => {
     });
     expect(aggregation.incompleteCafAdjustmentIds).toContain("V343");
     const derived = deriveFinancialVariables({ V342: 100, V326: 0, V332: 0, V324: 0, V329: 0, V337: 0, V335: 0 }, [], aggregation.incompleteCafAdjustmentIds);
-    expect(derived.variables.V401).toBeUndefined();
+    expect(derived.variables["V401"]).toBeUndefined();
     expect(derived.missingIds).toContain("V401");
   });
 
@@ -235,7 +235,7 @@ describe("SYSCOHADA account mapping", () => {
       V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
       V343: 500, V344: 300, V345: 100, V346: 50,
     });
-    expect(derived.variables.V401).toBe(361);
+    expect(derived.variables["V401"]).toBe(361);
   });
 
   it("bloque une affectation incohérente d'un compte participant au calcul de la CAF", () => {
@@ -434,7 +434,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.issues).toEqual([]);
     expect(result.readyToCalculate).toBe(true);
     expect(result.durationMonths).toBe(1);
-    expect(result.variables.V301).toBe(100);
+    expect(result.variables["V301"]).toBe(100);
   });
 
   it("conserve la durée réelle d'un exercice annuel raccourci", () => {
