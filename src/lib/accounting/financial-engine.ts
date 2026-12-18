@@ -410,7 +410,7 @@ export function calculateFinancialIndicators(
     );
   }
   // Référentiel FISFIN V1 : le délai clients est calculé sur la créance de clôture.
-  // Les soldes d'ouverture servent au stock moyen, pas à modifier cette formule.
+  // Les soldes d'ouverture sont conservés dans l'instantané, mais la convention V1 utilise le stock de clôture.
   const closingClients = get(current, "V115");
   const hasAbnormalClientBalance = closingClients !== null && closingClients < 0;
   out.IND024 = periodDays === null
