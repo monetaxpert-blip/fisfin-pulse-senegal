@@ -66,21 +66,22 @@ describe("FISFIN financial indicator engine", () => {
     expect(Object.entries(indicators).filter(([id]) => !["IND024", "IND025", "IND026", "IND027"].includes(id)).every(([, indicator]) => indicator.status === "calcule")).toBe(true);
   });
 
-  it("calcule les délais à partir des soldes moyens et de la durée réelle de la période", () => {
+  it("calcule les délais à partir des soldes de clôture et de la durée réelle de la période", () => {
     const indicators = calculateFinancialIndicators({ ...current, durationMonths: 1 });
     expect(indicators.IND023.value).toBeCloseTo((30 / 140) * 30, 6);
     expect(indicators.IND024.value).toBeCloseTo(0.9, 6);
     expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 30, 6);
   });
 
-  it("ne mélange pas les produits finis aux stocks de marchandises sans coût de production distinct", () => {
+  it("calcule le délai global avec les produits finis en signalant la limite de la base d'achats", () => {
     const indicators = calculateFinancialIndicators({
       ...current,
       variables: { ...currentVariables, V113: 10 },
       openingVariables: { ...current.openingVariables, V113: 10 },
     });
-    expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND023.explanation).toContain("coût de production consommé distinct");
+    expect(indicators.IND023.value).toBeCloseTo((40 / 140) * 360, 6);
+    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.explanation).toContain("coût de production correspondant n'est pas isolé");
   });
 
   it("rend le BFR et la liquidité générale non calculables si un stock est créditeur à la clôture", () => {
