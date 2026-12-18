@@ -40,6 +40,35 @@ BEGIN
     RAISE EXCEPTION 'Processing guard trigger is missing.';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.balance_lines'::regclass
+      AND tgname = 'balance_lines_processing_guard'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Balance lines processing guard is missing.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.balance_import_issues'::regclass
+      AND tgname = 'balance_import_issues_processing_guard'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Balance import issues processing guard is missing.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'private'
+      AND p.proname = 'guard_balance_import_child_processing'
+      AND p.prosecdef
+      AND coalesce(p.proconfig::text, '') LIKE '%search_path=pg_catalog%'
+  ) THEN
+    RAISE EXCEPTION 'Child processing guard must be SECURITY DEFINER with a locked search_path.';
+  END IF;
+
   IF has_function_privilege('authenticated', 'private.has_company_access(uuid,uuid)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'private.lock_import_for_caller(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Internal private helpers must not be directly executable by authenticated users.';
