@@ -29,7 +29,16 @@ function numeric(value: FinancialValue | undefined): number | null {
 function readableReferences(text: string): string {
   return text
     .replace(/\b(IND\d{3})\b/g, (id) => getFinancialIndicatorName(id as IndicatorId))
-    .replace(/\b(V\d{3})\b/g, (id) => getFinancialVariableName(id));
+    .replace(/\b(V\d{3})\b/g, (id) => getFinancialVariableName(id))
+    .replace(/\bBFR\b/g, "besoin en fonds de roulement")
+    .replace(/\bFRNG\b/g, "fonds de roulement net global")
+    .replace(/\bROE\b/g, "rentabilité financière")
+    .replace(/\bROA\b/g, "rentabilité économique")
+    .replace(/\bEBE\b/g, "excédent brut d'exploitation")
+    .replace(/\bHAO\b/g, "hors activités ordinaires")
+    .replace(/\bCAF\b/g, "capacité d'autofinancement")
+    .replace(/\bCA\b/g, "chiffre d'affaires")
+    .replace(/\bTFT\b/g, "tableau des flux de trésorerie");
 }
 
 function variable(period: FinancialPeriod | undefined, id: string): number | null {
