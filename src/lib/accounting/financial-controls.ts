@@ -126,8 +126,10 @@ export function evaluateFinancialControls(
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
   const knownStockBalances = ["V111", "V112", "V113"]
     .map((id) => ({ id, value: v(id), opening: period.openingVariables?.[id] }))
-    .filter((item): item is { id: string; value: number; opening: number | null | undefined } => item.value !== null);
-  const negativeStockBalances = knownStockBalances.filter((item) => item.value < 0 || (number(item.opening) && item.opening < 0));
+    .filter((item) => item.value !== null || number(item.opening));
+  const negativeStockBalances = knownStockBalances.filter((item) =>
+    (item.value !== null && item.value < 0) || (number(item.opening) && item.opening < 0),
+  );
   const stockLabels: Record<string, string> = {
     V111: "stocks de marchandises",
     V112: "stocks de matières premières et approvisionnements",
@@ -139,7 +141,7 @@ export function evaluateFinancialControls(
     severity: "attention",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la durée de stockage.`
+      ? `Solde créditeur anormal à l'ouverture ou à la clôture sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
@@ -201,12 +203,16 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
 }
 
 export function evaluatePeriodComparability(current: FinancialPeriod, previous?: FinancialPeriod): FinancialControl {
-  const comparable = current.durationMonths === 12 && previous?.durationMonths === 12;
+  const comparable = !!previous && !!current.durationMonths && current.durationMonths === previous.durationMonths;
   return {
     id: "CTRL033",
     name: "Cohérence des périodes — durée comparable",
     severity: "attention",
     status: !previous ? "non_applicable" : comparable ? "ok" : "ecart",
-    message: !previous ? "Exercice N-1 absent : les indicateurs de croissance et diagnostics comparatifs restent non calculables." : comparable ? "Les deux exercices couvrent chacun 12 mois." : "Les indicateurs de croissance doivent être désactivés : les exercices ne couvrent pas chacun 12 mois comparables.",
+    message: !previous
+      ? "Aucune période de comparaison disponible : les indicateurs de croissance restent non calculables."
+      : comparable
+        ? `Les deux périodes comparées couvrent chacune ${current.durationMonths} mois.`
+        : "Les deux périodes ne couvrent pas une durée identique : les indicateurs de croissance doivent rester non calculables.",
   };
 }
