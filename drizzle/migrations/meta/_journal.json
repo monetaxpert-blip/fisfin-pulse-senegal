@@ -92,6 +92,27 @@
       "when": 1797165600000,
       "tag": "0012_allow_csv_balance_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797256839000,
+      "tag": "0013_fix_balance_guards_and_scope_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797256886000,
+      "tag": "0014_authorize_balance_parent_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797599400000,
+      "tag": "0015_rls_initplan_optimizations",
+      "breakpoints": true
     }
   ]
 }
