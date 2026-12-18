@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { processBalanceImport } from "@/lib/accounting/balance-import.functions";
+import { countInclusiveMonths } from "@/lib/accounting/balance-workbook";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
@@ -112,9 +113,11 @@ function BalanceImportPage() {
     excludedSourceRows: excludedRows,
     exclusionReasons,
     periodType,
-    ...(periodType === "cumulee" ? { periodMonths } : {}),
+    ...(periodType === "annuelle"
+      ? { periodMonths: countInclusiveMonths(ws.activeFiscalYear?.start_date ?? "", ws.activeFiscalYear?.end_date ?? "") ?? 12 }
+      : periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
-  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls]);
+  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
