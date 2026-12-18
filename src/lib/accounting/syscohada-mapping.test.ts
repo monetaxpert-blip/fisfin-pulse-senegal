@@ -236,6 +236,18 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
+  it("conserve la durée réelle d'un exercice annuel raccourci", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { closing_debit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V115" },
+      periodType: "annuelle",
+      periodMonths: 6,
+    });
+    expect(result.durationMonths).toBe(6);
+  });
+
   it("exige le nombre de mois pour une balance cumulée", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "411", "Clients", { closing_debit: 100 }),
