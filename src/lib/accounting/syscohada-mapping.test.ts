@@ -352,18 +352,18 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V304"]).toBe(55);
     expect(result.variables["V310"]).toBe(153);
     expect(result.variables["V311"]).toBe(57);
-    expect(result.variables["V321"]).toBe(95);
-    expect(result.variables["V323"]).toBe(65);
-    expect(result.variables["V327"]).toBe(63);
+    expect(result.variables["V321"]).toBe(96);
+    expect(result.variables["V323"]).toBe(66);
+    expect(result.variables["V327"]).toBe(64);
     expect(result.variables["V333"]).toBe(3);
-    expect(result.variables["V334"]).toBe(66);
+    expect(result.variables["V334"]).toBe(67);
     expect(result.variables["V339"]).toBe(10);
-    expect(result.variables["V342"]).toBe(71);
-    expect(result.variables["V401"]).toBe(64);
+    expect(result.variables["V342"]).toBe(72);
+    expect(result.variables["V401"]).toBe(68);
     expect(result.derivedIds).toContain("V401");
   });
 
-  it("signale les cessions courantes qui nécessitent un retraitement CAF distinct", () => {
+  it("isole les comptes 654 et 754 pour ajuster exactement la CAFG", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "6541", "Valeur comptable des cessions courantes", { period_debit: 100, period_credit: 0 }),
       line(3, "7541", "Produits des cessions courantes", { period_debit: 0, period_credit: 200 }),
@@ -372,16 +372,35 @@ describe("SYSCOHADA derived variables", () => {
       assignments: { 2: "V319", 3: "V320" },
       periodType: "annuelle",
     });
-    expect(result.cafReviewReasons).toHaveLength(2);
-    expect(result.cafReviewReasons.join(" ")).toContain("654");
-    expect(result.cafReviewReasons.join(" ")).toContain("754");
+    expect(result.cafAdjustments.currentDisposalBookValue).toBe(100);
+    expect(result.cafAdjustments.currentDisposalProceeds).toBe(200);
+    expect(result.cafAdjustments.complete).toBe(true);
+    expect(result.cafReviewReasons).toEqual([]);
   });
 
-  it("ne calcule pas la CAF lorsque les postes HAO ne sont ni renseignés ni confirmés absents", () => {
-    const result = deriveFinancialVariables({
-      V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V325: 0, V330: 0, V337: 0, V335: 0,
+  it("ne permet pas de calculer la CAF si les mouvements des comptes 654 ou 754 sont incomplets", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "6541", "Valeur comptable des cessions courantes", { period_debit: 100, period_credit: null }),
+    ], {
+      mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
+      assignments: { 2: "V319" },
+      periodType: "annuelle",
     });
-    expect(result.variables.V401).toBeUndefined();
+    expect(result.cafAdjustments.complete).toBe(false);
+    expect(result.cafReviewReasons.join(" ")).toContain("654");
+  });
+
+  it("applique les ajustements des cessions courantes à la CAF de base", () => {
+    const adjusted = applyCafAdjustments(
+      { V401: 100, V342: 80 },
+      { currentDisposalBookValue: 100, currentDisposalProceeds: 200, complete: true },
+    );
+    expect(adjusted.V401).toBe(0);
+    const incomplete = applyCafAdjustments(
+      { V401: 100 },
+      { currentDisposalBookValue: 100, currentDisposalProceeds: 200, complete: false },
+    );
+    expect(incomplete.V401).toBeUndefined();
   });
 
   it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
