@@ -33,6 +33,17 @@ const dashboardMetrics: Array<{ id: keyof FinancialIndicatorSet; label: string; 
   { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
 ];
 
+function financialStatusLabel(status: string | undefined): string {
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    a_verifier: "À vérifier",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    non_pertinent: "Non pertinent",
+  };
+  return status ? labels[status] ?? status.replaceAll("_", " ") : "Indisponible";
+}
+
 function formatMetric(value: number | null, unit: string): string {
   if (value === null || !Number.isFinite(value)) return "Non calculable";
   const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
@@ -170,7 +181,7 @@ function Dashboard() {
                       <p className="fisfin-metric-label text-xs font-semibold text-muted-foreground">{metric.label}</p>
                       <p className="fisfin-metric-value mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(numericValue, item.unit) : "Non calculable"}</p>
                       <p className="fisfin-metric-explanation mt-2 text-xs leading-5 text-muted-foreground">{calculable ? metric.description : item?.explanation ?? "Les données nécessaires ne sont pas disponibles pour cette période."}</p>
-                      <span className={`fisfin-metric-status mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{item?.status?.replaceAll("_", " ") ?? "Indisponible"}</span>
+                      <span className={`fisfin-metric-status mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{financialStatusLabel(item?.status)}</span>
                     </article>
                   );
                 })}
