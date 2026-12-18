@@ -91,7 +91,6 @@ function BalanceImportPage() {
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
   const [structurallyAbsentVariables, setStructurallyAbsentVariables] = useState<string[]>([]);
-  const [confirmedAbsentCafAdjustmentVariables, setConfirmedAbsentCafAdjustmentVariables] = useState<string[]>([]);
   const [persisting, setPersisting] = useState(false);
   const [persistedImportId, setPersistedImportId] = useState<string | null>(null);
   const [sourceUploaded, setSourceUploaded] = useState(false);
@@ -144,10 +143,8 @@ function BalanceImportPage() {
       : periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
-  const confirmedMissingCafAdjustments = aggregation?.missingCafAdjustmentIds.filter((id) => confirmedAbsentCafAdjustmentVariables.includes(id)) ?? [];
-  const missingCafAdjustmentIds = aggregation?.missingCafAdjustmentIds ?? [];
   const confirmedMissingDirectVariables = structurallyAbsentVariables.filter((id) => aggregation?.variables[id] === undefined);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, confirmedMissingDirectVariables, aggregation.incompleteCafAdjustmentIds, confirmedMissingCafAdjustments, periodType) : null, [aggregation, confirmedMissingDirectVariables, confirmedMissingCafAdjustments, periodType]);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, confirmedMissingDirectVariables, periodType) : null, [aggregation, confirmedMissingDirectVariables, periodType]);
   const financialPeriod = useMemo(() => {
     if (!derivedVariables || !aggregation) return null;
     const openingVariables = { ...aggregation.openingVariables };
@@ -186,7 +183,6 @@ function BalanceImportPage() {
     setExcludedRows([]);
     setExclusionReasons({});
     setStructurallyAbsentVariables([]);
-      setConfirmedAbsentCafAdjustmentVariables([]);
     setPersistedImportId(null);
     setSourceUploaded(false);
     setPersistedStatus(null);
@@ -334,7 +330,6 @@ function BalanceImportPage() {
       setExcludedRows([]);
       setExclusionReasons({});
       setStructurallyAbsentVariables([]);
-      setConfirmedAbsentCafAdjustmentVariables([]);
       setAnalysisConfirmed(false);
       setMappingPage(0);
       toast.success("Analyse terminée. Consultez les anomalies avant toute validation.");
@@ -426,7 +421,6 @@ function BalanceImportPage() {
           periodType,
           periodMonths,
           structurallyAbsentVariables: confirmedMissingDirectVariables,
-          confirmedAbsentCafAdjustmentVariables: confirmedMissingCafAdjustments,
         },
       });
       setPersistedStatus(processed.status);
@@ -668,26 +662,25 @@ function BalanceImportPage() {
             </div>
             {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
             <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {confirmedMissingDirectVariables.length + confirmedMissingCafAdjustments.length} poste(s) confirmé(s) absent(s)</summary>
+              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {confirmedMissingDirectVariables.length} poste(s) confirmé(s) absent(s)</summary>
               <p className="mt-2 text-xs text-muted-foreground">Si le fichier est bien l'intégralité de la balance de l'entreprise pour cette période, FISFIN peut traiter à zéro les postes SYSCOHADA pour lesquels aucun compte n'est présent. Ne confirmez pas si le fichier est un extrait partiel ou si certaines classes de comptes manquent.</p>
               <label className="mt-3 flex items-start gap-2 rounded-md bg-muted/30 p-3 text-xs">
                 <input
                   type="checkbox"
                   className="mt-0.5"
-                  checked={missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id)) && missingCafAdjustmentIds.every((id) => confirmedMissingCafAdjustments.includes(id))}
-                  disabled={missingDirectVariables.length === 0 && missingCafAdjustmentIds.length === 0}
+                  checked={missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
+                  disabled={missingDirectVariables.length === 0}
                   onChange={(event) => {
                     const missingIds = missingDirectVariables.map((item) => item.id);
                     setStructurallyAbsentVariables(event.target.checked ? missingIds : []);
-                    setConfirmedAbsentCafAdjustmentVariables(event.target.checked ? missingCafAdjustmentIds : []);
                     setAnalysisConfirmed(false);
                   }}
                 />
                 <span>
                   <strong>Je confirme que cette balance est complète.</strong>
                   <span className="mt-1 block text-muted-foreground">
-                    {missingDirectVariables.length + missingCafAdjustmentIds.length > 0
-                      ? `${missingDirectVariables.length + missingCafAdjustmentIds.length} poste(s) SYSCOHADA ou ajustement(s) CAF sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
+                    {missingDirectVariables.length > 0
+                      ? `${missingDirectVariables.length} poste(s) SYSCOHADA sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
                       : "Tous les postes importables sont déjà alimentés par les comptes affectés."}
                   </span>
                 </span>
