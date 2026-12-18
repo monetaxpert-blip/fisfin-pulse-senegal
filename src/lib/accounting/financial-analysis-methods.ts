@@ -17,6 +17,7 @@ export interface HorizontalAnalysisRow {
 }
 
 export interface VerticalAnalysisRow {
+  id: string;
   label: string;
   value: number | null;
   base: number | null;
@@ -25,6 +26,7 @@ export interface VerticalAnalysisRow {
 }
 
 export interface DynamicAnalysisRow {
+  id: string;
   label: string;
   currentValue: number | null;
   previousValue: number | null;
@@ -113,6 +115,7 @@ export function buildVerticalAnalysis(current: ComparableFinancialPeriod): Verti
     const value = current.variables[spec.id] ?? null;
     const base = current.variables[spec.baseId] ?? null;
     return {
+      id: spec.id,
       label: getFinancialVariableName(spec.id),
       value,
       base,
@@ -144,6 +147,7 @@ export function buildDynamicAnalysis(
       else trend = Math.abs(changeN) > Math.abs(changeN1) ? "Accélération de la baisse" : "Ralentissement de la baisse";
     }
     return {
+      id,
       label: getFinancialVariableName(id),
       currentValue,
       previousValue,
