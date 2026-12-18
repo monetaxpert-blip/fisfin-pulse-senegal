@@ -355,7 +355,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       // jamais au mois précédent du même exercice.
       if (item.period_end >= visibleImport.period_start) return false;
       if (data.periodType === "cumulee") return previousDuration === currentDuration;
-      if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
+      if (data.periodType === "annuelle") return previousDuration === currentDuration;
       const currentEnd = new Date(visibleImport.period_end + "T00:00:00.000Z");
       return previousDuration === currentDuration && previousEnd.getUTCMonth() === currentEnd.getUTCMonth();
     });
