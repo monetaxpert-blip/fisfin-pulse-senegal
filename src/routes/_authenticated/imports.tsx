@@ -267,8 +267,8 @@ function BalanceImportPage() {
     const obsoleteMappings: Record<string, string> = {
       "758:V336": "V320",
       "781:V324": "V325",
-      "759:V320": "V324",
-      "779:V328": "V329",
+      "759:V324": "V320",
+      "779:V329": "V328",
       "213:V103": "V101",
       "679:V331": "V332",
       "2833:V103": "V104",
@@ -294,8 +294,8 @@ function BalanceImportPage() {
         const correction = sideCorrection ?? obsoleteMappings[`${line.account_number}:${existing}`] ??
           (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
             line.account_number.startsWith("781") && existing === "V324" ? "V325" :
-            line.account_number.startsWith("759") && existing === "V320" ? "V324" :
-            line.account_number.startsWith("779") && existing === "V328" ? "V329" :
+            line.account_number.startsWith("759") && existing === "V324" ? "V320" :
+            line.account_number.startsWith("779") && existing === "V329" ? "V328" :
             line.account_number.startsWith("213") && existing === "V103" ? "V101" :
             line.account_number.startsWith("679") && existing === "V331" ? "V332" :
             ["2833", "2834", "2835", "2836", "2838", "2933", "2934", "2935", "2936", "2938"].some((prefix) => line.account_number.startsWith(prefix)) && existing === "V103" ? "V104" : undefined);
