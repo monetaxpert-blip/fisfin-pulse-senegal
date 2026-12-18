@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateDynamicAnalysis,
+  DERIVED_FINANCIAL_VARIABLE_IDS,
   calculateFinancialIndicators,
   calculateHorizontalAnalysis,
   calculateVerticalAnalysis,
@@ -158,5 +159,17 @@ describe("IND028–IND029 — tableau des flux de trésorerie", () => {
     expect(indicators.IND028.value).toBe(1.25);
     expect(indicators.IND029.value).toBe(-13);
     expect(indicators.IND028.status).toBe("calcule");
+  });
+});
+
+
+describe("Derived variables are never declared structurally absent", () => {
+  it("protects calculated subtotals while keeping direct account variables eligible", () => {
+    for (const id of ["V107", "V109", "V117", "V121", "V123", "V304", "V310", "V311", "V321", "V323", "V327", "V333", "V334", "V339", "V342", "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401"]) {
+      expect(DERIVED_FINANCIAL_VARIABLE_IDS.has(id)).toBe(true);
+    }
+    expect(DERIVED_FINANCIAL_VARIABLE_IDS.has("V301")).toBe(false);
+    expect(DERIVED_FINANCIAL_VARIABLE_IDS.has("V312")).toBe(false);
+    expect(DERIVED_FINANCIAL_VARIABLE_IDS.has("V218")).toBe(false);
   });
 });
