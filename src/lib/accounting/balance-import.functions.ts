@@ -132,6 +132,26 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     }
 
     try {
+    // Invalider immédiatement l'analyse précédente : aucune validation ne peut utiliser un ancien résultat pendant le retraitement.
+    const { error: resetError } = await supabaseAdmin.from("balance_imports").update({
+      status: "brouillon",
+      file_sha256: null,
+      content_sha256: null,
+      sheet_name: null,
+      header_row: null,
+      column_mapping: {},
+      excluded_rows: [],
+      parser_version: null,
+      summary: {},
+      analysed_at: null,
+    }).eq("id", visibleImport.id);
+    if (resetError) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError.message}`);
+
+    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
+    if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
+    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id);
+    if (deleteIssuesError) throw new Error(`Impossible de préparer les anomalies de l'import : ${deleteIssuesError.message}`);
+
     const { data: sourceFile, error: downloadError } = await supabaseAdmin.storage.from("balances").download(expectedPath);
     if (downloadError || !sourceFile) throw new Error("Le fichier source privé est introuvable. Vérifiez le téléversement avant de relancer l'analyse.");
 
@@ -279,29 +299,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     });
     const contentHash = await sha256(new TextEncoder().encode(contentPayload));
 
-    // Invalidate any previous analysis before rebuilding child rows. If a request fails
-    // halfway through, the import remains a draft and cannot be validated with stale hashes
-    // or a partial set of lines from an earlier attempt.
-    const { error: resetError } = await supabaseAdmin.from("balance_imports").update({
-      status: "brouillon",
-      file_sha256: null,
-      content_sha256: null,
-      sheet_name: null,
-      header_row: null,
-      column_mapping: {},
-      excluded_rows: [],
-      parser_version: null,
-      summary: {},
-      analysed_at: null,
-    }).eq("id", visibleImport.id);
-
-    if (resetError) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError.message}`);
-
-    // Reprocessing is idempotent: child rows are rebuilt while the import is still editable.
-    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
-    if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
-    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id);
-    if (deleteIssuesError) throw new Error(`Impossible de préparer les anomalies de l'import : ${deleteIssuesError.message}`);
+    // Les lignes et anomalies ont été supprimées avant le téléchargement ; elles sont reconstruites ci-dessous.
 
     for (let offset = 0; offset < storedLines.length; offset += 500) {
       const { error } = await supabaseAdmin.from("balance_lines").insert(storedLines.slice(offset, offset + 500));
