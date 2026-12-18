@@ -307,10 +307,10 @@ export function calculateFinancialIndicators(
     const before = prior(key);
     if (!previous || before === null || now === null) return unavailable(id, [key + "_N", key + "_N-1"], "Historique N-1 absent ou donnée manquante.");
     if (before <= 0) return unavailable(id, [key + "_N", key + "_N-1"], "La valeur N-1 doit être strictement positive.", "non_applicable");
-    if (current.durationMonths !== 12 || previous.durationMonths !== 12) {
-      return unavailable(id, [key + "_N", key + "_N-1"], "Les deux exercices ne couvrent pas chacun 12 mois comparables ; croissance désactivée.", "non_applicable");
+    if (current.periodType !== previous.periodType || current.durationMonths !== previous.durationMonths) {
+      return unavailable(id, [key + "_N", key + "_N-1"], "Les périodes N et N-1 ne couvrent pas une durée et un type de balance comparables ; croissance désactivée.", "non_applicable");
     }
-    return result(id, ((now - before) / before) * 100, "calcule", [key + "_N", key + "_N-1"], "Variation relative calculée entre deux exercices de 12 mois.");
+    return result(id, ((now - before) / before) * 100, "calcule", [key + "_N", key + "_N-1"], "Variation relative calculée entre deux périodes de même nature et de même durée.");
   };
 
   out.IND001 = growth("IND001", "V310");
