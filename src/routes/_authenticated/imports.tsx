@@ -727,6 +727,7 @@ function BalanceImportPage() {
                       <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{financialStatusLabel(item.status)}</span></div>
                       <p className="mt-1 text-lg font-semibold tabular-nums">{typeof item.value === "number" ? item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : item.value ?? "Non calculable"}</p>
                       <p className="text-[11px] text-muted-foreground">{item.unit} · {getReadableFinancialFormula(id as IndicatorId)}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">{item.explanation}</p>
                     </div>
                   ))}
                 </div>
