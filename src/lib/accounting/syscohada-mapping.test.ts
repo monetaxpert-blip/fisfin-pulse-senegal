@@ -31,6 +31,13 @@ const closingMapping: BalanceColumnMapping = {
   closing_credit: 3,
 };
 
+const periodMapping: BalanceColumnMapping = {
+  account_number: 0,
+  account_label: 1,
+  period_debit: 4,
+  period_credit: 5,
+};
+
 describe("SYSCOHADA account mapping", () => {
   it("propose un mapping exact sur un libellé du référentiel sans l'appliquer automatiquement", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "411", "Clients"));
@@ -404,6 +411,30 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V342"]).toBe(71);
     expect(result.variables["V401"]).toBe(67);
     expect(result.derivedIds).toContain("V401");
+  });
+
+  it("capture les comptes 654 et 754 séparément pour le calcul de la CAFG", () => {
+    const result = aggregateMappedBalanceLines([
+      line(20, "654", "Valeurs comptables des cessions courantes d'immobilisations", { period_debit: 300, period_credit: 0 }),
+      line(21, "754", "Produits des cessions courantes d'immobilisations", { period_debit: 0, period_credit: 400 }),
+    ], {
+      mapping: periodMapping,
+      assignments: { 20: "V319", 21: "V320" },
+      periodType: "annuelle",
+    });
+    expect(result.readyToCalculate).toBe(true);
+    expect(result.variables.V654).toBe(300);
+    expect(result.variables.V754).toBe(400);
+    expect(result.variables.V319).toBe(300);
+    expect(result.variables.V320).toBe(400);
+  });
+
+  it("calcule la CAFG selon la formule SYSCOHADA fondée sur l'EBE", () => {
+    const result = deriveFinancialVariables({
+      V323: 100, V654: 3, V754: 4, V333: 10, V336: 5, V338: 2, V340: 1, V341: 2,
+      V324: 900, V326: 800, V329: 700, V332: 600, V335: 500, V337: 400,
+    });
+    expect(result.variables.V401).toBe(109);
   });
 
   it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
