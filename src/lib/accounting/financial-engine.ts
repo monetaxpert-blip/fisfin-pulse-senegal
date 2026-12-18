@@ -377,7 +377,8 @@ export function calculateFinancialIndicators(
 
   const periodDays = periodMonths && periodMonths > 0 ? periodMonths * 30 : null;
   const inventoryConsumption = sumValues(current, ["V302", "V303", "V312", "V313", "V315"]);
-  const supplierPurchases = sumValues(current, ["V302", "V303", "V312", "V313", "V314", "V315", "V316", "V317"]);
+  // Les variations de stocks (V303/V313/V315) corrigent la consommation, pas les achats facturés aux fournisseurs.
+  const supplierPurchases = sumValues(current, ["V302", "V312", "V314", "V316", "V317"]);
   const stockVariableIds = ["V111", "V112"];
   const averageStocks = stockVariableIds.map((id) => averageBalance(current, id));
   const stocks = averageStocks.every((item) => item.value !== null)
