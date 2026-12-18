@@ -118,6 +118,7 @@ export interface MappingSuggestion {
   status: "proposition" | "ambigue" | "aucune";
   suggestedVariableId: string | null;
   candidates: Array<{ id: string; label: string; confidence: string }>;
+  reason?: string;
 }
 
 const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confidence: string }> = [
