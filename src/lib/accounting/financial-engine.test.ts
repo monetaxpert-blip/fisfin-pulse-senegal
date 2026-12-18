@@ -6,6 +6,7 @@ import {
   calculateHorizontalAnalysis,
   calculateVerticalAnalysis,
   getFinancialIndicatorName,
+  getFinancialVariableName,
   getReadableFinancialFormula,
   type FinancialPeriod,
 } from "./financial-engine";
@@ -125,6 +126,11 @@ describe("FISFIN financial indicator engine", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
     expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
+    expect(getFinancialIndicatorName("IND023")).toBe("Durée moyenne de stockage des marchandises et approvisionnements");
+    expect(getReadableFinancialFormula("IND023")).toContain("Stocks de marchandises");
+    expect(getReadableFinancialFormula("IND023")).not.toContain("V111");
+    expect(getFinancialVariableName("V118")).toBe("Titres de placement");
+    expect(getFinancialVariableName("V223")).toBe("Banques, crédits de trésorerie et découverts");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
     for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
