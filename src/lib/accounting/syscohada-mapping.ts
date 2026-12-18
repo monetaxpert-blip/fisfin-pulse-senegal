@@ -335,6 +335,8 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 
 export interface VariableAggregationResult {
   variables: Record<string, number>;
+  openingVariables: Record<string, number>;
+  openingBalancesComplete: boolean;
   unmappedRows: number[];
   excludedRows: number[];
   issues: string[];
@@ -365,6 +367,10 @@ export function aggregateMappedBalanceLines(
 ): VariableAggregationResult {
   const excluded = new Set(options.excludedSourceRows ?? []);
   const variables: Record<string, number> = {};
+  const openingVariables: Record<string, number> = {};
+  const hasOpeningColumns = options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined;
+  let hasBalanceLines = false;
+  let openingBalancesComplete = hasOpeningColumns;
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -413,10 +419,26 @@ export function aggregateMappedBalanceLines(
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
+
+    if (isBalance) {
+      hasBalanceLines = true;
+      const openingDebit = line.opening_debit;
+      const openingCredit = line.opening_credit;
+      if (!hasOpeningColumns || openingDebit === null || openingCredit === null) {
+        openingBalancesComplete = false;
+      } else {
+        const openingSigned = definition.nature.startsWith("Débiteur")
+          ? openingDebit - openingCredit
+          : openingCredit - openingDebit;
+        openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
+      }
+    }
   }
 
   return {
     variables,
+    openingVariables,
+    openingBalancesComplete: hasBalanceLines && openingBalancesComplete,
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
     issues,
