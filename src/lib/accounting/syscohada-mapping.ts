@@ -23,7 +23,7 @@ const RAW_MAPPING = [
 ["V113","En-cours et produits fabriqués (stocks)",["En-cours de production","Produits finis","Produits fabriqués en stock"],"Bilan actif","Débiteur","Moyen"],
 ["V114","Fournisseurs, avances versées",["Avances fournisseurs","Acomptes versés sur commandes","Fournisseurs débiteurs"],"Bilan actif","Débiteur","Moyen"],
 ["V115","Clients",["Clients","Créances clients","Clients et comptes rattachés"],"Bilan actif","Débiteur","Élevé"],
-["V116","Autres créances",["Autres créances","Créances diverses","Débiteurs divers","État débiteur"],"Bilan actif","Débiteur","Moyen"],
+["V116","Autres créances",["Autres créances","Créances diverses","Débiteurs divers","État débiteur","Charges constatées d’avance","Charges payées d’avance"],"Bilan actif","Débiteur","Moyen"],
 ["V118","Titres de placement",["Titres de placement","Valeurs mobilières de placement","VMP"],"Bilan actif","Débiteur","Élevé"],
 ["V119","Valeurs à encaisser",["Valeurs à encaisser","Effets à l'encaissement","Chèques à encaisser"],"Bilan actif","Débiteur","Moyen"],
 ["V120","Banques, chèques postaux, caisse",["Banques","Caisse","Disponibilités","Trésorerie disponible"],"Bilan actif","Débiteur","Élevé"],
