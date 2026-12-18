@@ -361,7 +361,7 @@ export function deriveFinancialVariables(source: Record<string, number>, structu
   // Reconstitute the income statement first. On an interim trial balance, account
   // 12 (net income carried to equity) is commonly absent before year-end closing.
   derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
-  derive("V310", ["V301", "V305", "V306"]);
+  // Le chiffre d’affaires correspond aux postes TA à TD : marchandises, produits fabriqués, services et produits accessoires (707).\n  derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
   derive("V321", ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
