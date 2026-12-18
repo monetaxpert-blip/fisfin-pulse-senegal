@@ -75,7 +75,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
   IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
   IND014: { name: "Besoin en fonds de roulement d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
-  IND015: { name: "Besoin en fonds de roulement hors activités ordinaires", formula: "V110 − V216", unit: "FCFA" },
+  IND015: { name: "Besoin en fonds de roulement hors activités ordinaires", formula: "(V110+V122) − (V216+V225)", unit: "FCFA" },
   IND016: { name: "Besoin en fonds de roulement global", formula: "IND014 + IND015", unit: "FCFA" },
   IND017: { name: "Trésorerie nette", formula: "V121 − V224", unit: "FCFA" },
   IND018: { name: "Liquidité générale", formula: "(V110+V117+V121) / (V221+V224)", unit: "x" },
@@ -357,9 +357,11 @@ export function calculateFinancialIndicators(
     out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
   }
 
-  const bfrHao = get(current, "V110") !== null && get(current, "V216") !== null
-    ? result("IND015", get(current, "V110")! - get(current, "V216")!, "calcule", ["V110", "V216"], "Actif circulant HAO moins passif circulant HAO.")
-    : unavailable("IND015", ["V110", "V216"], "V110 ou V216 manquant.");
+  const haoCurrentAssets = sumValues(current, ["V110", "V122"]);
+  const haoCurrentLiabilities = sumValues(current, ["V216", "V225"]);
+  const bfrHao = haoCurrentAssets !== null && haoCurrentLiabilities !== null
+    ? result("IND015", haoCurrentAssets - haoCurrentLiabilities, "calcule", ["V110", "V122", "V216", "V225"], "Actif circulant HAO et écarts de conversion-actif moins dettes circulantes HAO et écarts de conversion-passif.")
+    : unavailable("IND015", ["V110", "V122", "V216", "V225"], "Les postes HAO et écarts de conversion ne sont pas tous renseignés ou confirmés absents.");
   out.IND015 = bfrHao;
 
   out.IND016 = out.IND014.value !== null && out.IND015.value !== null
