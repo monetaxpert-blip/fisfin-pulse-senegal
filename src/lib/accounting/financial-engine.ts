@@ -353,6 +353,12 @@ export function calculateFinancialIndicators(
     : null;
   out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
   out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
+  if (negativeClosingStockCategories.length > 0) {
+    const labels = negativeClosingStockCategories.map(getFinancialVariableName).join(", ");
+    out.IND014 = unavailable("IND014", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], `BFR d'exploitation non calculable : solde créditeur anormal à la clôture sur ${labels}. Corrigez ou reclassifiez les stocks avant interprétation.`);
+    out.IND016 = unavailable("IND016", ["IND014", "IND015"], "BFR global non calculable tant que le BFR d'exploitation dépend d'un stock créditeur anormal.");
+    out.IND018 = unavailable("IND018", ["V117", "V121", "V221", "V224"], "Liquidité générale non calculable : l'actif circulant comprend un stock créditeur anormal à la clôture.");
+  }
   out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
   out.IND022 = ratio("IND022", get(current, "V214"), get(current, "V401"), ["V214", "V401"], "positive");
 
@@ -364,6 +370,10 @@ export function calculateFinancialIndicators(
     const closing = get(current, id);
     const opening = current.openingVariables?.[id];
     return (closing !== null && closing < 0) || (isNumber(opening) && opening < 0);
+  });
+  const negativeClosingStockCategories = stockVariableIds.filter((id) => {
+    const closing = get(current, id);
+    return closing !== null && closing < 0;
   });
   const periodDays = isNumber(current.durationMonths) && current.durationMonths > 0 ? current.durationMonths * 30 : null;
   if (current.serviceBusinessWithoutStock && stocks === 0) {
