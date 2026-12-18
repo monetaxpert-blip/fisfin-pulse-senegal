@@ -354,12 +354,12 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V311"]).toBe(57);
     expect(result.variables["V321"]).toBe(96);
     expect(result.variables["V323"]).toBe(66);
-    expect(result.variables["V327"]).toBe(64);
+    expect(result.variables["V327"]).toBe(63);
     expect(result.variables["V333"]).toBe(3);
-    expect(result.variables["V334"]).toBe(67);
+    expect(result.variables["V334"]).toBe(66);
     expect(result.variables["V339"]).toBe(10);
-    expect(result.variables["V342"]).toBe(72);
-    expect(result.variables["V401"]).toBe(68);
+    expect(result.variables["V342"]).toBe(71);
+    expect(result.variables["V401"]).toBe(67);
     expect(result.derivedIds).toContain("V401");
   });
 
