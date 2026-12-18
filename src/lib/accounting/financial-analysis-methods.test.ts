@@ -48,9 +48,9 @@ describe("financial analysis methods", () => {
       variables: { V310: 100, V321: 50, V323: 20, V327: 10, V342: 5, V109: 100, V117: 100, V121: 20, V123: 200, V210: 80, V214: 60, V221: 60, V226: 200 },
     };
     const rows = buildVerticalAnalysis(current);
-    expect(rows.find((row) => row.label === "Valeur ajoutée")?.percentage).toBe(50);
-    expect(rows.find((row) => row.label === "Immobilisations nettes")?.percentage).toBe(50);
-    expect(rows.find((row) => row.label === "Capitaux propres")?.percentage).toBe(40);
+    expect(rows.find((row) => row.id === "V321")?.percentage).toBe(50);
+    expect(rows.find((row) => row.id === "V109")?.percentage).toBe(50);
+    expect(rows.find((row) => row.id === "V210")?.percentage).toBe(40);
   });
 
   it("classifies a three-period acceleration without inventing missing history", () => {
@@ -67,7 +67,7 @@ describe("financial analysis methods", () => {
       variables: { V310: 80 },
     };
     const rows = buildDynamicAnalysis(current, previous, previous2);
-    expect(rows.find((row) => row.label === "Chiffre d’affaires")?.trend).toBe("Accélération de la hausse");
-    expect(buildDynamicAnalysis(current, previous, null).find((row) => row.label === "Chiffre d’affaires")?.trend).toBe("Données insuffisantes");
+    expect(rows.find((row) => row.id === "V310")?.trend).toBe("Accélération de la hausse");
+    expect(buildDynamicAnalysis(current, previous, null).find((row) => row.id === "V310")?.trend).toBe("Données insuffisantes");
   });
 });
