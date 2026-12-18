@@ -306,6 +306,7 @@ export function getBalanceSideMapping(line: BalanceLineDraft): { variableId: str
     { prefix: "425", debitVariableId: "V116", creditVariableId: "V220", defaultVariableId: "V220" },
     { prefix: "52", debitVariableId: "V120", creditVariableId: "V223", defaultVariableId: "V120" },
     { prefix: "53", debitVariableId: "V120", creditVariableId: "V223", defaultVariableId: "V120" },
+    { prefix: "56", debitVariableId: "V120", creditVariableId: "V222", defaultVariableId: "V222" },
     { prefix: "43", debitVariableId: "V116", creditVariableId: "V219", defaultVariableId: "V219" },
     { prefix: "44", debitVariableId: "V116", creditVariableId: "V219", defaultVariableId: accountNumber.startsWith("445") ? "V116" : "V219" },
   ];
