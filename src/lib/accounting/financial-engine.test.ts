@@ -72,6 +72,24 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
   });
 
+  it("bloque la durée de stockage si une catégorie reste créditrice malgré un stock total positif", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: {
+        V111: -10,
+        V112: 50,
+        V113: 0,
+        V302: 30,
+        V312: 4,
+        V313: 0,
+        V314: 0,
+        V315: 0,
+      },
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("stocks de marchandises");
+  });
+
   it("expose des intitulés financiers lisibles à la place des identifiants techniques", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
