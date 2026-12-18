@@ -65,7 +65,7 @@ describe("FISFIN diagnostics and alerts", () => {
     const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
     const previous = calculateFinancialIndicators(previousPeriod);
     const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
-    expect(JSON.stringify(diagnostics)).not.toMatch(/\\b(?:IND|V)\\d{3}\\b/);
+    expect(JSON.stringify(diagnostics)).not.toMatch(/\b(?:IND|V)\d{3}\b/);
   });
 
   it("ne déclenche pas DR001 lorsque la base N-1 du BFR est nulle", () => {
