@@ -283,8 +283,14 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of data.structurallyAbsentVariables) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
     const financialPeriod = {
       variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
@@ -327,6 +333,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           engineVersion?: string;
           durationMonths?: number | null;
           variables?: Record<string, number | null | undefined>;
+          openingVariables?: Record<string, number | null | undefined>;
+          openingBalancesComplete?: boolean;
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
@@ -339,6 +347,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate?.variables
       ? {
           variables: previousCandidate.variables,
+          ...(previousCandidate.openingVariables ? { openingVariables: previousCandidate.openingVariables } : {}),
+          ...(previousCandidate.openingBalancesComplete === undefined ? {} : { openingBalancesComplete: previousCandidate.openingBalancesComplete }),
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
@@ -384,6 +394,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
       variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
