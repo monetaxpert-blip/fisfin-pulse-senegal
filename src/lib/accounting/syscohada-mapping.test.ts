@@ -38,8 +38,18 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
-  it("classe les écarts de réévaluation 106 en V204", () => {
-    expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+  it("classe les écarts de réévaluation 105 en V204", () => {
+    expect(suggestSyscohadaVariable(line(2, "105", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+  });
+
+  it("classe les réserves libres 106 en V205", () => {
+    expect(suggestSyscohadaVariable(line(2, "106", "Réserves libres")).suggestedVariableId).toBe("V205");
+  });
+
+  it("ne classe pas automatiquement les produits divers 758 en produits HAO", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "758", "Produits divers"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
