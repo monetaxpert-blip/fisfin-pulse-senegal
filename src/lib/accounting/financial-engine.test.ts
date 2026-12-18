@@ -368,6 +368,18 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
     expect(indicators.IND023.status).toBe("a_verifier");
   });
 
+  it("does not calculate client or supplier delays on balances that belong on the opposite side", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: {
+        V115: -5, V218: -10, V310: 100, V302: 50, V312: 10, V313: 0, V314: 0, V315: 0,
+      },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND024.status).toBe("non_applicable");
+    expect(indicators.IND025.status).toBe("non_applicable");
+  });
+
   it("does not calculate stock rotation when a stock category has a credit balance", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: -10, V112: 30, V113: 0, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
