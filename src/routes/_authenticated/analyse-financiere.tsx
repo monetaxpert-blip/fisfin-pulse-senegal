@@ -21,6 +21,7 @@ interface StoredFinancialSnapshot {
   engineVersion: string;
   durationMonths: number | null;
   variables: Record<string, number>;
+  openingVariables?: Record<string, number>;
   derivedIds?: string[];
   assumedAbsentIds?: string[];
   indicators: FinancialIndicatorSet;
@@ -367,6 +368,7 @@ function FinancialAnalysisPage() {
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
       const financialPeriod: FinancialPeriod = {
         variables: derived.variables,
+        openingVariables: aggregation.openingVariables,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
