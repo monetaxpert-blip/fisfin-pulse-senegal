@@ -490,6 +490,10 @@ export function aggregateMappedBalanceLines(
     }
     const debit = debitRaw ?? 0;
     const credit = creditRaw ?? 0;
+    if (accountNumber.startsWith("57") && credit > debit) {
+      issues.push(`Ligne ${line.source_row} : un compte de caisse ne peut pas présenter un solde créditeur à la clôture. Corrigez l'écriture ou le solde avant calcul.`);
+      continue;
+    }
     // Les variations de stocks sont des charges : leur solde débiteur augmente la charge et leur solde créditeur la diminue.
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
@@ -502,6 +506,10 @@ export function aggregateMappedBalanceLines(
       const openingCreditRaw = line.opening_credit;
       const openingDebit = openingDebitRaw ?? 0;
       const openingCredit = openingCreditRaw ?? 0;
+      if (accountNumber.startsWith("57") && openingCredit > openingDebit) {
+        issues.push(`Ligne ${line.source_row} : un compte de caisse présente un solde créditeur à l'ouverture. Vérifiez le report d'ouverture avant calcul.`);
+        continue;
+      }
       const openingSigned = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId)
         ? openingDebit - openingCredit
         : openingCredit - openingDebit;
