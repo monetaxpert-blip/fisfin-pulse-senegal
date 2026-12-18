@@ -9,7 +9,7 @@ import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, applyCafAdjustments, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
