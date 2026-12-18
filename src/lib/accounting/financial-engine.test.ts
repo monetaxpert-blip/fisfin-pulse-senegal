@@ -127,7 +127,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
     expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
-    expect(getFinancialIndicatorName("IND023")).toBe("Durée moyenne de stockage des marchandises et approvisionnements");
+    expect(getFinancialIndicatorName("IND023")).toBe("Durée moyenne de stockage des stocks d'exploitation");
     expect(getReadableFinancialFormula("IND023")).toContain("Stocks de marchandises");
     expect(getReadableFinancialFormula("IND023")).not.toContain("V111");
     expect(getFinancialVariableName("V118")).toBe("Titres de placement");
