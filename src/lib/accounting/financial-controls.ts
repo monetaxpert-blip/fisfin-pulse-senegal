@@ -138,13 +138,28 @@ export function evaluateFinancialControls(
   controls.push({
     id: "CTRL036",
     name: "Sens des soldes des stocks",
-    severity: "attention",
+    severity: "critique",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la durée de stockage.`
+      ? `Solde créditeur anormal à la clôture sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Corrigez ou reclassifiez les stocks avant validation de la balance.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
+  });
+  const openingStockBalances = ["V111", "V112", "V113"]
+    .map((id) => ({ id, value: period.openingVariables?.[id] }))
+    .filter((item): item is { id: string; value: number } => typeof item.value === "number" && Number.isFinite(item.value));
+  const negativeOpeningStocks = openingStockBalances.filter((item) => item.value < 0);
+  controls.push({
+    id: "CTRL037",
+    name: "Sens des soldes des stocks à l'ouverture",
+    severity: "attention",
+    status: openingStockBalances.length === 0 ? "non_calculable" : negativeOpeningStocks.length > 0 ? "ecart" : "ok",
+    message: negativeOpeningStocks.length > 0
+      ? `Solde créditeur anormal à l'ouverture sur : ${negativeOpeningStocks.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Les délais moyens de rotation ne sont pas interprétables.`
+      : openingStockBalances.length === 0
+        ? "Soldes d'ouverture des stocks indisponibles."
+        : "Les soldes d'ouverture des stocks sont débiteurs ou nuls.",
   });
   controls.push(evaluatePeriodComparability(period, previous));
   return controls;
