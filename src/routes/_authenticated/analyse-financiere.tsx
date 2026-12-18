@@ -350,6 +350,7 @@ function FinancialAnalysisPage() {
           durationMonths: snapshot.durationMonths ?? getPeriodDurationMonths(item.period_start, item.period_end),
           periodType,
           variables: snapshot.variables,
+          assumedAbsentIds: snapshot.assumedAbsentIds ?? [],
           indicators: snapshot.indicators,
         }];
       });
@@ -366,6 +367,7 @@ function FinancialAnalysisPage() {
               durationMonths: latestSnapshot.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
               periodType: resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis),
               variables: latestSnapshot.variables,
+              assumedAbsentIds: latestSnapshot.assumedAbsentIds ?? [],
               indicators: latestSnapshot.indicators,
             }];
         if (active) {
@@ -457,9 +459,20 @@ function FinancialAnalysisPage() {
         derivedVariableIds: derived.derivedIds,
         periodType,
       };
-      const indicators = calculateFinancialIndicators(financialPeriod);
-      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
-      const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+      const previousHistory = findComparableHistoryPoint(history, {
+        periodStart: imported.period_start,
+        periodEnd: imported.period_end,
+        periodType,
+      }, 1);
+      const previousFinancialPeriod: FinancialPeriod | undefined = previousHistory ? {
+        variables: previousHistory.variables,
+        structurallyAbsentVariables: previousHistory.assumedAbsentIds,
+        durationMonths: previousHistory.durationMonths,
+        periodType: previousHistory.periodType,
+      } : undefined;
+      const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
+      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators);
+      const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
       const controls = evaluateFinancialControls(financialPeriod, indicators);
       const blockingControls = controls.filter((control) =>
         control.severity === "critique" &&
@@ -509,6 +522,7 @@ function FinancialAnalysisPage() {
                 durationMonths: aggregation.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
                 periodType,
                 variables: derived.variables,
+                assumedAbsentIds: derived.assumedAbsentIds,
                 indicators,
               }],
           historyUnavailableCount,
