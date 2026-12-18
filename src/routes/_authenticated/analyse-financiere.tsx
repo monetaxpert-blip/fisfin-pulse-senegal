@@ -211,9 +211,10 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
     const historyRows = [
-      ["Période", "Fichier", "Version", "Chiffre d'affaires de la période", "Résultat net de la période", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
+      ["Période", "Type de balance", "Fichier", "Version", "Chiffre d'affaires de la période", "Résultat net de la période", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
       ...analysis.history.map((point) => [
         point.periodEnd,
+        point.periodType === "periodique" ? "Mois isolé" : point.periodType === "cumulee" ? "Cumul à date" : "Exercice annuel",
         point.importName,
         point.version,
         point.variables["V310"] ?? null,
