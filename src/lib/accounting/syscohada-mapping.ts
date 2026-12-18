@@ -606,7 +606,7 @@ export function deriveFinancialVariables(
 
   // If account 12 is not present, carry the calculated period result into equity.
   // An explicitly absent V207 must not erase a result that can be reconstructed.
-  if (periodType === "periodique") missingIds.push("V207");
+  if (periodType === "periodique" && variables["V207"] === undefined) missingIds.push("V207");
   else derive("V207", ["V342"]);
 
   derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
