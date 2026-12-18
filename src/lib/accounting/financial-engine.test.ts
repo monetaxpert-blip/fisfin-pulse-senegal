@@ -87,7 +87,7 @@ describe("FISFIN financial indicator engine", () => {
     });
     expect(indicators.IND023.value).toBeNull();
     expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND023.explanation).toContain("stocks de marchandises");
+    expect(indicators.IND023.explanation).toContain("Stocks de marchandises");
   });
 
   it("expose des intitulés financiers lisibles à la place des identifiants techniques", () => {
