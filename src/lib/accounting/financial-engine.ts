@@ -78,8 +78,8 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND015: { name: "Besoin en fonds de roulement hors activités ordinaires", formula: "V110 − V216", unit: "FCFA" },
   IND016: { name: "Besoin en fonds de roulement global", formula: "IND014 + IND015", unit: "FCFA" },
   IND017: { name: "Trésorerie nette", formula: "V121 − V224", unit: "FCFA" },
-  IND018: { name: "Liquidité générale", formula: "(V117+V121) / (V221+V224)", unit: "x" },
-  IND019: { name: "Liquidité réduite", formula: "(V117−V111−V112−V113+V121) / (V221+V224)", unit: "x" },
+  IND018: { name: "Liquidité générale", formula: "(V110+V117+V121) / (V221+V224)", unit: "x" },
+  IND019: { name: "Liquidité réduite", formula: "(V110+V117−V111−V112−V113+V121) / (V221+V224)", unit: "x" },
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "(V211+V212) / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "(V211+V212) / (V401 × 12 / durée en mois)", unit: "années" },
@@ -372,12 +372,12 @@ export function calculateFinancialIndicators(
   out.IND017 = tn;
 
   const shortLiabilities = get(current, "V221") !== null && get(current, "V224") !== null ? get(current, "V221")! + get(current, "V224")! : null;
-  const currentAssets = get(current, "V117") !== null && get(current, "V121") !== null ? get(current, "V117")! + get(current, "V121")! : null;
-  out.IND018 = ratio("IND018", currentAssets, shortLiabilities, ["V117", "V121", "V221", "V224"], "positive");
-  const quickAssets = ["V117", "V111", "V112", "V113", "V121"].every((key) => get(current, key) !== null)
-    ? get(current, "V117")! - get(current, "V111")! - get(current, "V112")! - get(current, "V113")! + get(current, "V121")!
+  const currentAssets = sumValues(current, ["V110", "V117", "V121"]);
+  out.IND018 = ratio("IND018", currentAssets, shortLiabilities, ["V110", "V117", "V121", "V221", "V224"], "positive");
+  const quickAssets = ["V110", "V117", "V111", "V112", "V113", "V121"].every((key) => get(current, key) !== null)
+    ? get(current, "V110")! + get(current, "V117")! - get(current, "V111")! - get(current, "V112")! - get(current, "V113")! + get(current, "V121")!
     : null;
-  out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
+  out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V110", "V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
   out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
   const interestBearingDebt = sumValues(current, ["V211", "V212"]);
   out.IND021 = ratio("IND021", interestBearingDebt, get(current, "V210"), ["V211", "V212", "V210"], "positive");
@@ -387,7 +387,7 @@ export function calculateFinancialIndicators(
     : null;
   out.IND022 = periodMonths && periodMonths > 0
     ? ratio("IND022", interestBearingDebt, annualizedCaf, ["V211", "V212", "V401"], "positive")
-    : unavailable("IND022", ["V214", "V401"], "La durée de la période est inconnue ; la CAF ne peut pas être annualisée pour exprimer un délai en années.");
+    : unavailable("IND022", ["V211", "V212", "V401"], "La durée de la période est inconnue ; la CAF ne peut pas être annualisée pour exprimer un délai en années.");
 
   const periodDays = periodMonths && periodMonths > 0 ? periodMonths * 30 : null;
   const inventoryConsumption = sumValues(current, ["V302", "V303", "V312", "V313", "V315"]);
@@ -490,7 +490,7 @@ export function calculateFinancialIndicators(
   const cafReviewReasons = [...(current.cafReviewReasons ?? [])];
   if (cafReviewReasons.length > 0) {
     const explanation = `CAFG non calculable : ${[...new Set(cafReviewReasons)].join(" ")}`;
-    out.IND022 = unavailable("IND022", ["V214", "V401"], explanation);
+    out.IND022 = unavailable("IND022", ["V211", "V212", "V401"], explanation);
     out.IND030 = unavailable("IND030", ["V401", "V310"], explanation);
   }
 
