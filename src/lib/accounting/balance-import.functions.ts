@@ -66,6 +66,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
     if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
+    const expectedPeriodType = visibleImport.balance_type === "annuelle"
+      ? "annuelle"
+      : visibleImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
+    if (data.periodType !== expectedPeriodType) {
+      throw new Error("Le type de période transmis ne correspond pas aux caractéristiques enregistrées de l'import.");
+    }
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
     if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
       throw new Error("Le format déclaré ne correspond pas à l’extension du fichier source.");
@@ -259,7 +265,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ...data.mapping,
       variableAssignments: data.variableAssignments,
       periodType: data.periodType,
-      periodMonths: data.periodMonths ?? null,
+      periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
