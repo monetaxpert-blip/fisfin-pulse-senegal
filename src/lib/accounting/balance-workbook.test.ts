@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import {
+  countInclusiveMonths,
   inspectBalanceWorkbook,
   parseBalanceWorksheet,
   parseFrenchNumber,
@@ -19,6 +20,20 @@ const mapping: BalanceColumnMapping = {
   period_debit: 2,
   period_credit: 3,
 };
+
+describe("Durée des périodes comptables", () => {
+  it("compte les mois inclusifs, y compris les exercices décalés ou raccourcis", () => {
+    expect(countInclusiveMonths("2026-01-01", "2026-12-31")).toBe(12);
+    expect(countInclusiveMonths("2026-04-01", "2027-03-31")).toBe(12);
+    expect(countInclusiveMonths("2026-07-01", "2026-12-31")).toBe(6);
+    expect(countInclusiveMonths("2026-01-01", "2026-01-31")).toBe(1);
+  });
+
+  it("refuse des dates invalides ou inversées", () => {
+    expect(countInclusiveMonths("2026-02-30", "2026-03-31")).toBeNull();
+    expect(countInclusiveMonths("2026-04-01", "2026-03-31")).toBeNull();
+  });
+});
 
 describe("parseFrenchNumber", () => {
   it("lit les formats français avec espaces et virgule décimale", () => {
