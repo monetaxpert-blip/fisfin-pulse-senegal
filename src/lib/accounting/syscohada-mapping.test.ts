@@ -131,6 +131,26 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables.V327).toBe(70);
   });
 
+  it("conserve les soldes d'ouverture pour calculer les moyennes de bilan", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "311", "Stocks de marchandises", {
+        opening_debit: 100, opening_credit: 0,
+        closing_debit: 150, closing_credit: 0,
+      }),
+    ], {
+      mapping: {
+        opening_debit: 0, opening_credit: 1,
+        closing_debit: 2, closing_credit: 3,
+      },
+      assignments: { 2: "V111" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(aggregation.openingBalancesComplete).toBe(true);
+    expect(aggregation.openingVariables.V111).toBe(100);
+    expect(aggregation.variables.V111).toBe(150);
+  });
+
   it("permet de calculer les mouvements de résultat d'une balance mensuelle périodique", () => {
     const aggregation = aggregateMappedBalanceLines([
       line(2, "701", "Ventes de marchandises", {
