@@ -5,6 +5,8 @@ import {
   calculateFinancialIndicators,
   calculateHorizontalAnalysis,
   calculateVerticalAnalysis,
+  getFinancialIndicatorName,
+  getReadableFinancialFormula,
   type FinancialPeriod,
 } from "./financial-engine";
 
