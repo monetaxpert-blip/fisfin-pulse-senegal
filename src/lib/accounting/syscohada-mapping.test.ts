@@ -263,9 +263,9 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V207");
   });
 
-  it("classe les constructions en immobilisations corporelles et non incorporelles", () => {
-    const suggestion = suggestSyscohadaVariable(line(4, "213", "Constructions"));
-    expect(suggestion.suggestedVariableId).toBe("V103");
+  it("classe les constructions en immobilisations corporelles et les logiciels en incorporelles", () => {
+    expect(suggestSyscohadaVariable(line(4, "231", "Constructions")).suggestedVariableId).toBe("V103");
+    expect(suggestSyscohadaVariable(line(5, "213", "Logiciels")).suggestedVariableId).toBe("V101");
   });
 
   it.each([
@@ -276,7 +276,6 @@ describe("SYSCOHADA account mapping", () => {
     ["291", "Dépréciations des immobilisations incorporelles", "V101"],
     ["293", "Dépréciations des bâtiments", "V103"],
     ["294", "Dépréciations du matériel", "V105"],
-    ["295", "Dépréciations du matériel de transport", "V106"],
     ["391", "Dépréciations des stocks de marchandises", "V111"],
     ["392", "Dépréciations des stocks de matières premières", "V112"],
     ["394", "Dépréciations des produits en cours", "V113"],
@@ -321,8 +320,15 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe(variableId);
   });
 
-  it("ne force pas une affectation d'amortissement lorsque le sous-compte et le libellé se contredisent", () => {
+  it("demande une confirmation lorsque le sous-compte d'amortissement et le libellé se contredisent", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "2813", "Amortissements constructions"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V103"]);
+  });
+
+  it("ne classe pas automatiquement les dépréciations d'avances sur immobilisations dans le matériel de transport", () => {
+    const suggestion = suggestSyscohadaVariable(line(6, "295", "Dépréciations du matériel de transport"));
     expect(suggestion.status).toBe("aucune");
     expect(suggestion.suggestedVariableId).toBeNull();
   });
@@ -413,7 +419,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
-  it("refuse de calculer un compte de résultat annuel à partir d'un seul mois isolé", () => {
+  it("calcule les mouvements du compte de résultat pour une balance mensuelle isolée", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "701", "Ventes de marchandises", { period_credit: 100 }),
     ], {
@@ -421,8 +427,10 @@ describe("SYSCOHADA account mapping", () => {
       assignments: { 2: "V301" },
       periodType: "periodique",
     });
-    expect(result.issues[0]).toContain("mouvement mensuel isolé");
-    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues).toEqual([]);
+    expect(result.readyToCalculate).toBe(true);
+    expect(result.durationMonths).toBe(1);
+    expect(result.variables.V301).toBe(100);
   });
 
   it("conserve la durée réelle d'un exercice annuel raccourci", () => {
@@ -508,8 +516,8 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V304"]).toBe(55);
     expect(result.variables["V310"]).toBe(153);
     expect(result.variables["V311"]).toBe(57);
-    expect(result.variables["V321"]).toBe(95);
-    expect(result.variables["V323"]).toBe(65);
+    expect(result.variables["V321"]).toBe(96);
+    expect(result.variables["V323"]).toBe(66);
     expect(result.variables["V327"]).toBe(63);
     expect(result.variables["V333"]).toBe(3);
     expect(result.variables["V334"]).toBe(66);
