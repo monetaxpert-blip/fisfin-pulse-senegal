@@ -135,6 +135,24 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.tftProvided).toBe(false);
   });
 
+  it.each([
+    ["V303", 25, 0, 25],
+    ["V303", 0, 25, -25],
+    ["V313", 12, 0, 12],
+    ["V313", 0, 12, -12],
+    ["V315", 7, 0, 7],
+    ["V315", 0, 7, -7],
+  ])("conserve la convention débit moins crédit pour les variations de stock %s", (variableId, debit, credit, expected) => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "603", "Variation de stock", { period_debit: debit, period_credit: credit }),
+    ], {
+      mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
+      assignments: { 2: variableId },
+      periodType: "annuelle",
+    });
+    expect(result.variables[variableId]).toBe(expected);
+  });
+
   it("conserve le signe des comptes créditeurs ou débiteurs selon le signe", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "12", "Report à nouveau", { closing_debit: 50, closing_credit: 40 }),
@@ -244,7 +262,7 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V224"]).toBe(5);
     expect(result.variables["V226"]).toBe(161);
     expect(result.variables["V304"]).toBe(55);
-    expect(result.variables["V310"]).toBe(150);
+    expect(result.variables["V310"]).toBe(153);
     expect(result.variables["V311"]).toBe(57);
     expect(result.variables["V321"]).toBe(95);
     expect(result.variables["V323"]).toBe(65);
@@ -255,6 +273,16 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V342"]).toBe(71);
     expect(result.variables["V401"]).toBe(67);
     expect(result.derivedIds).toContain("V401");
+  });
+
+  it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
+    const result = deriveFinancialVariables({
+      V301: 100,
+      V305: 20,
+      V306: 30,
+      V309: 7,
+    });
+    expect(result.variables["V310"]).toBe(157);
   });
 
   it("ne remplace pas les composantes manquantes par zéro", () => {
