@@ -76,7 +76,7 @@ describe("FISFIN — référence numérique du classeur maître", () => {
     expect(controls.find((item) => item.id === "CTRL017")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL018")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
-    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("non_calculable");
+    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL020")?.status).toBe("non_applicable");
   });
 });
