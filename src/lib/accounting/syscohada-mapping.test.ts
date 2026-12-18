@@ -359,8 +359,29 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V334"]).toBe(66);
     expect(result.variables["V339"]).toBe(10);
     expect(result.variables["V342"]).toBe(71);
-    expect(result.variables["V401"]).toBe(67);
+    expect(result.variables["V401"]).toBe(64);
     expect(result.derivedIds).toContain("V401");
+  });
+
+  it("signale les cessions courantes qui nécessitent un retraitement CAF distinct", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "6541", "Valeur comptable des cessions courantes", { period_debit: 100, period_credit: 0 }),
+      line(3, "7541", "Produits des cessions courantes", { period_debit: 0, period_credit: 200 }),
+    ], {
+      mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
+      assignments: { 2: "V319", 3: "V320" },
+      periodType: "annuelle",
+    });
+    expect(result.cafReviewReasons).toHaveLength(2);
+    expect(result.cafReviewReasons.join(" ")).toContain("654");
+    expect(result.cafReviewReasons.join(" ")).toContain("754");
+  });
+
+  it("ne calcule pas la CAF lorsque les postes HAO ne sont ni renseignés ni confirmés absents", () => {
+    const result = deriveFinancialVariables({
+      V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V325: 0, V330: 0, V337: 0, V335: 0,
+    });
+    expect(result.variables.V401).toBeUndefined();
   });
 
   it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
