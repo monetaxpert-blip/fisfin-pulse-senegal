@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateFinancialIndicators, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
+import { calculateFinancialIndicators, isFinancialVariableAffectedByAssumptions, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "./financial-insights";
 
 function indicator(value: number | null): FinancialValue {
@@ -114,7 +114,8 @@ describe("FISFIN diagnostics and alerts", () => {
     };
     const indicators = calculateFinancialIndicators(uncertainPeriod, previousPeriod);
     const alerts = evaluateFinancialAlerts(uncertainPeriod, previousPeriod, indicators, []);
-    expect(alerts.some((item) => item.sourceId === "IND008")).toBe(false);
+    expect(isFinancialVariableAffectedByAssumptions("V342", uncertainPeriod)).toBe(true);
+    expect(alerts.some((item) => item.id === "AL006")).toBe(false);
   });
 
   it("n'émet pas d'alerte TFT lorsque le tableau des flux est absent", () => {
