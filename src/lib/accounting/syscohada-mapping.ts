@@ -205,6 +205,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "61", id: "V316", confidence: "Élevé" },
   { prefix: "62", id: "V317", confidence: "Élevé" },
   { prefix: "63", id: "V317", confidence: "Élevé" },
+  { prefix: "641", id: "V322", confidence: "Élevé" },
+  { prefix: "645", id: "V322", confidence: "Élevé" },
   { prefix: "64", id: "V318", confidence: "Élevé" },
   { prefix: "659", id: "V319", confidence: "Élevé" },
   { prefix: "65", id: "V319", confidence: "Élevé" },
@@ -260,35 +262,48 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     .filter((rule) => accountNumber.startsWith(rule.prefix))
     .sort((a, b) => b.prefix.length - a.prefix.length)[0];
 
-  if (codeRule) {
-    const definition = VARIABLE_BY_ID.get(codeRule.id);
-    if (definition) {
+  const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase()) &&
+    (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+  const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\s\-–:/.]+/, "") : rawLabel);
+  const matches = SYSCOHADA_VARIABLES.filter((item) =>
+    item.statement !== "TFT" &&
+    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
+  );
+  const labelCandidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
+  const codeDefinition = codeRule ? VARIABLE_BY_ID.get(codeRule.id) : undefined;
+
+  // Les préfixes génériques (deux chiffres) peuvent être affinés par un libellé
+  // exact. Les règles de comptes spécifiques (trois chiffres ou plus) restent
+  // prioritaires pour éviter qu'un intitulé imprécis détourne un compte connu.
+  if (codeRule && codeDefinition) {
+    if (codeRule.prefix.length <= 2 && labelCandidates.length === 1) {
+      const candidate = labelCandidates[0]!;
       return {
         sourceRow: line.source_row,
         accountNumber: line.account_number,
         accountLabel: line.account_label,
         status: "proposition",
-        suggestedVariableId: definition.id,
-        candidates: [{ id: definition.id, label: definition.label, confidence: codeRule.confidence }],
+        suggestedVariableId: candidate.id,
+        candidates: [candidate],
       };
     }
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "proposition",
+      suggestedVariableId: codeDefinition.id,
+      candidates: [{ id: codeDefinition.id, label: codeDefinition.label, confidence: codeRule.confidence }],
+    };
   }
 
-  const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase()) &&
-    (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
-  const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel);
-  const matches = SYSCOHADA_VARIABLES.filter((item) =>
-    item.statement !== "TFT" &&
-    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
-  );
-  const candidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
   return {
     sourceRow: line.source_row,
     accountNumber: line.account_number,
     accountLabel: line.account_label,
-    status: candidates.length === 1 ? "proposition" : candidates.length > 1 ? "ambigue" : "aucune",
-    suggestedVariableId: candidates.length === 1 ? candidates[0]!.id : null,
-    candidates,
+    status: labelCandidates.length === 1 ? "proposition" : labelCandidates.length > 1 ? "ambigue" : "aucune",
+    suggestedVariableId: labelCandidates.length === 1 ? labelCandidates[0]!.id : null,
+    candidates: labelCandidates,
   };
 }
 
