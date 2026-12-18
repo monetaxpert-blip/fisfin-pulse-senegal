@@ -26,6 +26,29 @@ export const Route = createFileRoute("/_authenticated/imports")({
 });
 
 const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
+function importStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    brouillon: "Brouillon",
+    analyse: "Analysée",
+    valide: "Validée",
+    remplace: "Remplacée",
+    archive: "Retirée",
+    abandonne: "Abandonnée",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
+}
+
+function financialStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    a_verifier: "À vérifier",
+    non_pertinent: "Non pertinent",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
+}
+
 
 const fields: { key: BalanceColumn; label: string; required?: boolean; aliases: RegExp }[] = [
   { key: "account_number", label: "Numéro de compte", required: true, aliases: /num.*compte|compte.*num|code.*compte|account.*number|^compte$/i },
@@ -688,7 +711,7 @@ function BalanceImportPage() {
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {Object.entries(indicators).map(([id, item]) => (
                     <div key={id} className="rounded-lg bg-muted/30 p-3">
-                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{item.status.replaceAll("_", " ")}</span></div>
+                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{financialStatusLabel(item.status)}</span></div>
                       <p className="mt-1 text-lg font-semibold tabular-nums">{typeof item.value === "number" ? item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : item.value ?? "Non calculable"}</p>
                       <p className="text-[11px] text-muted-foreground">{item.unit} · {getReadableFinancialFormula(id as IndicatorId)}</p>
                     </div>
