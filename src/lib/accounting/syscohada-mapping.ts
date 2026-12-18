@@ -426,8 +426,6 @@ export function aggregateMappedBalanceLines(
   const issues: string[] = [];
   let currentDisposalBookValue = 0;
   let currentDisposalProceeds = 0;
-  let currentDisposalBookValueAvailable = true;
-  let currentDisposalProceedsAvailable = true;
   const excludedCurrentDisposalBookValue = lines.some((line) => excluded.has(line.source_row) && line.account_number.trim().startsWith("654"));
   const excludedCurrentDisposalProceeds = lines.some((line) => excluded.has(line.source_row) && line.account_number.trim().startsWith("754"));
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -504,8 +502,8 @@ export function aggregateMappedBalanceLines(
     }
   }
 
-  if (!excludedCurrentDisposalBookValue && currentDisposalBookValueAvailable) variables.V654 = currentDisposalBookValue;
-  if (!excludedCurrentDisposalProceeds && currentDisposalProceedsAvailable) variables.V754 = currentDisposalProceeds;
+  if (!excludedCurrentDisposalBookValue) variables.V654 = currentDisposalBookValue;
+  if (!excludedCurrentDisposalProceeds) variables.V754 = currentDisposalProceeds;
 
   return {
     variables,
