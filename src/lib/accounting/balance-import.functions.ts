@@ -98,6 +98,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       throw new Error("La taille du fichier source est invalide.");
     }
 
+    const expectedFileHash = visibleImport.file_sha256;
     const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.${data.fileType}`;
     if (visibleImport.file_path && visibleImport.file_path !== expectedPath) {
       throw new Error("Le chemin du fichier source ne correspond pas à cet import.");
@@ -113,6 +114,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     const fileBytes = new Uint8Array(await sourceFile.arrayBuffer());
     const fileHash = await sha256(fileBytes);
+    if (expectedFileHash && expectedFileHash !== fileHash) {
+      throw new Error("L’empreinte SHA-256 du fichier source a changé depuis son premier contrôle. Cet import ne peut pas être réanalysé avec un fichier différent.");
+    }
     const parsed = parseBalanceWorksheet(fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength), {
       sheetName: data.sheetName,
       headerRow: data.headerRow,
