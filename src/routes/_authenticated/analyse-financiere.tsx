@@ -482,7 +482,7 @@ function FinancialAnalysisPage() {
 
       {analysis.isRecalculatedPreview && (
         <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
-          Cette analyse a été recalculée localement avec le moteur financier 1.3.0 à partir de la balance enregistrée. Elle n'est pas encore enregistrée : réimportez et remplacez cette balance pour actualiser les résultats conservés et le tableau de bord.
+          Cette analyse a été recalculée localement avec le moteur financier {FINANCIAL_ENGINE_VERSION} à partir de la balance enregistrée. Elle n'est pas encore enregistrée : réimportez et remplacez cette balance pour actualiser les résultats conservés et le tableau de bord.
         </p>
       )}
 
