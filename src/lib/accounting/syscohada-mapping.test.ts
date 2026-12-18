@@ -429,6 +429,26 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables.V320).toBe(400);
   });
 
+  it("ne fabrique pas la CAFG lorsqu'une cession courante est explicitement exclue", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(22, "654", "Valeurs comptables des cessions courantes", { period_debit: 300, period_credit: 0 }),
+      line(23, "754", "Produits des cessions courantes", { period_debit: 0, period_credit: 400 }),
+    ], {
+      mapping: periodMapping,
+      assignments: { 23: "V320" },
+      excludedSourceRows: [22],
+      exclusionReasons: { 22: "Compte exclu après vérification" },
+      periodType: "annuelle",
+    });
+    const derived = deriveFinancialVariables({
+      ...aggregation.variables,
+      V323: 100, V333: 10, V336: 5, V338: 2, V340: 1, V341: 2,
+    });
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(derived.variables.V401).toBeUndefined();
+    expect(derived.missingIds).toContain("V401");
+  });
+
   it("calcule la CAFG selon la formule SYSCOHADA fondée sur l'EBE", () => {
     const result = deriveFinancialVariables({
       V323: 100, V654: 3, V754: 4, V333: 10, V336: 5, V338: 2, V340: 1, V341: 2,
