@@ -77,9 +77,14 @@ function AuthPage() {
     const email = emailSchema.safeParse(f.get("email"));
     if (!email.success) return toast.error(email.error.issues[0]!.message);
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.data, password: String(f.get("password") ?? "") });
-    setBusy(false);
-    if (error) toast.error(authErrorMessage(error.message));
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.data, password: String(f.get("password") ?? "") });
+      if (error) toast.error(authErrorMessage(error.message));
+    } catch {
+      toast.error("Connexion impossible pour le moment. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onSignUp(e: FormEvent<HTMLFormElement>) {
@@ -92,14 +97,19 @@ function AuthPage() {
     if (err && !err.success) return toast.error(err.error.issues[0]!.message);
     if (f.get("password") !== f.get("confirm")) return toast.error("Les mots de passe ne correspondent pas.");
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: email.data!,
-      password: pwd.data!,
-      options: { emailRedirectTo: window.location.origin + target, data: { full_name: name.data } },
-    });
-    setBusy(false);
-    if (error) return toast.error(authErrorMessage(error.message));
-    if (!data.session) setSent(`Un e-mail de confirmation a été envoyé à ${email.data}. Cliquez sur le lien pour activer votre compte.`);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.data!,
+        password: pwd.data!,
+        options: { emailRedirectTo: window.location.origin + target, data: { full_name: name.data } },
+      });
+      if (error) return toast.error(authErrorMessage(error.message));
+      if (!data.session) setSent(`Un e-mail de confirmation a été envoyé à ${email.data}. Cliquez sur le lien pour activer votre compte.`);
+    } catch {
+      toast.error("Création du compte impossible pour le moment. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onForgot(e: FormEvent<HTMLFormElement>) {
@@ -107,10 +117,15 @@ function AuthPage() {
     const email = emailSchema.safeParse(new FormData(e.currentTarget).get("email"));
     if (!email.success) return toast.error(email.error.issues[0]!.message);
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: `${window.location.origin}/reset-password` });
-    setBusy(false);
-    if (error) return toast.error(authErrorMessage(error.message));
-    setSent(`Si un compte existe pour ${email.data}, un lien de réinitialisation vient d'être envoyé.`);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: `${window.location.origin}/reset-password` });
+      if (error) return toast.error(authErrorMessage(error.message));
+      setSent(`Si un compte existe pour ${email.data}, un lien de réinitialisation vient d'être envoyé.`);
+    } catch {
+      toast.error("Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
