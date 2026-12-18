@@ -288,7 +288,35 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
     const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators, previousIndicators);
     const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
-    const financialControls = evaluateFinancialControls(financialPeriod, indicators);
+    const financialControls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
+    // Les écarts de cohérence sont persistés comme anomalies métier :
+    // une incohérence critique bloque la validation, une anomalie d'attention
+    // doit être explicitement confirmée par l'utilisateur.
+    const financialControlIssues = financialControls
+      .filter((control) => control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable"))
+      .map((control) => ({
+        import_id: visibleImport.id,
+        company_id: visibleImport.company_id,
+        source_row: null,
+        code: control.id,
+        severity: control.severity === "critique" ? "bloquant" as const : "a_verifier" as const,
+        message: control.message,
+        details: JSON.parse(JSON.stringify({
+          controlName: control.name,
+          status: control.status,
+          expected: control.expected ?? null,
+          actual: control.actual ?? null,
+          difference: control.difference ?? null,
+        })) as NonNullable<Json>,
+      }));
+    if (financialControlIssues.length > 0) {
+      const { error: controlIssueError } = await supabaseAdmin
+        .from("balance_import_issues")
+        .insert(financialControlIssues);
+      if (controlIssueError) throw new Error("Impossible d'enregistrer les contrôles financiers : " + controlIssueError.message);
+    }
+    const blockingFinancialControls = financialControlIssues.some((issue) => issue.severity === "bloquant");
+    const allPersistedIssues = [...issues, ...financialControlIssues];
     const financialSnapshot = {
       engineVersion: FINANCIAL_ENGINE_VERSION,
       calculatedAt: new Date().toISOString(),
@@ -303,8 +331,8 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       diagnostics,
       alerts,
       controls: financialControls,
-      ready: aggregation.readyToCalculate,
-      issues: aggregation.issues,
+      ready: aggregation.readyToCalculate && !blockingFinancialControls,
+      issues: [...aggregation.issues, ...financialControlIssues.map((issue) => issue.message)],
     };
 
     const summary = {
@@ -312,9 +340,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       importedLines: storedLines.length,
       includedLines: activeLines.length,
       excludedLines: storedLines.length - activeLines.length,
-      blockingIssues: issues.filter((issue) => issue.severity === "bloquant").length,
-      reviewIssues: issues.filter((issue) => issue.severity === "a_verifier").length,
-      warningIssues: issues.filter((issue) => issue.severity === "avertissement").length,
+      blockingIssues: allPersistedIssues.filter((issue) => issue.severity === "bloquant").length,
+      reviewIssues: allPersistedIssues.filter((issue) => issue.severity === "a_verifier").length,
+      warningIssues: allPersistedIssues.filter((issue) => issue.severity === "avertissement").length,
       mappedRows: Object.keys(assignments).length,
       unmappedRows: aggregation.unmappedRows.length,
       durationMonths: aggregation.durationMonths,
