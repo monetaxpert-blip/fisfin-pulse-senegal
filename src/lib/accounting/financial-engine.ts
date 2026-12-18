@@ -165,6 +165,10 @@ export function getFinancialIndicatorName(id: IndicatorId): string {
   return DEFINITIONS[id].name;
 }
 
+export function getFinancialVariableName(id: string): string {
+  return FINANCIAL_VARIABLE_LABELS[id] ?? id;
+}
+
 export function getReadableFinancialFormula(id: IndicatorId): string {
   return DEFINITIONS[id].formula.replace(
     /\b(V\d{3})(_N-1|_N)?\b|\b(IND\d{3})\b/g,
