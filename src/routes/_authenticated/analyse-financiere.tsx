@@ -487,7 +487,7 @@ function FinancialAnalysisPage() {
       )}
 
       {!analysis.ready && <Panel title="Analyse incomplète" icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}>
-        <p className="text-sm text-muted-foreground">La balance validée ne peut pas être recalculée avec les paramètres enregistrés. Les indicateurs ci-dessous sont présentés avec leurs statuts, sans compléter artificiellement les données.</p>
+        <p className="text-sm text-muted-foreground">L'analyse présente des réserves bloquantes ou des postes qui ne sont pas confirmés comme absents. Les indicateurs ci-dessous conservent leurs statuts et leurs limites, sans compléter artificiellement les données.</p>
         {analysis.issues.map((issue, index) => <p key={index} className="mt-2 text-xs text-amber-700">{issue}</p>)}
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
