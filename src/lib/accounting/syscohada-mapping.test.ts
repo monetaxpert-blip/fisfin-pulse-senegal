@@ -135,6 +135,24 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.tftProvided).toBe(false);
   });
 
+  it.each([
+    ["V303", 25, 0, 25],
+    ["V303", 0, 25, -25],
+    ["V313", 12, 0, 12],
+    ["V313", 0, 12, -12],
+    ["V315", 7, 0, 7],
+    ["V315", 0, 7, -7],
+  ])("conserve la convention débit moins crédit pour les variations de stock %s", (variableId, debit, credit, expected) => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "603", "Variation de stock", { period_debit: debit, period_credit: credit }),
+    ], {
+      mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
+      assignments: { 2: variableId },
+      periodType: "annuelle",
+    });
+    expect(result.variables[variableId]).toBe(expected);
+  });
+
   it("conserve le signe des comptes créditeurs ou débiteurs selon le signe", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "12", "Report à nouveau", { closing_debit: 50, closing_credit: 40 }),
