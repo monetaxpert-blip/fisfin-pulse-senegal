@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { processBalanceImport } from "@/lib/accounting/balance-import.functions";
+
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
@@ -12,11 +13,12 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohada
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
-import type {
-  BalanceColumn,
-  BalanceColumnMapping,
-  ParseBalanceResult,
-  WorkbookInspection,
+import {
+  countInclusiveMonths,
+  type BalanceColumn,
+  type BalanceColumnMapping,
+  type ParseBalanceResult,
+  type WorkbookInspection,
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
@@ -25,6 +27,30 @@ export const Route = createFileRoute("/_authenticated/imports")({
 });
 
 const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
+function importStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    brouillon: "Brouillon",
+    analyse: "Analysée",
+    valide: "Validée",
+    remplace: "Remplacée",
+    archive: "Retirée",
+    retire: "Retirée",
+    abandonne: "Abandonnée",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
+}
+
+function financialStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    a_verifier: "À vérifier",
+    non_pertinent: "Non pertinent",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
+}
+
 
 const fields: { key: BalanceColumn; label: string; required?: boolean; aliases: RegExp }[] = [
   { key: "account_number", label: "Numéro de compte", required: true, aliases: /num.*compte|compte.*num|code.*compte|account.*number|^compte$/i },
@@ -112,15 +138,19 @@ function BalanceImportPage() {
     excludedSourceRows: excludedRows,
     exclusionReasons,
     periodType,
-    ...(periodType === "cumulee" ? { periodMonths } : {}),
+    ...(periodType === "annuelle"
+      ? { periodMonths: countInclusiveMonths(ws.activeFiscalYear?.start_date ?? "", ws.activeFiscalYear?.end_date ?? "") ?? 12 }
+      : periodType === "cumulee" ? { periodMonths } : {}),
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
-  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls]);
+  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
+    openingVariables: aggregation.openingVariables,
     ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
+    derivedVariableIds: derivedVariables.derivedIds,
   } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
@@ -233,19 +263,38 @@ function BalanceImportPage() {
     if (!result) return;
     const next = { ...assignments };
     let applied = 0;
+    let correctedLegacy = 0;
+    const obsoleteMappings: Record<string, string> = {
+      "758:V336": "V320",
+      "781:V324": "V325",
+      "759:V320": "V324",
+      "779:V328": "V329",
+    };
     for (const line of result.lines) {
-      if (excludedRows.includes(line.source_row) || next[line.source_row]) continue;
+      if (excludedRows.includes(line.source_row)) continue;
       const suggestion = suggestSyscohadaVariable(line);
       const candidate = suggestion.candidates[0];
-      if (suggestion.status === "proposition" && candidate?.confidence === "Élevé") {
-        next[line.source_row] = candidate.id;
-        applied += 1;
+      if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé") continue;
+      const existing = next[line.source_row];
+      if (existing) {
+        const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
+          (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
+            line.account_number.startsWith("781") && existing === "V324" ? "V325" :
+            line.account_number.startsWith("759") && existing === "V320" ? "V324" :
+            line.account_number.startsWith("779") && existing === "V328" ? "V329" : undefined);
+        if (correction === candidate.id) {
+          next[line.source_row] = candidate.id;
+          correctedLegacy += 1;
+        }
+        continue;
       }
+      next[line.source_row] = candidate.id;
+      applied += 1;
     }
     setAssignments(next);
     setStructurallyAbsentVariables((current) => current.filter((id) => !Object.values(next).includes(id)));
     setAnalysisConfirmed(false);
-    toast.success(`${applied} correspondance(s) exactes à confirmer dans le tableau.`);
+    toast.success(`${applied} nouvelle(s) correspondance(s) proposée(s), ${correctedLegacy} ancienne(s) affectation(s) erronée(s) corrigée(s).`);
   }
 
   async function analyse() {
@@ -454,7 +503,7 @@ function BalanceImportPage() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{item.file_name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{item.period_start} → {item.period_end} · {new Date(item.created_at).toLocaleString("fr-FR")} · Version {item.version}{item.is_reference ? " · Référence" : ""}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">État : {item.status.replaceAll("_", " ")}{item.analysed_at ? " · Analyse serveur effectuée" : ""}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">État : {importStatusLabel(item.status)}{item.analysed_at ? " · Analyse serveur effectuée" : ""}</p>
                 </div>
                 <Button type="button" size="sm" variant={persistedImportId === item.id ? "brand" : "outline"} onClick={() => void selectHistoryImport(item.id)}>{persistedImportId === item.id ? "Sélectionné" : "Consulter"}</Button>
               </div>
@@ -483,7 +532,7 @@ function BalanceImportPage() {
         <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-center">
           <Upload className="mx-auto h-8 w-8 text-primary" />
           <p className="mt-3 font-semibold text-navy">Déposez votre balance ou sélectionnez un fichier</p>
-          <p className="mt-1 text-xs text-muted-foreground">Excel .xlsx uniquement · 10 Mo maximum · 20 000 lignes maximum</p>
+          <p className="mt-1 text-xs text-muted-foreground">Excel .xlsx ou CSV · 10 Mo maximum · 20 000 lignes maximum</p>
           <input className="mx-auto mt-4 block max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={onFileChange} disabled={busy} />
           {fileName && <p className="mt-3 text-sm font-medium text-foreground">{fileName}</p>}
         </div>
@@ -669,7 +718,7 @@ function BalanceImportPage() {
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {Object.entries(indicators).map(([id, item]) => (
                     <div key={id} className="rounded-lg bg-muted/30 p-3">
-                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{item.status.replaceAll("_", " ")}</span></div>
+                      <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{financialStatusLabel(item.status)}</span></div>
                       <p className="mt-1 text-lg font-semibold tabular-nums">{typeof item.value === "number" ? item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : item.value ?? "Non calculable"}</p>
                       <p className="text-[11px] text-muted-foreground">{item.unit} · {getReadableFinancialFormula(id as IndicatorId)}</p>
                     </div>
@@ -678,11 +727,11 @@ function BalanceImportPage() {
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="space-y-2">
                     <h4 className="font-semibold">Alertes financières</h4>
-                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.id} · {alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
+                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
                   </div>
                   <div className="space-y-2">
                     <h4 className="font-semibold">Contrôles de cohérence</h4>
-                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.id} · {control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
+                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
                     <p className="text-[11px] text-muted-foreground">Les diagnostics comparatifs nécessitent un exercice N-1. Les contrôles TFT restent non applicables tant qu'un tableau des flux n'est pas fourni.</p>
                   </div>
                 </div>
