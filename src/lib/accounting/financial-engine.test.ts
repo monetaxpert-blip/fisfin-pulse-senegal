@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SYSCOHADA_VARIABLES } from "./syscohada-mapping";
 import {
   calculateDynamicAnalysis,
   DERIVED_FINANCIAL_VARIABLE_IDS,
@@ -95,6 +96,12 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.value).toBeNull();
     expect(indicators.IND023.status).toBe("non_calculable");
     expect(indicators.IND023.explanation).toContain("Stocks de marchandises");
+  });
+
+  it("fournit un intitulé lisible pour chaque indicateur et chaque variable SYSCOHADA", () => {
+    const indicatorIds = Array.from({ length: 30 }, (_, index) => `IND${String(index + 1).padStart(3, "0")}`) as IndicatorId[];
+    for (const id of indicatorIds) expect(getFinancialIndicatorName(id)).not.toBe(id);
+    for (const variable of SYSCOHADA_VARIABLES) expect(getFinancialVariableName(variable.id)).not.toBe(variable.id);
   });
 
   it("expose des intitulés financiers lisibles à la place des identifiants techniques", () => {
