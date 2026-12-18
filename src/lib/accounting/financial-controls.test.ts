@@ -48,6 +48,19 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
+  it("signale un stock d'ouverture créditeur même si le solde de clôture est débiteur", () => {
+    const controls = evaluateFinancialControls(
+      {
+        variables: { V111: 20, V112: 0, V113: 0 },
+        openingVariables: { V111: -5, V112: 0, V113: 0 },
+      },
+      indicators,
+    );
+    const stockControl = controls.find((item) => item.id === "CTRL036");
+    expect(stockControl?.status).toBe("ecart");
+    expect(stockControl?.message).toContain("ouverture");
+  });
+
   it("détecte les références orphelines et les cycles de dépendance", () => {
     const result = evaluateReferenceIntegrity({
       knownVariableIds: ["V101", "V102"],
@@ -78,9 +91,10 @@ describe("FISFIN financial statement controls", () => {
     expect(result.filter((item) => ["CTRL028", "CTRL029", "CTRL030", "CTRL031", "CTRL034", "CTRL035"].includes(item.id)).every((item) => item.status === "ok")).toBe(true);
   });
 
-  it("désactive la comparabilité des exercices de durée non standard", () => {
+  it("valide les périodes comparées de même durée, y compris les cumuls mensuels", () => {
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 9 }, { variables: {}, durationMonths: 12 }).status).toBe("ecart");
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ok");
+    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 3 }, { variables: {}, durationMonths: 3 }).status).toBe("ok");
   });
 
   it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {
