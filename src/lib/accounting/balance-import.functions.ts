@@ -134,7 +134,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (new Set(data.structurallyAbsentVariables).size !== data.structurallyAbsentVariables.length) {
       throw new Error("La liste des postes déclarés absents contient des doublons.");
     }
-    const mappedVariableIds = new Set(Object.values(assignments));
+    const mappedVariableIds = new Set(
+      parsed.lines
+        .filter((line) => !excluded.has(line.source_row))
+        .map((line) => assignments[line.source_row])
+        .filter((variableId): variableId is string => typeof variableId === "string"),
+    );
     const absentVariableIds = new Set(data.structurallyAbsentVariables);
     for (const variableId of data.structurallyAbsentVariables) {
       const definition = SYSCOHADA_VARIABLES.find((item) => item.id === variableId);
