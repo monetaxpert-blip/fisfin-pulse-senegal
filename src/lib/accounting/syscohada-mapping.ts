@@ -312,6 +312,8 @@ export interface VariableAggregationResult {
   /** Soldes d'ouverture agrégés, uniquement lorsqu'ils sont réellement fournis dans le classeur. */
   openingVariables: Record<string, number>;
   openingIncompleteVariableIds: string[];
+  /** Retraitements CAF impossibles à isoler des variables agrégées. */
+  cafReviewReasons: string[];
   unmappedRows: number[];
   excludedRows: number[];
   issues: string[];
@@ -344,6 +346,7 @@ export function aggregateMappedBalanceLines(
   const variables: Record<string, number> = {};
   const openingVariables: Record<string, number> = {};
   const openingIncompleteVariables = new Set<string>();
+  const cafReviewReasons = new Set<string>();
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -362,6 +365,13 @@ export function aggregateMappedBalanceLines(
     if (!variableId) {
       unmappedRows.push(line.source_row);
       continue;
+    }
+    const accountNumber = line.account_number.trim();
+    if (accountNumber.startsWith("654")) {
+      cafReviewReasons.add("Le compte 654 (valeur comptable des cessions courantes) est agrégé dans les autres charges ; son retraitement CAF ne peut pas être isolé.");
+    }
+    if (accountNumber.startsWith("754")) {
+      cafReviewReasons.add("Le compte 754 (produits des cessions courantes) est agrégé dans les autres produits ; son retraitement CAF ne peut pas être isolé.");
     }
     const definition = VARIABLE_BY_ID.get(variableId);
     if (!definition || definition.statement === "TFT") {
@@ -416,6 +426,7 @@ export function aggregateMappedBalanceLines(
     variables,
     openingVariables,
     openingIncompleteVariableIds: [...openingIncompleteVariables],
+    cafReviewReasons: [...cafReviewReasons],
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
     issues,
