@@ -55,7 +55,7 @@ describe("SYSCOHADA account mapping", () => {
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V320");
+    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
@@ -113,10 +113,10 @@ describe("SYSCOHADA account mapping", () => {
     ["736", "Variation des stocks de produits finis", "V307"],
     ["781", "Transferts de charges d'exploitation", "V325"],
     ["787", "Transferts de charges financières", "V330"],
-    ["779", "Reprises de charges provisionnées financières", "V328"],
+    ["779", "Reprises de charges provisionnées financières", "V329"],
     ["791", "Reprises de provisions d'exploitation", "V324"],
-    ["7591", "Reprises de charges provisionnées d'exploitation", "V320"],
-    ["7791", "Reprises de charges provisionnées financières", "V328"],
+    ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
+    ["7791", "Reprises de charges provisionnées financières", "V329"],
     ["799", "Reprises de subventions d'investissement", "V324"],
     ["848", "Transferts de charges HAO", "V336"],
     ["849", "Reprises de charges provisionnées HAO", "V336"],

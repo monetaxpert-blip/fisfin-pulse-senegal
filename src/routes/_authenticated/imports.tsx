@@ -266,8 +266,6 @@ function BalanceImportPage() {
     const obsoleteMappings: Record<string, string> = {
       "758:V336": "V320",
       "781:V324": "V325",
-      "759:V324": "V320",
-      "779:V329": "V328",
     };
     for (const line of result.lines) {
       if (excludedRows.includes(line.source_row)) continue;
