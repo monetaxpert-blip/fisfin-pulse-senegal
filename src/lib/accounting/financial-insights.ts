@@ -28,8 +28,8 @@ function numeric(value: FinancialValue | undefined): number | null {
 
 function readableReferences(text: string): string {
   return text
-    .replace(/\\b(IND\\d{3})\\b/g, (id) => getFinancialIndicatorName(id as IndicatorId))
-    .replace(/\\b(V\\d{3})\\b/g, (id) => getFinancialVariableName(id));
+    .replace(/\b(IND\d{3})\b/g, (id) => getFinancialIndicatorName(id as IndicatorId))
+    .replace(/\b(V\d{3})\b/g, (id) => getFinancialVariableName(id));
 }
 
 function variable(period: FinancialPeriod | undefined, id: string): number | null {
