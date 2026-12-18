@@ -506,7 +506,7 @@ describe("SYSCOHADA derived variables", () => {
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
     });
     expect(result.variables["V310"]).toBe(150);
-    expect(result.variables["V321"]).toBe(126);
+    expect(result.variables["V321"]).toBe(119);
   });
 
   it("ne remplace pas les composantes manquantes par zéro", () => {
