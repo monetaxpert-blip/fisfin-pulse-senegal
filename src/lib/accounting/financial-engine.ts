@@ -335,6 +335,7 @@ export function calculateFinancialIndicators(
     : unavailable("IND013", frngDeps, "V215 ou V109 manquant.");
   out.IND013 = frng;
 
+  const stockVariableIds = ["V111", "V112", "V113"];
   const operatingAssets = sumRequired(current, ["V111", "V112", "V113", "V114", "V115", "V116"]);
   const operatingLiabilities = sumRequired(current, ["V217", "V218", "V219", "V220"]);
   if (operatingAssets.value === null || operatingLiabilities.value === null) {
@@ -377,7 +378,6 @@ export function calculateFinancialIndicators(
 
   const purchases = sumValues(current, ["V302", "V303", "V312", "V313", "V314", "V315"]);
   const supplierPurchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
-  const stockVariableIds = ["V111", "V112", "V113"];
   const turnoverStockVariableIds = ["V111", "V112"];
   const averageStocks = turnoverStockVariableIds.map((id) => averageBalance(current, id));
   const stocks = averageStocks.every(isNumber) ? averageStocks.reduce((total, value) => total + value, 0) : null;
