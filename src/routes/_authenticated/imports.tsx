@@ -146,11 +146,12 @@ function BalanceImportPage() {
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const confirmedMissingCafAdjustments = aggregation?.missingCafAdjustmentIds.filter((id) => confirmedAbsentCafAdjustmentVariables.includes(id)) ?? [];
   const missingCafAdjustmentIds = aggregation?.missingCafAdjustmentIds ?? [];
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds, confirmedMissingCafAdjustments, periodType) : null, [aggregation, structurallyAbsentVariables, confirmedMissingCafAdjustments, periodType]);
+  const confirmedMissingDirectVariables = structurallyAbsentVariables.filter((id) => aggregation?.variables[id] === undefined);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, confirmedMissingDirectVariables, aggregation.incompleteCafAdjustmentIds, confirmedMissingCafAdjustments, periodType) : null, [aggregation, confirmedMissingDirectVariables, confirmedMissingCafAdjustments, periodType]);
   const financialPeriod = useMemo(() => {
     if (!derivedVariables || !aggregation) return null;
     const openingVariables = { ...aggregation.openingVariables };
-    for (const variableId of structurallyAbsentVariables) {
+    for (const variableId of derivedVariables.assumedAbsentIds) {
       if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
     }
     return {
@@ -424,7 +425,7 @@ function BalanceImportPage() {
           variableAssignments: Object.fromEntries(Object.entries(assignments)),
           periodType,
           periodMonths,
-          structurallyAbsentVariables,
+          structurallyAbsentVariables: confirmedMissingDirectVariables,
           confirmedAbsentCafAdjustmentVariables: confirmedMissingCafAdjustments,
         },
       });
@@ -667,7 +668,7 @@ function BalanceImportPage() {
             </div>
             {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
             <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {structurallyAbsentVariables.length} poste(s) confirmé(s) absent(s)</summary>
+              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {confirmedMissingDirectVariables.length + confirmedMissingCafAdjustments.length} poste(s) confirmé(s) absent(s)</summary>
               <p className="mt-2 text-xs text-muted-foreground">Si le fichier est bien l'intégralité de la balance de l'entreprise pour cette période, FISFIN peut traiter à zéro les postes SYSCOHADA pour lesquels aucun compte n'est présent. Ne confirmez pas si le fichier est un extrait partiel ou si certaines classes de comptes manquent.</p>
               <label className="mt-3 flex items-start gap-2 rounded-md bg-muted/30 p-3 text-xs">
                 <input
