@@ -47,6 +47,27 @@ describe("FISFIN diagnostics and alerts", () => {
     expect(diagnostics.find((item) => item.id === "DR001")?.severity).toBe("critique");
   });
 
+  it("ne déclenche aucun diagnostic à partir d'indicateurs marqués À vérifier", () => {
+    const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
+    const previous = calculateFinancialIndicators(previousPeriod);
+    const uncertain = {
+      ...current,
+      IND001: { ...current.IND001, status: "a_verifier" as const },
+      IND008: { ...current.IND008, status: "a_verifier" as const },
+      IND016: { ...current.IND016, status: "a_verifier" as const },
+      IND017: { ...current.IND017, status: "a_verifier" as const },
+    };
+    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, uncertain, previous);
+    expect(diagnostics.some((item) => item.id === "DR001")).toBe(false);
+  });
+
+  it("présente les noms financiers et non les identifiants techniques dans les diagnostics", () => {
+    const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
+    const previous = calculateFinancialIndicators(previousPeriod);
+    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
+    expect(JSON.stringify(diagnostics)).not.toMatch(/\\b(?:IND|V)\\d{3}\\b/);
+  });
+
   it("ne déclenche pas DR001 lorsque la base N-1 du BFR est nulle", () => {
     const prior = { ...previousPeriod, variables: { ...previousPeriod.variables, V111: 0, V112: 0, V113: 0, V114: 0, V115: 0, V116: 0, V110: 0, V216: 0 } };
     const current = calculateFinancialIndicators(currentPeriod, prior);
