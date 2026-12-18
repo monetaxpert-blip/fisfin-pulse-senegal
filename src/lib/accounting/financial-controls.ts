@@ -86,7 +86,7 @@ export function evaluateFinancialControls(
   const i = (id: keyof FinancialIndicatorSet) => indicator(indicators, id);
 
   controls.push(compare("CTRL001", "Équilibre Actif = Passif", "critique", v("V123"), v("V226"), "Bilan déséquilibré : rejeter le jeu de données et signaler la source.", 1));
-  controls.push(compare("CTRL002", "Sous-total actif immobilisé", "attention", v("V109"), sum(period, ["V101", "V102", "V103", "V104", "V105", "V106", "V108", "V124"]), "Sous-total actif immobilisé incohérent."));
+  controls.push(compare("CTRL002", "Sous-total actif immobilisé", "attention", v("V109"), sum(period, ["V101", "V102", "V103", "V104", "V105", "V106", "V108"]), "Sous-total actif immobilisé incohérent."));
   controls.push(compare("CTRL003", "Sous-total actif circulant", "attention", v("V117"), sum(period, ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]), "Sous-total actif circulant incohérent."));
   controls.push(compare("CTRL004", "Sous-total trésorerie-actif", "attention", v("V121"), sum(period, ["V118", "V119", "V120"]), "Sous-total trésorerie-actif incohérent."));
   controls.push(compare("CTRL005", "Sous-total capitaux propres", "attention", v("V210"), sum(period, ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]), "Sous-total capitaux propres incohérent."));
@@ -95,9 +95,9 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL008", "Sous-total passif circulant", "attention", v("V221"), sum(period, ["V216", "V217", "V218", "V219", "V220"]), "Sous-total passif circulant incohérent."));
   controls.push(compare("CTRL009", "Sous-total trésorerie-passif", "attention", v("V224"), sum(period, ["V222", "V223"]), "Sous-total trésorerie-passif incohérent."));
   controls.push(compare("CTRL010", "Cohérence SIG — marge commerciale", "attention", v("V304"), v("V301") !== null && v("V302") !== null && v("V303") !== null ? v("V301")! - v("V302")! - v("V303")! : null, "Marge commerciale incohérente avec ses composantes."));
-  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
+  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V343", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
   controls.push(compare("CTRL012", "Cohérence SIG — EBE", "attention", v("V323"), v("V321") !== null && v("V322") !== null ? v("V321")! - v("V322")! : null, "EBE incohérent avec la VA et les charges de personnel."));
-  controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V326") !== null ? v("V323")! + v("V324")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE, les reprises et les dotations."));
+  controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V325")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE, les reprises et les dotations."));
   controls.push(compare("CTRL014", "Cohérence SIG — résultat des activités ordinaires", "attention", v("V334"), v("V327") !== null && v("V333") !== null ? v("V327")! + v("V333")! : null, "Résultat des activités ordinaires incohérent."));
   controls.push(compare("CTRL015", "Cohérence SIG — résultat net", "critique", v("V342"), v("V334") !== null && v("V339") !== null && v("V340") !== null && v("V341") !== null ? v("V334")! + v("V339")! - v("V340")! - v("V341")! : null, "Résultat net incohérent avec la cascade complète."));
   controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), v("V342"), "Le résultat net du bilan diffère de celui du compte de résultat.", 1));
@@ -113,15 +113,13 @@ export function evaluateFinancialControls(
     controls.push(compare("CTRL021", "Cohérence du tableau des flux de trésorerie — ouverture / clôture", "attention", v("V414"), v("V413") !== null && v("V412") !== null ? v("V413")! + v("V412")! : null, "Trésorerie de clôture TFT incohérente avec l'ouverture et la variation."));
     controls.push(compare("CTRL022", "Cohérence du tableau des flux de trésorerie / bilan", "critique", v("V414"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "La trésorerie de clôture du TFT ne correspond pas à celle du bilan."));
   }
-  controls.push(compare(
-    "CTRL023",
-    "Cohérence de la capacité d'autofinancement — double reconstitution",
-    "attention",
-    v("V401"),
-    sum(period, ["V323", "V333", "V336", "V338", "V340", "V341", "V343", "V344"], [1, 1, 1, -1, -1, -1, 1, -1]),
-    "La CAFG diffère de la méthode SYSCOHADA : EBE + ajustements 654/754 + résultat financier + produits HAO − charges HAO − participation − impôt.",
-    1,
-  ));
+  controls.push({
+    id: "CTRL023",
+    name: "Cohérence de la capacité d’autofinancement — double reconstitution",
+    severity: "attention",
+    status: "non_calculable",
+    message: "La méthode soustractive de la CAF et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel maître FISFIN ; aucun contrôle comparatif n’est simulé.",
+  });
   controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
   controls.push(compare("CTRL025", "Cohérence trésorerie nette — composantes du bilan", "critique", i("IND017"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "Trésorerie nette incohérente avec la trésorerie-actif et la trésorerie-passif.", 1));
   controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
@@ -133,11 +131,9 @@ export function evaluateFinancialControls(
   if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("taux de marge nette");
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
   const knownStockBalances = ["V111", "V112", "V113"]
-    .map((id) => ({ id, value: v(id), opening: period.openingBalancesComplete ? period.openingVariables?.[id] ?? null : null }))
-    .filter((item) => item.value !== null || number(item.opening));
-  const negativeStockBalances = knownStockBalances.filter((item) =>
-    (item.value !== null && item.value < 0) || (number(item.opening) && item.opening < 0),
-  );
+    .map((id) => ({ id, value: v(id) }))
+    .filter((item) => item.value !== null);
+  const negativeStockBalances = knownStockBalances.filter((item) => item.value !== null && item.value < 0);
   const stockLabels: Record<string, string> = {
     V111: "stocks de marchandises",
     V112: "stocks de matières premières et approvisionnements",
@@ -149,7 +145,7 @@ export function evaluateFinancialControls(
     severity: "attention",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
+      ? `Solde créditeur anormal détecté à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
