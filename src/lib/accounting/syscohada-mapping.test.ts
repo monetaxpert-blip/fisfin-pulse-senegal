@@ -53,7 +53,9 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(5, "2341", "Installations techniques")).suggestedVariableId).toBe("V104");
     expect(suggestSyscohadaVariable(line(6, "2834", "Amortissements des installations techniques")).suggestedVariableId).toBe("V104");
     expect(suggestSyscohadaVariable(line(7, "296", "Dépréciations des titres de participation")).suggestedVariableId).toBe("V108");
-    expect(suggestSyscohadaVariable(line(8, "295", "Dépréciations des avances sur immobilisations")).status).toBe("aucune");
+    expect(suggestSyscohadaVariable(line(8, "295", "Dépréciations des avances sur immobilisations")).suggestedVariableId).toBe("V124");
+    expect(suggestSyscohadaVariable(line(9, "25", "Avances et acomptes versés sur immobilisations")).suggestedVariableId).toBe("V124");
+    expect(suggestSyscohadaVariable(line(10, "249", "Matériel et actifs biologiques en cours")).suggestedVariableId).toBe("V105");
   });
 
   it("classe les produits divers 758 parmi les autres produits des activités ordinaires, jamais en HAO", () => {
