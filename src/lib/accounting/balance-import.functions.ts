@@ -43,11 +43,7 @@ const processSchema = z.object({
   periodType: z.enum(["annuelle", "cumulee", "periodique"]),
   periodMonths: z.number().int().min(1).max(12).optional(),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
-  confirmedAbsentCafAdjustmentVariables: z.array(z.enum(["V343", "V344"])).max(2).default([]),
 }).superRefine((data, context) => {
-  if (new Set(data.confirmedAbsentCafAdjustmentVariables).size !== data.confirmedAbsentCafAdjustmentVariables.length) {
-    context.addIssue({ code: "custom", path: ["confirmedAbsentCafAdjustmentVariables"], message: "Un ajustement CAF ne peut être confirmé absent qu’une seule fois." });
-  }
   if (data.periodType !== "annuelle" && (!data.periodMonths || data.periodMonths < 1 || data.periodMonths > 12)) {
     context.addIssue({ code: "custom", path: ["periodMonths"], message: "Une durée de période comprise entre 1 et 12 mois est obligatoire." });
   }
@@ -195,28 +191,22 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       throw new Error("Le serveur refuse cet import incomplet : " + reasons.slice(0, 20).join(" "));
     }
 
-    const invalidConfirmedCafAdjustments = data.confirmedAbsentCafAdjustmentVariables.filter((id) => !aggregation.missingCafAdjustmentIds.includes(id));
-    if (invalidConfirmedCafAdjustments.length > 0) {
-      throw new Error(`Les ajustements CAF ${invalidConfirmedCafAdjustments.join(", ")} ne sont pas absents de cette balance et ne peuvent pas être déclarés à zéro.`);
-    }
-    const unconfirmedMissingCafAdjustments = aggregation.missingCafAdjustmentIds.filter((id) => !data.confirmedAbsentCafAdjustmentVariables.includes(id));
     const unconfirmedMissingVariables = SYSCOHADA_VARIABLES.filter((item) =>
       item.statement !== "TFT" &&
       !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
       aggregation.variables[item.id] === undefined &&
       !absentVariableIds.has(item.id),
     );
-    const completenessIssues = unconfirmedMissingVariables.length > 0 || unconfirmedMissingCafAdjustments.length > 0
+    const completenessIssues = unconfirmedMissingVariables.length > 0
       ? [{
           import_id: visibleImport.id,
           company_id: visibleImport.company_id,
           source_row: null,
           code: "BALANCE_COMPLETENESS_UNCONFIRMED",
           severity: "bloquant" as const,
-          message: `Postes ou ajustements non présents et non confirmés comme absents : ${[...unconfirmedMissingVariables.map((item) => item.label), ...unconfirmedMissingCafAdjustments.map((id) => id === "V343" ? "compte 654 — valeurs comptables des cessions courantes" : "compte 754 — produits des cessions courantes")].join(", ")}. Confirmez la complétude uniquement si le fichier représente toute la balance de la période.`,
+          message: `Postes SYSCOHADA non présents et non confirmés comme absents : ${unconfirmedMissingVariables.map((item) => item.label).join(", ")}. Confirmez la complétude uniquement si le fichier représente toute la balance de la période.`,
           details: JSON.parse(JSON.stringify({
             missingVariableIds: unconfirmedMissingVariables.map((item) => item.id),
-            missingCafAdjustmentIds: unconfirmedMissingCafAdjustments,
           })) as NonNullable<Json>,
         }]
       : [];
@@ -260,7 +250,6 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
-      confirmedAbsentCafAdjustmentVariables: data.confirmedAbsentCafAdjustmentVariables,
       lines: storedLines.map(({ import_id, company_id, ...line }) => line),
       issues,
     });
@@ -307,7 +296,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       structurallyAbsentVariables: data.structurallyAbsentVariables,
       confirmedAbsentCafAdjustmentVariables: data.confirmedAbsentCafAdjustmentVariables,
     };
-    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, aggregation.incompleteCafAdjustmentIds, data.confirmedAbsentCafAdjustmentVariables, data.periodType);
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
     const openingVariables = { ...aggregation.openingVariables };
     for (const variableId of data.structurallyAbsentVariables) {
       if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
