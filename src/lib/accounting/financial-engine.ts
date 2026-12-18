@@ -114,7 +114,7 @@ export function getFinancialIndicatorName(id: IndicatorId): string {
 }
 
 export function getReadableFinancialFormula(id: IndicatorId): string {
-  return DEFINITIONS[id].formula.replace(/\\b(V\\d{3}|IND\\d{3})\\b/g, (reference) => {
+  return DEFINITIONS[id].formula.replace(/\b(V\d{3}|IND\d{3})\b/g, (reference) => {
     if (reference.startsWith("IND")) return DEFINITIONS[reference as IndicatorId]?.name ?? reference;
     return FINANCIAL_VARIABLE_LABELS[reference] ?? reference;
   });
@@ -282,7 +282,9 @@ export function calculateFinancialIndicators(
   const stocks = sumValues(current, ["V111", "V112", "V113"]);
   if (current.serviceBusinessWithoutStock && stocks === 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Activité déclarée comme service sans stock significatif.", "non_pertinent");
-  } else if (stocks !== null && stocks < 0) {\n    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Le stock agrégé présente un solde créditeur anormal. Vérifiez la balance et le sens du solde avant de calculer le délai de rotation.");\n  } else if (purchases === null || stocks === null) {
+  } else if (stocks !== null && stocks < 0) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Le stock agrégé présente un solde créditeur anormal. Vérifiez la balance et le sens du solde avant de calculer le délai de rotation.");
+  } else if (purchases === null || stocks === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (purchases <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
