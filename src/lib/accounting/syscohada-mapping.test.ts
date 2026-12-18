@@ -55,7 +55,7 @@ describe("SYSCOHADA account mapping", () => {
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V320");
+    expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V320");
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
@@ -74,18 +74,34 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V207");
   });
 
-  it("classe les constructions en immobilisations corporelles et non incorporelles", () => {
-    const suggestion = suggestSyscohadaVariable(line(4, "213", "Constructions"));
-    expect(suggestion.suggestedVariableId).toBe("V103");
+  it("classe le compte 213 logiciels et sites internet en immobilisations incorporelles", () => {
+    const suggestion = suggestSyscohadaVariable(line(4, "213", "Logiciels et sites internet"));
+    expect(suggestion.suggestedVariableId).toBe("V101");
+  });
+
+  it("classe les reprises de dépréciations d'exploitation 759 en V324", () => {
+    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
   });
 
   it.each([
+    ["10", "Capital social", "V201"],
+    ["21", "Immobilisations incorporelles", "V101"],
+    ["232", "Bâtiments sur sol d'autrui", "V103"],
+    ["234", "Installations techniques", "V104"],
+    ["235", "Aménagements de bureaux", "V104"],
+    ["237", "Bâtiments en concession", "V103"],
+    ["238", "Autres installations et agencements", "V104"],
+    ["2813", "Amortissements des logiciels", "V101"],
+    ["2824", "Amortissements des travaux de mise en valeur des terrains", "V102"],
     ["2831", "Amortissements bâtiments", "V103"],
+    ["2834", "Amortissements installations techniques", "V104"],
+    ["2931", "Dépréciations des bâtiments", "V103"],
+    ["2934", "Dépréciations des installations techniques", "V104"],
     ["2841", "Amortissements matériel industriel", "V105"],
     ["2844", "Amortissements matériel et mobilier", "V105"],
     ["2845", "Amortissements matériel de transport", "V106"],
     ["291", "Dépréciations des immobilisations incorporelles", "V101"],
-    ["293", "Dépréciations des bâtiments", "V103"],
+    ["2932", "Dépréciations des bâtiments", "V103"],
     ["294", "Dépréciations du matériel", "V105"],
     ["295", "Dépréciations du matériel de transport", "V106"],
     ["391", "Dépréciations des stocks de marchandises", "V111"],
@@ -95,7 +111,7 @@ describe("SYSCOHADA account mapping", () => {
     ["641", "Rémunérations du personnel", "V322"],
     ["645", "Charges sociales", "V322"],
     ["659", "Charges provisionnées d'exploitation à court terme", "V319"],
-    ["679", "Charges provisionnées financières à court terme", "V331"],
+    ["679", "Charges pour dépréciations et provisions financières à court terme", "V332"],
     ["691", "Dotations aux provisions d'exploitation", "V326"],
     ["697", "Dotations aux provisions financières", "V332"],
     ["231", "Bâtiments", "V103"],
@@ -103,6 +119,7 @@ describe("SYSCOHADA account mapping", () => {
     ["27", "Autres immobilisations financières", "V108"],
     ["491", "Dépréciations des comptes clients", "V115"],
     ["241", "Matériel et outillage industriel", "V105"],
+    ["242", "Matériel et outillage agricole", "V105"],
     ["702", "Ventes de produits finis", "V305"],
     ["703", "Ventes de produits intermédiaires", "V305"],
     ["704", "Ventes de produits résiduels", "V305"],
@@ -113,10 +130,10 @@ describe("SYSCOHADA account mapping", () => {
     ["736", "Variation des stocks de produits finis", "V307"],
     ["781", "Transferts de charges d'exploitation", "V325"],
     ["787", "Transferts de charges financières", "V330"],
-    ["779", "Reprises de charges provisionnées financières", "V328"],
+    ["779", "Reprises de charges provisionnées financières", "V329"],
     ["791", "Reprises de provisions d'exploitation", "V324"],
-    ["7591", "Reprises de charges provisionnées d'exploitation", "V320"],
-    ["7791", "Reprises de charges provisionnées financières", "V328"],
+    ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
+    ["7791", "Reprises de charges provisionnées financières", "V329"],
     ["799", "Reprises de subventions d'investissement", "V324"],
     ["848", "Transferts de charges HAO", "V336"],
     ["849", "Reprises de charges provisionnées HAO", "V336"],
@@ -132,9 +149,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe(variableId);
   });
 
-  it("ne force pas une affectation d'amortissement lorsque le sous-compte et le libellé se contredisent", () => {
+  it("demande confirmation lorsque le libellé contredit le sous-compte SYSCOHADA", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "2813", "Amortissements constructions"));
-    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V103"]);
+  });
+
+  it("ne classe pas automatiquement un compte 758 en HAO si son libellé évoque des produits exceptionnels", () => {
+    const suggestion = suggestSyscohadaVariable(line(6, "758", "Produits exceptionnels"));
+    expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
   });
 
@@ -159,6 +183,18 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(4, "481", "Fournisseurs d'investissements"));
     expect(suggestion.status).toBe("proposition");
     expect(suggestion.suggestedVariableId).toBe("V216");
+  });
+
+  it("conserve les soldes d'ouverture séparément des soldes de clôture", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "401", "Fournisseurs", { opening_credit: 40, closing_credit: 50 }),
+    ], {
+      mapping: { ...closingMapping, opening_debit: 4, opening_credit: 5 },
+      assignments: { 2: "V218" },
+      periodType: "annuelle",
+    });
+    expect(result.openingVariables["V218"]).toBe(40);
+    expect(result.variables["V218"]).toBe(50);
   });
 
   it("agrège les soldes débiteurs et créditeurs selon la nature SYSCOHADA", () => {
