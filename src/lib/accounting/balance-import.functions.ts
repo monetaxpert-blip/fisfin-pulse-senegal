@@ -172,13 +172,14 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`Le poste ${definition.label} est déjà alimenté par une ligne de la balance et ne peut pas être déclaré absent.`);
       }
     }
-    const actualPeriodMonths = data.periodType === "periodique"
-      ? 1
-      : countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
+    const actualPeriodMonths = countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
     if (actualPeriodMonths === null) {
       throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
     }
-    if (data.periodType === "cumulee" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
+    if (data.periodType === "periodique" && actualPeriodMonths !== 1) {
+      throw new Error("Une balance périodique mensuelle doit couvrir un seul mois comptable. Vérifiez les dates de début et de fin.");
+    }
+    if (data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
       throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
     }
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
