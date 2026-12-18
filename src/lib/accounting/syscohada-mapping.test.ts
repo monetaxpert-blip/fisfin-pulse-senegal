@@ -198,6 +198,30 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe(expected);
   });
 
+  it("bloque une affectation de dette fiscale lorsque le solde de clôture est débiteur", () => {
+    const result = aggregateMappedBalanceLines([
+      line(9, "4441", "TVA due", { closing_debit: 500, closing_credit: 0, period_debit: 500, period_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 9: "V219" },
+      periodType: "annuelle",
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.join(" ")).toContain("reclassement vers");
+  });
+
+  it("accepte le reclassement d'une TVA débitrice en autres créances", () => {
+    const result = aggregateMappedBalanceLines([
+      line(10, "4441", "TVA due", { closing_debit: 500, closing_credit: 0, period_debit: 500, period_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 10: "V116" },
+      periodType: "annuelle",
+    });
+    expect(result.readyToCalculate).toBe(true);
+    expect(result.variables["V116"]).toBe(500);
+  });
+
   it("conserve les soldes d'ouverture séparément des soldes de clôture", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "401", "Fournisseurs", { opening_credit: 40, closing_credit: 50 }),
