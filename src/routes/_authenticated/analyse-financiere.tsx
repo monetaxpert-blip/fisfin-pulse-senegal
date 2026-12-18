@@ -366,7 +366,7 @@ function FinancialAnalysisPage() {
         periodType,
         periodMonths,
       });
-      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
+      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent, aggregation.incompleteCafAdjustmentIds);
       const openingVariables = { ...aggregation.openingVariables };
       for (const variableId of structurallyAbsent) {
         if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
