@@ -165,6 +165,28 @@ export function evaluateFinancialControls(
       ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Vérifiez l'affectation des comptes bancaires et de caisse.`
       : "Les soldes agrégés de trésorerie respectent leur sens comptable attendu.",
   });
+  controls.push({
+    id: "CTRL038",
+    name: "Sens des soldes clients",
+    severity: "attention",
+    status: v("V115") === null ? "non_calculable" : v("V115")! < 0 ? "ecart" : "ok",
+    message: v("V115") === null
+      ? "Créances clients non disponibles pour contrôler le sens du solde."
+      : v("V115")! < 0
+        ? "Solde créditeur clients : reclasser les avances reçues avant d'interpréter le délai de recouvrement."
+        : "Le solde des créances clients est débiteur ou nul.",
+  });
+  controls.push({
+    id: "CTRL039",
+    name: "Sens des soldes fournisseurs",
+    severity: "attention",
+    status: v("V218") === null ? "non_calculable" : v("V218")! < 0 ? "ecart" : "ok",
+    message: v("V218") === null
+      ? "Dettes fournisseurs non disponibles pour contrôler le sens du solde."
+      : v("V218")! < 0
+        ? "Solde débiteur fournisseurs : reclasser les avances versées avant d’interpréter le délai de règlement."
+        : "Le solde des dettes fournisseurs est créditeur ou nul.",
+  });
   controls.push(evaluatePeriodComparability(period, previous));
   return controls;
 }
