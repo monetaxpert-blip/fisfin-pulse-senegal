@@ -487,6 +487,32 @@ export function calculateFinancialIndicators(
     }
   }
 
+  const flagReview = (ids: IndicatorId[], reason: string) => {
+    for (const id of ids) {
+      const item = out[id];
+      if (item.value === null) continue;
+      out[id] = {
+        ...item,
+        status: "a_verifier",
+        explanation: `${item.explanation} ${reason}`,
+      };
+    }
+  };
+  if (negativeStockCategories.length > 0) {
+    flagReview(
+      ["IND014", "IND016", "IND018", "IND019"],
+      "Un solde de stock créditeur anormal intervient dans cet indicateur ; interprétation à suspendre jusqu'à correction.",
+    );
+  }
+  const abnormalTreasurySign = (get(current, "V120") !== null && get(current, "V120")! < 0)
+    || (get(current, "V223") !== null && get(current, "V223")! < 0);
+  if (abnormalTreasurySign) {
+    flagReview(
+      ["IND017", "IND018", "IND019", "IND020"],
+      "Un solde de trésorerie présente un sens comptable anormal ; vérifier les affectations avant interprétation.",
+    );
+  }
+
   return out;
 }
 
