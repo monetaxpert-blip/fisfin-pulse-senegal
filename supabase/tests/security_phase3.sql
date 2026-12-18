@@ -62,6 +62,17 @@ BEGIN
     SELECT 1 FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'private'
+      AND p.proname = 'guard_balance_import_processing'
+      AND p.prosecdef
+      AND coalesce(p.proconfig::text, '') LIKE '%search_path=pg_catalog%'
+  ) THEN
+    RAISE EXCEPTION 'Parent processing guard must be SECURITY DEFINER with a locked search_path.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'private'
       AND p.proname = 'guard_balance_import_child_processing'
       AND p.prosecdef
       AND coalesce(p.proconfig::text, '') LIKE '%search_path=pg_catalog%'
