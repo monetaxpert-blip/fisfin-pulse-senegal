@@ -78,7 +78,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / V401", unit: "années" },
   IND023: { name: "Durée moyenne de stockage des marchandises et approvisionnements", formula: "(Moyenne(V111) + Moyenne(V112)) / (V302+V303+V312+V313+V314+V315) × jours de la période (base 30/360)", unit: "jours" },
   IND024: { name: "Délai moyen de recouvrement clients estimé (base CA HT)", formula: "Moyenne(V115) / V310 × jours de la période (base 30/360)", unit: "jours" },
-  IND025: { name: "Délai moyen de règlement fournisseurs estimé (base achats HT)", formula: "Moyenne(V218) / (V302+V312+V313+V314+V315) × jours de la période (base 30/360)", unit: "jours" },
+  IND025: { name: "Délai moyen de règlement fournisseurs estimé", formula: "Moyenne(V218) / (V302+V312+V313+V314+V315) × jours de la période (base 30/360)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
   IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
   IND028: { name: "Taux de conversion du résultat net en trésorerie", formula: "V403 / V342", unit: "x" },
@@ -422,7 +422,7 @@ export function calculateFinancialIndicators(
       : supplierPurchases <= 0
         ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats HT nuls ou négatifs.", "non_applicable")
         : ratio("IND025", averagePayables, supplierPurchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
-  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, status: "a_verifier", explanation: "Estimation fondée sur la dette fournisseur moyenne d'ouverture et de clôture et les achats HT disponibles. Un délai TTC exact nécessite les achats TTC de la période." };
+  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, status: "a_verifier", explanation: "Estimation fondée sur la dette fournisseur moyenne d'ouverture et de clôture et les achats HT/variations de stocks disponibles. Un délai TTC exact nécessite les achats TTC de la période." };
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
