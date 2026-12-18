@@ -146,6 +146,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "11", id: "V205", confidence: "Élevé" },
   { prefix: "20", id: "V101", confidence: "Élevé" },
   { prefix: "22", id: "V102", confidence: "Élevé" },
+  { prefix: "213", id: "V101", confidence: "Élevé" },
   { prefix: "21", id: "V101", confidence: "Élevé" },
   { prefix: "231", id: "V103", confidence: "Élevé" },
   { prefix: "232", id: "V103", confidence: "Élevé" },
@@ -348,10 +349,23 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   // exact. Les règles de comptes spécifiques (trois chiffres ou plus) restent
   // prioritaires pour éviter qu'un intitulé imprécis détourne un compte connu.
   if (codeRule && codeDefinition) {
+    if (labelCandidates.length === 1 && labelCandidates[0]!.id !== codeRule.id && codeRule.prefix.length >= 3) {
+      const labelCandidate = labelCandidates[0]!;
+      return {
+        sourceRow: line.source_row,
+        accountNumber: line.account_number,
+        accountLabel: line.account_label,
+        status: "ambigue",
+        suggestedVariableId: null,
+        candidates: [
+          { id: codeDefinition.id, label: codeDefinition.label, confidence: "Moyen" },
+          { ...labelCandidate, confidence: "Moyen" },
+        ],
+        reason: "Le numéro de compte et son libellé désignent deux rubriques différentes ; aucune affectation automatique n'est proposée.",
+      };
+    }
     if (codeRule.prefix.length <= 2 && labelCandidates.length === 1) {
       const candidate = labelCandidates[0]!;
-      // Un libellé peut affiner une famille générique, mais une contradiction
-      // entre le compte SYSCOHADA et son intitulé abaisse la confiance.
       const labelConflictsWithAccountFamily = candidate.id !== codeRule.id;
       return {
         sourceRow: line.source_row,
