@@ -99,36 +99,43 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const processingToken = randomUUID();
     const processingStartedAt = new Date().toISOString();
     const lockTimeoutMs = 30 * 60 * 1000;
-    const { data: claimedImport, error: claimError } = await supabaseAdmin
-      .from("balance_imports")
-      .update({ processing_token: processingToken, processing_started_at: processingStartedAt })
-      .eq("id", visibleImport.id)
-      .is("processing_token", null)
-      .select("id")
+    const { data: claimedLock, error: claimError } = await supabaseAdmin
+      .from("balance_import_processing_locks")
+      .insert({ import_id: visibleImport.id, token: processingToken, started_at: processingStartedAt })
+      .select("import_id")
       .maybeSingle();
-    if (claimError) throw new Error("Impossible de verrouiller cet import pour son traitement : " + claimError.message);
-    if (!claimedImport) {
+    if (claimError && claimError.code !== "23505") {
+      throw new Error("Impossible de verrouiller cet import pour son traitement : " + claimError.message);
+    }
+    if (!claimedLock) {
       const { data: currentLock, error: lockReadError } = await supabaseAdmin
-        .from("balance_imports")
-        .select("processing_token, processing_started_at")
-        .eq("id", visibleImport.id)
+        .from("balance_import_processing_locks")
+        .select("token, started_at")
+        .eq("import_id", visibleImport.id)
         .maybeSingle();
       if (lockReadError) throw new Error("Impossible de vérifier le verrou de traitement de cet import.");
-      const lockStartedAt = currentLock?.processing_started_at ? Date.parse(currentLock.processing_started_at) : NaN;
-      const lockIsStale = Boolean(currentLock?.processing_token) && Number.isFinite(lockStartedAt) && Date.now() - lockStartedAt >= lockTimeoutMs;
-      if (!lockIsStale || !currentLock?.processing_token || !currentLock.processing_started_at) {
+      const lockStartedAt = currentLock?.started_at ? Date.parse(currentLock.started_at) : NaN;
+      const lockIsStale = Boolean(currentLock?.token) && Number.isFinite(lockStartedAt) && Date.now() - lockStartedAt >= lockTimeoutMs;
+      if (!lockIsStale || !currentLock?.token) {
         throw new Error("Un contrôle serveur est déjà en cours pour cet import. Patientez avant de le relancer.");
       }
-      const { data: reclaimedImport, error: reclaimError } = await supabaseAdmin
-        .from("balance_imports")
-        .update({ processing_token: processingToken, processing_started_at: processingStartedAt })
-        .eq("id", visibleImport.id)
-        .eq("processing_token", currentLock.processing_token)
-        .eq("processing_started_at", currentLock.processing_started_at)
-        .select("id")
+      const { data: deletedLock, error: deleteLockError } = await supabaseAdmin
+        .from("balance_import_processing_locks")
+        .delete()
+        .eq("import_id", visibleImport.id)
+        .eq("token", currentLock.token)
+        .select("import_id")
         .maybeSingle();
-      if (reclaimError) throw new Error("Impossible de reprendre le verrou de traitement expiré : " + reclaimError.message);
-      if (!reclaimedImport) throw new Error("Le verrou de traitement vient d'être repris par une autre session. Relancez dans quelques instants.");
+      if (deleteLockError) throw new Error("Impossible de libérer le verrou de traitement expiré : " + deleteLockError.message);
+      if (!deletedLock) throw new Error("Le verrou de traitement vient d'être repris par une autre session. Relancez dans quelques instants.");
+      const { data: reclaimedLock, error: reclaimError } = await supabaseAdmin
+        .from("balance_import_processing_locks")
+        .insert({ import_id: visibleImport.id, token: processingToken, started_at: processingStartedAt })
+        .select("import_id")
+        .maybeSingle();
+      if (reclaimError || !reclaimedLock) {
+        throw new Error("Impossible de reprendre le verrou de traitement expiré. Relancez dans quelques instants.");
+      }
     }
 
     try {
@@ -491,10 +498,10 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     };
     } finally {
       const { error: releaseError } = await supabaseAdmin
-        .from("balance_imports")
-        .update({ processing_token: null, processing_started_at: null })
-        .eq("id", visibleImport.id)
-        .eq("processing_token", processingToken);
+        .from("balance_import_processing_locks")
+        .delete()
+        .eq("import_id", visibleImport.id)
+        .eq("token", processingToken);
       if (releaseError) console.error("[FISFIN] Impossible de libérer le verrou de traitement :", releaseError.message);
     }
   });
