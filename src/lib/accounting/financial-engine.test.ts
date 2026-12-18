@@ -21,6 +21,8 @@ const currentVariables: Record<string, number> = {
 
 const current: FinancialPeriod = {
   variables: currentVariables,
+  openingVariables: { V111: 20, V112: 10, V113: 5, V115: 30, V218: 15 },
+  openingBalancesComplete: true,
   durationMonths: 12,
   tftProvided: true,
 };
@@ -75,6 +77,8 @@ describe("FISFIN financial indicator engine", () => {
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 1,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 10, V112: 0, V113: 0, V115: 20, V218: 40 },
       variables: {
         V111: 10, V112: 0, V113: 0,
         V302: 100, V312: 0, V313: 0, V314: 0, V315: 0,
@@ -94,6 +98,24 @@ describe("FISFIN financial indicator engine", () => {
       variables: { V214: 1_200, V401: 100 },
     });
     expect(indicators.IND022.value).toBe(6);
+  });
+
+  it("utilise les soldes moyens d'ouverture et de clôture pour les délais financiers", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 100, V112: 0, V113: 0, V115: 100, V218: 200 },
+      variables: {
+        V111: 300, V112: 0, V113: 0,
+        V302: 400, V312: 0, V313: 0, V314: 0, V315: 0,
+        V115: 300, V310: 400, V218: 400,
+      },
+    });
+    expect(indicators.IND023.value).toBe(180);
+    expect(indicators.IND024.value).toBe(180);
+    expect(indicators.IND025.value).toBe(180);
+    expect(indicators.IND024.status).toBe("a_verifier");
+    expect(indicators.IND025.status).toBe("a_verifier");
   });
 
   it("bloque la durée de stockage si une catégorie reste créditrice malgré un stock total positif", () => {
