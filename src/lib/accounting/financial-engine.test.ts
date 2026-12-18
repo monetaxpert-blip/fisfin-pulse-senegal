@@ -329,37 +329,54 @@ describe("Derived variables are never declared structurally absent", () => {
   });
 });
 
-describe("Profitability ratios use average balance-sheet amounts", () => {
-  it("uses average opening and closing equity and total assets when complete opening balances exist", () => {
-    const openingVariables: Record<string, number> = {
-      V101: 400, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0, V124: 0,
-      V110: 50, V111: 50, V112: 0, V113: 0, V114: 0, V115: 0, V116: 0,
-      V118: 0, V119: 0, V120: 100, V122: 200,
-      V201: 100, V202: 0, V203: 0, V204: 0, V205: 0, V206: 50, V207: 0, V208: 0, V209: 0,
-    };
+describe("FISFIN V1 balance bases for profitability and operating cycle", () => {
+  it("uses closing equity and closing total assets for ROE and ROA", () => {
     const indicators = calculateFinancialIndicators({
-      variables: { V342: 50, V327: 90, V210: 250, V123: 1_000 },
-      openingVariables,
+      variables: { V342: 50, V210: 250, V327: 100, V123: 1_000 },
+      openingVariables: { V201: 10, V206: 20, V101: 50, V120: 50 },
       openingBalancesComplete: true,
       durationMonths: 12,
       periodType: "annuelle",
-    });
-    expect(indicators.IND010.value).toBe(25);
-    expect(indicators.IND011.value).toBe(10);
-    expect(indicators.IND010.status).toBe("calcule");
-    expect(indicators.IND011.status).toBe("calcule");
-  });
-
-  it("marks closing-balance fallbacks as estimates when opening balances are incomplete", () => {
-    const indicators = calculateFinancialIndicators({
-      variables: { V342: 50, V327: 90, V210: 250, V123: 1_000 },
-      openingBalancesComplete: false,
+    }, {
+      variables: { V342: 20, V210: 100, V327: 80, V123: 500 },
       durationMonths: 12,
       periodType: "annuelle",
     });
     expect(indicators.IND010.value).toBe(20);
-    expect(indicators.IND011.value).toBe(9);
-    expect(indicators.IND010.status).toBe("a_verifier");
-    expect(indicators.IND011.status).toBe("a_verifier");
+    expect(indicators.IND011.value).toBe(10);
+  });
+
+  it("uses average closing stock N/N-1 when a comparable prior period exists", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 10, V113: 5, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    }, {
+      variables: { V111: 15, V112: 8, V113: 4 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND023.value).toBeCloseTo((31 / 47) * 360, 6);
+    expect(indicators.IND023.status).toBe("calcule");
+  });
+
+  it("falls back to closing stock and marks the duration as to be checked without comparable N-1", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: 20, V112: 10, V113: 5, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
+    expect(indicators.IND023.status).toBe("a_verifier");
+  });
+
+  it("does not calculate stock rotation when a stock category has a credit balance", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V111: -10, V112: 30, V113: 0, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_applicable");
   });
 });
