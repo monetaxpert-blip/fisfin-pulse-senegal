@@ -74,3 +74,28 @@ Le classeur indique que la condition `capitaux propres <= 0` est plus tardive qu
 ## Limite de validation
 
 Le classeur consigne 56 lignes de résultats de tests marquées « OK » et un verdict de validation technique/méthodologique de son auteur. Ces résultats sont des preuves documentaires fournies avec le classeur ; ils n'ont pas encore été reproduits indépendamment dans le dépôt FISFIN ni exécutés dans l'environnement Supabase connecté. Ils ne doivent pas être assimilés à des tests d'intégration de l'application.
+
+## Addendum de correction comptable — FISFIN 1.6
+
+Le classeur maître V1 demeure la référence des 105 variables initiales. L'audit du code a toutefois identifié un compte ordinaire de la classe 75 non couvert par sa grille : le compte 758 « Produits divers ». Pour éviter son classement erroné en subvention ou en HAO, FISFIN introduit une extension documentée :
+
+- **V343 — Autres produits des activités ordinaires (comptes 75)** : variable directe dédiée aux comptes 751 à 758.
+- **759** reste affecté aux reprises d'exploitation (V324).
+- **V320** reste réservé aux subventions d'exploitation (compte 71).
+- Cette extension porte le dictionnaire applicatif à 106 variables ; le classeur maître de 105 variables devra être révisé séparément pour intégrer V343.
+
+Les règles de calcul corrigées sont :
+
+- **V310 — Chiffre d'affaires** = V301 + V305 + V306. V309 (produits accessoires) n'est pas inclus dans le chiffre d'affaires.
+- **V321 — Valeur ajoutée** inclut V309, V320 et V343, et déduit les consommations intermédiaires V312 à V319.
+- **V325 — Transferts de charges d'exploitation** est exclu de V321 et inclus dans **V327 — Résultat d'exploitation**.
+- **V401 — CAF additive** = V342 + V326 + V332 − V324 − V329 + V337 − V335. Le contrôle soustractif CTRL023 reste non calculable tant que sa formule complète et sa tolérance ne sont pas définies dans le référentiel.
+
+Conventions des indicateurs :
+
+- ROE : résultat net / capitaux propres de clôture.
+- ROA : résultat d'exploitation / total actif de clôture.
+- Délai de stockage : stock moyen entre clôtures N et N-1 lorsque la période est comparable ; à défaut, stock de clôture avec statut « à vérifier ». Un stock créditeur rend l'indicateur non applicable.
+- Délais clients et fournisseurs : créances et dettes de clôture, respectivement ; la différence entre bases TTC et HT reste signalée.
+
+Les balances mensuelles isolées ne doivent pas servir à reconstruire un résultat annuel ou un bilan de clôture. Les analyses horizontale, verticale et dynamique sont présentées comme méthodes complémentaires, distinctes des 30 indicateurs numériques. Les identifiants techniques restent internes ; les interfaces et rapports affichent les intitulés financiers.
