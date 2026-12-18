@@ -55,7 +55,7 @@ describe("SYSCOHADA account mapping", () => {
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
+    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V320");
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
@@ -113,10 +113,10 @@ describe("SYSCOHADA account mapping", () => {
     ["736", "Variation des stocks de produits finis", "V307"],
     ["781", "Transferts de charges d'exploitation", "V325"],
     ["787", "Transferts de charges financières", "V330"],
-    ["779", "Reprises de charges provisionnées financières", "V329"],
+    ["779", "Reprises de charges provisionnées financières", "V328"],
     ["791", "Reprises de provisions d'exploitation", "V324"],
-    ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
-    ["7791", "Reprises de charges provisionnées financières", "V329"],
+    ["7591", "Reprises de charges provisionnées d'exploitation", "V320"],
+    ["7791", "Reprises de charges provisionnées financières", "V328"],
     ["799", "Reprises de subventions d'investissement", "V324"],
     ["848", "Transferts de charges HAO", "V336"],
     ["849", "Reprises de charges provisionnées HAO", "V336"],
@@ -159,6 +159,18 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(4, "481", "Fournisseurs d'investissements"));
     expect(suggestion.status).toBe("proposition");
     expect(suggestion.suggestedVariableId).toBe("V216");
+  });
+
+  it("conserve les soldes d'ouverture séparément des soldes de clôture", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "401", "Fournisseurs", { opening_credit: 40, closing_credit: 50 }),
+    ], {
+      mapping: { ...closingMapping, opening_debit: 4, opening_credit: 5 },
+      assignments: { 2: "V218" },
+      periodType: "annuelle",
+    });
+    expect(result.openingVariables["V218"]).toBe(40);
+    expect(result.variables["V218"]).toBe(50);
   });
 
   it("agrège les soldes débiteurs et créditeurs selon la nature SYSCOHADA", () => {
@@ -224,7 +236,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
-  it("autorise les mouvements de compte de résultat d'une période mensuelle isolée", () => {
+  it("refuse de calculer un compte de résultat annuel à partir d'un seul mois isolé", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "701", "Ventes de marchandises", { period_credit: 100 }),
     ], {
@@ -232,9 +244,8 @@ describe("SYSCOHADA account mapping", () => {
       assignments: { 2: "V301" },
       periodType: "periodique",
     });
-    expect(result.issues).toHaveLength(0);
-    expect(result.readyToCalculate).toBe(true);
-    expect(result.durationMonths).toBe(1);
+    expect(result.issues[0]).toContain("mouvement mensuel isolé");
+    expect(result.readyToCalculate).toBe(false);
   });
 
   it("conserve la durée réelle d'un exercice annuel raccourci", () => {
