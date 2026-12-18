@@ -113,7 +113,20 @@ export function evaluateFinancialControls(
     controls.push(compare("CTRL021", "Cohérence du tableau des flux de trésorerie — ouverture / clôture", "attention", v("V414"), v("V413") !== null && v("V412") !== null ? v("V413")! + v("V412")! : null, "Trésorerie de clôture TFT incohérente avec l'ouverture et la variation."));
     controls.push(compare("CTRL022", "Cohérence du tableau des flux de trésorerie / bilan", "critique", v("V414"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "La trésorerie de clôture du TFT ne correspond pas à celle du bilan."));
   }
-  controls.push({ id: "CTRL023", name: "Cohérence de la capacité d'autofinancement — méthode additive / soustractive", severity: "attention", status: "non_calculable", message: "La formule soustractive et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel exploitable ; aucun contrôle n'est simulé." });
+  const cafComponents = [v("V323"), v("V333"), v("V336"), v("V338"), v("V340"), v("V341")];
+  const cafFromEbe = period.cafAdjustments?.complete && cafComponents.every(number)
+    ? v("V323")! + period.cafAdjustments.currentDisposalBookValue - period.cafAdjustments.currentDisposalProceeds
+      + v("V333")! + v("V336")! - v("V338")! - v("V340")! - v("V341")!
+    : null;
+  controls.push(compare(
+    "CTRL023",
+    "Cohérence de la capacité d'autofinancement — méthode additive / méthode à partir de l'EBE",
+    "attention",
+    v("V401"),
+    cafFromEbe,
+    "La CAF issue du résultat net diffère de la CAF reconstruite à partir de l'EBE et des autres composantes.",
+    1,
+  ));
   controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
   controls.push(compare("CTRL025", "Cohérence trésorerie nette — haut / bas de bilan", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et FRNG − BFR."));
   controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
