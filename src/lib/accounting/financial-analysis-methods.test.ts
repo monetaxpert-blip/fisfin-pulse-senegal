@@ -21,7 +21,7 @@ describe("financial analysis methods", () => {
       { periodStart: "2024-01-01", periodEnd: "2024-12-31", periodType: "cumulee", variables: { V310: 120 } },
       { periodStart: "2024-02-01", periodEnd: "2024-12-31", periodType: "annuelle", variables: { V310: 130 } },
     ];
-    expect(findComparableHistoryPoint(history, current, 1)?.variables.V310).toBe(100);
+    expect(findComparableHistoryPoint(history, current, 1)?.variables["V310"]).toBe(100);
     expect(findComparableHistoryPoint(history, current, 2)).toBeNull();
     expect(getPeriodDurationMonths("2025-01-01", "2025-12-31")).toBe(12);
   });
@@ -39,7 +39,7 @@ describe("financial analysis methods", () => {
     expect(rows.find((row) => row.id === "V310")).toMatchObject({ absoluteChange: 100, relativeChange: 100 });
     expect(rows.find((row) => row.id === "V321")).toMatchObject({ absoluteChange: 40, relativeChange: 100 });
     expect(rows.find((row) => row.id === "V323")?.relativeChange).toBeNull();
-    expect(rows[0].label).toContain("Chiffre");
+    expect(rows[0]?.label).toContain("Chiffre");
   });
 
   it("uses turnover, total assets and total liabilities as vertical-analysis bases", () => {
