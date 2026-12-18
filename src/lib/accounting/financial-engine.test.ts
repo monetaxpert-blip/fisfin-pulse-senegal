@@ -130,11 +130,11 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(6);
   });
 
-  it("utilise le stock moyen mais les soldes de clôture pour les délais clients et fournisseurs", () => {
+  it("utilise le stock de clôture et les soldes de clôture selon la convention V1", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
-      openingVariables: { V111: 300, V112: 0, V113: 0, V115: 100, V218: 200 },
+      openingVariables: { V111: 100, V112: 0, V113: 0, V115: 100, V218: 200 },
       variables: {
         V111: 300, V112: 0, V113: 0,
         V302: 600, V312: 0, V313: 0, V314: 0, V315: 0,
@@ -330,7 +330,7 @@ describe("Derived variables are never declared structurally absent", () => {
 });
 
 describe("FISFIN V1 balance bases for profitability and operating cycle", () => {
-  it("uses closing equity and closing total assets for ROE and ROA", () => {
+  it("uses average annual equity when N-1 is comparable and closing total assets for ROA", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V342: 50, V210: 250, V327: 100, V123: 1_000 },
       openingVariables: { V201: 10, V206: 20, V101: 50, V120: 50 },
@@ -342,11 +342,11 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
       durationMonths: 12,
       periodType: "annuelle",
     });
-    expect(indicators.IND010.value).toBe(20);
+    expect(indicators.IND010.value).toBeCloseTo((50 / ((250 + 100) / 2)) * 100, 6);
     expect(indicators.IND011.value).toBe(10);
   });
 
-  it("uses average closing stock N/N-1 when a comparable prior period exists", () => {
+  it("uses closing stock under the V1 method even when N-1 is available", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: 20, V112: 10, V113: 5, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
       durationMonths: 12,
@@ -356,18 +356,27 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
       durationMonths: 12,
       periodType: "annuelle",
     });
-    expect(indicators.IND023.value).toBeCloseTo((31 / 47) * 360, 6);
+    expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
     expect(indicators.IND023.status).toBe("calcule");
   });
 
-  it("falls back to closing stock and marks the duration as to be checked without comparable N-1", () => {
+  it("uses closing equity when no comparable annual N-1 is available", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V342: 50, V210: 250, V327: 100, V123: 1_000 },
+      durationMonths: 12,
+      periodType: "annuelle",
+    });
+    expect(indicators.IND010.value).toBe(20);
+    expect(indicators.IND010.status).toBe("calcule");
+  });
+  it("uses closing stock without a prior comparable year", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: 20, V112: 10, V113: 5, V302: 30, V312: 12, V313: 2, V314: 2, V315: 1 },
       durationMonths: 12,
       periodType: "annuelle",
     });
     expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
-    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.status).toBe("calcule");
   });
 
   it("does not calculate client or supplier delays on balances that belong on the opposite side", () => {
