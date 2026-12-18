@@ -285,6 +285,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
     const financialPeriod = {
       variables: derivedVariables.variables,
+      openingVariables: aggregation.openingVariables,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
@@ -327,9 +328,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           engineVersion?: string;
           durationMonths?: number | null;
           variables?: Record<string, number | null | undefined>;
+          openingVariables?: Record<string, number | null | undefined>;
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
+          derivedIds?: string[];
         }
       : null;
     const previousSnapshotReady = previousCandidate?.engineVersion === FINANCIAL_ENGINE_VERSION
@@ -339,6 +342,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate?.variables
       ? {
           variables: previousCandidate.variables,
+          openingVariables: previousCandidate.openingVariables ?? {},
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
@@ -384,6 +388,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
       variables: derivedVariables.variables,
+      openingVariables: aggregation.openingVariables,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
