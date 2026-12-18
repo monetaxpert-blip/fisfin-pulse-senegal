@@ -339,7 +339,7 @@ function FinancialAnalysisPage() {
       const start = new Date(imported.period_start + "T00:00:00.000Z");
       const end = new Date(imported.period_end + "T00:00:00.000Z");
       const inferredMonths = Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
-      const periodMonths = Number(metadata["periodMonths"]) || inferredMonths;
+      const periodMonths = periodType === "annuelle" ? inferredMonths : Number(metadata["periodMonths"]) || inferredMonths;
       const mapping = Object.fromEntries(
         ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
           .filter((key) => typeof metadata[key] === "number")
@@ -352,7 +352,7 @@ function FinancialAnalysisPage() {
         excludedSourceRows: excludedRows,
         exclusionReasons,
         periodType,
-        ...(periodType === "annuelle" ? {} : { periodMonths }),
+        periodMonths,
       });
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
       const financialPeriod: FinancialPeriod = {
