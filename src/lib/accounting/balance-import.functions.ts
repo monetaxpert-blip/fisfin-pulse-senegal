@@ -282,6 +282,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
+          derivedVariableIds: previousCandidate.derivedIds ?? [],
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
