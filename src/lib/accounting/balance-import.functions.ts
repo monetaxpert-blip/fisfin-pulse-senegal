@@ -137,7 +137,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (actualPeriodMonths === null) {
       throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
     }
-    if (data.periodType !== "periodique" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
+    if (data.periodType === "cumulee" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
       throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
     }
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
