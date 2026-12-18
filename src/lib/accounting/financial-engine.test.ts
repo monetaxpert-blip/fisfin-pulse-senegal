@@ -98,6 +98,13 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("Stocks de marchandises");
   });
 
+  it("inclut les écarts de conversion dans le BFR HAO", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V110: 10, V122: 2, V216: 3, V225: 1 },
+    });
+    expect(indicators.IND015.value).toBe(8);
+  });
+
   it("fournit un intitulé lisible pour chaque indicateur et chaque variable SYSCOHADA", () => {
     const indicatorIds = Array.from({ length: 30 }, (_, index) => `IND${String(index + 1).padStart(3, "0")}`) as IndicatorId[];
     for (const id of indicatorIds) expect(getFinancialIndicatorName(id)).not.toBe(id);
