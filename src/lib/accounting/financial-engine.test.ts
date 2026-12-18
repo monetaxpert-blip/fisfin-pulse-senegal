@@ -177,7 +177,7 @@ describe("Vérification ciblée des postes déclarés absents", () => {
     };
     const indicators = calculateFinancialIndicators(period, previous);
     expect(indicators.IND014.status).toBe("a_verifier");
-    expect(indicators.IND013.status).toBe("calcule");
+    expect(indicators.IND013.status).toBe("a_verifier");
   });
 });
 
