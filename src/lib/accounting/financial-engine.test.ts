@@ -21,7 +21,7 @@ const currentVariables: Record<string, number> = {
 const current: FinancialPeriod = {
   variables: currentVariables,
   openingVariables: {
-    V101: 500, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0,     V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
+    V101: 500, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0,     V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V116: 5,
     V118: 0, V119: 0, V120: 50, V122: 366,
     V201: 100, V202: 0, V203: 0, V204: 0, V205: 0, V206: 150, V207: 0, V208: 0, V209: 0,
     // Valeurs volontairement différentes : IND024/IND025 doivent utiliser les soldes de clôture.
