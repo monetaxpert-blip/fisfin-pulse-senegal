@@ -74,6 +74,12 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
   });
 
+  it("traite aussi les charges sociales non standard en proposition à confirmer", () => {
+    const suggestion = suggestSyscohadaVariable(line(5, "645", "Charges sociales"));
+    expect(suggestion.suggestedVariableId).toBe("V322");
+    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+  });
+
   it("reconnaît les charges de personnel SYSCOHADA dans la famille 66", () => {
     const suggestion = suggestSyscohadaVariable(line(6, "661", "Rémunérations du personnel"));
     expect(suggestion.suggestedVariableId).toBe("V322");
