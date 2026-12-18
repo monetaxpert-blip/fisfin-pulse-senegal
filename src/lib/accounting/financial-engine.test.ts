@@ -117,6 +117,9 @@ describe("FISFIN financial indicator engine", () => {
     expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (période courante)");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (période comparable précédente)");
+    expect(getReadableFinancialFormula("IND010")).toContain("moyenne");
+    expect(getReadableFinancialFormula("IND010")).toContain("Capitaux propres");
+    expect(getReadableFinancialFormula("IND011")).toContain("Actif total");
     expect(getFinancialVariableName("V118")).toBe("Titres de placement");
     expect(getFinancialVariableName("V212")).toBe("Dettes de location-acquisition");
     for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
