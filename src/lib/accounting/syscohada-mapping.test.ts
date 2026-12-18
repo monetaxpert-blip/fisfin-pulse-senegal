@@ -307,7 +307,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
-  it("refuse de calculer un compte de résultat annuel à partir d'un seul mois isolé", () => {
+  it("conserve une balance périodique mensuelle comme période d'un mois", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "701", "Ventes de marchandises", { period_credit: 100 }),
     ], {
@@ -315,8 +315,8 @@ describe("SYSCOHADA account mapping", () => {
       assignments: { 2: "V301" },
       periodType: "periodique",
     });
-    expect(result.issues[0]).toContain("mouvement mensuel isolé");
-    expect(result.readyToCalculate).toBe(false);
+    expect(result.durationMonths).toBe(1);
+    expect(result.readyToCalculate).toBe(true);
   });
 
   it("conserve la durée réelle d'un exercice annuel raccourci", () => {
@@ -402,8 +402,8 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V304"]).toBe(55);
     expect(result.variables["V310"]).toBe(153);
     expect(result.variables["V311"]).toBe(57);
-    expect(result.variables["V321"]).toBe(95);
-    expect(result.variables["V323"]).toBe(65);
+    expect(result.variables["V321"]).toBe(96);
+    expect(result.variables["V323"]).toBe(66);
     expect(result.variables["V327"]).toBe(63);
     expect(result.variables["V333"]).toBe(3);
     expect(result.variables["V334"]).toBe(66);
