@@ -336,6 +336,10 @@ export function calculateFinancialIndicators(
   out.IND013 = frng;
 
   const stockVariableIds = ["V111", "V112", "V113"];
+  const negativeClosingStockCategories = stockVariableIds.filter((id) => {
+    const closing = get(current, id);
+    return closing !== null && closing < 0;
+  });
   const operatingAssets = sumRequired(current, ["V111", "V112", "V113", "V114", "V115", "V116"]);
   const operatingLiabilities = sumRequired(current, ["V217", "V218", "V219", "V220"]);
   if (operatingAssets.value === null || operatingLiabilities.value === null) {
@@ -386,10 +390,6 @@ export function calculateFinancialIndicators(
     const closing = get(current, id);
     const opening = current.openingVariables?.[id];
     return (closing !== null && closing < 0) || (isNumber(opening) && opening < 0);
-  });
-  const negativeClosingStockCategories = stockVariableIds.filter((id) => {
-    const closing = get(current, id);
-    return closing !== null && closing < 0;
   });
   const periodDays = isNumber(current.durationMonths) && current.durationMonths > 0 ? current.durationMonths * 30 : null;
   if (current.serviceBusinessWithoutStock && stocks === 0 && averageFinishedGoodsAndWorkInProgress === 0) {
