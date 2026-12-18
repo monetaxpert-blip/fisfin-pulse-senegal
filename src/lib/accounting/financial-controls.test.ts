@@ -139,6 +139,19 @@ describe("CTRL020–CTRL022 — tests TFT du référentiel", () => {
 });
 
 
+describe("CTRL038 — sens du solde bancaire et de caisse", () => {
+  it("bloque une trésorerie-actif créditrice non reclassée", () => {
+    const controls = evaluateFinancialControls({ variables: { V120: -500 } }, indicators);
+    expect(controls.find((item) => item.id === "CTRL038")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL038")?.severity).toBe("critique");
+  });
+
+  it("accepte une trésorerie-actif débitrice ou nulle", () => {
+    const controls = evaluateFinancialControls({ variables: { V120: 0 } }, indicators);
+    expect(controls.find((item) => item.id === "CTRL038")?.status).toBe("ok");
+  });
+});
+
 describe("CTRL036–CTRL037 — sens des soldes de stocks", () => {
   it("bloque une balance dont les stocks de clôture sont créditeurs", () => {
     const controls = evaluateFinancialControls({
