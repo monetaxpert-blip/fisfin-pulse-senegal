@@ -104,6 +104,22 @@ function formatFinancialValue(value: number | string | null, unit: string): stri
   return value;
 }
 
+function resolvePeriodType(
+  columnMapping: unknown,
+  balanceType: unknown,
+  amountBasis: unknown,
+): "annuelle" | "cumulee" | "periodique" {
+  const metadata = columnMapping && typeof columnMapping === "object"
+    ? columnMapping as Record<string, unknown>
+    : {};
+  const configured = metadata["periodType"];
+  if (configured === "cumulee" || configured === "periodique" || configured === "annuelle") return configured;
+  if (balanceType === "annuelle") return "annuelle";
+  if (amountBasis === "cumulee") return "cumulee";
+  if (amountBasis === "periodique") return "periodique";
+  return "annuelle";
+}
+
 function statusLabel(status: string): string {
   const labels: Record<string, string> = {
     calcule: "Calculé",
@@ -273,10 +289,7 @@ function FinancialAnalysisPage() {
       const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
-        const metadata = (item.column_mapping ?? {}) as Record<string, unknown>;
-        const periodType = metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique"
-          ? metadata["periodType"]
-          : "annuelle";
+        const periodType = resolvePeriodType(item.column_mapping, item.balance_type, item.amount_basis);
         return [{
           importName: item.file_name,
           version: item.version,
@@ -297,10 +310,7 @@ function FinancialAnalysisPage() {
               version: imported.version,
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
-              periodType: (() => {
-                const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
-                return metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique" ? metadata["periodType"] : "annuelle";
-              })(),
+              periodType: resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis),
               variables: latestSnapshot.variables,
               indicators: latestSnapshot.indicators,
             }];
@@ -311,10 +321,7 @@ function FinancialAnalysisPage() {
             validatedAt: imported.validated_at,
             periodStart: imported.period_start,
             periodEnd: imported.period_end,
-            periodType: (() => {
-              const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
-              return metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique" ? metadata["periodType"] : "annuelle";
-            })(),
+            periodType: resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis),
             durationMonths: latestSnapshot.durationMonths,
             indicators: latestSnapshot.indicators,
             alerts: latestSnapshot.alerts,
@@ -359,9 +366,7 @@ function FinancialAnalysisPage() {
       const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
         ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
-      const periodType = metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique"
-        ? metadata["periodType"]
-        : "annuelle";
+      const periodType = resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis);
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
       const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
