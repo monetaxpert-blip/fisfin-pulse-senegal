@@ -66,7 +66,7 @@ function diagnostic(
 ): FinancialDiagnostic {
   return {
     id,
-    name,
+    name: readableReferences(name),
     severity,
     message: readableReferences(message),
     recommendation: readableReferences(recommendation),
@@ -239,7 +239,7 @@ export function evaluateFinancialAlerts(
 ): FinancialAlert[] {
   const alerts: FinancialAlert[] = [];
   const add = (id: string, sourceType: FinancialAlert["sourceType"], sourceId: string, name: string, severity: InsightSeverity, message: string) => {
-    alerts.push({ id, sourceType, sourceId, name, severity, message: readableReferences(message) });
+    alerts.push({ id, sourceType, sourceId, name: readableReferences(name), severity, message: readableReferences(message) });
   };
   const val = (id: keyof FinancialIndicatorSet) => numeric(indicators[id]);
   const dr = new Set(diagnostics.map((item) => item.id));
