@@ -43,6 +43,7 @@ export interface FinancialPeriod {
   openingIncompleteVariableIds?: string[];
   /** Comptes présents dont le retraitement CAF n'est pas isolable du poste agrégé. */
   cafReviewReasons?: string[];
+  cafAdjustments?: { currentDisposalBookValue: number; currentDisposalProceeds: number; complete: boolean };
   durationMonths?: number;
   tftProvided?: boolean;
   serviceBusinessWithoutStock?: boolean;
