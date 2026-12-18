@@ -66,6 +66,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
     if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
+    if (visibleImport.balance_type === "annuelle" && visibleImport.amount_basis !== "cumulee") {
+      throw new Error("Une balance annuelle doit utiliser une base de mouvements cumulés.");
+    }
     const expectedPeriodType = visibleImport.balance_type === "annuelle"
       ? "annuelle"
       : visibleImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
