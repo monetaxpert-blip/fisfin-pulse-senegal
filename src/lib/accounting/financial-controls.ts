@@ -1,4 +1,4 @@
-import type { FinancialIndicatorSet, FinancialPeriod, FinancialValue } from "./financial-engine";
+import { isFinancialVariableAffectedByAssumptions, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
 
 export type ControlSeverity = "info" | "attention" | "critique";
 export type ControlStatus = "ok" | "ecart" | "non_calculable" | "non_applicable";
@@ -19,13 +19,15 @@ function number(value: number | null | undefined): value is number {
 }
 
 function variable(period: FinancialPeriod, id: string): number | null {
+  if (isFinancialVariableAffectedByAssumptions(id, period)) return null;
   const value = period.variables[id];
   return number(value) ? value : null;
 }
 
 function indicator(set: FinancialIndicatorSet, id: keyof FinancialIndicatorSet): number | null {
-  const value = set[id]?.value;
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  const item = set[id];
+  const value = item?.value;
+  return item?.status === "calcule" && typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function compare(
