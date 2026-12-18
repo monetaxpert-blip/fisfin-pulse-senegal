@@ -283,7 +283,7 @@ describe("Comparaisons entre périodes", () => {
     };
     const previousPeriod: FinancialPeriod = {
       ...previous,
-      structurallyAbsentVariables: ["V309"],
+      structurallyAbsentVariables: ["V305"],
       derivedVariableIds: ["V310"],
     };
     const indicators = calculateFinancialIndicators(currentPeriod, previousPeriod);
