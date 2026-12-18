@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, getBalanceSideMapping, suggestSyscohadaVariable } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -57,6 +57,14 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "758", "Produits divers"));
     expect(suggestion.status).toBe("proposition");
     expect(suggestion.suggestedVariableId).toBe("V320");
+  });
+
+  it("reclasse les soldes bancaires créditeurs en trésorerie-passif", () => {
+    const debitBank = getBalanceSideMapping(line(40, "521", "Banque", { closing_debit: 500, closing_credit: 0 }));
+    const creditBank = getBalanceSideMapping(line(41, "521", "Banque", { closing_debit: 0, closing_credit: 500 }));
+    expect(debitBank?.variableId).toBe("V120");
+    expect(creditBank?.variableId).toBe("V223");
+    expect(suggestSyscohadaVariable(line(42, "56", "Banques, crédits d'escompte")).suggestedVariableId).toBe("V222");
   });
 
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
