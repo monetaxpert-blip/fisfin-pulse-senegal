@@ -86,7 +86,7 @@ export function evaluateFinancialControls(
   const i = (id: keyof FinancialIndicatorSet) => indicator(indicators, id);
 
   controls.push(compare("CTRL001", "Équilibre Actif = Passif", "critique", v("V123"), v("V226"), "Bilan déséquilibré : rejeter le jeu de données et signaler la source.", 1));
-  controls.push(compare("CTRL002", "Sous-total actif immobilisé", "attention", v("V109"), sum(period, ["V101", "V102", "V103", "V104", "V105", "V106", "V108"]), "Sous-total actif immobilisé incohérent."));
+  controls.push(compare("CTRL002", "Sous-total actif immobilisé", "attention", v("V109"), sum(period, ["V101", "V102", "V103", "V104", "V105", "V106", "V108", "V124"]), "Sous-total actif immobilisé incohérent."));
   controls.push(compare("CTRL003", "Sous-total actif circulant", "attention", v("V117"), sum(period, ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]), "Sous-total actif circulant incohérent."));
   controls.push(compare("CTRL004", "Sous-total trésorerie-actif", "attention", v("V121"), sum(period, ["V118", "V119", "V120"]), "Sous-total trésorerie-actif incohérent."));
   controls.push(compare("CTRL005", "Sous-total capitaux propres", "attention", v("V210"), sum(period, ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]), "Sous-total capitaux propres incohérent."));
@@ -118,8 +118,8 @@ export function evaluateFinancialControls(
     "Cohérence de la capacité d'autofinancement — double reconstitution",
     "attention",
     v("V401"),
-    sum(period, ["V323", "V333", "V339", "V340", "V341", "V332", "V329", "V337", "V335", "V343", "V344", "V345", "V346"], [1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1, 1, -1]),
-    "La CAF issue du résultat net diffère de sa reconstitution à partir de l'EBE et des composantes financières et HAO.",
+    sum(period, ["V323", "V333", "V336", "V338", "V340", "V341", "V343", "V344"], [1, 1, 1, -1, -1, -1, 1, -1]),
+    "La CAFG diffère de la méthode SYSCOHADA : EBE + ajustements 654/754 + résultat financier + produits HAO − charges HAO − participation − impôt.",
     1,
   ));
   controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
