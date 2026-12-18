@@ -12,5 +12,5 @@ BEGIN
   END IF;
 END
 $migration$;
-
+--> statement-breakpoint
 DROP TABLE IF EXISTS public.fiscal_obligations;
