@@ -75,7 +75,7 @@ Le classeur indique que la condition `capitaux propres <= 0` est plus tardive qu
 
 Le classeur consigne 56 lignes de résultats de tests marquées « OK » et un verdict de validation technique/méthodologique de son auteur. Ces résultats sont des preuves documentaires fournies avec le classeur ; ils n'ont pas encore été reproduits indépendamment dans le dépôt FISFIN ni exécutés dans l'environnement Supabase connecté. Ils ne doivent pas être assimilés à des tests d'intégration de l'application.
 
-## Addendum de correction comptable — FISFIN 1.6
+## Addendum de correction comptable — FISFIN 1.7
 
 Le classeur maître V1 demeure la référence des 105 variables initiales. L'audit du code a toutefois identifié un compte ordinaire de la classe 75 non couvert par sa grille : le compte 758 « Produits divers ». Pour éviter son classement erroné en subvention ou en HAO, FISFIN introduit une extension documentée :
 
