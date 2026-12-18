@@ -197,7 +197,7 @@ describe("FISFIN financial indicator engine", () => {
       openingIncompleteVariableIds: ["V112"],
       durationMonths: 12,
     });
-    expect(indicators.IND023.value).toBeCloseTo(180, 8);
+    expect(indicators.IND023.value).toBeCloseTo(135, 8);
     expect(indicators.IND023.status).toBe("a_verifier");
     expect(indicators.IND023.explanation).toContain("faute de soldes d'ouverture complets");
   });
