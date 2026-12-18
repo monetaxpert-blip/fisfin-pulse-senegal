@@ -145,8 +145,11 @@ function BalanceImportPage() {
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const openingDerivedVariables = useMemo(() => aggregation ? deriveFinancialVariables(aggregation.openingVariables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
-  const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
-    variables: derivedVariables.variables,
+  const adjustedFinancialVariables = useMemo(() => derivedVariables && aggregation
+    ? applyCafAdjustments(derivedVariables.variables, aggregation.cafAdjustments)
+    : null, [derivedVariables, aggregation]);
+  const financialPeriod = useMemo(() => adjustedFinancialVariables && aggregation ? {
+    variables: adjustedFinancialVariables,
     openingVariables: openingDerivedVariables?.variables,
     openingIncompleteVariableIds: aggregation.openingIncompleteVariableIds,
     cafReviewReasons: aggregation.cafReviewReasons,
