@@ -121,6 +121,7 @@ function BalanceImportPage() {
     ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
     tftProvided: false,
     structurallyAbsentVariables,
+    derivedVariableIds: derivedVariables.derivedIds,
   } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
