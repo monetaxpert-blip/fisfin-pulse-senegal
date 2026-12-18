@@ -4,8 +4,8 @@ export const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_BALANCE_ROWS = 20_000;
 /** Nombre de mois calendaires couverts par une période comptable inclusive. */
 export function countInclusiveMonths(startDate: string, endDate: string): number | null {
-  const start = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(startDate);
-  const end = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(endDate);
+  const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
+  const end = /^(\d{4})-(\d{2})-(\d{2})$/.exec(endDate);
   if (!start || !end) return null;
   const startYear = Number(start[1]);
   const startMonth = Number(start[2]);
