@@ -38,6 +38,16 @@ jobs:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
 
+      - name: TypeScript typecheck
+        run: bun run typecheck
+        env:
+          SUPABASE_PROJECT_ID: ci-project
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+          VITE_SUPABASE_PROJECT_ID: ci-project
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+
       - name: Unit and routing tests
         run: bun run test
         env:
