@@ -618,7 +618,7 @@ function BalanceImportPage() {
                     const excluded = excludedRows.includes(line.source_row);
                     const assignedVariableId = assignments[line.source_row];
                     const mappingMismatch = !excluded && !!assignedVariableId && suggestion.status === "proposition" && candidate?.confidence === "Élevé" && candidate.id !== assignedVariableId;
-                    const invalid758Assignment = mappingMismatch && line.account_number.startsWith("758") && assignedVariableId !== "V320";
+                    const invalid758Assignment = mappingMismatch && line.account_number.trim().startsWith("758") && assignedVariableId !== "V320";
                     return (
                       <tr key={line.source_row} className="border-t align-middle">
                         <td className="whitespace-nowrap px-3 py-2">{line.source_row} · {line.account_number}</td>
