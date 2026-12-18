@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -32,6 +32,12 @@ const closingMapping: BalanceColumnMapping = {
 };
 
 describe("SYSCOHADA account mapping", () => {
+  it("keeps a unique direct-variable dictionary and the documented V343 extension", () => {
+    const ids = SYSCOHADA_VARIABLES.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain("V343");
+    expect(ids).not.toContain("V124");
+  });
   it("propose un mapping exact sur un libellé du référentiel sans l'appliquer automatiquement", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "411", "Clients"));
     expect(suggestion.status).toBe("proposition");
