@@ -99,3 +99,4 @@ Conventions des indicateurs :
 - Délais clients et fournisseurs : créances et dettes de clôture, respectivement ; la différence entre bases TTC et HT reste signalée.
 
 Les balances mensuelles isolées ne doivent pas servir à reconstruire un résultat annuel ou un bilan de clôture. Les analyses horizontale, verticale et dynamique sont présentées comme méthodes complémentaires, distinctes des 30 indicateurs numériques. Les identifiants techniques restent internes ; les interfaces et rapports affichent les intitulés financiers.
+Le moteur applicatif ajoute quatre contrôles opérationnels spécifiques au-delà des 35 contrôles du classeur maître : sens des soldes de stocks (CTRL036), de trésorerie (CTRL037), des créances clients (CTRL038) et des dettes fournisseurs (CTRL039). Le total applicatif est donc de 39 contrôles, dont les quatre contrôles complémentaires sont explicitement identifiés.
