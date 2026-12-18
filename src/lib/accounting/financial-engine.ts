@@ -483,7 +483,7 @@ export function calculateFinancialIndicators(
   const previousDerivedVariables = new Set(previous?.derivedVariableIds ?? []);
   for (const id of Object.keys(out) as IndicatorId[]) {
     const item = out[id];
-    if (item.status !== "calcule") continue;
+    if (item.status !== "calcule" && item.status !== "a_verifier") continue;
     const affectedByAssumption = item.dependencies.some((dependency) =>
       dependsOnAssumedAbsent(
         dependency,
