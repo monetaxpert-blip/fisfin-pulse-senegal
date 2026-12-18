@@ -41,6 +41,7 @@ interface AnalysisHistoryPoint {
   periodType: "annuelle" | "cumulee" | "periodique";
   periodStart: string;
   periodEnd: string;
+  durationMonths: number;
   variables: Record<string, number>;
   indicators: FinancialIndicatorSet;
 }
@@ -118,6 +119,43 @@ function resolvePeriodType(
   if (amountBasis === "cumulee") return "cumulee";
   if (amountBasis === "periodique") return "periodique";
   return "annuelle";
+}
+
+function getPeriodDurationMonths(periodStart: string, periodEnd: string): number {
+  const start = new Date(`${periodStart}T00:00:00.000Z`);
+  const end = new Date(`${periodEnd}T00:00:00.000Z`);
+  return Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
+}
+
+function shiftIsoDateByYears(value: string, years: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + years);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
+function findComparableHistoryPoint(
+  history: AnalysisHistoryPoint[],
+  current: Pick<SavedAnalysis, "periodStart" | "periodEnd" | "periodType">,
+  yearsBack: number,
+): AnalysisHistoryPoint | null {
+  const expectedStart = shiftIsoDateByYears(current.periodStart, -yearsBack);
+  const expectedEnd = shiftIsoDateByYears(current.periodEnd, -yearsBack);
+  return history.find((point) =>
+    point.periodStart === expectedStart &&
+    point.periodEnd === expectedEnd &&
+    point.periodType === current.periodType,
+  ) ?? null;
+}
+
+function relativeChange(current: number | null | undefined, previous: number | null | undefined): number | null {
+  if (typeof current !== "number" || typeof previous !== "number" || previous === 0) return null;
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+function formatPercentage(value: number | null): string {
+  return value === null ? "Non calculable" : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 }
 
 function statusLabel(status: string): string {
@@ -261,32 +299,46 @@ function FinancialAnalysisPage() {
         setLoading(false);
         return;
       }
-      const { data: importedRows, error: importError } = await supabase
-        .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
-        .eq("company_id", ws.activeCompany.id)
-        .eq("fiscal_year_id", ws.activeFiscalYear.id)
-        .eq("status", "valide")
-        .eq("is_reference", true)
-        .order("period_end", { ascending: false })
-        .limit(24);
+      const selectFields = "id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary";
+      const [currentImportsResult, historyImportsResult] = await Promise.all([
+        supabase
+          .from("balance_imports")
+          .select(selectFields)
+          .eq("company_id", ws.activeCompany.id)
+          .eq("fiscal_year_id", ws.activeFiscalYear.id)
+          .eq("status", "valide")
+          .eq("is_reference", true)
+          .order("period_end", { ascending: false })
+          .limit(24),
+        supabase
+          .from("balance_imports")
+          .select(selectFields)
+          .eq("company_id", ws.activeCompany.id)
+          .eq("status", "valide")
+          .eq("is_reference", true)
+          .order("period_end", { ascending: false })
+          .limit(60),
+      ]);
 
-      if (importError) {
-        if (active) { setError(importError.message); setLoading(false); }
+      if (currentImportsResult.error || historyImportsResult.error) {
+        const message = currentImportsResult.error?.message ?? historyImportsResult.error?.message ?? "Lecture de l’historique impossible.";
+        if (active) { setError(message); setLoading(false); }
         return;
       }
-      const imports = [...(importedRows ?? [])].reverse();
-      const imported = imports[imports.length - 1];
+      const currentImports = [...(currentImportsResult.data ?? [])].reverse();
+      const allHistoryImports = [...(historyImportsResult.data ?? [])].reverse();
+      const imported = currentImports[currentImports.length - 1];
       if (!imported) {
         if (active) setLoading(false);
         return;
       }
 
-      const historyUnavailableCount = imports.slice(0, -1).filter((item) => {
+      const historyUnavailableCount = allHistoryImports.filter((item) => {
+        if (item.id === imported.id) return false;
         const snapshot = readFinancialSnapshot(item.summary);
         return !snapshot || !snapshot.ready;
       }).length;
-      const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
+      const history: AnalysisHistoryPoint[] = allHistoryImports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
         const periodType = resolvePeriodType(item.column_mapping, item.balance_type, item.amount_basis);
@@ -295,6 +347,7 @@ function FinancialAnalysisPage() {
           version: item.version,
           periodStart: item.period_start,
           periodEnd: item.period_end,
+          durationMonths: snapshot.durationMonths ?? getPeriodDurationMonths(item.period_start, item.period_end),
           periodType,
           variables: snapshot.variables,
           indicators: snapshot.indicators,
@@ -310,6 +363,7 @@ function FinancialAnalysisPage() {
               version: imported.version,
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
+              durationMonths: latestSnapshot.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
               periodType: resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis),
               variables: latestSnapshot.variables,
               indicators: latestSnapshot.indicators,
@@ -452,6 +506,7 @@ function FinancialAnalysisPage() {
                 version: imported.version,
                 periodStart: imported.period_start,
                 periodEnd: imported.period_end,
+                durationMonths: aggregation.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
                 periodType,
                 variables: derived.variables,
                 indicators,
