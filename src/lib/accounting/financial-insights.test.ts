@@ -65,7 +65,6 @@ describe("FISFIN diagnostics and alerts", () => {
     const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
     const previous = calculateFinancialIndicators(previousPeriod);
     const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
-    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
     const alerts = evaluateFinancialAlerts(currentPeriod, previousPeriod, current, diagnostics);
     const visibleText = JSON.stringify({ diagnostics, alerts });
     expect(visibleText).not.toMatch(/\b(?:IND|V)\d{3}\b/);
