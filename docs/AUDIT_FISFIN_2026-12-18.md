@@ -2,9 +2,9 @@
 
 ## Périmètre
 
-Audit statique du dépôt et inspection en lecture seule du projet Supabase de production avant exécution des tests. Périmètre : référentiel SYSCOHADA, agrégation des soldes, formules des 30 indicateurs, propagation des hypothèses, diagnostics, contrôles, imports Excel/CSV, validation serveur, sécurité RLS, migrations et retrait du reliquat fonctionnel fiscal.
+Audit du dépôt, inspection en lecture seule du projet Supabase de production, puis exécution de la CI après corrections. Périmètre : référentiel SYSCOHADA, agrégation des soldes, formules des 30 indicateurs, propagation des hypothèses, diagnostics, contrôles, imports Excel/CSV, validation serveur, sécurité RLS, migrations et retrait du reliquat fonctionnel fiscal.
 
-Base de départ : branche `main`, commit `9f2c8ab`. Les corrections sont développées sur `cto/full-financial-audit-corrections`. Aucun test automatisé ni build n'a été exécuté au moment de la rédaction de cette première version.
+Base de départ : branche `main`, commit `9f2c8ab`. Corrections : `cto/full-financial-audit-corrections`. CI finale sur le commit `49d9041` : ESLint réussi, 11 fichiers de test réussis, 187 tests réussis, build de production réussi.
 
 ## Constats et corrections préparées
 
@@ -50,19 +50,27 @@ Règle de prudence : les comptes ambigus ou non couverts restent à confirmer ma
 Inspection Supabase en lecture seule :
 - Le bucket `balances` est privé et limite les fichiers à 10 Mo.
 - Les tables de balances, lignes et anomalies ont des politiques RLS.
-- Les fonctions de validation et de mutation sont des fonctions SECURITY DEFINER exposées à `authenticated` par conception ; leurs chemins d'autorisation vérifient l'utilisateur appelant et l'accès à l'import. Les fonctions d'accès entreprise servent également aux politiques RLS.
+- Les fonctions de validation et de mutation sont des fonctions SECURITY DEFINER exposées à `authenticated` par conception ; leurs chemins d'autorisation vérifient l'utilisateur appelant et l'accès à l'import. Les fonctions d'accès entreprise servent également aux politiques RLS. Vérification des privilèges : aucune de ces fonctions n'est exécutable par `anon`; les exécutions sont limitées à `authenticated` et `postgres`.
 - Neuf politiques présentaient des expressions `auth.uid()` évaluées de manière répétée ; une migration les enveloppe dans des sous-requêtes scalaires sans changer les règles d'autorisation.
 - Les migrations SQL 0013 et 0014 existaient dans le dépôt mais manquaient du journal Drizzle ; le journal est réconcilié avec les migrations effectivement présentes.
 - La table historique `public.fiscal_obligations` était vide et aucun code applicatif ni type Supabase ne l'utilisait. Une migration séparée la retire avec un garde-fou qui interrompt la migration si des lignes apparaissent avant déploiement.
+- L'advisor Supabase signalait 9 optimisations RLS, 7 fonctions SECURITY DEFINER et 4 index non utilisés. Les 9 politiques sont couvertes par la migration ; les 7 fonctions sont limitées à `authenticated`/`postgres` et leurs contrôles d'accès ont été inspectés. Deux index inutilisés appartiennent à la table historique supprimée ; les deux autres sont conservés pour les accès aux journaux et aux anomalies.
 
-## Points qui restent à vérifier après les corrections
+## Points restant à finaliser avant clôture
 
-1. Exécuter ESLint, les tests unitaires, les tests de sécurité/RLS disponibles et le build de production.
-2. Appliquer les migrations RLS et de retrait de la table historique après revue du diff, puis relire les advisors Supabase.
-3. Vérifier sur une balance de référence les valeurs intermédiaires, les 30 indicateurs, les anomalies persistées et le blocage de validation.
-4. Refaire une vérification responsive Safari/iPhone après le build.
-5. Les imports historiques calculés avec un ancien moteur doivent être réanalysés avec la version 1.3.0 ; leurs anciennes valeurs ne sont pas reprises silencieusement pour les comparaisons N-1.
-6. Le contrôle Supabase `auth_leaked_password_protection` est un réglage de projet Auth, pas un réglage de code. Il reste à activer dans le tableau de bord Supabase, section Authentication / Password Security.
+1. Appliquer les migrations RLS et de retrait de la table historique sur Supabase, puis relire les advisors après migration.
+2. Réimporter le classeur de référence dans l'application déployée et vérifier les valeurs calculées, les anomalies persistées et le blocage de validation.
+3. Refaire une vérification responsive réelle sur Safari/iPhone ; la CI valide le build mais ne remplace pas ce contrôle sur appareil.
+4. Les imports historiques calculés avec un moteur antérieur à 1.3.0 doivent être réimportés/remplacés pour alimenter les comparaisons N-1 ; l'interface signale les périodes non comparables.
+5. Le contrôle Supabase `auth_leaked_password_protection` reste désactivé. C'est un réglage de projet Auth, pas un réglage de code ; l'activer dans Authentication / Password Security du tableau de bord Supabase.
+
+## Vérification du classeur de référence
+
+Le fichier de test contient 36 lignes comptables et des totaux Débit/Crédit équilibrés. Deux points influencent volontairement l'analyse :
+- Le compte 758 créditeur de 200 000 FCFA doit rejoindre les autres produits des activités ordinaires (V320), et non les produits HAO (V336). Ce reclassement modifie la valeur ajoutée, l'EBE, le résultat d'exploitation et le résultat HAO, sans modifier le résultat net global.
+- Le compte 311 présente un solde final créditeur de 10 000 000 FCFA. FISFIN doit signaler l'anomalie de stock et ne pas calculer la durée de stockage ni le cycle qui en dépend.
+
+Les autres résultats doivent être recalculés dans l'application après déploiement ; ils ne sont pas déclarés validés par la seule lecture du fichier.
 
 ## Références SYSCOHADA consultées
 
