@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { processBalanceImport } from "@/lib/accounting/balance-import.functions";
-import { countInclusiveMonths } from "@/lib/accounting/balance-workbook";
+
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
@@ -13,11 +13,12 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohada
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
-import type {
-  BalanceColumn,
-  BalanceColumnMapping,
-  ParseBalanceResult,
-  WorkbookInspection,
+import {
+  countInclusiveMonths,
+  type BalanceColumn,
+  type BalanceColumnMapping,
+  type ParseBalanceResult,
+  type WorkbookInspection,
 } from "@/lib/accounting/balance-workbook";
 
 export const Route = createFileRoute("/_authenticated/imports")({
