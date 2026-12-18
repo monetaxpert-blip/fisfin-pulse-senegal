@@ -69,6 +69,14 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(45, "56", "Banques, crédits d'escompte", { closing_debit: 500, closing_credit: 0 })).suggestedVariableId).toBe("V120");
   });
 
+  it("bloque un solde créditeur sur un compte de caisse, même si les autres banques sont positives", () => {
+    const result = aggregateMappedBalanceLines([
+      line(46, "571", "Caisse", { closing_debit: 0, closing_credit: 500 }),
+    ], { mapping: closingMapping, assignments: { 46: "V120" }, periodType: "annuelle" });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues[0]).toContain("compte de caisse ne peut pas présenter un solde créditeur");
+  });
+
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
