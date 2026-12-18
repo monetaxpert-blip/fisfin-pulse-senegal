@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
+import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping, type BalanceImportIssue } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
@@ -157,7 +157,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`La variable ${variableId} est inconnue ou ne peut pas être alimentée depuis une balance.`);
       }
     }
-    const mappingOverrideIssues = [];
+    const mappingOverrideIssues: BalanceImportIssue[] = [];
     for (const line of parsed.lines) {
       if (excluded.has(line.source_row)) continue;
       const assignedVariableId = assignments[line.source_row];
