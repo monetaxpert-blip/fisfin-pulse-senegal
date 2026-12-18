@@ -373,7 +373,7 @@ export function aggregateMappedBalanceLines(
     issues,
     readyToCalculate: unmappedRows.length === 0 && issues.length === 0 && !options.hasBlockingIssues && directLines.length > 0,
     tftProvided: false,
-    durationMonths: options.periodType === "annuelle" ? 12 : options.periodType === "periodique" ? 1 : options.periodMonths ?? null,
+    durationMonths: options.periodType === "periodique" ? 1 : options.periodMonths ?? (options.periodType === "annuelle" ? 12 : null),
   };
 }
 
