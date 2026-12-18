@@ -123,8 +123,12 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
-    expect(suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 })).suggestedVariableId).toBe("V116");
-    expect(suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 })).suggestedVariableId).toBe("V220");
+    const debitSuggestion = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
+    const creditSuggestion = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
+    expect(debitSuggestion.suggestedVariableId).toBe("V116");
+    expect(creditSuggestion.suggestedVariableId).toBe("V220");
+    expect(debitSuggestion.candidates[0]?.confidence).toBe("Moyen");
+    expect(creditSuggestion.candidates[0]?.confidence).toBe("Moyen");
   });
 
   it("inclut les transferts de charges 781 dans la valeur ajoutée une seule fois", () => {
