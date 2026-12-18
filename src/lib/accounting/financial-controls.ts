@@ -105,36 +105,41 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL018", "Cohérence BFR global — double méthode", "attention", i("IND016"), v("V117") !== null && v("V221") !== null ? v("V117")! - v("V221")! : null, "Les deux méthodes de calcul du BFR global divergent."));
   controls.push(compare("CTRL019", "Cohérence trésorerie nette — double méthode", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et celle issue du FRNG − BFR."));
   if (!period.tftProvided) {
-    controls.push({ id: "CTRL020", name: "Cohérence TFT — somme des trois flux", severity: "attention", status: "non_applicable", message: "TFT non fourni : contrôle non applicable." });
-    controls.push({ id: "CTRL021", name: "Cohérence TFT — ouverture / clôture", severity: "attention", status: "non_applicable", message: "TFT non fourni : contrôle non applicable." });
-    controls.push({ id: "CTRL022", name: "Cohérence TFT / bilan", severity: "critique", status: "non_applicable", message: "TFT non fourni : contrôle non applicable." });
+    controls.push({ id: "CTRL020", name: "Cohérence du tableau des flux de trésorerie — somme des trois flux", severity: "attention", status: "non_applicable", message: "Tableau des flux de trésorerie non fourni : contrôle non applicable." });
+    controls.push({ id: "CTRL021", name: "Cohérence du tableau des flux de trésorerie — ouverture / clôture", severity: "attention", status: "non_applicable", message: "Tableau des flux de trésorerie non fourni : contrôle non applicable." });
+    controls.push({ id: "CTRL022", name: "Cohérence du tableau des flux de trésorerie / bilan", severity: "critique", status: "non_applicable", message: "Tableau des flux de trésorerie non fourni : contrôle non applicable." });
   } else {
-    controls.push(compare("CTRL020", "Cohérence TFT — somme des trois flux", "attention", v("V412"), v("V403") !== null && v("V406") !== null && v("V411") !== null ? v("V403")! + v("V406")! + v("V411")! : null, "Variation de trésorerie TFT incohérente avec la somme des trois flux."));
-    controls.push(compare("CTRL021", "Cohérence TFT — ouverture / clôture", "attention", v("V414"), v("V413") !== null && v("V412") !== null ? v("V413")! + v("V412")! : null, "Trésorerie de clôture TFT incohérente avec l'ouverture et la variation."));
-    controls.push(compare("CTRL022", "Cohérence TFT / bilan", "critique", v("V414"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "La trésorerie de clôture du TFT ne correspond pas à celle du bilan."));
+    controls.push(compare("CTRL020", "Cohérence du tableau des flux de trésorerie — somme des trois flux", "attention", v("V412"), v("V403") !== null && v("V406") !== null && v("V411") !== null ? v("V403")! + v("V406")! + v("V411")! : null, "Variation de trésorerie TFT incohérente avec la somme des trois flux."));
+    controls.push(compare("CTRL021", "Cohérence du tableau des flux de trésorerie — ouverture / clôture", "attention", v("V414"), v("V413") !== null && v("V412") !== null ? v("V413")! + v("V412")! : null, "Trésorerie de clôture TFT incohérente avec l'ouverture et la variation."));
+    controls.push(compare("CTRL022", "Cohérence du tableau des flux de trésorerie / bilan", "critique", v("V414"), v("V121") !== null && v("V224") !== null ? v("V121")! - v("V224")! : null, "La trésorerie de clôture du TFT ne correspond pas à celle du bilan."));
   }
-  controls.push({ id: "CTRL023", name: "Cohérence CAF — méthode additive / soustractive", severity: "attention", status: "non_calculable", message: "La formule soustractive et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel exploitable ; aucun contrôle n'est simulé." });
+  controls.push({ id: "CTRL023", name: "Cohérence de la capacité d'autofinancement — méthode additive / soustractive", severity: "attention", status: "non_calculable", message: "La formule soustractive et sa tolérance ne sont pas suffisamment spécifiées dans le référentiel exploitable ; aucun contrôle n'est simulé." });
   controls.push(compare("CTRL024", "Cohérence BFR global — composantes", "attention", i("IND016"), i("IND014") !== null && i("IND015") !== null ? i("IND014")! + i("IND015")! : null, "BFR global incohérent avec ses deux composantes.", 1));
   controls.push(compare("CTRL025", "Cohérence trésorerie nette — haut / bas de bilan", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et FRNG − BFR."));
   controls.push(compare("CTRL026", "Cohérence cycle d'exploitation", "attention", i("IND026"), i("IND023") !== null && i("IND024") !== null ? i("IND023")! + i("IND024")! : null, "Cycle d'exploitation incohérent avec ses composantes.", 1));
   controls.push(compare("CTRL027", "Cohérence cycle de conversion", "attention", i("IND027"), i("IND026") !== null && i("IND025") !== null ? i("IND026")! - i("IND025")! : null, "Cycle de conversion incohérent avec ses composantes.", 1));
   const signFailures: string[] = [];
-  if (v("V210") !== null && v("V210")! <= 0 && i("IND012") !== null && i("IND012")! > 0) signFailures.push("V210 / IND012");
-  if (v("V215") !== null && v("V109") !== null && v("V215")! < v("V109")! && i("IND013") !== null && i("IND013")! >= 0) signFailures.push("FRNG / IND013");
-  if (v("V121") !== null && v("V224") !== null && v("V121")! < v("V224")! && i("IND017") !== null && i("IND017")! >= 0) signFailures.push("trésorerie nette / IND017");
-  if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("résultat net / IND008");
+  if (v("V210") !== null && v("V210")! <= 0 && i("IND012") !== null && i("IND012")! > 0) signFailures.push("autonomie financière");
+  if (v("V215") !== null && v("V109") !== null && v("V215")! < v("V109")! && i("IND013") !== null && i("IND013")! >= 0) signFailures.push("fonds de roulement net global");
+  if (v("V121") !== null && v("V224") !== null && v("V121")! < v("V224")! && i("IND017") !== null && i("IND017")! >= 0) signFailures.push("trésorerie nette");
+  if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("taux de marge nette");
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
   const knownStockBalances = ["V111", "V112", "V113"]
     .map((id) => ({ id, value: v(id) }))
     .filter((item): item is { id: string; value: number } => item.value !== null);
   const negativeStockBalances = knownStockBalances.filter((item) => item.value < 0);
+  const stockLabels: Record<string, string> = {
+    V111: "stocks de marchandises",
+    V112: "stocks de matières premières et approvisionnements",
+    V113: "stocks de produits et en-cours",
+  };
   controls.push({
     id: "CTRL036",
-    name: "Sens des soldes — stocks débiteurs",
+    name: "Sens des soldes des stocks",
     severity: "attention",
     status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal sur les stocks : ${negativeStockBalances.map((item) => item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la rotation des stocks.`
+      ? `Solde créditeur anormal sur les postes suivants : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et le solde de clôture avant d'interpréter la durée de stockage.`
       : knownStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",

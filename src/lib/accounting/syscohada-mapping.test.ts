@@ -55,7 +55,7 @@ describe("SYSCOHADA account mapping", () => {
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V324");
+    expect(suggestSyscohadaVariable(line(4, "759", "Reprises de charges pour dépréciations")).suggestedVariableId).toBe("V320");
   });
 
   it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
@@ -84,12 +84,49 @@ describe("SYSCOHADA account mapping", () => {
     ["2841", "Amortissements matériel industriel", "V105"],
     ["2844", "Amortissements matériel et mobilier", "V105"],
     ["2845", "Amortissements matériel de transport", "V106"],
+    ["291", "Dépréciations des immobilisations incorporelles", "V101"],
+    ["293", "Dépréciations des bâtiments", "V103"],
+    ["294", "Dépréciations du matériel", "V105"],
+    ["295", "Dépréciations du matériel de transport", "V106"],
+    ["391", "Dépréciations des stocks de marchandises", "V111"],
+    ["392", "Dépréciations des stocks de matières premières", "V112"],
+    ["394", "Dépréciations des produits en cours", "V113"],
     ["602", "Achats matières et fournitures", "V312"],
     ["641", "Rémunérations du personnel", "V322"],
     ["645", "Charges sociales", "V322"],
+    ["659", "Charges provisionnées d'exploitation à court terme", "V319"],
+    ["679", "Charges provisionnées financières à court terme", "V331"],
+    ["691", "Dotations aux provisions d'exploitation", "V326"],
+    ["697", "Dotations aux provisions financières", "V332"],
+    ["231", "Bâtiments", "V103"],
+    ["26", "Titres de participation", "V108"],
+    ["27", "Autres immobilisations financières", "V108"],
+    ["491", "Dépréciations des comptes clients", "V115"],
+    ["241", "Matériel et outillage industriel", "V105"],
     ["702", "Ventes de produits finis", "V305"],
+    ["703", "Ventes de produits intermédiaires", "V305"],
+    ["704", "Ventes de produits résiduels", "V305"],
+    ["705", "Travaux facturés", "V306"],
     ["707", "Produits accessoires", "V309"],
-    ["781", "Reprises d'amortissements", "V324"],
+    ["711", "Subventions d'exploitation", "V320"],
+    ["721", "Production immobilisée", "V308"],
+    ["736", "Variation des stocks de produits finis", "V307"],
+    ["781", "Transferts de charges d'exploitation", "V325"],
+    ["787", "Transferts de charges financières", "V330"],
+    ["779", "Reprises de charges provisionnées financières", "V328"],
+    ["791", "Reprises de provisions d'exploitation", "V324"],
+    ["7591", "Reprises de charges provisionnées d'exploitation", "V320"],
+    ["7791", "Reprises de charges provisionnées financières", "V328"],
+    ["799", "Reprises de subventions d'investissement", "V324"],
+    ["848", "Transferts de charges HAO", "V336"],
+    ["849", "Reprises de charges provisionnées HAO", "V336"],
+    ["797", "Reprises de provisions financières", "V329"],
+    ["811", "Valeurs comptables des cessions", "V337"],
+    ["822", "Produits des cessions d'immobilisations", "V335"],
+    ["831", "Charges HAO", "V338"],
+    ["841", "Produits HAO", "V336"],
+    ["871", "Participation des travailleurs", "V340"],
+    ["891", "Impôts sur le résultat", "V341"],
   ])("reconnaît le compte SYSCOHADA %s vers %s", (accountNumber, accountLabel, variableId) => {
     const suggestion = suggestSyscohadaVariable(line(7, accountNumber, accountLabel));
     expect(suggestion.suggestedVariableId).toBe(variableId);
@@ -197,6 +234,18 @@ describe("SYSCOHADA account mapping", () => {
     });
     expect(result.issues[0]).toContain("mouvement mensuel isolé");
     expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("conserve la durée réelle d'un exercice annuel raccourci", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "411", "Clients", { closing_debit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V115" },
+      periodType: "annuelle",
+      periodMonths: 6,
+    });
+    expect(result.durationMonths).toBe(6);
   });
 
   it("exige le nombre de mois pour une balance cumulée", () => {

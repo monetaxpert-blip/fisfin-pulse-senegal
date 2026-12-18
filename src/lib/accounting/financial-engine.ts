@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.1.0";
+export const FINANCIAL_ENGINE_VERSION = "1.3.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -39,6 +39,8 @@ export interface FinancialPeriod {
   tftProvided?: boolean;
   serviceBusinessWithoutStock?: boolean;
   structurallyAbsentVariables?: string[];
+  /** Variables effectivement reconstituées par le moteur, pour propager précisément les réserves. */
+  derivedVariableIds?: string[];
 }
 
 export type IndicatorId =
@@ -55,32 +57,32 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND002: { name: "Taux de croissance de la valeur ajoutée", formula: "(V321_N − V321_N-1) / V321_N-1", unit: "%" },
   IND003: { name: "Taux de marge commerciale", formula: "V304 / V301", unit: "%" },
   IND004: { name: "Taux de valeur ajoutée", formula: "V321 / V310", unit: "%" },
-  IND005: { name: "Taux de marge d'EBE", formula: "V323 / V310", unit: "%" },
+  IND005: { name: "Taux de marge d'excédent brut d'exploitation", formula: "V323 / V310", unit: "%" },
   IND006: { name: "Taux de marge opérationnelle", formula: "V327 / V310", unit: "%" },
   IND007: { name: "Poids des charges de personnel dans la valeur ajoutée", formula: "V322 / V321", unit: "%" },
   IND008: { name: "Taux de marge nette", formula: "V342 / V310", unit: "%" },
-  IND009: { name: "Part du résultat HAO dans le résultat net", formula: "ABS(V339) / ABS(V342)", unit: "%" },
-  IND010: { name: "Rentabilité financière (ROE)", formula: "V342 / V210", unit: "%" },
-  IND011: { name: "Rentabilité économique", formula: "V327 / V123", unit: "%" },
+  IND009: { name: "Part du résultat hors activités ordinaires dans le résultat net", formula: "ABS(V339) / ABS(V342)", unit: "%" },
+  IND010: { name: "Taux de rentabilité financière", formula: "V342 / V210", unit: "%" },
+  IND011: { name: "Taux de rentabilité économique", formula: "V327 / V123", unit: "%" },
   IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
   IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
-  IND014: { name: "BFR d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
-  IND015: { name: "BFR HAO", formula: "V110 − V216", unit: "FCFA" },
-  IND016: { name: "BFR global", formula: "IND014 + IND015", unit: "FCFA" },
+  IND014: { name: "Besoin en fonds de roulement d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
+  IND015: { name: "Besoin en fonds de roulement hors activités ordinaires", formula: "V110 − V216", unit: "FCFA" },
+  IND016: { name: "Besoin en fonds de roulement global", formula: "IND014 + IND015", unit: "FCFA" },
   IND017: { name: "Trésorerie nette", formula: "V121 − V224", unit: "FCFA" },
   IND018: { name: "Liquidité générale", formula: "(V117+V121) / (V221+V224)", unit: "x" },
   IND019: { name: "Liquidité réduite", formula: "(V117−V111−V112−V113+V121) / (V221+V224)", unit: "x" },
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
-  IND021: { name: "Ratio d'endettement financier (gearing)", formula: "V214 / V210", unit: "%" },
-  IND022: { name: "Capacité de remboursement", formula: "V214 / V401", unit: "années" },
-  IND023: { name: "Rotation des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
-  IND024: { name: "Délai clients", formula: "V115 / V310 × 360", unit: "jours" },
-  IND025: { name: "Délai fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
-  IND026: { name: "Cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
+  IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
+  IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / V401", unit: "années" },
+  IND023: { name: "Durée de stockage des stocks", formula: "(V111+V112+V113) / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND024: { name: "Délai de recouvrement des créances clients", formula: "V115 / V310 × 360", unit: "jours" },
+  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "V218 / (V302+V312+V313+V314+V315) × 360", unit: "jours" },
+  IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
   IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
-  IND028: { name: "Conversion du résultat en trésorerie", formula: "V403 / V342", unit: "x" },
+  IND028: { name: "Taux de conversion du résultat net en trésorerie", formula: "V403 / V342", unit: "x" },
   IND029: { name: "Flux de trésorerie disponible", formula: "V403 + V406", unit: "FCFA" },
-  IND030: { name: "Taux de CAF", formula: "V401 / V310", unit: "%" },
+  IND030: { name: "Taux de capacité d'autofinancement", formula: "V401 / V310", unit: "%" },
 };
 
 const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
@@ -104,20 +106,88 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V325: "Transferts de charges d'exploitation", V326: "Dotations d'exploitation", V327: "Résultat d'exploitation",
   V328: "Revenus financiers", V329: "Reprises financières", V330: "Transferts de charges financières", V331: "Frais financiers",
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
-  V335: "Produits des cessions d'immobilisations", V336: "Autres produits HAO", V337: "Valeurs comptables des cessions",
-  V338: "Autres charges HAO", V339: "Résultat HAO", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
+  V335: "Produits des cessions d'immobilisations", V336: "Autres produits hors activités ordinaires", V337: "Valeurs comptables des cessions d'immobilisations",
+  V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
   V342: "Résultat net", V401: "Capacité d'autofinancement", V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
+
+const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
+  V107: ["V102", "V103", "V104", "V105", "V106"],
+  V109: ["V101", "V107", "V108"],
+  V117: ["V110", "V111", "V112", "V113", "V114", "V115", "V116"],
+  V121: ["V118", "V119", "V120"],
+  V123: ["V109", "V117", "V121", "V122"],
+  V304: ["V301", "V302", "V303"],
+  V310: ["V301", "V305", "V306", "V309"],
+  V311: ["V305", "V306", "V307", "V308"],
+  V321: ["V304", "V311", "V309", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"],
+  V323: ["V321", "V322"],
+  V327: ["V323", "V324", "V325", "V326"],
+  V333: ["V328", "V329", "V330", "V331", "V332"],
+  V334: ["V327", "V333"],
+  V339: ["V335", "V336", "V337", "V338"],
+  V342: ["V334", "V339", "V340", "V341"],
+  V207: ["V342"],
+  V210: ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"],
+  V214: ["V211", "V212", "V213"],
+  V215: ["V210", "V214"],
+  V221: ["V216", "V217", "V218", "V219", "V220"],
+  V224: ["V222", "V223"],
+  V226: ["V215", "V221", "V224", "V225"],
+  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
+};
+
+function dependsOnAssumedAbsent(
+  reference: string,
+  assumedAbsent: Set<string>,
+  derivedVariableIds: Set<string>,
+  visited = new Set<string>(),
+): boolean {
+  const normalized = reference.replace(/_N-1$|_N$/, "");
+  if (visited.has(normalized)) return false;
+  visited.add(normalized);
+
+  if (normalized.startsWith("IND")) {
+    const definition = DEFINITIONS[normalized as IndicatorId];
+    if (!definition) return false;
+    const dependencies = definition.formula.match(/\b(?:V\d{3}|IND\d{3})\b/g) ?? [];
+    return dependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, derivedVariableIds, visited));
+  }
+
+  const derivedDependencies = derivedVariableIds.has(normalized) ? DERIVED_VARIABLE_DEPENDENCIES[normalized] : undefined;
+  if (derivedDependencies) {
+    return derivedDependencies.some((dependency) => dependsOnAssumedAbsent(dependency, assumedAbsent, derivedVariableIds, visited));
+  }
+  return assumedAbsent.has(normalized);
+}
 
 export function getFinancialIndicatorName(id: IndicatorId): string {
   return DEFINITIONS[id].name;
 }
 
+export function getFinancialVariableName(id: string): string {
+  return FINANCIAL_VARIABLE_LABELS[id] ?? id;
+}
+
+export function isFinancialVariableAffectedByAssumptions(id: string, period: FinancialPeriod): boolean {
+  return dependsOnAssumedAbsent(
+    id,
+    new Set(period.structurallyAbsentVariables ?? []),
+    new Set(period.derivedVariableIds ?? []),
+  );
+}
+
 export function getReadableFinancialFormula(id: IndicatorId): string {
-  return DEFINITIONS[id].formula.replace(/\b(V\d{3}|IND\d{3})\b/g, (reference) => {
-    if (reference.startsWith("IND")) return DEFINITIONS[reference as IndicatorId]?.name ?? reference;
-    return FINANCIAL_VARIABLE_LABELS[reference] ?? reference;
-  });
+  return DEFINITIONS[id].formula.replace(
+    /\b(V\d{3})(_N-1|_N)?\b|\b(IND\d{3})\b/g,
+    (_match, variableId: string | undefined, periodSuffix: string | undefined, indicatorId: string | undefined) => {
+      if (indicatorId) return DEFINITIONS[indicatorId as IndicatorId]?.name ?? indicatorId;
+      const label = FINANCIAL_VARIABLE_LABELS[variableId ?? ""] ?? variableId ?? _match;
+      if (periodSuffix === "_N-1") return label + " (exercice précédent)";
+      if (periodSuffix === "_N") return label + " (exercice courant)";
+      return label;
+    },
+  );
 }
 
 function isNumber(value: number | null | undefined): value is number {
@@ -279,11 +349,17 @@ export function calculateFinancialIndicators(
   out.IND022 = ratio("IND022", get(current, "V214"), get(current, "V401"), ["V214", "V401"], "positive");
 
   const purchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
-  const stocks = sumValues(current, ["V111", "V112", "V113"]);
+  const stockVariableIds = ["V111", "V112", "V113"];
+  const stocks = sumValues(current, stockVariableIds);
+  const negativeStockCategories = stockVariableIds.filter((id) => {
+    const value = get(current, id);
+    return value !== null && value < 0;
+  });
   if (current.serviceBusinessWithoutStock && stocks === 0) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Activité déclarée comme service sans stock significatif.", "non_pertinent");
-  } else if (stocks !== null && stocks < 0) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Le stock agrégé présente un solde créditeur anormal. Vérifiez la balance et le sens du solde avant de calculer le délai de rotation.");
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
+  } else if (negativeStockCategories.length > 0) {
+    const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), `Un solde créditeur anormal est détecté sur : ${labels}. Vérifiez la balance avant de calculer la durée de stockage.`);
   } else if (purchases === null || stocks === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (purchases <= 0) {
@@ -325,17 +401,26 @@ export function calculateFinancialIndicators(
   }
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
 
-  const assumedAbsent = current.structurallyAbsentVariables ?? [];
-  if (assumedAbsent.length > 0) {
-    for (const id of Object.keys(out) as IndicatorId[]) {
-      const item = out[id];
-      if (item.status === "calcule") {
-        out[id] = {
-          ...item,
-          status: "a_verifier",
-          explanation: item.explanation + " Au moins un poste a été explicitement déclaré absent : vérifier cette hypothèse avant toute décision.",
-        };
-      }
+  const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
+  const previousAssumedAbsent = new Set(previous?.structurallyAbsentVariables ?? []);
+  const currentDerivedVariables = new Set(current.derivedVariableIds ?? []);
+  const previousDerivedVariables = new Set(previous?.derivedVariableIds ?? []);
+  for (const id of Object.keys(out) as IndicatorId[]) {
+    const item = out[id];
+    if (item.status !== "calcule") continue;
+    const affectedByAssumption = item.dependencies.some((dependency) =>
+      dependsOnAssumedAbsent(
+        dependency,
+        dependency.endsWith("_N-1") ? previousAssumedAbsent : currentAssumedAbsent,
+        dependency.endsWith("_N-1") ? previousDerivedVariables : currentDerivedVariables,
+      ),
+    );
+    if (affectedByAssumption) {
+      out[id] = {
+        ...item,
+        status: "a_verifier",
+        explanation: item.explanation + " Un poste déclaré absent intervient dans la chaîne de calcul de cet indicateur ; vérifier cette hypothèse.",
+      };
     }
   }
 

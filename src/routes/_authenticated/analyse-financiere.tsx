@@ -6,8 +6,8 @@ import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
@@ -21,6 +21,8 @@ interface StoredFinancialSnapshot {
   engineVersion: string;
   durationMonths: number | null;
   variables: Record<string, number>;
+  derivedIds?: string[];
+  assumedAbsentIds?: string[];
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
   diagnostics: FinancialDiagnostic[];
@@ -74,17 +76,19 @@ interface SavedAnalysis {
   comparisonStatus: "compare" | "indisponible" | "version_precedente_incompatible" | "aucune_periode_comparable";
   comparisonPeriodEnd: string | null;
   history: AnalysisHistoryPoint[];
+  historyUnavailableCount: number;
+  isRecalculatedPreview: boolean;
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
-  { id: "IND008", label: "Marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
-  { id: "IND010", label: "Rentabilité financière", description: "ROE : résultat net / capitaux propres" },
+  { id: "IND008", label: "Taux de marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
+  { id: "IND010", label: "Taux de rentabilité financière", description: "Résultat net / capitaux propres" },
   { id: "IND012", label: "Autonomie financière", description: "Capitaux propres / total passif" },
-  { id: "IND013", label: "FRNG", description: "Ressources stables − emplois stables" },
-  { id: "IND016", label: "BFR global", description: "BFR exploitation + BFR HAO" },
-  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie actif − trésorerie passif" },
-  { id: "IND018", label: "Liquidité générale", description: "Actifs circulants / dettes à court terme" },
-  { id: "IND021", label: "Gearing", description: "Dettes financières / capitaux propres" },
+  { id: "IND013", label: "Fonds de roulement net global", description: "Ressources stables − emplois stables" },
+  { id: "IND016", label: "Besoin en fonds de roulement global", description: "Besoin en fonds de roulement d'exploitation + besoin en fonds de roulement hors activités ordinaires" },
+  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
+  { id: "IND018", label: "Liquidité générale", description: "(Actif circulant + trésorerie-actif) / (passif circulant + trésorerie-passif)" },
+  { id: "IND021", label: "Ratio d'endettement financier", description: "Dettes financières / capitaux propres" },
 ];
 
 function formatFinancialValue(value: number | string | null, unit: string): string {
@@ -97,7 +101,16 @@ function formatFinancialValue(value: number | string | null, unit: string): stri
 }
 
 function statusLabel(status: string): string {
-  return status.replaceAll("_", " ");
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    a_verifier: "À vérifier",
+    non_pertinent: "Non pertinent",
+    ok: "Conforme",
+    ecart: "Écart détecté",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
 }
 
 /**
@@ -168,31 +181,33 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
 
     const variableRows = [
-      ["Variable", "Valeur", "Référentiel"],
-      ...Object.entries(analysis.variables).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => [id, value, "SYSCOHADA / FISFIN V1"]),
+      ["Poste financier", "Code de référence", "Valeur", "Référentiel"],
+      ...Object.entries(analysis.variables)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([id, value]) => [getFinancialVariableName(id), id, value, "SYSCOHADA / FISFIN V1"]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
 
     const diagnosticRows = [
-      ["Identifiant", "Diagnostic", "Sévérité", "Message", "Recommandation"],
-      ...analysis.diagnostics.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
+      ["Diagnostic", "Sévérité", "Message", "Recommandation"],
+      ...analysis.diagnostics.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
 
     const alertRows = [
-      ["Identifiant", "Alerte", "Sévérité", "Message", "Recommandation"],
-      ...analysis.alerts.map((item) => [item.id, item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
+      ["Alerte", "Sévérité", "Message", "Recommandation"],
+      ...analysis.alerts.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
 
     const controlRows = [
-      ["Identifiant", "Contrôle", "Statut", "Sévérité", "Message"],
-      ...analysis.controls.map((item) => [item.id, item.name, item.status, item.severity, item.message]),
+      ["Contrôle de cohérence", "Statut", "Sévérité", "Message"],
+      ...analysis.controls.map((item) => [item.name, item.status, item.severity, item.message]),
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
     const historyRows = [
-      ["Période", "Fichier", "Version", "CA cumulé", "Résultat net cumulé", "FRNG", "BFR global", "Trésorerie nette"],
+      ["Période", "Fichier", "Version", "Chiffre d'affaires cumulé", "Résultat net cumulé", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
       ...analysis.history.map((point) => [
         point.periodEnd,
         point.importName,
@@ -245,6 +260,10 @@ function FinancialAnalysisPage() {
         return;
       }
 
+      const historyUnavailableCount = imports.slice(0, -1).filter((item) => {
+        const snapshot = readFinancialSnapshot(item.summary);
+        return !snapshot || !snapshot.ready;
+      }).length;
       const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
@@ -288,6 +307,8 @@ function FinancialAnalysisPage() {
             comparisonStatus: latestSnapshot.comparisonStatus ?? "aucune_periode_comparable",
             comparisonPeriodEnd: latestSnapshot.comparisonPeriodEnd ?? null,
             history: latestHistory,
+            historyUnavailableCount,
+            isRecalculatedPreview: false,
           });
           setLoading(false);
         }
@@ -328,7 +349,7 @@ function FinancialAnalysisPage() {
       const start = new Date(imported.period_start + "T00:00:00.000Z");
       const end = new Date(imported.period_end + "T00:00:00.000Z");
       const inferredMonths = Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
-      const periodMonths = Number(metadata["periodMonths"]) || inferredMonths;
+      const periodMonths = inferredMonths;
       const mapping = Object.fromEntries(
         ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
           .filter((key) => typeof metadata[key] === "number")
@@ -341,7 +362,7 @@ function FinancialAnalysisPage() {
         excludedSourceRows: excludedRows,
         exclusionReasons,
         periodType,
-        ...(periodType === "annuelle" ? {} : { periodMonths }),
+        periodMonths,
       });
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
       const financialPeriod: FinancialPeriod = {
@@ -349,11 +370,31 @@ function FinancialAnalysisPage() {
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
         structurallyAbsentVariables: structurallyAbsent,
+        derivedVariableIds: derived.derivedIds,
       };
       const indicators = calculateFinancialIndicators(financialPeriod);
       const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
       const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
       const controls = evaluateFinancialControls(financialPeriod, indicators);
+      const blockingControls = controls.filter((control) =>
+        control.severity === "critique" &&
+        (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
+      );
+      const missingDirectVariables = SYSCOHADA_VARIABLES.filter((item) =>
+        item.statement !== "TFT" &&
+        !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
+        aggregation.variables[item.id] === undefined &&
+        !structurallyAbsent.includes(item.id),
+      );
+      const completenessMessage = missingDirectVariables.length > 0
+        ? `Postes SYSCOHADA non présents et non confirmés comme absents : ${missingDirectVariables.map((item) => item.label).join(", ")}.`
+        : null;
+      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0;
+      const recalculatedIssues = [
+        ...aggregation.issues,
+        ...(completenessMessage ? [completenessMessage] : []),
+        ...blockingControls.map((control) => control.message),
+      ];
 
       if (active) {
         setAnalysis({
@@ -368,8 +409,8 @@ function FinancialAnalysisPage() {
           diagnostics,
           controls,
           variables: derived.variables,
-          ready: aggregation.readyToCalculate,
-          issues: aggregation.issues,
+          ready: recalculatedReady,
+          issues: recalculatedIssues,
           comparisonStatus: "aucune_periode_comparable",
           comparisonPeriodEnd: null,
           history: history.some((point) => point.periodEnd === imported.period_end)
@@ -382,6 +423,8 @@ function FinancialAnalysisPage() {
                 variables: derived.variables,
                 indicators,
               }],
+          historyUnavailableCount,
+          isRecalculatedPreview: true,
         });
         setLoading(false);
       }
@@ -437,8 +480,14 @@ function FinancialAnalysisPage() {
         <Button type="button" size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
       </div>
 
+      {analysis.isRecalculatedPreview && (
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+          Cette analyse a été recalculée localement avec le moteur financier 1.3.0 à partir de la balance enregistrée. Elle n'est pas encore enregistrée : réimportez et remplacez cette balance pour actualiser les résultats conservés et le tableau de bord.
+        </p>
+      )}
+
       {!analysis.ready && <Panel title="Analyse incomplète" icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}>
-        <p className="text-sm text-muted-foreground">La balance validée ne peut pas être recalculée avec les paramètres enregistrés. Les indicateurs ci-dessous sont présentés avec leurs statuts, sans compléter artificiellement les données.</p>
+        <p className="text-sm text-muted-foreground">L'analyse présente des réserves bloquantes ou des postes qui ne sont pas confirmés comme absents. Les indicateurs ci-dessous conservent leurs statuts et leurs limites, sans compléter artificiellement les données.</p>
         {analysis.issues.map((issue, index) => <p key={index} className="mt-2 text-xs text-amber-700">{issue}</p>)}
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
@@ -459,6 +508,11 @@ function FinancialAnalysisPage() {
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
           Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
         </p>
+        {analysis.historyUnavailableCount > 0 && (
+          <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+            {analysis.historyUnavailableCount} période(s) antérieure(s) ne sont pas incluses dans cet historique : leur analyse utilise une ancienne version du moteur ou comporte des réserves bloquantes. Réimportez et remplacez ces balances avec le moteur actuel pour les rendre comparables.
+          </p>
+        )}
         {analysis.history.length === 0 ? (
           <p className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">L’historique apparaîtra à mesure que les balances validées seront analysées avec le moteur financier actuel.</p>
         ) : (
@@ -467,10 +521,10 @@ function FinancialAnalysisPage() {
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-3">Période</th>
-                  <th className="px-3 py-3 text-right">CA cumulé</th>
+                  <th className="px-3 py-3 text-right">Chiffre d'affaires cumulé</th>
                   <th className="px-3 py-3 text-right">Résultat net cumulé</th>
-                  <th className="px-3 py-3 text-right">FRNG</th>
-                  <th className="px-3 py-3 text-right">BFR global</th>
+                  <th className="px-3 py-3 text-right">Fonds de roulement net global</th>
+                  <th className="px-3 py-3 text-right">Besoin en fonds de roulement global</th>
                   <th className="px-3 py-3 text-right">Trésorerie nette</th>
                 </tr>
               </thead>

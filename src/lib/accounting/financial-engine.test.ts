@@ -72,10 +72,33 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
   });
 
+  it("bloque la durée de stockage si une catégorie reste créditrice malgré un stock total positif", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: {
+        V111: -10,
+        V112: 50,
+        V113: 0,
+        V302: 30,
+        V312: 4,
+        V313: 0,
+        V314: 0,
+        V315: 0,
+      },
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("Stocks de marchandises");
+  });
+
   it("expose des intitulés financiers lisibles à la place des identifiants techniques", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
-    expect(getReadableFinancialFormula("IND016")).toContain("BFR d'exploitation");
+    expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
+    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
+    expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
+    for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
+      expect(getReadableFinancialFormula(id)).not.toMatch(/\b(?:V\d{3}|IND\d{3})\b/);
+    }
   });
 
   it("ne remplace jamais les postes manquants par zéro dans le BFR", () => {
@@ -143,18 +166,57 @@ describe("Extended indicators IND031–IND033", () => {
 });
 
 
-describe("Explicitly absent financial variables", () => {
-  it("marque les indicateurs calculés comme à vérifier après une hypothèse d'absence", () => {
+describe("Impact ciblé des postes déclarés absents", () => {
+  it("ne dégrade que les indicateurs dépendant réellement du poste absent", () => {
+    const period: FinancialPeriod = {
+      ...current,
+      structurallyAbsentVariables: ["V112"],
+    };
+    const indicators = calculateFinancialIndicators(period, previous);
+    expect(indicators.IND003.status).toBe("calcule");
+    expect(indicators.IND014.status).toBe("a_verifier");
+  });
+
+  it("propage la réserve lorsqu'un poste absent intervient dans un sous-total dérivé", () => {
+    const period: FinancialPeriod = {
+      ...current,
+      structurallyAbsentVariables: ["V302"],
+      derivedVariableIds: ["V304"],
+    };
+    const indicators = calculateFinancialIndicators(period, previous);
+    expect(indicators.IND003.status).toBe("a_verifier");
+  });
+});
+
+describe("Vérification ciblée des postes déclarés absents", () => {
+  it("marque uniquement les indicateurs dépendant directement d'un poste absent", () => {
     const period = {
       ...current,
       structurallyAbsentVariables: ["V112"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
     expect(indicators.IND014.status).toBe("a_verifier");
-    expect(indicators.IND013.status).toBe("a_verifier");
+    expect(indicators.IND013.status).toBe("calcule");
   });
 });
 
+
+describe("Comparaisons entre périodes", () => {
+  it("propage les réserves de N-1 uniquement vers les indicateurs comparatifs", () => {
+    const currentPeriod: FinancialPeriod = {
+      ...current,
+      derivedVariableIds: ["V310"],
+    };
+    const previousPeriod: FinancialPeriod = {
+      ...previous,
+      structurallyAbsentVariables: ["V309"],
+      derivedVariableIds: ["V310"],
+    };
+    const indicators = calculateFinancialIndicators(currentPeriod, previousPeriod);
+    expect(indicators.IND001.status).toBe("a_verifier");
+    expect(indicators.IND003.status).toBe("calcule");
+  });
+});
 
 describe("IND009 — résultat HAO supérieur au résultat net", () => {
   it("explique la compensation lorsque le ratio dépasse 100 %", () => {

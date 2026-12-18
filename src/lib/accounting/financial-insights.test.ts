@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateFinancialIndicators, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
+import { calculateFinancialIndicators, isFinancialVariableAffectedByAssumptions, type FinancialIndicatorSet, type FinancialPeriod, type FinancialValue } from "./financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "./financial-insights";
 
 function indicator(value: number | null): FinancialValue {
@@ -47,6 +47,33 @@ describe("FISFIN diagnostics and alerts", () => {
     expect(diagnostics.find((item) => item.id === "DR001")?.severity).toBe("critique");
   });
 
+  it("ne déclenche aucun diagnostic à partir d'indicateurs marqués À vérifier", () => {
+    const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
+    const previous = calculateFinancialIndicators(previousPeriod);
+    const uncertain = {
+      ...current,
+      IND001: { ...current.IND001, status: "a_verifier" as const },
+      IND008: { ...current.IND008, status: "a_verifier" as const },
+      IND016: { ...current.IND016, status: "a_verifier" as const },
+      IND017: { ...current.IND017, status: "a_verifier" as const },
+    };
+    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, uncertain, previous);
+    expect(diagnostics.some((item) => item.id === "DR001")).toBe(false);
+  });
+
+  it("présente les noms financiers et non les identifiants techniques dans les diagnostics", () => {
+    const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
+    const previous = calculateFinancialIndicators(previousPeriod);
+    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
+    const alerts = evaluateFinancialAlerts(currentPeriod, previousPeriod, current, diagnostics);
+    const visibleText = JSON.stringify({
+      diagnostics: diagnostics.map(({ name, message, recommendation, conditions }) => ({ name, message, recommendation, conditions })),
+      alerts: alerts.map(({ name, message }) => ({ name, message })),
+    });
+    expect(visibleText).not.toMatch(/\b(?:IND|V)\d{3}\b/);
+    expect(visibleText).not.toMatch(/\b(?:BFR|FRNG|ROE|ROA|EBE|HAO|CAF|TFT)\b/);
+  });
+
   it("ne déclenche pas DR001 lorsque la base N-1 du BFR est nulle", () => {
     const prior = { ...previousPeriod, variables: { ...previousPeriod.variables, V111: 0, V112: 0, V113: 0, V114: 0, V115: 0, V116: 0, V110: 0, V216: 0 } };
     const current = calculateFinancialIndicators(currentPeriod, prior);
@@ -80,6 +107,18 @@ describe("FISFIN diagnostics and alerts", () => {
     expect(netIncomeAlerts).toHaveLength(1);
     expect(netIncomeAlerts[0]?.id).toBe("AL006");
     expect(netIncomeAlerts[0]?.severity).toBe("critique");
+  });
+
+  it("n'émet pas d'alerte à partir d'une variable dérivée affectée par un poste absent", () => {
+    const uncertainPeriod: FinancialPeriod = {
+      ...currentPeriod,
+      structurallyAbsentVariables: ["V312"],
+      derivedVariableIds: ["V342", "V334", "V327", "V323", "V321"],
+    };
+    const indicators = calculateFinancialIndicators(uncertainPeriod, previousPeriod);
+    const alerts = evaluateFinancialAlerts(uncertainPeriod, previousPeriod, indicators, []);
+    expect(isFinancialVariableAffectedByAssumptions("V342", uncertainPeriod)).toBe(true);
+    expect(alerts.some((item) => item.id === "AL006")).toBe(false);
   });
 
   it("n'émet pas d'alerte TFT lorsque le tableau des flux est absent", () => {

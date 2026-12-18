@@ -27,11 +27,22 @@ interface DashboardImport {
 }
 
 const dashboardMetrics: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
-  { id: "IND008", label: "Marge nette", description: "Résultat net / chiffre d'affaires" },
-  { id: "IND013", label: "FRNG", description: "Ressources stables − emplois stables" },
-  { id: "IND016", label: "BFR global", description: "Besoin en fonds de roulement" },
-  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie actif − passif" },
+  { id: "IND008", label: "Taux de marge nette", description: "Résultat net / chiffre d'affaires" },
+  { id: "IND013", label: "Fonds de roulement net global", description: "Ressources stables − emplois stables" },
+  { id: "IND016", label: "Besoin en fonds de roulement global", description: "Besoin en fonds de roulement d'exploitation + besoin en fonds de roulement hors activités ordinaires" },
+  { id: "IND017", label: "Trésorerie nette", description: "Trésorerie-actif − trésorerie-passif" },
 ];
+
+function financialStatusLabel(status: string | undefined): string {
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    a_verifier: "À vérifier",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    non_pertinent: "Non pertinent",
+  };
+  return status ? labels[status] ?? status.replaceAll("_", " ") : "Indisponible";
+}
 
 function formatMetric(value: number | null, unit: string): string {
   if (value === null || !Number.isFinite(value)) return "Non calculable";
@@ -170,7 +181,7 @@ function Dashboard() {
                       <p className="fisfin-metric-label text-xs font-semibold text-muted-foreground">{metric.label}</p>
                       <p className="fisfin-metric-value mt-3 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">{calculable ? formatMetric(numericValue, item.unit) : "Non calculable"}</p>
                       <p className="fisfin-metric-explanation mt-2 text-xs leading-5 text-muted-foreground">{calculable ? metric.description : item?.explanation ?? "Les données nécessaires ne sont pas disponibles pour cette période."}</p>
-                      <span className={`fisfin-metric-status mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{item?.status?.replaceAll("_", " ") ?? "Indisponible"}</span>
+                      <span className={`fisfin-metric-status mt-3 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${item?.status === "calcule" ? "bg-success/10 text-success" : item?.status === "a_verifier" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}>{financialStatusLabel(item?.status)}</span>
                     </article>
                   );
                 })}
@@ -214,7 +225,7 @@ function Dashboard() {
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <Link data-scroll-reveal to="/analyse-financiere" className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><LineChart className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold text-navy">Analyse financière</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">Consultez les indicateurs de rentabilité, liquidité, solvabilité, FRNG, BFR et trésorerie calculés à partir des balances validées.</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold text-navy">Analyse financière</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">Consultez les indicateurs de rentabilité, liquidité, solvabilité, fonds de roulement net global, besoin en fonds de roulement et trésorerie calculés à partir des balances validées.</span></span>
           <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </Link>
         <Link to="/analyse-financiere" className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35">

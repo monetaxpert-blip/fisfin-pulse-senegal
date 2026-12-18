@@ -3,10 +3,10 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
+import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
@@ -66,6 +66,21 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     if (accessError || !visibleImport) throw new Error("Import introuvable ou accès non autorisé.");
     if (visibleImport.created_by !== context.userId) throw new Error("Seul le créateur du brouillon peut lancer son analyse.");
+    const storedFileType = visibleImport.file_name.toLowerCase().endsWith(".csv")
+      ? "csv"
+      : visibleImport.file_name.toLowerCase().endsWith(".xlsx") ? "xlsx" : null;
+    if (!storedFileType || storedFileType !== data.fileType) {
+      throw new Error("Le format déclaré ne correspond pas au fichier original enregistré.");
+    }
+    if (visibleImport.balance_type === "annuelle" && visibleImport.amount_basis !== "cumulee") {
+      throw new Error("Une balance annuelle doit utiliser une base de mouvements cumulés.");
+    }
+    const expectedPeriodType = visibleImport.balance_type === "annuelle"
+      ? "annuelle"
+      : visibleImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
+    if (data.periodType !== expectedPeriodType) {
+      throw new Error("Le type de période transmis ne correspond pas aux caractéristiques enregistrées de l'import.");
+    }
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
     if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
       throw new Error("Le format déclaré ne correspond pas à l’extension du fichier source.");
@@ -125,11 +140,33 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`La variable ${variableId} est inconnue ou ne peut pas être alimentée depuis une balance.`);
       }
     }
+    if (new Set(data.structurallyAbsentVariables).size !== data.structurallyAbsentVariables.length) {
+      throw new Error("La liste des postes déclarés absents contient des doublons.");
+    }
+    const mappedVariableIds = new Set(
+      parsed.lines
+        .filter((line) => !excluded.has(line.source_row))
+        .map((line) => assignments[line.source_row])
+        .filter((variableId): variableId is string => typeof variableId === "string"),
+    );
+    const absentVariableIds = new Set(data.structurallyAbsentVariables);
     for (const variableId of data.structurallyAbsentVariables) {
       const definition = SYSCOHADA_VARIABLES.find((item) => item.id === variableId);
-      if (!definition || definition.statement === "TFT") {
-        throw new Error(`Le poste déclaré absent ${variableId} est inconnu ou non admissible.`);
+      if (!definition || definition.statement === "TFT" || DERIVED_FINANCIAL_VARIABLE_IDS.has(variableId)) {
+        throw new Error(`Le poste déclaré absent ${variableId} est inconnu, calculé par le moteur ou non admissible.`);
       }
+      if (mappedVariableIds.has(variableId)) {
+        throw new Error(`Le poste ${definition.label} est déjà alimenté par une ligne de la balance et ne peut pas être déclaré absent.`);
+      }
+    }
+    const actualPeriodMonths = data.periodType === "periodique"
+      ? 1
+      : countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
+    if (actualPeriodMonths === null) {
+      throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
+    }
+    if (data.periodType === "cumulee" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
+      throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
     }
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
       mapping: data.mapping as BalanceColumnMapping,
@@ -137,7 +174,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       excludedSourceRows: data.excludedRows,
       exclusionReasons: Object.fromEntries(Object.entries(data.exclusionReasons).map(([row, reason]) => [Number(row), reason])),
       periodType: data.periodType,
-      ...(data.periodMonths === undefined ? {} : { periodMonths: data.periodMonths }),
+      periodMonths: actualPeriodMonths,
       hasBlockingIssues: activeIssues.some((issue) => issue.severity === "bloquant"),
     });
     if (!aggregation.readyToCalculate) {
@@ -145,7 +182,28 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       throw new Error("Le serveur refuse cet import incomplet : " + reasons.slice(0, 20).join(" "));
     }
 
-    const issues = activeIssues.map((issue) => ({
+    const unconfirmedMissingVariables = SYSCOHADA_VARIABLES.filter((item) =>
+      item.statement !== "TFT" &&
+      !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
+      aggregation.variables[item.id] === undefined &&
+      !absentVariableIds.has(item.id),
+    );
+    const completenessIssues = unconfirmedMissingVariables.length > 0
+      ? [{
+          import_id: visibleImport.id,
+          company_id: visibleImport.company_id,
+          source_row: null,
+          code: "BALANCE_COMPLETENESS_UNCONFIRMED",
+          severity: "bloquant" as const,
+          message: `Postes SYSCOHADA non présents et non confirmés comme absents : ${unconfirmedMissingVariables.map((item) => item.label).join(", ")}. Confirmez la complétude uniquement si le fichier représente toute la balance de la période.`,
+          details: JSON.parse(JSON.stringify({
+            missingVariableIds: unconfirmedMissingVariables.map((item) => item.id),
+          })) as NonNullable<Json>,
+        }]
+      : [];
+
+    const issues = [
+      ...activeIssues.map((issue) => ({
       import_id: visibleImport.id,
       company_id: visibleImport.company_id,
       source_row: issue.sourceRow ?? null,
@@ -153,7 +211,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       severity: issue.severity,
       message: issue.message,
       details: JSON.parse(JSON.stringify(issue.details ?? {})) as NonNullable<Json>,
-    }));
+      })),
+      ...completenessIssues,
+    ];
 
     const storedLines = parsed.lines.map((line) => ({
       import_id: visibleImport.id,
@@ -219,7 +279,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ...data.mapping,
       variableAssignments: data.variableAssignments,
       periodType: data.periodType,
-      periodMonths: data.periodMonths ?? null,
+      periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
@@ -228,6 +288,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
+      derivedVariableIds: derivedVariables.derivedIds,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -281,6 +342,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
+          derivedVariableIds: previousCandidate.derivedIds ?? [],
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
@@ -288,7 +350,35 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
     const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators, previousIndicators);
     const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
-    const financialControls = evaluateFinancialControls(financialPeriod, indicators);
+    const financialControls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
+    // Les écarts de cohérence sont persistés comme anomalies métier :
+    // une incohérence critique bloque la validation, une anomalie d'attention
+    // doit être explicitement confirmée par l'utilisateur.
+    const financialControlIssues = financialControls
+      .filter((control) => control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable"))
+      .map((control) => ({
+        import_id: visibleImport.id,
+        company_id: visibleImport.company_id,
+        source_row: null,
+        code: control.id,
+        severity: control.severity === "critique" ? "bloquant" as const : "a_verifier" as const,
+        message: control.message,
+        details: JSON.parse(JSON.stringify({
+          controlName: control.name,
+          status: control.status,
+          expected: control.expected ?? null,
+          actual: control.actual ?? null,
+          difference: control.difference ?? null,
+        })) as NonNullable<Json>,
+      }));
+    if (financialControlIssues.length > 0) {
+      const { error: controlIssueError } = await supabaseAdmin
+        .from("balance_import_issues")
+        .insert(financialControlIssues);
+      if (controlIssueError) throw new Error("Impossible d'enregistrer les contrôles financiers : " + controlIssueError.message);
+    }
+    const blockingFinancialControls = financialControlIssues.some((issue) => issue.severity === "bloquant");
+    const allPersistedIssues = [...issues, ...financialControlIssues];
     const financialSnapshot = {
       engineVersion: FINANCIAL_ENGINE_VERSION,
       calculatedAt: new Date().toISOString(),
@@ -303,8 +393,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       diagnostics,
       alerts,
       controls: financialControls,
-      ready: aggregation.readyToCalculate,
-      issues: aggregation.issues,
+      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls,
+      issues: [
+        ...aggregation.issues,
+        ...completenessIssues.map((issue) => issue.message),
+        ...financialControlIssues.map((issue) => issue.message),
+      ],
     };
 
     const summary = {
@@ -312,9 +406,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       importedLines: storedLines.length,
       includedLines: activeLines.length,
       excludedLines: storedLines.length - activeLines.length,
-      blockingIssues: issues.filter((issue) => issue.severity === "bloquant").length,
-      reviewIssues: issues.filter((issue) => issue.severity === "a_verifier").length,
-      warningIssues: issues.filter((issue) => issue.severity === "avertissement").length,
+      blockingIssues: allPersistedIssues.filter((issue) => issue.severity === "bloquant").length,
+      reviewIssues: allPersistedIssues.filter((issue) => issue.severity === "a_verifier").length,
+      warningIssues: allPersistedIssues.filter((issue) => issue.severity === "avertissement").length,
       mappedRows: Object.keys(assignments).length,
       unmappedRows: aggregation.unmappedRows.length,
       durationMonths: aggregation.durationMonths,
