@@ -51,14 +51,22 @@ Inspection Supabase en lecture seule :
 - Le bucket `balances` est privé et limite les fichiers à 10 Mo.
 - Les tables de balances, lignes et anomalies ont des politiques RLS.
 - Les fonctions de validation et de mutation sont des fonctions SECURITY DEFINER exposées à `authenticated` par conception ; leurs chemins d'autorisation vérifient l'utilisateur appelant et l'accès à l'import. Les fonctions d'accès entreprise servent également aux politiques RLS. Vérification des privilèges : aucune de ces fonctions n'est exécutable par `anon`; les exécutions sont limitées à `authenticated` et `postgres`.
-- Neuf politiques présentaient des expressions `auth.uid()` évaluées de manière répétée ; une migration les enveloppe dans des sous-requêtes scalaires sans changer les règles d'autorisation.
+- Neuf politiques présentaient des expressions `auth.uid()` évaluées de manière répétée. La migration 0015 a été appliquée en production ; les avertissements RLS correspondants ont disparu de l'advisor performance.
 - Les migrations SQL 0013 et 0014 existaient dans le dépôt mais manquaient du journal Drizzle ; le journal est réconcilié avec les migrations effectivement présentes.
-- La table historique `public.fiscal_obligations` était vide et aucun code applicatif ni type Supabase ne l'utilisait. Une migration séparée la retire avec un garde-fou qui interrompt la migration si des lignes apparaissent avant déploiement.
-- L'advisor Supabase signalait 9 optimisations RLS, 7 fonctions SECURITY DEFINER et 4 index non utilisés. Les 9 politiques sont couvertes par la migration ; les 7 fonctions sont limitées à `authenticated`/`postgres` et leurs contrôles d'accès ont été inspectés. Deux index inutilisés appartiennent à la table historique supprimée ; les deux autres sont conservés pour les accès aux journaux et aux anomalies.
+- La table historique `public.fiscal_obligations` était vide et aucun code applicatif ni type Supabase ne l'utilisait. La migration 0016 a été appliquée en production avec un garde-fou ; la table n'existe plus.
+- Avant migration, l'advisor Supabase signalait 9 optimisations RLS, 7 fonctions SECURITY DEFINER et 4 index non utilisés. Après migration, les 9 avertissements RLS ont disparu et il reste 2 index non utilisés ; les deux index de la table historique ont disparu avec elle. Les 7 fonctions SECURITY DEFINER restent signalées, mais sont limitées à `authenticated`/`postgres`, jamais à `anon`, et leurs contrôles d'accès ont été inspectés.
+
+## État après corrections
+
+- PR #27 fusionnée dans `main` au commit `c2f299d`.
+- CI : ESLint réussi, 11 fichiers de test réussis, 187 tests réussis, build de production réussi.
+- Migrations Supabase 0015 (optimisation RLS) et 0016 (retrait de la table historique) appliquées en production.
+- Vérification après migration : table `fiscal_obligations` absente ; avertissements RLS de performance résolus ; 2 index non utilisés conservés ; 7 avertissements SECURITY DEFINER intentionnels et limités à `authenticated`/`postgres`.
+- Le déploiement Vercel de `c2f299d` n'a pas pu être créé : l'API a renvoyé HTTP 402, quota quotidien de créations de déploiements dépassé, avec une fenêtre de réessai de 24 heures. Le dernier déploiement production vérifié pointe encore sur l'ancien commit `9f2c8ab`. Le code est donc fusionné et compilé, mais pas encore servi en production.
 
 ## Points restant à finaliser avant clôture
 
-1. Appliquer les migrations RLS et de retrait de la table historique sur Supabase, puis relire les advisors après migration.
+1. Relancer le déploiement Vercel de `main` après le renouvellement du quota ou après résolution de la limite de déploiement du compte.
 2. Réimporter le classeur de référence dans l'application déployée et vérifier les valeurs calculées, les anomalies persistées et le blocage de validation.
 3. Refaire une vérification responsive réelle sur Safari/iPhone ; la CI valide le build mais ne remplace pas ce contrôle sur appareil.
 4. Les imports historiques calculés avec un moteur antérieur à 1.3.0 doivent être réimportés/remplacés pour alimenter les comparaisons N-1 ; l'interface signale les périodes non comparables.
