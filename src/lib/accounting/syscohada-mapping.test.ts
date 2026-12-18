@@ -139,7 +139,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables["V327"]).toBe(70);
   });
 
-  it("conserve les soldes d'ouverture pour calculer les moyennes de bilan", () => {
+  it("conserve les soldes d'ouverture pour la traçabilité et les contrôles", () => {
     const aggregation = aggregateMappedBalanceLines([
       line(2, "311", "Stocks de marchandises", {
         opening_debit: 100, opening_credit: 0,
