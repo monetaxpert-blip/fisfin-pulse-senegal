@@ -413,6 +413,20 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.derivedIds).toContain("V401");
   });
 
+  it("intègre les transferts de charges d'exploitation dans la valeur ajoutée sans double comptage", () => {
+    const result = deriveFinancialVariables({
+      V301: 10, V302: 0, V303: 0,
+      V305: 20, V306: 0, V307: 0, V308: 0, V309: 5, V320: 4, V325: 3,
+      V312: 1, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
+      V322: 2, V324: 1, V326: 1,
+      V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
+      V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
+    });
+    expect(result.variables.V321).toBe(41);
+    expect(result.variables.V323).toBe(39);
+    expect(result.variables.V327).toBe(39);
+  });
+
   it("capture les comptes 654 et 754 séparément pour le calcul de la CAFG", () => {
     const result = aggregateMappedBalanceLines([
       line(20, "654", "Valeurs comptables des cessions courantes d'immobilisations", { period_debit: 300, period_credit: 0 }),
