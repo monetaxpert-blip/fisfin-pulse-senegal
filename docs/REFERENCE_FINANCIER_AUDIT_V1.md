@@ -100,3 +100,13 @@ Conventions des indicateurs :
 
 Les balances mensuelles isolées ne doivent pas servir à reconstruire un résultat annuel ou un bilan de clôture. Les analyses horizontale, verticale et dynamique sont présentées comme méthodes complémentaires, distinctes des 30 indicateurs numériques. Les identifiants techniques restent internes ; les interfaces et rapports affichent les intitulés financiers.
 Le moteur applicatif ajoute quatre contrôles opérationnels spécifiques au-delà des 35 contrôles du classeur maître : sens des soldes de stocks (CTRL036), de trésorerie (CTRL037), des créances clients (CTRL038) et des dettes fournisseurs (CTRL039). Le total applicatif est donc de 39 contrôles, dont les quatre contrôles complémentaires sont explicitement identifiés.
+## Audit de sécurité et de traçabilité — Supabase
+
+- Les 27 migrations actuellement appliquées au projet Supabase sont désormais archivées dans `supabase/migrations` avec leurs versions et noms exacts. Les deux anciennes copies locales non appliquées ont été retirées.
+- Les tables métier publiques ont RLS activé. Les politiques d'accès aux entreprises, exercices, imports, lignes et anomalies reposent sur le contrôle propriétaire dans le schéma privé.
+- Le bucket `balances` est privé ; l'upload est limité aux imports brouillon de leur créateur et les fichiers sources ne peuvent pas être remplacés ou supprimés via les politiques Storage.
+- Les transitions d'import, de remplacement, d'archivage et de confirmation d'anomalie sont protégées par des RPC à portée propriétaire et par des triggers d'état.
+- Le journal d'activité est maintenant append-only : un trigger bloque UPDATE et DELETE, en complément du blocage TRUNCATE. La migration correspondante est `20261218164300_activity_log_immutable`.
+- Les fonctions SECURITY DEFINER exposées comme RPC restent limitées au rôle authentifié et contrôlent l'accès à l'entreprise via les fonctions du schéma privé ; leurs search_path sont explicitement fixés.
+
+**Action de configuration externe restante :** la protection Supabase contre les mots de passe compromis est désactivée. Son activation se fait dans Authentication → Auth settings → Password security et dépend du plan Supabase (fonctionnalité disponible à partir du plan Pro). Cette option ne peut pas être activée par une migration SQL.
