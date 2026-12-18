@@ -65,7 +65,8 @@ describe("SYSCOHADA account mapping", () => {
     expect(debitBank?.variableId).toBe("V120");
     expect(creditBank?.variableId).toBe("V223");
     expect(suggestSyscohadaVariable(line(43, "521", "Banque", { closing_debit: 0, closing_credit: 500 })).suggestedVariableId).toBe("V223");
-    expect(suggestSyscohadaVariable(line(42, "56", "Banques, crédits d'escompte")).suggestedVariableId).toBe("V222");
+    expect(suggestSyscohadaVariable(line(44, "56", "Banques, crédits d'escompte", { closing_debit: 0, closing_credit: 500 })).suggestedVariableId).toBe("V222");
+    expect(suggestSyscohadaVariable(line(45, "56", "Banques, crédits d'escompte", { closing_debit: 500, closing_credit: 0 })).suggestedVariableId).toBe("V120");
   });
 
   it("regroupe les subventions d'exploitation et autres produits ordinaires dans V320", () => {
