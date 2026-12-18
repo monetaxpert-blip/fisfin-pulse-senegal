@@ -111,6 +111,13 @@ export function normalizeAccountingLabel(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+function normalizeAccountDescriptor(value: string): string {
+  return normalizeAccountingLabel(value).replace(
+    /^(?:amortissements?|depreciations?|provisions?|reprises?|dotations?)\s+(?:(?:des|de|du|d|aux|pour)\s+)?/,
+    "",
+  ).trim();
+}
+
 export interface MappingSuggestion {
   sourceRow: number;
   accountNumber: string;
@@ -135,25 +142,47 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "17", id: "V212", confidence: "Élevé" },
   { prefix: "19", id: "V213", confidence: "Élevé" },
   { prefix: "109", id: "V202", confidence: "Élevé" },
+  { prefix: "10", id: "V201", confidence: "Élevé" },
   { prefix: "11", id: "V205", confidence: "Élevé" },
   { prefix: "20", id: "V101", confidence: "Élevé" },
+  { prefix: "21", id: "V101", confidence: "Élevé" },
+  { prefix: "213", id: "V101", confidence: "Élevé" },
   { prefix: "22", id: "V102", confidence: "Élevé" },
-  { prefix: "213", id: "V103", confidence: "Élevé" },
   { prefix: "231", id: "V103", confidence: "Élevé" },
+  { prefix: "232", id: "V103", confidence: "Élevé" },
+  { prefix: "237", id: "V103", confidence: "Élevé" },
+  { prefix: "233", id: "V104", confidence: "Élevé" },
+  { prefix: "234", id: "V104", confidence: "Élevé" },
+  { prefix: "235", id: "V104", confidence: "Élevé" },
+  { prefix: "238", id: "V104", confidence: "Élevé" },
   { prefix: "241", id: "V105", confidence: "Élevé" },
   { prefix: "244", id: "V105", confidence: "Élevé" },
   { prefix: "245", id: "V106", confidence: "Élevé" },
+  { prefix: "24", id: "V105", confidence: "Élevé" },
   { prefix: "26", id: "V108", confidence: "Élevé" },
   { prefix: "27", id: "V108", confidence: "Élevé" },
+  { prefix: "281", id: "V101", confidence: "Élevé" },
+  { prefix: "282", id: "V102", confidence: "Élevé" },
   { prefix: "2831", id: "V103", confidence: "Élevé" },
+  { prefix: "2832", id: "V103", confidence: "Élevé" },
+  { prefix: "2837", id: "V103", confidence: "Élevé" },
+  { prefix: "2833", id: "V104", confidence: "Élevé" },
+  { prefix: "2834", id: "V104", confidence: "Élevé" },
+  { prefix: "2835", id: "V104", confidence: "Élevé" },
+  { prefix: "2838", id: "V104", confidence: "Élevé" },
   { prefix: "2841", id: "V105", confidence: "Élevé" },
   { prefix: "2844", id: "V105", confidence: "Élevé" },
   { prefix: "2845", id: "V106", confidence: "Élevé" },
-  { prefix: "283", id: "V103", confidence: "Élevé" },
   { prefix: "284", id: "V105", confidence: "Élevé" },
   { prefix: "291", id: "V101", confidence: "Élevé" },
   { prefix: "292", id: "V102", confidence: "Élevé" },
-  { prefix: "293", id: "V103", confidence: "Élevé" },
+  { prefix: "2931", id: "V103", confidence: "Élevé" },
+  { prefix: "2932", id: "V103", confidence: "Élevé" },
+  { prefix: "2937", id: "V103", confidence: "Élevé" },
+  { prefix: "2933", id: "V104", confidence: "Élevé" },
+  { prefix: "2934", id: "V104", confidence: "Élevé" },
+  { prefix: "2935", id: "V104", confidence: "Élevé" },
+  { prefix: "2938", id: "V104", confidence: "Élevé" },
   { prefix: "294", id: "V105", confidence: "Élevé" },
   { prefix: "295", id: "V106", confidence: "Élevé" },
   { prefix: "296", id: "V104", confidence: "Élevé" },
@@ -211,7 +240,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "659", id: "V319", confidence: "Élevé" },
   { prefix: "65", id: "V319", confidence: "Élevé" },
   { prefix: "66", id: "V322", confidence: "Élevé" },
-  { prefix: "679", id: "V331", confidence: "Élevé" },
+  { prefix: "679", id: "V332", confidence: "Élevé" },
   { prefix: "67", id: "V331", confidence: "Élevé" },
   { prefix: "68", id: "V326", confidence: "Élevé" },
   { prefix: "697", id: "V332", confidence: "Élevé" },
@@ -233,8 +262,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "755", id: "V320", confidence: "Élevé" },
   { prefix: "756", id: "V320", confidence: "Élevé" },
   { prefix: "758", id: "V320", confidence: "Élevé" },
-  { prefix: "759", id: "V320", confidence: "Élevé" },
-  { prefix: "779", id: "V328", confidence: "Élevé" },
+  { prefix: "759", id: "V324", confidence: "Élevé" },
+  { prefix: "779", id: "V329", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
   { prefix: "781", id: "V325", confidence: "Élevé" },
   { prefix: "787", id: "V330", confidence: "Élevé" },
@@ -265,9 +294,10 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase()) &&
     (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
   const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\s\-–:/.]+/, "") : rawLabel);
+  const descriptor = normalizeAccountDescriptor(label);
   const matches = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
-    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === label),
+    [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === descriptor),
   );
   const labelCandidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
   const codeDefinition = codeRule ? VARIABLE_BY_ID.get(codeRule.id) : undefined;
@@ -285,6 +315,19 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         status: "proposition",
         suggestedVariableId: candidate.id,
         candidates: [candidate],
+      };
+    }
+    if (codeRule.prefix.length >= 3 && labelCandidates.length > 0 && !labelCandidates.some((candidate) => candidate.id === codeDefinition.id)) {
+      return {
+        sourceRow: line.source_row,
+        accountNumber: line.account_number,
+        accountLabel: line.account_label,
+        status: "ambigue",
+        suggestedVariableId: null,
+        candidates: [
+          { id: codeDefinition.id, label: codeDefinition.label, confidence: codeRule.confidence },
+          ...labelCandidates,
+        ],
       };
     }
     return {
@@ -309,6 +352,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 
 export interface VariableAggregationResult {
   variables: Record<string, number>;
+  openingVariables: Record<string, number>;
   unmappedRows: number[];
   excludedRows: number[];
   issues: string[];
@@ -339,6 +383,7 @@ export function aggregateMappedBalanceLines(
 ): VariableAggregationResult {
   const excluded = new Set(options.excludedSourceRows ?? []);
   const variables: Record<string, number> = {};
+  const openingVariables: Record<string, number> = {};
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -365,11 +410,6 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    if (!isBalance && options.periodType === "periodique") {
-      issues.push(`Ligne ${line.source_row} : un mouvement mensuel isolé ne permet pas de calculer un état annuel. Reconstituer l'exercice complet avant analyse.`);
-      continue;
-    }
-
     const debitField = isBalance ? "closing_debit" : "period_debit";
     const creditField = isBalance ? "closing_credit" : "period_credit";
     if (options.mapping[debitField] === undefined || options.mapping[creditField] === undefined) {
@@ -389,10 +429,24 @@ export function aggregateMappedBalanceLines(
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
+
+    if (isBalance && options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined) {
+      const openingDebitRaw = line.opening_debit;
+      const openingCreditRaw = line.opening_credit;
+      if (openingDebitRaw !== null || openingCreditRaw !== null) {
+        const openingDebit = openingDebitRaw ?? 0;
+        const openingCredit = openingCreditRaw ?? 0;
+        const openingSigned = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId)
+          ? openingDebit - openingCredit
+          : openingCredit - openingDebit;
+        openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
+      }
+    }
   }
 
   return {
     variables,
+    openingVariables,
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
     issues,
