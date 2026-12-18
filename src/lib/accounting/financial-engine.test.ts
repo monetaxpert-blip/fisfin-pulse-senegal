@@ -72,6 +72,30 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
   });
 
+  it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 1,
+      variables: {
+        V111: 10, V112: 0, V113: 0,
+        V302: 100, V312: 0, V313: 0, V314: 0, V315: 0,
+        V115: 20, V310: 100, V218: 40,
+        V214: 1_200, V401: 100,
+      },
+    });
+    expect(indicators.IND022.value).toBe(1);
+    expect(indicators.IND023.value).toBe(3);
+    expect(indicators.IND024.value).toBe(6);
+    expect(indicators.IND025.value).toBe(12);
+  });
+
+  it("annualise les flux de CAF selon la durée réelle pour exprimer la capacité de remboursement en années", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 6,
+      variables: { V214: 1_200, V401: 100 },
+    });
+    expect(indicators.IND022.value).toBe(6);
+  });
+
   it("bloque la durée de stockage si une catégorie reste créditrice malgré un stock total positif", () => {
     const indicators = calculateFinancialIndicators({
       variables: {
