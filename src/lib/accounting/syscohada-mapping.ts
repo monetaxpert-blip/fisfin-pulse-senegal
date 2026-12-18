@@ -64,7 +64,7 @@ const RAW_MAPPING = [
 ["V317","Services extérieurs",["Services extérieurs","Autres services extérieurs","Locations et charges locatives","Honoraires","Assurances"],"Compte de résultat","Débiteur","Élevé"],
 ["V318","Impôts et taxes",["Impôts et taxes","Contribution des patentes","Taxes diverses d'exploitation"],"Compte de résultat","Débiteur","Élevé"],
 ["V319","Autres charges",["Autres charges","Charges diverses de gestion courante"],"Compte de résultat","Débiteur","Moyen"],
-["V320","Subvention d'exploitation",["Subventions d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V320","Autres produits des activités ordinaires (subventions et produits divers)",["Subventions d'exploitation","Autres produits ordinaires","Produits divers"],"Compte de résultat","Créditeur","Élevé"],
 ["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales"],"Compte de résultat","Débiteur","Élevé"],
 ["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
@@ -176,6 +176,14 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "702", id: "V305", confidence: "Élevé" },
   { prefix: "706", id: "V306", confidence: "Élevé" },
   { prefix: "707", id: "V309", confidence: "Élevé" },
+  // Les comptes 71 et 75 (dont 758) relèvent des autres produits des activités ordinaires.
+  { prefix: "71", id: "V320", confidence: "Élevé" },
+  { prefix: "751", id: "V320", confidence: "Élevé" },
+  { prefix: "752", id: "V320", confidence: "Élevé" },
+  { prefix: "754", id: "V320", confidence: "Élevé" },
+  { prefix: "756", id: "V320", confidence: "Élevé" },
+  { prefix: "758", id: "V320", confidence: "Élevé" },
+  { prefix: "759", id: "V324", confidence: "Élevé" },
   { prefix: "781", id: "V324", confidence: "Élevé" },
   { prefix: "791", id: "V324", confidence: "Élevé" },
 ];
