@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.4.0";
+export const FINANCIAL_ENGINE_VERSION = "1.5.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -116,7 +116,9 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
   V335: "Produits des cessions d'immobilisations", V336: "Autres produits hors activités ordinaires", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V401: "Capacité d'autofinancement", V403: "Flux de trésorerie d'exploitation",
+  V342: "Résultat net", V401: "Capacité d'autofinancement globale",
+  V654: "Valeur comptable des cessions courantes d'immobilisations", V754: "Produits des cessions courantes d'immobilisations",
+  V403: "Flux de trésorerie d'exploitation",
   V404: "Décaissements liés aux acquisitions d'immobilisations", V405: "Encaissements liés aux cessions d'immobilisations",
   V406: "Flux de trésorerie d'investissement", V407: "Augmentations de capital par apports nouveaux",
   V408: "Emprunts et dettes financières nouveaux", V409: "Remboursements des emprunts et dettes financières",
@@ -146,7 +148,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
+  V401: ["V323", "V654", "V754", "V333", "V336", "V338", "V340", "V341"],
 };
 
 function dependsOnAssumedAbsent(
