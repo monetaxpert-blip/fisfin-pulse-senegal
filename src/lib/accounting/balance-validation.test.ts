@@ -165,7 +165,7 @@ describe("validateBalanceControls", () => {
     ], fullMapping);
 
     expect(result.issues.some((item) => item.code === "N11")).toBe(true);
-    expect(result.issues.some((item) => item.code === "N13")).toBe(true);
+    expect(result.issues.find((item) => item.code === "N13")?.severity).toBe("bloquant");
     expect(result.issues.some((item) => item.code === "N14")).toBe(true);
   });
 });
