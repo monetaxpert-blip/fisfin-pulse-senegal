@@ -64,7 +64,7 @@ function AuthPage() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) navigate({ to: target, replace: true });
-    });
+    }).catch(() => undefined);
     const { data } = supabase.auth.onAuthStateChange((e, s) => {
       if (e === "SIGNED_IN" && s) navigate({ to: target, replace: true });
     });
