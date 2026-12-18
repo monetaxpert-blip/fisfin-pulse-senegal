@@ -65,7 +65,8 @@ describe("FISFIN diagnostics and alerts", () => {
     const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
     const previous = calculateFinancialIndicators(previousPeriod);
     const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
-    const alerts = evaluateFinancialAlerts(currentPeriod, previousPeriod, current, previous);
+    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
+    const alerts = evaluateFinancialAlerts(currentPeriod, previousPeriod, current, diagnostics);
     const visibleText = JSON.stringify({ diagnostics, alerts });
     expect(visibleText).not.toMatch(/\b(?:IND|V)\d{3}\b/);
     expect(visibleText).not.toMatch(/\b(?:BFR|FRNG|ROE|ROA|EBE|HAO|CAF|TFT)\b/);
@@ -109,7 +110,7 @@ describe("FISFIN diagnostics and alerts", () => {
   it("n'émet pas d'alerte à partir d'une variable dérivée affectée par un poste absent", () => {
     const uncertainPeriod: FinancialPeriod = {
       ...currentPeriod,
-      structurallyAbsentVariables: ["V112"],
+      structurallyAbsentVariables: ["V312"],
       derivedVariableIds: ["V342", "V334", "V327", "V323", "V321"],
     };
     const indicators = calculateFinancialIndicators(uncertainPeriod, previousPeriod);
