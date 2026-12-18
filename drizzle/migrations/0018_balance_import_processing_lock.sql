@@ -61,19 +61,24 @@ SECURITY DEFINER
 SET search_path TO pg_catalog
 AS $function$
 DECLARE
-  v_import_id uuid;
+  v_locked boolean;
 BEGIN
-  IF TG_OP = 'DELETE' THEN
-    v_import_id := OLD.import_id;
+  IF TG_OP = 'INSERT' THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.balance_import_processing_locks WHERE import_id = NEW.import_id
+    ) INTO v_locked;
+  ELSIF TG_OP = 'DELETE' THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.balance_import_processing_locks WHERE import_id = OLD.import_id
+    ) INTO v_locked;
   ELSE
-    v_import_id := NEW.import_id;
+    SELECT EXISTS (
+      SELECT 1 FROM public.balance_import_processing_locks
+      WHERE import_id = OLD.import_id OR import_id = NEW.import_id
+    ) INTO v_locked;
   END IF;
 
-  IF EXISTS (
-    SELECT 1
-    FROM public.balance_import_processing_locks
-    WHERE import_id = v_import_id
-  ) AND auth.role() IS DISTINCT FROM 'service_role' THEN
+  IF v_locked AND auth.role() IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'Les lignes de cet import sont verrouillées pendant le retraitement serveur.'
       USING ERRCODE = '55000';
   END IF;
