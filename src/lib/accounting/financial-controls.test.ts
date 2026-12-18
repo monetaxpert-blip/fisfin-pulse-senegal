@@ -135,7 +135,7 @@ describe("FISFIN financial statement controls", () => {
 
   it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {
     const period: FinancialPeriod = {
-      variables: { V123: 100, V226: 100.5, V109: 10, V101: 1, V102: 1, V103: 1, V104: 1, V105: 1, V106: 1, V108: 3 },
+      variables: { V123: 100, V226: 100.5, V109: 10, V101: 1, V102: 1, V103: 1, V104: 1, V105: 1, V106: 1, V108: 3, V124: 0 },
     };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL001")?.status).toBe("ok");
