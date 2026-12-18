@@ -6,7 +6,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { aggregateMappedBalanceLines, deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -370,9 +370,19 @@ function FinancialAnalysisPage() {
         control.severity === "critique" &&
         (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
       );
-      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0;
+      const missingDirectVariables = SYSCOHADA_VARIABLES.filter((item) =>
+        item.statement !== "TFT" &&
+        !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
+        aggregation.variables[item.id] === undefined &&
+        !structurallyAbsent.includes(item.id),
+      );
+      const completenessMessage = missingDirectVariables.length > 0
+        ? `Postes SYSCOHADA non présents et non confirmés comme absents : ${missingDirectVariables.map((item) => item.label).join(", ")}.`
+        : null;
+      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0;
       const recalculatedIssues = [
         ...aggregation.issues,
+        ...(completenessMessage ? [completenessMessage] : []),
         ...blockingControls.map((control) => control.message),
       ];
 
