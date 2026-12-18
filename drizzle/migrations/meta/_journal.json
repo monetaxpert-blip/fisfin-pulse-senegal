@@ -127,6 +127,13 @@
       "when": 1797601800000,
       "tag": "0017_harden_security_definer_search_path",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797602100000,
+      "tag": "0018_balance_import_processing_lock",
+      "breakpoints": true
     }
   ]
 }
