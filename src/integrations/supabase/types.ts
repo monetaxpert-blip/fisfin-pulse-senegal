@@ -142,6 +142,8 @@ export type Database = {
           id: string
           is_reference: boolean
           parser_version: string | null
+          processing_started_at: string | null
+          processing_token: string | null
           period_end: string
           period_start: string
           replacement_reason: string | null
@@ -179,6 +181,8 @@ export type Database = {
           id?: string
           is_reference?: boolean
           parser_version?: string | null
+          processing_started_at?: string | null
+          processing_token?: string | null
           period_end: string
           period_start: string
           replacement_reason?: string | null
@@ -215,6 +219,8 @@ export type Database = {
           id?: string
           is_reference?: boolean
           parser_version?: string | null
+          processing_started_at?: string | null
+          processing_token?: string | null
           period_end?: string
           period_start?: string
           replacement_reason?: string | null
