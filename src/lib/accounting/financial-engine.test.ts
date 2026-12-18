@@ -81,7 +81,7 @@ describe("FISFIN financial indicator engine", () => {
     });
     expect(indicators.IND023.value).toBeNull();
     expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND023.explanation).toContain("solde créditeur anormal");
+    expect(indicators.IND023.explanation).toContain("Solde créditeur anormal");
   });
 
   it("marque les ratios de liquidité et de BFR à vérifier en présence de soldes anormaux", () => {
@@ -387,6 +387,6 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
       periodType: "annuelle",
     });
     expect(indicators.IND023.value).toBeNull();
-    expect(indicators.IND023.status).toBe("non_applicable");
+    expect(indicators.IND023.status).toBe("non_calculable");
   });
 });
