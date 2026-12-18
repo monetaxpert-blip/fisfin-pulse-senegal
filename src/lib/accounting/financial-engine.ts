@@ -1,10 +1,12 @@
+import { SYSCOHADA_VARIABLES } from "./syscohada-mapping";
+
 /**
  * Moteur financier FISFIN V1 — formules du classeur maître.
  * Les valeurs absentes ne sont jamais remplacées par zéro, sauf si
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.3.1";
+export const FINANCIAL_ENGINE_VERSION = "1.4.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -167,8 +169,10 @@ export function getFinancialIndicatorName(id: IndicatorId): string {
   return DEFINITIONS[id].name;
 }
 
+const SYSCOHADA_VARIABLE_LABELS = new Map(SYSCOHADA_VARIABLES.map((item) => [item.id, item.label]));
+
 export function getFinancialVariableName(id: string): string {
-  return FINANCIAL_VARIABLE_LABELS[id] ?? id;
+  return FINANCIAL_VARIABLE_LABELS[id] ?? SYSCOHADA_VARIABLE_LABELS.get(id) ?? id;
 }
 
 export function isFinancialVariableAffectedByAssumptions(id: string, period: FinancialPeriod): boolean {
