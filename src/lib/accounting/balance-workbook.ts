@@ -2,6 +2,27 @@ import * as XLSX from "xlsx";
 
 export const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_BALANCE_ROWS = 20_000;
+/** Nombre de mois calendaires couverts par une période comptable inclusive. */
+export function countInclusiveMonths(startDate: string, endDate: string): number | null {
+  const start = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(startDate);
+  const end = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(endDate);
+  if (!start || !end) return null;
+  const startYear = Number(start[1]);
+  const startMonth = Number(start[2]);
+  const startDay = Number(start[3]);
+  const endYear = Number(end[1]);
+  const endMonth = Number(end[2]);
+  const endDay = Number(end[3]);
+  const startDateUtc = new Date(Date.UTC(startYear, startMonth - 1, startDay));
+  const endDateUtc = new Date(Date.UTC(endYear, endMonth - 1, endDay));
+  if (
+    startDateUtc.getUTCFullYear() !== startYear || startDateUtc.getUTCMonth() !== startMonth - 1 || startDateUtc.getUTCDate() !== startDay ||
+    endDateUtc.getUTCFullYear() !== endYear || endDateUtc.getUTCMonth() !== endMonth - 1 || endDateUtc.getUTCDate() !== endDay ||
+    endDateUtc < startDateUtc
+  ) return null;
+  return (endYear - startYear) * 12 + endMonth - startMonth + 1;
+}
+
 
 export type BalanceColumn =
   | "account_number"
