@@ -45,7 +45,7 @@ describe("FISFIN financial statement controls", () => {
     );
     const stockControl = controls.find((item) => item.id === "CTRL036");
     expect(stockControl?.status).toBe("ecart");
-    expect(stockControl?.message).toContain("stocks de marchandises");
+    expect(stockControl?.message).toContain("Stocks de marchandises");
   });
 
   it("détecte les références orphelines et les cycles de dépendance", () => {
