@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   quality:
-    name: Lint, tests and production build
+    name: Lint, typecheck, tests and production build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -30,6 +30,16 @@ jobs:
 
       - name: ESLint (excluding existing repository-wide Prettier debt)
         run: "bunx eslint . --rule 'prettier/prettier: off'"
+        env:
+          SUPABASE_PROJECT_ID: ci-project
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+          VITE_SUPABASE_PROJECT_ID: ci-project
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
+
+      - name: TypeScript typecheck
+        run: bun run typecheck
         env:
           SUPABASE_PROJECT_ID: ci-project
           SUPABASE_URL: https://example.supabase.co
