@@ -69,6 +69,15 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
   });
 
+  it("signale les soldes clients créditeurs et fournisseurs débiteurs", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V115: -100, V218: -200 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL038")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL039")?.status).toBe("ecart");
+  });
+
   it("ne simule pas le contrôle soustractif de CAF tant que la formule de référence est incomplète", () => {
     const controls = evaluateFinancialControls(
       { variables: { V401: 410, V342: 300, V326: 20, V332: 5, V324: 10, V329: 2, V337: 4, V335: 3 } },
