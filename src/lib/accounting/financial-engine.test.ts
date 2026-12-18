@@ -148,26 +148,27 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND002.value).toBeCloseTo(14.285714, 5);
   });
 
-  it("signale la CAF et ses ratios lorsque les retraitements HAO ne sont pas isolables", () => {
+  it("conserve les produits et charges HAO déjà intégrés au résultat net dans la CAFG", () => {
     const indicators = calculateFinancialIndicators({
-      variables: { V214: 150, V401: 30, V310: 1000, V336: 5, V338: 0 },
+      variables: { V214: 150, V401: 30, V310: 1000, V336: 5, V338: 2 },
       durationMonths: 12,
     });
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND030.value).toBe(3);
-    expect(indicators.IND022.status).toBe("a_verifier");
-    expect(indicators.IND030.status).toBe("a_verifier");
-    expect(indicators.IND030.explanation).toContain("reprises/transferts");
+    expect(indicators.IND022.status).toBe("calcule");
+    expect(indicators.IND030.status).toBe("calcule");
   });
 
-  it("signale une CAF affectée par les cessions courantes non isolables", () => {
+  it("bloque les ratios CAF si le retraitement des cessions courantes est incomplet", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V214: 150, V401: 30, V310: 1000 },
       durationMonths: 12,
       cafReviewReasons: ["Le compte 654 doit être retraité séparément."],
     });
-    expect(indicators.IND022.status).toBe("a_verifier");
-    expect(indicators.IND030.status).toBe("a_verifier");
+    expect(indicators.IND022.value).toBeNull();
+    expect(indicators.IND030.value).toBeNull();
+    expect(indicators.IND022.status).toBe("non_calculable");
+    expect(indicators.IND030.status).toBe("non_calculable");
     expect(indicators.IND030.explanation).toContain("compte 654");
   });
 
