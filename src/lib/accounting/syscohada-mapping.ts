@@ -309,6 +309,8 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 
 export interface VariableAggregationResult {
   variables: Record<string, number>;
+  /** Soldes d'ouverture agrégés, uniquement lorsqu'ils sont réellement fournis dans le classeur. */
+  openingVariables: Record<string, number>;
   unmappedRows: number[];
   excludedRows: number[];
   issues: string[];
@@ -339,6 +341,7 @@ export function aggregateMappedBalanceLines(
 ): VariableAggregationResult {
   const excluded = new Set(options.excludedSourceRows ?? []);
   const variables: Record<string, number> = {};
+  const openingVariables: Record<string, number> = {};
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -387,12 +390,27 @@ export function aggregateMappedBalanceLines(
     const credit = creditRaw ?? 0;
     // Les variations de stocks sont des charges : leur solde débiteur augmente la charge et leur solde créditeur la diminue.
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
-    const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
+    const debitNature = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId);
+    const signed = debitNature ? debit - credit : credit - debit;
     variables[variableId] = (variables[variableId] ?? 0) + signed;
+
+    // Les soldes d'ouverture ne servent qu'aux ratios fondés sur des soldes moyens.
+    // Une colonne d'ouverture absente ou une cellule vide reste inconnue, jamais zéro implicite.
+    if (isBalance && options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined) {
+      const openingDebitRaw = line.opening_debit;
+      const openingCreditRaw = line.opening_credit;
+      if (openingDebitRaw !== null || openingCreditRaw !== null) {
+        const openingDebit = openingDebitRaw ?? 0;
+        const openingCredit = openingCreditRaw ?? 0;
+        const openingSigned = debitNature ? openingDebit - openingCredit : openingCredit - openingDebit;
+        openingVariables[variableId] = (openingVariables[variableId] ?? 0) + openingSigned;
+      }
+    }
   }
 
   return {
     variables,
+    openingVariables,
     unmappedRows,
     excludedRows: [...excluded].sort((a, b) => a - b),
     issues,
