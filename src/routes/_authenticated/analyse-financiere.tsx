@@ -375,7 +375,12 @@ function FinancialAnalysisPage() {
 
       const latestSnapshot = readFinancialSnapshot(imported.summary);
       if (latestSnapshot?.ready) {
-        const latestHistory = history.some((point) => point.periodEnd === imported.period_end)
+        const importedPeriodType = resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis);
+        const latestHistory = history.some((point) =>
+          point.periodStart === imported.period_start &&
+          point.periodEnd === imported.period_end &&
+          point.periodType === importedPeriodType,
+        )
           ? history
           : [...history, {
               importName: imported.file_name,
@@ -383,7 +388,7 @@ function FinancialAnalysisPage() {
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
               durationMonths: latestSnapshot.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
-              periodType: resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis),
+              periodType: importedPeriodType,
               variables: latestSnapshot.variables,
               assumedAbsentIds: latestSnapshot.assumedAbsentIds ?? [],
               indicators: latestSnapshot.indicators,
