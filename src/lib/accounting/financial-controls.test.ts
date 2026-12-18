@@ -48,6 +48,19 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
+  it("inclut les transferts de charges 781 dans la valeur ajoutée sans les recompter dans le résultat d'exploitation", () => {
+    const period: FinancialPeriod = {
+      variables: {
+        V304: 60, V311: 0, V309: 0, V320: 0, V325: 10,
+        V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
+        V321: 70, V322: 0, V323: 70, V324: 0, V326: 0, V327: 70,
+      },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
+  });
+
   it("détecte les références orphelines et les cycles de dépendance", () => {
     const result = evaluateReferenceIntegrity({
       knownVariableIds: ["V101", "V102"],
