@@ -130,7 +130,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(6);
   });
 
-  it("utilise les soldes moyens d'ouverture et de clôture pour les délais financiers", () => {
+  it("utilise le stock moyen mais les soldes de clôture pour les délais clients et fournisseurs", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
@@ -142,8 +142,8 @@ describe("FISFIN financial indicator engine", () => {
       },
     });
     expect(indicators.IND023.value).toBe(180);
-    expect(indicators.IND024.value).toBe(180);
-    expect(indicators.IND025.value).toBe(180);
+    expect(indicators.IND024.value).toBe(270);
+    expect(indicators.IND025.value).toBe(240);
     expect(indicators.IND024.status).toBe("a_verifier");
     expect(indicators.IND025.status).toBe("a_verifier");
   });
