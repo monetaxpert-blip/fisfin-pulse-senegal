@@ -399,7 +399,7 @@ export function calculateFinancialIndicators(
   out.IND024 = averageReceivables === null || averageReceivables < 0 || periodDays === null
     ? unavailable("IND024", ["V115", "V310"], "Solde moyen des créances clients ou durée de période manquant ; les soldes d'ouverture et de clôture sont nécessaires.")
     : ratio("IND024", averageReceivables, get(current, "V310"), ["V115", "V310"], "positive");
-  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * periodDays, explanation: "Estimation fondée sur la créance client moyenne d'ouverture et de clôture et le chiffre d'affaires HT. Un délai TTC exact nécessite le chiffre d'affaires TTC de la période." };
+  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * periodDays, status: "a_verifier", explanation: "Estimation fondée sur la créance client moyenne d'ouverture et de clôture et le chiffre d'affaires HT. Un délai TTC exact nécessite le chiffre d'affaires TTC de la période." };
   const averagePayables = averageBalance(current, "V218");
   out.IND025 = averagePayables === null || averagePayables < 0 || periodDays === null
     ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Solde moyen des dettes fournisseurs ou durée de période manquant ; les soldes d'ouverture et de clôture sont nécessaires.")
@@ -408,17 +408,17 @@ export function calculateFinancialIndicators(
       : purchases <= 0
         ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
         : ratio("IND025", averagePayables, purchases, ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "positive");
-  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, explanation: "Estimation fondée sur la dette fournisseur moyenne d'ouverture et de clôture et les consommations HT disponibles. Un délai TTC exact nécessite les achats TTC de la période." };
+  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * periodDays, status: "a_verifier", explanation: "Estimation fondée sur la dette fournisseur moyenne d'ouverture et de clôture et les consommations HT disponibles. Un délai TTC exact nécessite les achats TTC de la période." };
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
   } else {
     out.IND026 = out.IND023.value !== null && out.IND024.value !== null
-      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), "calcule", ["IND023", "IND024"], "Somme de la rotation des stocks et du délai clients.")
+      ? result("IND026", Number(out.IND023.value) + Number(out.IND024.value), out.IND023.status === "a_verifier" || out.IND024.status === "a_verifier" ? "a_verifier" : "calcule", ["IND023", "IND024"], "Somme de la rotation des stocks et du délai clients ; le délai clients est une estimation sur CA HT.")
       : unavailable("IND026", ["IND023", "IND024"], "IND023 et IND024 doivent être calculables.");
   }
   out.IND027 = out.IND026.value !== null && out.IND025.value !== null
-    ? result("IND027", Number(out.IND026.value) - Number(out.IND025.value), "calcule", ["IND026", "IND025"], "Cycle d'exploitation diminué du délai fournisseurs.")
+    ? result("IND027", Number(out.IND026.value) - Number(out.IND025.value), out.IND026.status === "a_verifier" || out.IND025.status === "a_verifier" ? "a_verifier" : "calcule", ["IND026", "IND025"], "Cycle d'exploitation diminué du délai fournisseurs ; le délai fournisseurs est une estimation sur consommations HT.")
     : unavailable("IND027", ["IND026", "IND025"], "IND026 et IND025 doivent être calculables.");
 
   if (!current.tftProvided) {
