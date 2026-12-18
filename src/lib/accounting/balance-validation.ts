@@ -103,7 +103,7 @@ export function validateBalanceControls(
       if (value === null) continue;
       if (value < 0) {
         issues.push({
-          ...issue("N13", "a_verifier", `Montant négatif dans la colonne ${field}.`, { field, value }),
+          ...issue("N13", "bloquant", `Montant négatif dans la colonne ${field}. Une colonne Débit ou Crédit doit contenir un montant positif ou nul.`, { field, value }),
           sourceRow: line.source_row,
         });
       }
