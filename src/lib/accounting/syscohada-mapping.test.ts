@@ -64,6 +64,7 @@ describe("SYSCOHADA account mapping", () => {
     const creditBank = getBalanceSideMapping(line(41, "521", "Banque", { closing_debit: 0, closing_credit: 500 }));
     expect(debitBank?.variableId).toBe("V120");
     expect(creditBank?.variableId).toBe("V223");
+    expect(suggestSyscohadaVariable(line(43, "521", "Banque", { closing_debit: 0, closing_credit: 500 })).suggestedVariableId).toBe("V223");
     expect(suggestSyscohadaVariable(line(42, "56", "Banques, crédits d'escompte")).suggestedVariableId).toBe("V222");
   });
 
