@@ -21,6 +21,8 @@ interface StoredFinancialSnapshot {
   engineVersion: string;
   durationMonths: number | null;
   variables: Record<string, number>;
+  derivedIds?: string[];
+  assumedAbsentIds?: string[];
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
   diagnostics: FinancialDiagnostic[];
