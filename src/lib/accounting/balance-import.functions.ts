@@ -73,6 +73,25 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (declaredMonthCount !== 1) {
       throw new Error("La période enregistrée doit couvrir un seul mois comptable.");
     }
+    const { data: fiscalYear, error: fiscalYearError } = await context.supabase
+      .from("fiscal_years")
+      .select("start_date, end_date")
+      .eq("id", visibleImport.fiscal_year_id)
+      .eq("company_id", visibleImport.company_id)
+      .single();
+    if (fiscalYearError || !fiscalYear) throw new Error("Impossible de vérifier l'exercice comptable de cette balance.");
+    const fiscalStart = new Date(`${fiscalYear.start_date}T00:00:00.000Z`);
+    const monthStart = new Date(Date.UTC(fiscalStart.getUTCFullYear(), fiscalStart.getUTCMonth() + data.periodMonths - 1, 1));
+    const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
+    const expectedStart = monthStart.toISOString().slice(0, 10) < fiscalYear.start_date
+      ? fiscalYear.start_date
+      : monthStart.toISOString().slice(0, 10);
+    const expectedEnd = monthEnd.toISOString().slice(0, 10) > fiscalYear.end_date
+      ? fiscalYear.end_date
+      : monthEnd.toISOString().slice(0, 10);
+    if (visibleImport.period_start !== expectedStart || visibleImport.period_end !== expectedEnd) {
+      throw new Error("Le mois sélectionné ne correspond pas aux dates enregistrées. Reprenez l'import et vérifiez le mois de la période.");
+    }
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
     if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
       throw new Error("Le format déclaré ne correspond pas à l’extension du fichier source.");
