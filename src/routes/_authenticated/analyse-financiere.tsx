@@ -425,13 +425,20 @@ function FinancialAnalysisPage() {
         periodType,
         periodMonths,
       });
-      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
+      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent, periodType);
+      const openingVariables = { ...aggregation.openingVariables };
+      for (const variableId of derived.assumedAbsentIds) {
+        if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+      }
       const financialPeriod: FinancialPeriod = {
         variables: derived.variables,
+        openingVariables,
+        openingBalancesComplete: aggregation.openingBalancesComplete,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
-        structurallyAbsentVariables: structurallyAbsent,
+        structurallyAbsentVariables: derived.assumedAbsentIds,
         derivedVariableIds: derived.derivedIds,
+        periodType,
       };
       const indicators = calculateFinancialIndicators(financialPeriod);
       const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
@@ -450,10 +457,14 @@ function FinancialAnalysisPage() {
       const completenessMessage = missingDirectVariables.length > 0
         ? `Postes SYSCOHADA non présents et non confirmés comme absents : ${missingDirectVariables.map((item) => item.label).join(", ")}.`
         : null;
-      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0;
+      const derivedMissingMessage = derived.missingIds.length > 0
+        ? `Postes de synthèse non reconstituables pour cette période : ${derived.missingIds.map(getFinancialVariableName).join(", ")}. Les indicateurs dépendants restent indisponibles.`
+        : null;
+      const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && derived.missingIds.length === 0;
       const recalculatedIssues = [
         ...aggregation.issues,
         ...(completenessMessage ? [completenessMessage] : []),
+        ...(derivedMissingMessage ? [derivedMissingMessage] : []),
         ...blockingControls.map((control) => control.message),
       ];
 
