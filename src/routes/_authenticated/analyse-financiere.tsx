@@ -10,7 +10,9 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIAB
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
-import type { BalanceColumnMapping, BalanceLineDraft } from "@/lib/accounting/balance-workbook";
+import { severityLabel } from "@/lib/accounting/dashboard-metrics";
+import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
+import { sanitizeSpreadsheetCell } from "@/lib/validation";
 
 export const Route = createFileRoute("/_authenticated/analyse-financiere")({
   head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }, { property: "og:title", content: "Analyse financière | FISFIN" }, { property: "og:description", content: "Analyse de votre balance validée dans FISFIN." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -91,11 +93,13 @@ const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; de
   { id: "IND021", label: "Ratio d'endettement financier", description: "Dettes financières / capitaux propres" },
 ];
 
-function formatFinancialValue(value: number | string | null, unit: string): string {
+function formatFinancialValue(value: number | string | null, unit: string, currencyLabel = "FCFA"): string {
   if (value === null) return "Non calculable";
   if (typeof value === "number") {
-    const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-    return unit === "FCFA" ? formatted + " FCFA" : formatted + (unit === "x" ? " x" : unit === "%" ? " %" : unit === "jours" ? " jours" : unit === "années" ? " ans" : "");
+    const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: unit === "FCFA" ? 0 : 2 });
+    return unit === "FCFA"
+      ? `${formatted} ${currencyLabel}`
+      : `${formatted}${unit === "x" ? " x" : unit === "%" ? " %" : unit === "jours" ? " jours" : unit === "années" ? " ans" : ""}`;
   }
   return value;
 }
@@ -148,14 +152,18 @@ function FinancialAnalysisPage() {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
+  const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
+
   async function exportFinancialWorkbook() {
     if (!analysis || !ws.activeCompany) return;
     const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
     const generatedAt = new Date().toLocaleString("fr-FR");
-    const overview = [
+    const safeRows = (rows: unknown[][]) => rows.map((row) => row.map(sanitizeSpreadsheetCell));
+    const overview = safeRows([
       ["Rapport financier FISFIN"],
       ["Entreprise", ws.activeCompany.name],
+      ["Devise", currencyLabel],
       ["Exercice", ws.activeFiscalYear?.label ?? ""],
       ["Fichier source", analysis.importName],
       ["Version de la balance", analysis.version],
@@ -164,50 +172,60 @@ function FinancialAnalysisPage() {
       ["Généré le", generatedAt],
       ["Version du moteur", FINANCIAL_ENGINE_VERSION],
       ["Réserve", "Les résultats sont limités aux données disponibles et aux contrôles documentés."],
-    ];
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(overview), "Synthèse");
 
-    const indicatorRows = [
-      ["Indicateur financier", "Valeur", "Unité", "Statut", "Formule de calcul", "Explication"],
+    const indicatorRows = safeRows([
+      ["Code", "Indicateur financier", "Valeur", "Unité", "Statut", "Formule de calcul", "Explication"],
       ...Object.entries(analysis.indicators).map(([id, item]) => [
+        id,
         getFinancialIndicatorName(id as IndicatorId),
         item.value,
-        item.unit,
-        item.status,
+        item.unit === "FCFA" ? currencyLabel : item.unit,
+        statusLabel(item.status),
         getReadableFinancialFormula(id as IndicatorId),
         item.explanation,
       ]),
-    ];
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
 
-    const variableRows = [
-      ["Poste financier", "Code de référence", "Valeur", "Référentiel"],
+    const variableRows = safeRows([
+      ["Poste financier", "Code de référence", `Valeur (${currencyLabel})`, "Référentiel"],
       ...Object.entries(analysis.variables)
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([id, value]) => [getFinancialVariableName(id), id, value, "SYSCOHADA / FISFIN V1"]),
-    ];
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
 
-    const diagnosticRows = [
+    const diagnosticRows = safeRows([
       ["Diagnostic", "Sévérité", "Message", "Recommandation"],
-      ...analysis.diagnostics.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
-    ];
+      ...analysis.diagnostics.map((item) => [item.name, severityLabel(item.severity), item.message, "recommendation" in item ? item.recommendation : ""]),
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
 
-    const alertRows = [
+    const alertRows = safeRows([
       ["Alerte", "Sévérité", "Message", "Recommandation"],
-      ...analysis.alerts.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
-    ];
+      ...analysis.alerts.map((item) => [item.name, severityLabel(item.severity), item.message, "recommendation" in item ? item.recommendation : ""]),
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
 
-    const controlRows = [
+    const controlRows = safeRows([
       ["Contrôle de cohérence", "Statut", "Sévérité", "Message"],
-      ...analysis.controls.map((item) => [item.name, item.status, item.severity, item.message]),
-    ];
+      ...analysis.controls.map((item) => [item.name, statusLabel(item.status), severityLabel(item.severity), item.message]),
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
-    const historyRows = [
-      ["Période", "Fichier", "Version", "Chiffre d'affaires cumulé", "Résultat net cumulé", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
+    const historyRows = safeRows([
+      [
+        "Période",
+        "Fichier",
+        "Version",
+        `Chiffre d'affaires cumulé (${currencyLabel})`,
+        `Résultat net cumulé (${currencyLabel})`,
+        `Fonds de roulement net global (${currencyLabel})`,
+        `Besoin en fonds de roulement global (${currencyLabel})`,
+        `Trésorerie nette (${currencyLabel})`,
+      ],
       ...analysis.history.map((point) => [
         point.periodEnd,
         point.importName,
@@ -218,7 +236,7 @@ function FinancialAnalysisPage() {
         point.indicators.IND016.value,
         point.indicators.IND017.value,
       ]),
-    ];
+    ]);
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(historyRows), "Historique");
 
     const safeCompany = ws.activeCompany.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "") || "entreprise";
@@ -346,10 +364,7 @@ function FinancialAnalysisPage() {
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
       const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
-      const start = new Date(imported.period_start + "T00:00:00.000Z");
-      const end = new Date(imported.period_end + "T00:00:00.000Z");
-      const inferredMonths = Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
-      const periodMonths = inferredMonths;
+      const periodMonths = countInclusiveMonths(imported.period_start, imported.period_end) ?? 1;
       const mapping = Object.fromEntries(
         ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
           .filter((key) => typeof metadata[key] === "number")
@@ -497,7 +512,7 @@ function FinancialAnalysisPage() {
           const value = analysis.indicators[card.id];
           return <Panel key={card.id} className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
-            <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit)}</p>
+            <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
             <p className="text-xs text-muted-foreground">{card.description}</p>
             <p className="text-[11px] text-muted-foreground">Statut : {statusLabel(value.status)}</p>
           </Panel>;
@@ -532,14 +547,14 @@ function FinancialAnalysisPage() {
                 {analysis.history.map((point) => (
                   <tr key={point.periodEnd + "-" + point.version} className="border-t">
                     <td className="whitespace-nowrap px-3 py-3 font-medium">
-                      {new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+                      {new Date(point.periodEnd + "T00:00:00.000Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })}
                       <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V310"] ?? null, "FCFA")}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V342"] ?? null, "FCFA")}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND013.value, point.indicators.IND013.unit)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND016.value, point.indicators.IND016.unit)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND017.value, point.indicators.IND017.unit)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V310"] ?? null, "FCFA", currencyLabel)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V342"] ?? null, "FCFA", currencyLabel)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND013.value, point.indicators.IND013.unit, currencyLabel)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND016.value, point.indicators.IND016.unit, currencyLabel)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.indicators.IND017.value, point.indicators.IND017.unit, currencyLabel)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -548,15 +563,18 @@ function FinancialAnalysisPage() {
         )}
       </Panel>
 
-      <Panel title="Indicateurs de rentabilité et d’activité" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
+      <Panel title="Ensemble complémentaire des 30 indicateurs financiers" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {(["IND001", "IND002", "IND003", "IND004", "IND005", "IND006", "IND007", "IND009", "IND022", "IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as Array<keyof FinancialIndicatorSet>).map((id) => {
+          {(["IND001", "IND002", "IND003", "IND004", "IND005", "IND006", "IND007", "IND009", "IND011", "IND014", "IND015", "IND019", "IND020", "IND022", "IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as Array<keyof FinancialIndicatorSet>).map((id) => {
             const value = analysis.indicators[id];
-            return <div key={id} className="rounded-lg border p-3">
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{getFinancialIndicatorName(id as IndicatorId)}</span><span className="text-[10px] text-muted-foreground">{statusLabel(value.status)}</span></div>
-              <p className="mt-1 text-lg font-semibold">{formatFinancialValue(value.value, value.unit)}</p>
+            return <div key={id} className="rounded-lg border p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-semibold text-navy">{id} · {getFinancialIndicatorName(id as IndicatorId)}</span>
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{statusLabel(value.status)}</span>
+              </div>
+              <p className="mt-1.5 text-lg font-semibold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
               <p className="mt-1 text-[11px] text-muted-foreground">{getReadableFinancialFormula(id as IndicatorId)}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{value.explanation}</p>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">{value.explanation}</p>
             </div>;
           })}
         </div>
@@ -575,18 +593,26 @@ function FinancialAnalysisPage() {
                       : "Aucune période antérieure comparable n’est disponible. Les indicateurs et diagnostics nécessitant N-1 restent non calculables."}
               </p>
             : <div className="space-y-3">
-              {[...analysis.diagnostics, ...analysis.alerts].map((item) => <div key={item.id} className="rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{item.id} · {item.name}</p><span className="text-xs text-muted-foreground">{item.severity}</span></div>
+              {[
+                ...analysis.diagnostics.map((item) => ({ key: `diag-${item.id}`, item })),
+                ...analysis.alerts.map((item) => ({ key: `alert-${item.id}`, item })),
+              ].map(({ key, item }) => <div key={key} className="rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{item.id} · {item.name}</p><span className="text-xs text-muted-foreground">{severityLabel(item.severity)}</span></div>
                 <p className="mt-1 text-xs text-muted-foreground">{item.message}</p>
                 {"recommendation" in item && <p className="mt-2 text-xs">Recommandation : {item.recommendation}</p>}
               </div>)}
             </div>}
         </Panel>
         <Panel title="Contrôles de cohérence" icon={<CheckCircle2 className="h-5 w-5 text-primary" />}>
+          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span><strong className="tabular-nums text-success">{analysis.controls.filter((c) => c.status === "ok").length}</strong> conforme(s)</span>
+            <span><strong className="tabular-nums text-destructive">{analysis.controls.filter((c) => c.status === "ecart").length}</strong> écart(s)</span>
+            <span><strong className="tabular-nums text-navy">{analysis.controls.filter((c) => c.status === "non_calculable" || c.status === "non_applicable").length}</strong> indisponible(s) / non applicable(s)</span>
+          </div>
           <div className="space-y-2">
             {analysis.controls.filter((item) => item.status !== "ok").map((item) => <div key={item.id} className="flex gap-2 rounded-lg border p-3">
               <AlertTriangle className={item.severity === "critique" ? "mt-0.5 h-4 w-4 shrink-0 text-destructive" : "mt-0.5 h-4 w-4 shrink-0 text-amber-600"} />
-              <div><p className="text-xs font-semibold">{item.id} · {item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.message}</p><p className="mt-1 text-[10px] text-muted-foreground">{item.status} · {item.severity}</p></div>
+              <div><p className="text-xs font-semibold">{item.id} · {item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.message}</p><p className="mt-1 text-[10px] text-muted-foreground">{statusLabel(item.status)} · {severityLabel(item.severity)}</p></div>
             </div>)}
             {analysis.controls.every((item) => item.status === "ok") && <p className="text-sm text-muted-foreground">Tous les contrôles exécutables sont cohérents.</p>}
           </div>
