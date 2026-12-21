@@ -88,7 +88,7 @@ function BalanceImportPage() {
   const [assignments, setAssignments] = useState<Record<number, string>>({});
   const [excludedRows, setExcludedRows] = useState<number[]>([]);
   const [exclusionReasons, setExclusionReasons] = useState<Record<number, string>>({});
-  const [periodType, setPeriodType] = useState<"annuelle" | "cumulee" | "periodique">("annuelle");
+  const periodType = "periodique" as const;
   const [periodMonths, setPeriodMonths] = useState(1);
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
@@ -127,6 +127,8 @@ function BalanceImportPage() {
         .select("id, file_name, status, version, is_reference, period_start, period_end, created_at, analysed_at, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("fiscal_year_id", ws.activeFiscalYear.id)
+        .eq("balance_type", "mensuelle")
+        .eq("amount_basis", "periodique")
         .order("created_at", { ascending: false })
         .limit(20);
       if (active) {
@@ -352,19 +354,15 @@ function BalanceImportPage() {
   function getSelectedPeriod() {
     if (!ws.activeFiscalYear) throw new Error("Aucun exercice actif.");
     const fy = ws.activeFiscalYear;
-    if (periodType === "annuelle") {
-      return { balance_type: "annuelle" as const, amount_basis: "cumulee" as const, period_start: fy.start_date, period_end: fy.end_date };
-    }
     const start = new Date(`${fy.start_date}T00:00:00.000Z`);
     const monthStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + periodMonths - 1, 1));
     const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
-    const end = monthEnd.toISOString().slice(0, 10) > fy.end_date ? fy.end_date : monthEnd.toISOString().slice(0, 10);
     const firstOfMonth = monthStart.toISOString().slice(0, 10);
     return {
       balance_type: "mensuelle" as const,
-      amount_basis: periodType === "cumulee" ? "cumulee" as const : "periodique" as const,
-      period_start: periodType === "cumulee" || firstOfMonth < fy.start_date ? fy.start_date : firstOfMonth,
-      period_end: end,
+      amount_basis: "periodique" as const,
+      period_start: firstOfMonth < fy.start_date ? fy.start_date : firstOfMonth,
+      period_end: monthEnd.toISOString().slice(0, 10) > fy.end_date ? fy.end_date : monthEnd.toISOString().slice(0, 10),
     };
   }
 
@@ -377,7 +375,7 @@ function BalanceImportPage() {
       return reason.length < 10 || reason.length > 500;
     });
     if (invalidExclusion !== undefined) return toast.error(`Le motif d'exclusion de la ligne ${invalidExclusion} doit contenir entre 10 et 500 caractères.`);
-    if (periodType !== "annuelle" && (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > 12)) {
+    if (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > 12) {
       return toast.error("Indiquez un nombre de mois valide, entre 1 et 12.");
     }
 
@@ -478,7 +476,6 @@ function BalanceImportPage() {
       setExcludedRows([]);
       setExclusionReasons({});
       setStructurallyAbsentVariables([]);
-      setPeriodType("annuelle");
       setPeriodMonths(1);
       setSourceUploaded(false);
 
@@ -540,11 +537,11 @@ function BalanceImportPage() {
         const rawAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
           ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
           : [];
-        const rawPeriodType = metadata["periodType"];
-        const restoredPeriodType = rawPeriodType === "annuelle" || rawPeriodType === "cumulee" || rawPeriodType === "periodique"
-          ? rawPeriodType
-          : storedImport.balance_type === "annuelle" ? "annuelle" : storedImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
-        const restoredPeriodMonths = Number(metadata["periodMonths"]) || countInclusiveMonths(storedImport.period_start, storedImport.period_end) || 1;
+        const fiscalStart = new Date(`${ws.activeFiscalYear?.start_date ?? storedImport.period_start}T00:00:00.000Z`);
+        const importedStart = new Date(`${storedImport.period_start}T00:00:00.000Z`);
+        const restoredPeriodMonths = Math.max(1, Math.min(12,
+          (importedStart.getUTCFullYear() - fiscalStart.getUTCFullYear()) * 12 + importedStart.getUTCMonth() - fiscalStart.getUTCMonth() + 1,
+        ));
 
         setFileName(storedImport.file_name);
         setFileType(fileType);
@@ -558,7 +555,6 @@ function BalanceImportPage() {
         setExcludedRows(restoredExcludedRows);
         setExclusionReasons(restoredReasons);
         setStructurallyAbsentVariables(rawAbsent);
-        setPeriodType(restoredPeriodType);
         setPeriodMonths(restoredPeriodMonths);
         setSourceUploaded(true);
         setMappingPage(0);
@@ -728,20 +724,16 @@ function BalanceImportPage() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Type de balance</span>
-                <select className="h-10 w-full rounded-md border bg-background px-3" value={periodType} disabled={!!persistedImportId} onChange={(event) => { setPeriodType(event.target.value as typeof periodType); setAnalysisConfirmed(false); }}>
-                  <option value="annuelle">Balance annuelle</option>
-                  <option value="cumulee">Balance cumulée à date</option>
-                  <option value="periodique">Balance périodique mensuelle</option>
-                </select>
+                <div className="flex h-10 items-center rounded-md border bg-muted/30 px-3 text-sm font-medium">Balance mensuelle périodique</div>
               </label>
-              {(periodType === "cumulee" || periodType === "periodique") && <label className="space-y-1 text-sm">
-                <span className="font-medium">{periodType === "cumulee" ? "Cumul arrêté au mois de" : "Mois de la période"}</span>
+              <label className="space-y-1 text-sm">
+                <span className="font-medium">Mois de la période</span>
                 <select disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={String(periodMonths)} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }}>
                   {periodMonthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>}
-              {periodType !== "annuelle" && <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2">Période qui sera enregistrée : {getSelectedPeriod().period_start} → {getSelectedPeriod().period_end}.</p>}
-              {periodType === "periodique" && <p className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2">Balance mensuelle périodique : FISFIN utilise les soldes de clôture pour le bilan et les mouvements du seul mois pour le compte de résultat. La balance doit rester équilibrée à la clôture. Si les mouvements des comptes 6 et 7 sont cumulés depuis le début de l’exercice, choisissez « Balance cumulée à date ». Les comparaisons annuelles restent indisponibles sans exercice comparable.</p>}
+              <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2">Période qui sera enregistrée : {getSelectedPeriod().period_start} → {getSelectedPeriod().period_end}.</p>
+              <p className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2">FISFIN accepte uniquement les balances mensuelles périodiques : les soldes de clôture alimentent le bilan et les mouvements du seul mois alimentent le compte de résultat. La balance doit être équilibrée à la clôture. Les mouvements des comptes 6 et 7 doivent correspondre au mois sélectionné, et non au cumul depuis le début de l’exercice.</p>
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
                 <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
