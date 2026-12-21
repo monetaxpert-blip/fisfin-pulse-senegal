@@ -306,6 +306,19 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(withoutPrev.highlights.find((h) => h.key === "V342")?.variation).toBeNull();
   });
 
+  it("n'affiche la croissance annuelle que pour le même mois de l'exercice précédent", () => {
+    const previous = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 0 });
+    const current = makePeriod(1_250_000, 150_000, { v215: 1_300_000, v109: 800_000 }, { v121: 260_000, v224: 0 });
+    const summary = buildDashboardSummary([
+      makeImportRow("march-2026", "2026-03-01", "2026-03-31", current, {
+        previous,
+        comparisonStatus: "compare",
+        comparisonPeriodEnd: "2025-03-31",
+      }),
+    ]);
+    expect(summary.highlights.find((item) => item.key === "V310")?.variation).toBeCloseTo(25, 6);
+  });
+
   it("ignore les instantanés produits par une ancienne version du moteur", () => {
     const p1 = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
     const summary = buildDashboardSummary([
