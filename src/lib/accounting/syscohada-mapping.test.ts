@@ -54,7 +54,7 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("classe les réserves 106 en V205", () => {
-    expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+    expect(suggestSyscohadaVariable(line(2, "106", "Réserves")).suggestedVariableId).toBe("V205");
   });
 
   it("classe les immobilisations incorporelles et les amortissements selon leur famille SYSCOHADA", () => {
