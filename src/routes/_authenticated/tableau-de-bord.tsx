@@ -138,7 +138,8 @@ function Dashboard() {
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
   const summary = useMemo(() => buildDashboardSummary(importRows), [importRows]);
-  const readySnapshot = summary.latestSnapshot?.ready ? summary.latestSnapshot : null;
+  // A partial snapshot still drives a useful cockpit; unavailable metrics are omitted individually.
+  const readySnapshot = summary.latestSnapshot;
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
   const filteredSignals = useMemo(() => {
@@ -336,6 +337,11 @@ function Dashboard() {
                     Prévisualisation financière issue d’une balance analysée, non encore validée. Les montants sont informatifs et ne remplacent pas l’arrêté comptable officiel.
                   </div>
                 )}
+                {summary.latestSnapshot && !summary.latestSnapshot.ready && (
+                  <div className="rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                    Les indicateurs de performance et les données de trésorerie disponibles sont affichés. Les ratios dépendant du résultat cumulé de l’exercice et les délais d’activité restent masqués jusqu’à ce que les données comptables nécessaires soient reconstituées.
+                  </div>
+                )}
                 <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {summary.highlights.filter((metric) => metric.value !== null && Number.isFinite(metric.value)).map((metric) => {
                     const calculable = metric.value !== null && Number.isFinite(metric.value);
@@ -400,7 +406,7 @@ function Dashboard() {
                 </div>
                 <Button asChild variant="outline" className="shrink-0">
                   <Link to={summary.latestFinancialImport ? "/analyse-financiere" : "/imports"}>
-                    {summary.latestValidated ? "Consulter l’analyse" : "Importer une balance"}
+                    {summary.latestFinancialImport ? "Consulter l’analyse" : "Importer une balance"}
                   </Link>
                 </Button>
               </div>
@@ -711,7 +717,9 @@ function Dashboard() {
                       </ResponsiveContainer>
                     </div>
                     <p className="text-xs leading-5 text-muted-foreground">
-                      Règle d’équilibre SYSCOHADA : Trésorerie nette = FRNG − BFR global. Une trésorerie négative traduit un besoin de financement à court terme.
+                      {summary.equilibriumBars.some((item) => item.name === "FRNG")
+                        ? "Règle d’équilibre SYSCOHADA : Trésorerie nette = FRNG − BFR global. Une trésorerie négative traduit un besoin de financement à court terme."
+                        : "Le FRNG sera présenté lorsque le résultat cumulé de l’exercice pourra être reconstitué à partir des données comptables."}
                     </p>
                   </div>
                 )}
