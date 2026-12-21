@@ -455,7 +455,7 @@ function Dashboard() {
             )}
           </Panel>
 
-          {/* Row 1: Evolution (interactive toggle) + SIG Waterfall */}
+          {/* Row 1: Evolution (interactive toggle) + SIG balances */}
           {readySnapshot && (
             <div className="grid gap-5 xl:grid-cols-2">
               <Panel
