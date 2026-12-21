@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity,
@@ -8,14 +8,10 @@ import {
   Building2,
   CalendarRange,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   Clock,
   History,
   Landmark,
-  Layers,
   LineChart as LineChartIcon,
-  Search,
   ShieldAlert,
   ShieldCheck,
   TrendingDown,
@@ -38,17 +34,14 @@ import {
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  INDICATOR_CATEGORIES,
   buildDashboardSummary,
   financialStatusLabel,
   formatCompactCurrency,
   formatDashboardMetric,
   severityLabel,
   type DashboardImportRow,
-  type IndicatorCategoryKey,
 } from "@/lib/accounting/dashboard-metrics";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { ActivityList } from "@/components/ActivityList";
 import { formatDate } from "@/lib/format";
@@ -68,7 +61,6 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
 });
 
 type EvolutionSeriesMode = "ca_tresorerie" | "ebe_resultat" | "equilibre";
-type IndicatorFilterTab = "tous" | IndicatorCategoryKey;
 type SignalFilterTab = "tous" | "critique" | "attention" | "info";
 
 function statusTextClass(status: string): string {
@@ -91,20 +83,12 @@ function Dashboard() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [evolutionMode, setEvolutionMode] = useState<EvolutionSeriesMode>("ca_tresorerie");
-  const [indicatorTab, setIndicatorTab] = useState<IndicatorFilterTab>("tous");
-  const [indicatorQuery, setIndicatorQuery] = useState("");
-  const [onlyCalculated, setOnlyCalculated] = useState(false);
-  const [expandedIndicatorId, setExpandedIndicatorId] = useState<string | null>(null);
   const [signalTab, setSignalTab] = useState<SignalFilterTab>("tous");
   const [showAllSignals, setShowAllSignals] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setExpandedIndicatorId(null);
     setShowAllSignals(false);
-    setIndicatorQuery("");
-    setIndicatorTab("tous");
-    setOnlyCalculated(false);
     setSignalTab("tous");
     async function loadDashboardData() {
       const companyId = ws.activeCompany?.id;
@@ -156,34 +140,6 @@ function Dashboard() {
   const summary = useMemo(() => buildDashboardSummary(importRows), [importRows]);
   const readySnapshot = summary.latestSnapshot?.ready ? summary.latestSnapshot : null;
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
-
-  const categoryCounts = useMemo(() => {
-    const counts: Record<IndicatorCategoryKey, number> = {
-      rentabilite: 0,
-      equilibre: 0,
-      liquidite: 0,
-      cycle: 0,
-      flux: 0,
-    };
-    for (const item of summary.indicatorsList) {
-      counts[item.category] += 1;
-    }
-    return counts;
-  }, [summary.indicatorsList]);
-
-  const filteredIndicators = useMemo(() => {
-    const q = indicatorQuery.trim().toLowerCase();
-    return summary.indicatorsList.filter((item) => {
-      if (indicatorTab !== "tous" && item.category !== indicatorTab) return false;
-      if (onlyCalculated && item.status !== "calcule") return false;
-      if (!q) return true;
-      return (
-        item.id.toLowerCase().includes(q) ||
-        item.name.toLowerCase().includes(q) ||
-        item.formula.toLowerCase().includes(q)
-      );
-    });
-  }, [summary.indicatorsList, indicatorTab, indicatorQuery, onlyCalculated]);
 
   const filteredSignals = useMemo(() => {
     if (signalTab === "tous") return summary.signals;
@@ -360,13 +316,6 @@ function Dashboard() {
           <Panel
             title="Synthèse financière"
             icon={<Activity className="h-[18px] w-[18px]" />}
-            action={
-              readySnapshot ? (
-                <a href="#referentiel-indicateurs" className="shrink-0 text-xs font-semibold text-primary hover:underline">
-                  Voir les 30 indicateurs
-                </a>
-              ) : undefined
-            }
           >
             {loading ? (
               <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -387,7 +336,7 @@ function Dashboard() {
                   <p>{summary.comparisonSummary}</p>
                 </div>
                 <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {summary.highlights.map((metric) => {
+                  {summary.highlights.filter((metric) => metric.value !== null && Number.isFinite(metric.value)).map((metric) => {
                     const calculable = metric.value !== null && Number.isFinite(metric.value);
                     const hasVariation = metric.variation !== null && Number.isFinite(metric.variation);
                     return (
@@ -856,157 +805,6 @@ function Dashboard() {
                       <p className="text-[11px] font-medium text-muted-foreground">Indisponibles</p>
                     </div>
                   </div>
-                </div>
-              </Panel>
-            </div>
-          )}
-
-          {/* Row 3: All 30 Indicators Reference Table */}
-          {readySnapshot && (
-            <div id="referentiel-indicateurs" className="scroll-mt-6">
-              <Panel
-                title="Référentiel complet des 30 indicateurs financiers"
-                icon={<Layers className="h-[18px] w-[18px]" />}
-                action={
-                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-                    {summary.indicatorCoverage.calculable} calculé(s)
-                    {summary.indicatorCoverage.aVerifier > 0 ? ` · ${summary.indicatorCoverage.aVerifier} à vérifier` : ""}
-                  </span>
-                }
-              >
-                <div className="space-y-4">
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Familles d’indicateurs">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={indicatorTab === "tous"}
-                        onClick={() => setIndicatorTab("tous")}
-                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                          indicatorTab === "tous"
-                            ? "border-primary/40 bg-accent text-primary"
-                            : "border-border/80 bg-background text-muted-foreground hover:text-navy"
-                        }`}
-                      >
-                        Tous ({summary.indicatorsList.length})
-                      </button>
-                      {INDICATOR_CATEGORIES.map((cat) => (
-                        <button
-                          key={cat.key}
-                          type="button"
-                          role="tab"
-                          aria-selected={indicatorTab === cat.key}
-                          onClick={() => setIndicatorTab(cat.key)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                            indicatorTab === cat.key
-                              ? "border-primary/40 bg-accent text-primary"
-                              : "border-border/80 bg-background text-muted-foreground hover:text-navy"
-                          }`}
-                        >
-                          {cat.shortLabel} ({categoryCounts[cat.key]})
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          value={indicatorQuery}
-                          onChange={(e) => setIndicatorQuery(e.target.value)}
-                          placeholder="Rechercher (ex. IND017, marge…)"
-                          aria-label="Rechercher un indicateur"
-                          className="h-8 pl-8 text-xs"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        aria-pressed={onlyCalculated}
-                        onClick={() => setOnlyCalculated((prev) => !prev)}
-                        className={`h-8 shrink-0 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
-                          onlyCalculated
-                            ? "border-success/40 bg-success/10 text-success"
-                            : "border-border/80 bg-background text-muted-foreground hover:text-navy"
-                        }`}
-                      >
-                        Calculés uniquement
-                      </button>
-                    </div>
-                  </div>
-
-                  {indicatorTab !== "tous" && (
-                    <p className="text-xs text-muted-foreground">
-                      {INDICATOR_CATEGORIES.find((c) => c.key === indicatorTab)?.description}
-                    </p>
-                  )}
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                      <thead>
-                        <tr className="border-b border-border/80 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          <th className="py-2.5 pr-3 font-semibold">Code</th>
-                          <th className="py-2.5 pr-3 font-semibold">Indicateur</th>
-                          <th className="py-2.5 pr-3 text-right font-semibold">Valeur</th>
-                          <th className="py-2.5 pl-3 text-right font-semibold">Statut</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/60">
-                        {filteredIndicators.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="py-8 text-center text-xs text-muted-foreground">
-                              Aucun indicateur ne correspond aux filtres sélectionnés.
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredIndicators.map((ind) => {
-                            const isOpen = expandedIndicatorId === ind.id;
-                            const calculable = ind.value !== null && Number.isFinite(ind.value);
-                            return (
-                              <Fragment key={ind.id}>
-                                <tr
-                                  onClick={() => setExpandedIndicatorId(isOpen ? null : ind.id)}
-                                  className="cursor-pointer transition-colors hover:bg-muted/35"
-                                >
-                                  <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-xs font-medium text-muted-foreground">
-                                    <span className="inline-flex items-center gap-1.5">
-                                      {isOpen ? (
-                                        <ChevronDown className="h-3.5 w-3.5 text-primary" />
-                                      ) : (
-                                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/70" />
-                                      )}
-                                      {ind.id}
-                                    </span>
-                                  </td>
-                                  <td className="py-2.5 pr-3 font-medium text-navy">{ind.name}</td>
-                                  <td className="whitespace-nowrap py-2.5 pr-3 text-right font-semibold tabular-nums text-navy">
-                                    {calculable ? formatDashboardMetric(ind.value, ind.unit, currencyLabel) : "—"}
-                                  </td>
-                                  <td className="whitespace-nowrap py-2.5 pl-3 text-right">
-                                    <span className={`text-xs font-semibold ${statusTextClass(ind.status)}`}>
-                                      {financialStatusLabel(ind.status)}
-                                    </span>
-                                  </td>
-                                </tr>
-                                {isOpen && (
-                                  <tr className="bg-muted/25">
-                                    <td colSpan={4} className="px-4 py-3 text-xs leading-5">
-                                      <p className="text-navy/90">
-                                        <span className="font-semibold">Formule SYSCOHADA :</span> {ind.formula}
-                                      </p>
-                                      <p className="mt-1 text-muted-foreground">{ind.explanation}</p>
-                                    </td>
-                                  </tr>
-                                )}
-                              </Fragment>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Cliquez sur un indicateur pour afficher sa formule lisible et son interprétation. Les indicateurs sans données sources restent vides (« — ») sans estimation fictive.
-                  </p>
                 </div>
               </Panel>
             </div>
