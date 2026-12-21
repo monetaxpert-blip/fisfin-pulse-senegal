@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "cto/**"
+      - "fix/**"
   pull_request:
     branches:
       - main
