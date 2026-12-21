@@ -9,7 +9,6 @@ CREATE POLICY "log select" ON public.activity_log
     OR (company_id IS NOT NULL AND public.can_access_company(company_id))
   );
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "imports insert draft" ON public.balance_imports;
 --> statement-breakpoint
 CREATE POLICY "imports insert draft" ON public.balance_imports
@@ -19,7 +18,6 @@ CREATE POLICY "imports insert draft" ON public.balance_imports
     AND created_by = (SELECT auth.uid())
   );
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "access select companies" ON public.companies;
 --> statement-breakpoint
 CREATE POLICY "access select companies" ON public.companies
@@ -29,14 +27,12 @@ CREATE POLICY "access select companies" ON public.companies
     OR public.can_access_company(id)
   );
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "owner insert companies" ON public.companies;
 --> statement-breakpoint
 CREATE POLICY "owner insert companies" ON public.companies
   FOR INSERT TO authenticated
   WITH CHECK (owner_id = (SELECT auth.uid()));
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "owner update companies" ON public.companies;
 --> statement-breakpoint
 CREATE POLICY "owner update companies" ON public.companies
@@ -44,7 +40,6 @@ CREATE POLICY "owner update companies" ON public.companies
   USING (public.is_company_owner(id))
   WITH CHECK (owner_id = (SELECT auth.uid()));
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "fy insert" ON public.fiscal_years;
 --> statement-breakpoint
 CREATE POLICY "fy insert" ON public.fiscal_years
@@ -54,21 +49,18 @@ CREATE POLICY "fy insert" ON public.fiscal_years
     AND created_by = (SELECT auth.uid())
   );
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "own profile insert" ON public.profiles;
 --> statement-breakpoint
 CREATE POLICY "own profile insert" ON public.profiles
   FOR INSERT TO authenticated
   WITH CHECK (id = (SELECT auth.uid()));
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "own profile select" ON public.profiles;
 --> statement-breakpoint
 CREATE POLICY "own profile select" ON public.profiles
   FOR SELECT TO authenticated
   USING (id = (SELECT auth.uid()));
 --> statement-breakpoint
-
 DROP POLICY IF EXISTS "own profile update" ON public.profiles;
 --> statement-breakpoint
 CREATE POLICY "own profile update" ON public.profiles

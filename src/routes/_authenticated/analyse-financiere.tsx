@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { buildDynamicAnalysis, buildHorizontalAnalysis, buildVerticalAnalysis, findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -21,6 +22,8 @@ interface StoredFinancialSnapshot {
   engineVersion: string;
   durationMonths: number | null;
   variables: Record<string, number>;
+  openingVariables?: Record<string, number>;
+  openingBalancesComplete?: boolean;
   derivedIds?: string[];
   assumedAbsentIds?: string[];
   indicators: FinancialIndicatorSet;
@@ -36,9 +39,12 @@ interface StoredFinancialSnapshot {
 interface AnalysisHistoryPoint {
   importName: string;
   version: number;
+  periodType: "annuelle" | "cumulee" | "periodique";
   periodStart: string;
   periodEnd: string;
+  durationMonths: number;
   variables: Record<string, number>;
+  assumedAbsentIds?: string[];
   indicators: FinancialIndicatorSet;
 }
 
@@ -65,6 +71,7 @@ interface SavedAnalysis {
   validatedAt: string | null;
   periodStart: string;
   periodEnd: string;
+  periodType: "annuelle" | "cumulee" | "periodique";
   durationMonths: number | null;
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
@@ -98,6 +105,26 @@ function formatFinancialValue(value: number | string | null, unit: string): stri
     return unit === "FCFA" ? formatted + " FCFA" : formatted + (unit === "x" ? " x" : unit === "%" ? " %" : unit === "jours" ? " jours" : unit === "années" ? " ans" : "");
   }
   return value;
+}
+
+function resolvePeriodType(
+  columnMapping: unknown,
+  balanceType: unknown,
+  amountBasis: unknown,
+): "annuelle" | "cumulee" | "periodique" {
+  const metadata = columnMapping && typeof columnMapping === "object"
+    ? columnMapping as Record<string, unknown>
+    : {};
+  const configured = metadata["periodType"];
+  if (configured === "cumulee" || configured === "periodique" || configured === "annuelle") return configured;
+  if (balanceType === "annuelle") return "annuelle";
+  if (amountBasis === "cumulee") return "cumulee";
+  if (amountBasis === "periodique") return "periodique";
+  return "annuelle";
+}
+
+function formatPercentage(value: number | null): string {
+  return value === null ? "Non calculable" : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 }
 
 function statusLabel(status: string): string {
@@ -160,6 +187,7 @@ function FinancialAnalysisPage() {
       ["Fichier source", analysis.importName],
       ["Version de la balance", analysis.version],
       ["Période", analysis.periodStart + " au " + analysis.periodEnd],
+      ["Type de balance", analysis.periodType === "periodique" ? "Mouvements du mois" : analysis.periodType === "cumulee" ? "Mouvements cumulés à date" : "Exercice annuel"],
       ["Validation", analysis.validatedAt ?? "Date indisponible"],
       ["Généré le", generatedAt],
       ["Version du moteur", FINANCIAL_ENGINE_VERSION],
@@ -188,6 +216,24 @@ function FinancialAnalysisPage() {
     ];
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
 
+    const horizontalSheetRows = [
+      ["Poste financier", "Valeur N", "Valeur N-1", "Variation absolue", "Variation relative"],
+      ...horizontalRows.map((row) => [row.label, row.currentValue, row.previousValue, row.absoluteChange, row.relativeChange]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(horizontalSheetRows), "Analyse horizontale");
+
+    const verticalSheetRows = [
+      ["Poste financier", "Valeur", "Base de référence", "Poids relatif (%)"],
+      ...verticalRows.map((row) => [row.label, row.value, row.baseLabel, row.percentage]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(verticalSheetRows), "Analyse verticale");
+
+    const dynamicSheetRows = [
+      ["Poste financier", "Valeur N", "Valeur N-1", "Valeur N-2", "Variation N/N-1 (%)", "Variation N-1/N-2 (%)", "Tendance"],
+      ...dynamicRows.map((row) => [row.label, row.currentValue, row.previousValue, row.previous2Value, row.changeN, row.changeN1, row.trend]),
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dynamicSheetRows), "Analyse dynamique");
+
     const diagnosticRows = [
       ["Diagnostic", "Sévérité", "Message", "Recommandation"],
       ...analysis.diagnostics.map((item) => [item.name, item.severity, item.message, "recommendation" in item ? item.recommendation : ""]),
@@ -207,9 +253,10 @@ function FinancialAnalysisPage() {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
 
     const historyRows = [
-      ["Période", "Fichier", "Version", "Chiffre d'affaires cumulé", "Résultat net cumulé", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
+      ["Période", "Type de balance", "Fichier", "Version", "Chiffre d'affaires de la période", "Résultat net de la période", "Fonds de roulement net global", "Besoin en fonds de roulement global", "Trésorerie nette"],
       ...analysis.history.map((point) => [
         point.periodEnd,
+        point.periodType === "periodique" ? "Mois isolé" : point.periodType === "cumulee" ? "Cumul à date" : "Exercice annuel",
         point.importName,
         point.version,
         point.variables["V310"] ?? null,
@@ -239,54 +286,80 @@ function FinancialAnalysisPage() {
         setLoading(false);
         return;
       }
-      const { data: importedRows, error: importError } = await supabase
-        .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
-        .eq("company_id", ws.activeCompany.id)
-        .eq("fiscal_year_id", ws.activeFiscalYear.id)
-        .eq("status", "valide")
-        .eq("is_reference", true)
-        .order("period_end", { ascending: false })
-        .limit(24);
+      const selectFields = "id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary";
+      const [currentImportsResult, historyImportsResult] = await Promise.all([
+        supabase
+          .from("balance_imports")
+          .select(selectFields)
+          .eq("company_id", ws.activeCompany.id)
+          .eq("fiscal_year_id", ws.activeFiscalYear.id)
+          .eq("status", "valide")
+          .eq("is_reference", true)
+          .order("period_end", { ascending: false })
+          .limit(24),
+        supabase
+          .from("balance_imports")
+          .select(selectFields)
+          .eq("company_id", ws.activeCompany.id)
+          .eq("status", "valide")
+          .eq("is_reference", true)
+          .order("period_end", { ascending: false })
+          .limit(60),
+      ]);
 
-      if (importError) {
-        if (active) { setError(importError.message); setLoading(false); }
+      if (currentImportsResult.error || historyImportsResult.error) {
+        const message = currentImportsResult.error?.message ?? historyImportsResult.error?.message ?? "Lecture de l’historique impossible.";
+        if (active) { setError(message); setLoading(false); }
         return;
       }
-      const imports = [...(importedRows ?? [])].reverse();
-      const imported = imports[imports.length - 1];
+      const currentImports = [...(currentImportsResult.data ?? [])].reverse();
+      const allHistoryImports = [...(historyImportsResult.data ?? [])].reverse();
+      const imported = currentImports[currentImports.length - 1];
       if (!imported) {
         if (active) setLoading(false);
         return;
       }
 
-      const historyUnavailableCount = imports.slice(0, -1).filter((item) => {
+      const historyUnavailableCount = allHistoryImports.filter((item) => {
+        if (item.id === imported.id) return false;
         const snapshot = readFinancialSnapshot(item.summary);
         return !snapshot || !snapshot.ready;
       }).length;
-      const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
+      const history: AnalysisHistoryPoint[] = allHistoryImports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
+        const periodType = resolvePeriodType(item.column_mapping, item.balance_type, item.amount_basis);
         return [{
           importName: item.file_name,
           version: item.version,
           periodStart: item.period_start,
           periodEnd: item.period_end,
+          durationMonths: snapshot.durationMonths ?? getPeriodDurationMonths(item.period_start, item.period_end),
+          periodType,
           variables: snapshot.variables,
+          assumedAbsentIds: snapshot.assumedAbsentIds ?? [],
           indicators: snapshot.indicators,
         }];
       });
 
       const latestSnapshot = readFinancialSnapshot(imported.summary);
       if (latestSnapshot?.ready) {
-        const latestHistory = history.some((point) => point.periodEnd === imported.period_end)
+        const importedPeriodType = resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis);
+        const latestHistory = history.some((point) =>
+          point.periodStart === imported.period_start &&
+          point.periodEnd === imported.period_end &&
+          point.periodType === importedPeriodType,
+        )
           ? history
           : [...history, {
               importName: imported.file_name,
               version: imported.version,
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
+              durationMonths: latestSnapshot.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
+              periodType: importedPeriodType,
               variables: latestSnapshot.variables,
+              assumedAbsentIds: latestSnapshot.assumedAbsentIds ?? [],
               indicators: latestSnapshot.indicators,
             }];
         if (active) {
@@ -296,6 +369,7 @@ function FinancialAnalysisPage() {
             validatedAt: imported.validated_at,
             periodStart: imported.period_start,
             periodEnd: imported.period_end,
+            periodType: resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis),
             durationMonths: latestSnapshot.durationMonths,
             indicators: latestSnapshot.indicators,
             alerts: latestSnapshot.alerts,
@@ -340,9 +414,7 @@ function FinancialAnalysisPage() {
       const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
         ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
-      const periodType = metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique"
-        ? metadata["periodType"]
-        : "annuelle";
+      const periodType = resolvePeriodType(imported.column_mapping, imported.balance_type, imported.amount_basis);
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
       const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
@@ -364,17 +436,36 @@ function FinancialAnalysisPage() {
         periodType,
         periodMonths,
       });
-      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent);
+      const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent, periodType);
+      const openingVariables = { ...aggregation.openingVariables };
+      for (const variableId of derived.assumedAbsentIds) {
+        if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+      }
       const financialPeriod: FinancialPeriod = {
         variables: derived.variables,
+        openingVariables,
+        openingBalancesComplete: aggregation.openingBalancesComplete,
         ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
         tftProvided: false,
-        structurallyAbsentVariables: structurallyAbsent,
+        structurallyAbsentVariables: derived.assumedAbsentIds,
         derivedVariableIds: derived.derivedIds,
+        periodType,
       };
-      const indicators = calculateFinancialIndicators(financialPeriod);
-      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
-      const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+      const previousHistory = findComparableHistoryPoint(history, {
+        periodStart: imported.period_start,
+        periodEnd: imported.period_end,
+        periodType,
+        variables: derived.variables,
+      }, 1);
+      const previousFinancialPeriod: FinancialPeriod | undefined = previousHistory ? {
+        variables: previousHistory.variables,
+        structurallyAbsentVariables: previousHistory.assumedAbsentIds ?? [],
+        durationMonths: previousHistory.durationMonths,
+        periodType: previousHistory.periodType,
+      } : undefined;
+      const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
+      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators);
+      const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
       const controls = evaluateFinancialControls(financialPeriod, indicators);
       const blockingControls = controls.filter((control) =>
         control.severity === "critique" &&
@@ -403,6 +494,7 @@ function FinancialAnalysisPage() {
           validatedAt: imported.validated_at,
           periodStart: imported.period_start,
           periodEnd: imported.period_end,
+          periodType,
           durationMonths: aggregation.durationMonths,
           indicators,
           alerts,
@@ -420,7 +512,10 @@ function FinancialAnalysisPage() {
                 version: imported.version,
                 periodStart: imported.period_start,
                 periodEnd: imported.period_end,
+                durationMonths: aggregation.durationMonths ?? getPeriodDurationMonths(imported.period_start, imported.period_end),
+                periodType,
                 variables: derived.variables,
+                assumedAbsentIds: derived.assumedAbsentIds,
                 indicators,
               }],
           historyUnavailableCount,
@@ -457,6 +552,12 @@ function FinancialAnalysisPage() {
     </div>;
   }
 
+  const previousComparable = findComparableHistoryPoint(analysis.history, analysis, 1);
+  const previous2Comparable = findComparableHistoryPoint(analysis.history, analysis, 2);
+  const horizontalRows = buildHorizontalAnalysis(analysis, previousComparable);
+  const verticalRows = buildVerticalAnalysis(analysis);
+  const dynamicRows = buildDynamicAnalysis(analysis, previousComparable, previous2Comparable);
+
   return (
     <div className="space-y-6">
       <style>{`
@@ -475,7 +576,7 @@ function FinancialAnalysisPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Source : {analysis.importName} · Version {analysis.version}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · Validée le {analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · {analysis.periodType === "periodique" ? "Mouvements du mois" : analysis.periodType === "cumulee" ? "Mouvements cumulés à date" : "Exercice annuel"} · Validée le {analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
       </div>
@@ -504,9 +605,46 @@ function FinancialAnalysisPage() {
         })}
       </div>
 
+      <Panel title="Analyses complémentaires" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
+        <p className="mb-4 text-xs text-muted-foreground">Trois méthodes de lecture financière : évolution entre périodes comparables, structure des états financiers et trajectoire sur trois exercices. Les comparaisons utilisent les mêmes dates et le même type de balance d’une année à l’autre.</p>
+        <div className="space-y-4">
+          <details className="rounded-lg border p-3" open>
+            <summary className="cursor-pointer text-sm font-semibold">Analyse horizontale — variation absolue et relative N/N-1</summary>
+            {!previousComparable ? <p className="mt-3 text-xs text-muted-foreground">Aucune période N-1 comparable n’est disponible. Importez la même période de l’exercice précédent pour activer cette analyse.</p> : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead className="bg-muted/50"><tr><th className="px-3 py-2">Poste financier</th><th className="px-3 py-2 text-right">N</th><th className="px-3 py-2 text-right">N-1</th><th className="px-3 py-2 text-right">Variation absolue</th><th className="px-3 py-2 text-right">Variation relative</th></tr></thead>
+                  <tbody>{horizontalRows.map((row) => <tr key={row.id} className="border-t"><td className="px-3 py-2 font-medium">{row.label}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.currentValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.previousValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.absoluteChange, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.relativeChange)}</td></tr>)}</tbody>
+                </table>
+              </div>
+            )}
+          </details>
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Analyse verticale — poids des postes dans leur agrégat de référence</summary>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-xs">
+                <thead className="bg-muted/50"><tr><th className="px-3 py-2">Poste financier</th><th className="px-3 py-2 text-right">Valeur</th><th className="px-3 py-2">Base de référence</th><th className="px-3 py-2 text-right">Poids</th></tr></thead>
+                <tbody>{verticalRows.map((row) => <tr key={row.label} className="border-t"><td className="px-3 py-2 font-medium">{row.label}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.value, "FCFA")}</td><td className="px-3 py-2">{row.baseLabel}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.percentage)}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </details>
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Analyse dynamique — évolution et rythme N/N-1/N-2</summary>
+            {!previousComparable || !previous2Comparable ? <p className="mt-3 text-xs text-muted-foreground">Deux périodes antérieures comparables sont nécessaires. Les variations ne sont pas extrapolées lorsque N-1 ou N-2 manque.</p> : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[820px] text-left text-xs">
+                  <thead className="bg-muted/50"><tr><th className="px-3 py-2">Poste financier</th><th className="px-3 py-2 text-right">N</th><th className="px-3 py-2 text-right">N-1</th><th className="px-3 py-2 text-right">N-2</th><th className="px-3 py-2 text-right">Variation N/N-1</th><th className="px-3 py-2 text-right">Variation N-1/N-2</th><th className="px-3 py-2">Tendance</th></tr></thead>
+                  <tbody>{dynamicRows.map((row) => <tr key={row.label} className="border-t"><td className="px-3 py-2 font-medium">{row.label}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.currentValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.previousValue, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatFinancialValue(row.previous2Value, "FCFA")}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.changeN)}</td><td className="px-3 py-2 text-right tabular-nums">{formatPercentage(row.changeN1)}</td><td className="px-3 py-2">{row.trend}</td></tr>)}</tbody>
+                </table>
+              </div>
+            )}
+          </details>
+        </div>
+      </Panel>
+
       <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
+          Les mouvements du compte de résultat sont lus selon le type de balance : exercice annuel, cumul à date ou mois isolé. Les postes du bilan correspondent à la situation de clôture de chaque période ; les soldes de clôture ne sont jamais additionnés entre les mois.
         </p>
         {analysis.historyUnavailableCount > 0 && (
           <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
@@ -521,8 +659,8 @@ function FinancialAnalysisPage() {
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-3">Période</th>
-                  <th className="px-3 py-3 text-right">Chiffre d'affaires cumulé</th>
-                  <th className="px-3 py-3 text-right">Résultat net cumulé</th>
+                  <th className="px-3 py-3 text-right">Chiffre d'affaires de la période</th>
+                  <th className="px-3 py-3 text-right">Résultat net de la période</th>
                   <th className="px-3 py-3 text-right">Fonds de roulement net global</th>
                   <th className="px-3 py-3 text-right">Besoin en fonds de roulement global</th>
                   <th className="px-3 py-3 text-right">Trésorerie nette</th>
@@ -534,6 +672,7 @@ function FinancialAnalysisPage() {
                     <td className="whitespace-nowrap px-3 py-3 font-medium">
                       {new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
                       <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
+                      <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.periodType === "periodique" ? "Mois isolé" : point.periodType === "cumulee" ? "Cumul à date" : "Exercice annuel"}</span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V310"] ?? null, "FCFA")}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V342"] ?? null, "FCFA")}</td>

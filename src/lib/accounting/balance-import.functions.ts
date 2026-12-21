@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
+import { countInclusiveMonths, isPeriodDurationConsistent, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
@@ -49,6 +49,15 @@ const processSchema = z.object({
   }
 });
 
+function shiftIsoDateByYear(value: string, delta: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
+  date.setUTCFullYear(date.getUTCFullYear() + delta);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -60,7 +69,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: visibleImport, error: accessError } = await context.supabase
       .from("balance_imports")
-      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, status, period_start, period_end, balance_type, amount_basis")
+      .select("id, company_id, fiscal_year_id, created_by, file_name, file_size, file_path, file_sha256, status, period_start, period_end, balance_type, amount_basis")
       .eq("id", data.importId)
       .single();
 
@@ -89,6 +98,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       throw new Error("La taille du fichier source est invalide.");
     }
 
+    const expectedFileHash = visibleImport.file_sha256;
     const expectedPath = `${visibleImport.company_id}/${visibleImport.id}/source.${data.fileType}`;
     if (visibleImport.file_path && visibleImport.file_path !== expectedPath) {
       throw new Error("Le chemin du fichier source ne correspond pas à cet import.");
@@ -104,6 +114,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
 
     const fileBytes = new Uint8Array(await sourceFile.arrayBuffer());
     const fileHash = await sha256(fileBytes);
+    if (expectedFileHash && expectedFileHash !== fileHash) {
+      throw new Error("L’empreinte SHA-256 du fichier source a changé depuis son premier contrôle. Cet import ne peut pas être réanalysé avec un fichier différent.");
+    }
     const parsed = parseBalanceWorksheet(fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength), {
       sheetName: data.sheetName,
       headerRow: data.headerRow,
@@ -159,13 +172,14 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`Le poste ${definition.label} est déjà alimenté par une ligne de la balance et ne peut pas être déclaré absent.`);
       }
     }
-    const actualPeriodMonths = data.periodType === "periodique"
-      ? 1
-      : countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
+    const actualPeriodMonths = countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
     if (actualPeriodMonths === null) {
       throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
     }
-    if (data.periodType === "cumulee" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
+    if (data.periodType === "periodique" && actualPeriodMonths !== 1) {
+      throw new Error("Une balance périodique mensuelle doit couvrir un seul mois comptable. Vérifiez les dates de début et de fin.");
+    }
+    if (!isPeriodDurationConsistent(data.periodType, data.periodMonths, actualPeriodMonths)) {
       throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
     }
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
@@ -237,6 +251,10 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       sheetName: parsed.sheetName,
       headerRow: parsed.headerRow,
       mapping: data.mapping,
+      variableAssignments: data.variableAssignments,
+      periodType: data.periodType,
+      periodMonths: actualPeriodMonths,
+      structurallyAbsentVariables: data.structurallyAbsentVariables,
       lines: storedLines.map(({ import_id, company_id, ...line }) => line),
       issues,
     });
@@ -282,13 +300,20 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
-    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of data.structurallyAbsentVariables) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
     const financialPeriod = {
       variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
-      structurallyAbsentVariables: data.structurallyAbsentVariables,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
+      periodType: data.periodType,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -313,10 +338,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
         ? previousDeclaredMonths
         : Math.max(1, (previousEnd.getUTCFullYear() - previousStart.getUTCFullYear()) * 12 + previousEnd.getUTCMonth() - previousStart.getUTCMonth() + 1);
-      if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
-      if (item.period_end >= visibleImport.period_start) return false;
-      if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
-      return previousDuration === currentDuration;
+      const expectedPreviousStart = shiftIsoDateByYear(visibleImport.period_start, -1);
+      const expectedPreviousEnd = shiftIsoDateByYear(visibleImport.period_end, -1);
+      return item.period_start === expectedPreviousStart
+        && item.period_end === expectedPreviousEnd
+        && previousDuration === currentDuration;
     });
 
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
@@ -327,9 +353,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           engineVersion?: string;
           durationMonths?: number | null;
           variables?: Record<string, number | null | undefined>;
+          openingVariables?: Record<string, number | null | undefined>;
+          openingBalancesComplete?: boolean;
+          derivedIds?: string[];
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
+          periodType?: "annuelle" | "cumulee" | "periodique";
         }
       : null;
     const previousSnapshotReady = previousCandidate?.engineVersion === FINANCIAL_ENGINE_VERSION
@@ -339,10 +369,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate?.variables
       ? {
           variables: previousCandidate.variables,
+          ...(previousCandidate.openingVariables ? { openingVariables: previousCandidate.openingVariables } : {}),
+          ...(previousCandidate.openingBalancesComplete === undefined ? {} : { openingBalancesComplete: previousCandidate.openingBalancesComplete }),
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
           derivedVariableIds: previousCandidate.derivedIds ?? [],
+          ...(previousCandidate.periodType ? { periodType: previousCandidate.periodType } : {}),
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
@@ -381,9 +414,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const allPersistedIssues = [...issues, ...financialControlIssues];
     const financialSnapshot = {
       engineVersion: FINANCIAL_ENGINE_VERSION,
+      periodType: data.periodType,
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
       variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
