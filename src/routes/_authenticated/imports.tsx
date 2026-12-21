@@ -611,6 +611,7 @@ function BalanceImportPage() {
                 <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
                 <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
               </label>}
+              {periodType === "periodique" && <p className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2">Balance mensuelle : FISFIN utilise les soldes de clôture pour le bilan et les mouvements débit/crédit du mois pour le compte de résultat. Les taux de croissance annuels restent indisponibles sans périodes annuelles comparables.</p>}
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
                 <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
