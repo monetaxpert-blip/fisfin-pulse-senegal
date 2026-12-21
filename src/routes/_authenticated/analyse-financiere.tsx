@@ -154,6 +154,18 @@ function FinancialAnalysisPage() {
   const [reload, setReload] = useState(0);
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
+  const monthlyChartData = useMemo(() => (analysis?.history ?? [])
+    .slice()
+    .sort((a, b) => a.periodEnd.localeCompare(b.periodEnd))
+    .map((point) => ({
+      period: new Date(point.periodEnd + "T00:00:00.000Z").toLocaleDateString("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" }),
+      revenue: point.variables["V310"] ?? null,
+      ebitda: point.variables["V323"] ?? null,
+      netIncome: point.variables["V342"] ?? null,
+      frng: point.indicators.IND013.value,
+      bfr: point.indicators.IND016.value,
+      netCash: point.indicators.IND017.value,
+    })), [analysis?.history]);
 
   async function exportFinancialWorkbook() {
     if (!analysis || !ws.activeCompany) return;
@@ -507,6 +519,47 @@ function FinancialAnalysisPage() {
         {analysis.issues.map((issue, index) => <p key={index} className="mt-2 text-xs text-amber-700">{issue}</p>)}
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel title="Performance mensuelle" icon={<BarChart3 className="h-5 w-5 text-primary" />} action={<span className="text-[11px] text-muted-foreground">{currencyLabel}</span>}>
+          {monthlyChartData.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Aucune période mensuelle exploitable.</p> : <>
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={monthlyChartData} margin={{ top: 12, right: 12, left: 8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5ebf3" />
+                  <XAxis dataKey="period" tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value)} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} width={54} />
+                  <Tooltip formatter={(value: number | null) => formatFinancialValue(value, "FCFA", currencyLabel)} contentStyle={{ borderRadius: 10, border: "1px solid #e1e8f2", fontSize: 12 }} />
+                  <Legend />
+                  <Line type="monotone" dataKey="revenue" name="Chiffre d'affaires" stroke="#123fc4" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
+                  <Line type="monotone" dataKey="ebitda" name="EBE" stroke="#16a765" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
+                  <Line type="monotone" dataKey="netIncome" name="Résultat net" stroke="#d97706" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Les courbes représentent les montants du mois sélectionné, et non un cumul annuel. Les mois non validés ne sont pas inventés.</p>
+          </>}
+        </Panel>
+        <Panel title="Équilibre financier mensuel" icon={<CalendarClock className="h-5 w-5 text-primary" />} action={<span className="text-[11px] text-muted-foreground">{currencyLabel}</span>}>
+          {monthlyChartData.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Aucune période mensuelle exploitable.</p> : <>
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={monthlyChartData} margin={{ top: 12, right: 12, left: 8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5ebf3" />
+                  <XAxis dataKey="period" tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value)} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} width={54} />
+                  <Tooltip formatter={(value: number | null) => formatFinancialValue(value, "FCFA", currencyLabel)} contentStyle={{ borderRadius: 10, border: "1px solid #e1e8f2", fontSize: 12 }} />
+                  <Legend />
+                  <Line type="monotone" dataKey="frng" name="FRNG" stroke="#123fc4" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
+                  <Line type="monotone" dataKey="bfr" name="BFR" stroke="#d97706" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
+                  <Line type="monotone" dataKey="netCash" name="Trésorerie nette" stroke="#16a765" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Les soldes FRNG, BFR et trésorerie nette sont des positions à la clôture de chaque mois.</p>
+          </>}
+        </Panel>
+      </div>
 
       <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {indicatorCards.map((card) => {
