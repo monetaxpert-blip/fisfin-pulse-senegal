@@ -210,40 +210,17 @@ export function formatShortPeriodLabel(periodEnd: string): string {
  */
 function insertMissingMonthlyPeriods(
   points: DashboardEvolutionPoint[],
-  rows: DashboardImportRow[],
+  _rows: DashboardImportRow[],
 ): DashboardEvolutionPoint[] {
-  if (points.length < 2 || new Set(rows.map((row) => row.period_start)).size !== 1) return points;
-  const isMonthEnd = (value: string) => {
-    const date = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(date.getTime()) && date.getUTCDate() === new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  };
-  if (!points.every((point) => isMonthEnd(point.periodEnd))) return points;
-
-  const byMonth = new Map<string, DashboardEvolutionPoint>();
-  for (const point of points) {
-    byMonth.set(point.periodEnd.slice(0, 7), point);
-  }
+  if (points.length < 2) return points;
   const ordered = [...points].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
-  const monthNumbers = ordered.map((point) => {
-    const date = new Date(`${point.periodEnd}T00:00:00.000Z`);
-    return date.getUTCFullYear() * 12 + date.getUTCMonth();
-  });
-  // At least one adjacent month confirms a monthly cadence. Without that signal,
-  // a longer interval could simply represent quarterly reporting.
-  const hasMonthlyCadence = monthNumbers.some((month, index) => index > 0 && month - monthNumbers[index - 1]! === 1);
+  const byMonth = new Map(ordered.map((point) => [point.periodEnd.slice(0, 7), point]));
   const complete: DashboardEvolutionPoint[] = [];
   for (let index = 0; index < ordered.length; index += 1) {
     const current = ordered[index]!;
     if (index > 0) {
       const previousDate = new Date(`${ordered[index - 1]!.periodEnd}T00:00:00.000Z`);
       const currentDate = new Date(`${current.periodEnd}T00:00:00.000Z`);
-      const previousMonth = previousDate.getUTCFullYear() * 12 + previousDate.getUTCMonth();
-      const currentMonth = currentDate.getUTCFullYear() * 12 + currentDate.getUTCMonth();
-      const monthDistance = currentMonth - previousMonth;
-      if (monthDistance > 1 && monthDistance !== 2 && !hasMonthlyCadence) {
-        complete.push(current);
-        continue;
-      }
       let cursor = Date.UTC(previousDate.getUTCFullYear(), previousDate.getUTCMonth() + 1, 1);
       const end = Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth(), 1);
       while (cursor < end) {
