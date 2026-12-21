@@ -224,16 +224,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
-  it("refuse de calculer un compte de résultat annuel à partir d'un seul mois isolé", () => {
+  it("calcule les mouvements du compte de résultat d'une balance mensuelle périodique", () => {
     const result = aggregateMappedBalanceLines([
-      line(2, "701", "Ventes de marchandises", { period_credit: 100 }),
+      line(2, "701", "Ventes de marchandises", { period_credit: 100, closing_credit: 1_200 }),
+      line(3, "601", "Achats de marchandises", { period_debit: 40, closing_debit: 480 }),
     ], {
       mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
-      assignments: { 2: "V301" },
+      assignments: { 2: "V301", 3: "V302" },
       periodType: "periodique",
+      periodMonths: 1,
     });
-    expect(result.issues[0]).toContain("mouvement mensuel isolé");
-    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues).toEqual([]);
+    expect(result.readyToCalculate).toBe(true);
+    expect(result.variables["V301"]).toBe(100);
+    expect(result.variables["V302"]).toBe(40);
+    expect(result.durationMonths).toBe(1);
   });
 
   it("conserve la durée réelle d'un exercice annuel raccourci", () => {
