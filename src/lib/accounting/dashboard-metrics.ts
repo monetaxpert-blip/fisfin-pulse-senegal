@@ -195,6 +195,14 @@ function finiteOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function shiftIsoDateByYears(value: string, years: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + years);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
 export function formatShortPeriodLabel(periodEnd: string): string {
   const parsed = new Date(`${periodEnd}T00:00:00.000Z`);
   if (Number.isNaN(parsed.getTime())) return periodEnd;
@@ -584,7 +592,15 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     critiqueEcart: controls.filter((c) => c.status === "ecart" && c.severity === "critique").length,
   };
 
-  let comparisonSummary = "Aucune période antérieure comparable n’est disponible pour cet exercice.";
+  const expectedYearOverYearEnd = latestFinancialImport
+    ? shiftIsoDateByYears(latestFinancialImport.period_end, -1)
+    : null;
+  const hasYearOverYearComparison = Boolean(
+    readySnapshot?.comparisonStatus === "compare" &&
+    readySnapshot.comparisonPeriodEnd &&
+    readySnapshot.comparisonPeriodEnd === expectedYearOverYearEnd,
+  );
+  let comparisonSummary = "Aucune période équivalente de l’exercice précédent n’est disponible pour calculer la croissance annuelle.";
   if (readySnapshot?.comparisonStatus === "compare" && readySnapshot.comparisonPeriodEnd) {
     const compDate = new Date(`${readySnapshot.comparisonPeriodEnd}T00:00:00.000Z`).toLocaleDateString("fr-FR", {
       day: "2-digit",
@@ -592,7 +608,9 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
       year: "numeric",
       timeZone: "UTC",
     });
-    comparisonSummary = `Variations calculées par rapport à la période de référence arrêtée au ${compDate}.`;
+    comparisonSummary = hasYearOverYearComparison
+      ? `Comparaison annuelle avec la période équivalente arrêtée au ${compDate}.`
+      : `Une période antérieure existe au ${compDate}, mais elle ne correspond pas à la même période de l’exercice précédent. La croissance annuelle reste masquée.`;
   } else if (readySnapshot?.comparisonStatus === "version_precedente_incompatible") {
     comparisonSummary = "Une période antérieure existe, mais elle utilise une ancienne version du moteur financier.";
   } else if (readySnapshot?.comparisonStatus === "indisponible") {
@@ -606,7 +624,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     const ebitda = finiteOrNull(readySnapshot.variables["V323"]);
     const netIncome = finiteOrNull(readySnapshot.variables["V342"]);
     const caf = finiteOrNull(readySnapshot.variables["V401"]);
-    const ind001 = variationValue(readySnapshot.indicators.IND001);
+    const ind001 = hasYearOverYearComparison ? variationValue(readySnapshot.indicators.IND001) : null;
     const ind008 = readySnapshot.indicators.IND008;
     const ind012 = readySnapshot.indicators.IND012;
     const ind013 = readySnapshot.indicators.IND013;
