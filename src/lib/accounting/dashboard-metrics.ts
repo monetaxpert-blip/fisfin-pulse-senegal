@@ -282,7 +282,7 @@ export function financialStatusLabel(status: string | undefined): string {
   const labels: Record<string, string> = {
     calcule: "Calculé",
     a_verifier: "À vérifier",
-    non_calculable: "Non calculable",
+    non_calculable: "Données indisponibles",
     non_applicable: "Non applicable",
     non_pertinent: "Non pertinent",
     ok: "Conforme",
@@ -303,7 +303,7 @@ export function severityLabel(severity: string | undefined): string {
 }
 
 export function formatDashboardMetric(value: number | null, unit: string, currencyLabel = "FCFA"): string {
-  if (value === null || !Number.isFinite(value)) return "Non calculable";
+  if (value === null || !Number.isFinite(value)) return "—";
   const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: unit === "FCFA" ? 0 : 2 });
   if (unit === "FCFA") return `${formatted} ${currencyLabel}`;
   if (unit === "%") return `${formatted} %`;
