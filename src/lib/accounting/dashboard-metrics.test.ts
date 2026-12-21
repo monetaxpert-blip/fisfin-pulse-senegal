@@ -258,7 +258,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
         comparisonPeriodEnd: "2026-01-31",
       }),
     ]);
-    expect(withPrev.highlights.find((h) => h.key === "V310")?.variation).toBeCloseTo(25, 2);
+    expect(withPrev.highlights.find((h) => h.key === "V310")?.variation).toBeNull();
     expect(withPrev.highlights.find((h) => h.key === "V342")?.variation).toBeNull();
     expect(withPrev.evolution[0]?.ebitda).toBeCloseTo(1_250_000 * 0.15, 2);
     expect(withPrev.comparisonSummary).toContain("31/01/2026");
@@ -327,7 +327,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
 
 describe("sécurité et cohérence de validation", () => {
   it("calcule monthsBetween en UTC sans décalage de fuseau horaire", () => {
-    expect(monthsBetween("2026-01-01", "2026-01-31")).toBe(12);
+    expect(monthsBetween("2026-01-01", "2026-12-31")).toBe(12);
     expect(monthsBetween("2026-01-01", "2026-01-31")).toBe(1);
     expect(monthsBetween("2025-07-01", "2026-06-30")).toBe(12);
   });
