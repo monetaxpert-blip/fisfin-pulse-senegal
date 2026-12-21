@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, Printer, RefreshCw, ShieldAlert, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
@@ -262,6 +263,8 @@ function FinancialAnalysisPage() {
         .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("fiscal_year_id", ws.activeFiscalYear.id)
+        .eq("balance_type", "mensuelle")
+        .eq("amount_basis", "periodique")
         .eq("status", "valide")
         .eq("is_reference", true)
         .order("period_end", { ascending: false })
@@ -358,9 +361,7 @@ function FinancialAnalysisPage() {
       const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
         ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
-      const periodType = metadata["periodType"] === "cumulee" || metadata["periodType"] === "periodique"
-        ? metadata["periodType"]
-        : "annuelle";
+      const periodType = "periodique" as const;
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
       const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
@@ -521,7 +522,7 @@ function FinancialAnalysisPage() {
 
       <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          Le compte de résultat est présenté en cumul à date pour les balances cumulées. Les postes du bilan correspondent à la situation de clôture de chaque période. Les soldes de clôture ne sont jamais additionnés entre les mois.
+          Chaque mois est analysé séparément : les mouvements du mois alimentent le compte de résultat et les soldes de clôture alimentent le bilan. Les soldes de bilan ne sont jamais additionnés entre les mois.
         </p>
         {analysis.historyUnavailableCount > 0 && (
           <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
@@ -536,8 +537,8 @@ function FinancialAnalysisPage() {
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-3">Période</th>
-                  <th className="px-3 py-3 text-right">Chiffre d'affaires cumulé</th>
-                  <th className="px-3 py-3 text-right">Résultat net cumulé</th>
+                  <th className="px-3 py-3 text-right">Chiffre d'affaires du mois</th>
+                  <th className="px-3 py-3 text-right">Résultat net du mois</th>
                   <th className="px-3 py-3 text-right">Fonds de roulement net global</th>
                   <th className="px-3 py-3 text-right">Besoin en fonds de roulement global</th>
                   <th className="px-3 py-3 text-right">Trésorerie nette</th>
