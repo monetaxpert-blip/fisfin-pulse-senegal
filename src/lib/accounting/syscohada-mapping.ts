@@ -365,11 +365,9 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    if (!isBalance && options.periodType === "periodique") {
-      issues.push(`Ligne ${line.source_row} : un mouvement mensuel isolé ne permet pas de calculer un état annuel. Reconstituer l'exercice complet avant analyse.`);
-      continue;
-    }
-
+    // Une balance mensuelle périodique contient les soldes de clôture pour le
+    // bilan et les mouvements du mois pour le compte de résultat. Les ratios de
+    // croissance annuelle restent neutralisés par durationMonths = 1 dans le moteur.
     const debitField = isBalance ? "closing_debit" : "period_debit";
     const creditField = isBalance ? "closing_credit" : "period_credit";
     if (options.mapping[debitField] === undefined || options.mapping[creditField] === undefined) {
