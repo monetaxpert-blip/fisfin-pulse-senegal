@@ -412,7 +412,7 @@ function FinancialAnalysisPage() {
       const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
       const assignmentsSource = (metadata["variableAssignments"] ?? {}) as Record<string, string>;
       const assignments = Object.fromEntries(Object.entries(assignmentsSource).map(([row, variable]) => [Number(row), variable]));
-      const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
+      let structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
         ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
       const periodType = "periodique" as const;
@@ -434,6 +434,31 @@ function FinancialAnalysisPage() {
         periodType,
         periodMonths,
       });
+      const rawSummary = imported.summary && typeof imported.summary === "object"
+        ? imported.summary as Record<string, unknown>
+        : {};
+      const rawSnapshot = rawSummary["financialSnapshot"] && typeof rawSummary["financialSnapshot"] === "object"
+        ? rawSummary["financialSnapshot"] as Record<string, unknown>
+        : {};
+      // A prior 1.3.1 analysis with an explicit list of absent posts and ready=true
+      // records the user's whole-balance confirmation. Preserve that declaration
+      // for dictionary additions such as V343; never infer it from an empty list.
+      const completenessConfirmed = metadata["completenessConfirmed"] === true || (
+        metadata["completenessConfirmed"] === undefined &&
+        rawSnapshot["engineVersion"] === "1.3.1" &&
+        rawSnapshot["ready"] === true &&
+        structurallyAbsent.length > 0
+      );
+      if (completenessConfirmed) {
+        for (const item of SYSCOHADA_VARIABLES) {
+          if (
+            item.statement !== "TFT" &&
+            !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
+            aggregation.variables[item.id] === undefined &&
+            !structurallyAbsent.includes(item.id)
+          ) structurallyAbsent.push(item.id);
+        }
+      }
       const derived = deriveFinancialVariables(aggregation.variables, structurallyAbsent, periodType);
       const openingVariables = { ...aggregation.openingVariables };
       for (const variableId of derived.assumedAbsentIds) {
