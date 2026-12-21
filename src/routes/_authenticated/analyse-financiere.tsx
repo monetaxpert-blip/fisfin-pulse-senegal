@@ -343,16 +343,17 @@ function FinancialAnalysisPage() {
 
       const latestSnapshot = readFinancialSnapshot(imported.summary);
       if (latestSnapshot?.ready) {
-        const latestHistory = history.some((point) => point.periodEnd === imported.period_end)
-          ? history
-          : [...history, {
-              importName: imported.file_name,
-              version: imported.version,
-              periodStart: imported.period_start,
-              periodEnd: imported.period_end,
-              variables: latestSnapshot.variables,
-              indicators: latestSnapshot.indicators,
-            }];
+        const latestHistory = [
+          ...history.filter((point) => point.periodEnd !== imported.period_end),
+          {
+            importName: imported.file_name,
+            version: imported.version,
+            periodStart: imported.period_start,
+            periodEnd: imported.period_end,
+            variables: latestSnapshot.variables,
+            indicators: latestSnapshot.indicators,
+          },
+        ].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
         if (active) {
           setAnalysis({
             importName: imported.file_name,
@@ -473,16 +474,17 @@ function FinancialAnalysisPage() {
           issues: recalculatedIssues,
           comparisonStatus: "aucune_periode_comparable",
           comparisonPeriodEnd: null,
-          history: history.some((point) => point.periodEnd === imported.period_end)
-            ? history
-            : [...history, {
-                importName: imported.file_name,
-                version: imported.version,
-                periodStart: imported.period_start,
-                periodEnd: imported.period_end,
-                variables: derived.variables,
-                indicators,
-              }],
+          history: [
+            ...history.filter((point) => point.periodEnd !== imported.period_end),
+            {
+              importName: imported.file_name,
+              version: imported.version,
+              periodStart: imported.period_start,
+              periodEnd: imported.period_end,
+              variables: derived.variables,
+              indicators,
+            },
+          ].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd)),
           historyUnavailableCount,
           isRecalculatedPreview: true,
           isUnvalidatedPreview: imported.status === "analyse",
