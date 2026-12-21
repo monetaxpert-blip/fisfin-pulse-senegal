@@ -774,7 +774,7 @@ function BalanceImportPage() {
                           </select>
                         </td>
                         <td className="px-3 py-2">
-                          <div className="space-y-2"><label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>{excluded && <input aria-label="Motif d’exclusion" className="h-8 w-64 rounded-md border bg-background px-2" placeholder="Motif obligatoire (10–500 caractères)" value={exclusionReasons[line.source_row] ?? ""} onChange={(event) => { setExclusionReasons((current) => ({ ...current, [line.source_row]: event.target.value })); setAnalysisConfirmed(false); }} />}</div>
+                          <div className="space-y-2"><label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>{excluded && <input aria-label="Motif d’exclusion" className="h-8 w-64 rounded-md border bg-background px-2" placeholder="Motif obligatoire (10–500 caractères)" value={exclusionReasons[line.source_row] ?? ""} onChange={(event) => { setExclusionReasons((current) => ({ ...current, [line.source_row]: event.target.value })); invalidatePersistedAnalysis(); }} />}</div>
                         </td>
                       </tr>
                     );
