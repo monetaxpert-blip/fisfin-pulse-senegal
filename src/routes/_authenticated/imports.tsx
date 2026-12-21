@@ -782,13 +782,20 @@ function BalanceImportPage() {
               </div>
             </div>
             {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
-            <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {structurallyAbsentVariables.length} poste(s) confirmé(s) absent(s)</summary>
-              <p className="mt-2 text-xs text-muted-foreground">Si le fichier est bien l'intégralité de la balance de l'entreprise pour cette période, FISFIN peut traiter à zéro les postes SYSCOHADA pour lesquels aucun compte n'est présent. Ne confirmez pas si le fichier est un extrait partiel ou si certaines classes de comptes manquent.</p>
-              <label className="mt-3 flex items-start gap-2 rounded-md bg-muted/30 p-3 text-xs">
+            <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/30 p-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold">Complétude de la balance</h3>
+                <p className="text-xs text-muted-foreground">
+                  {missingDirectVariables.length > 0
+                    ? `${missingDirectVariables.length} poste(s) SYSCOHADA ne sont alimentés par aucune ligne de ce fichier.`
+                    : "Tous les postes importables sont alimentés par les comptes affectés."}
+                  {" "}FISFIN ne peut les considérer à zéro que si le fichier contient l'intégralité de la balance mensuelle.
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-3 text-sm">
                 <input
                   type="checkbox"
-                  className="mt-0.5"
+                  className="mt-0.5 h-4 w-4 shrink-0"
                   checked={missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
                   disabled={missingDirectVariables.length === 0}
                   onChange={(event) => {
@@ -797,16 +804,19 @@ function BalanceImportPage() {
                     invalidatePersistedAnalysis();
                   }}
                 />
-                <span>
-                  <strong>Je confirme que cette balance est complète.</strong>
-                  <span className="mt-1 block text-muted-foreground">
+                <span className="space-y-1">
+                  <strong className="block">Je confirme que ce fichier représente toute la balance comptable de la période.</strong>
+                  <span className="block text-xs text-muted-foreground">
                     {missingDirectVariables.length > 0
-                      ? `${missingDirectVariables.length} poste(s) sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
-                      : "Tous les postes importables sont déjà alimentés par les comptes affectés."}
+                      ? `Les ${missingDirectVariables.length} postes non présents seront traités à zéro. Cette confirmation est obligatoire pour calculer les sous-totaux et contrôler l'équilibre du bilan. Les postes concernés resteront identifiés comme absents dans l'analyse.`
+                      : "Aucun poste importable n'est manquant."}
                   </span>
                 </span>
               </label>
-            </details>
+              {missingDirectVariables.length > 0 && structurallyAbsentVariables.length === 0 && (
+                <p className="text-xs font-medium text-amber-800">Action requise : confirme la complétude uniquement si aucune ligne ni classe de comptes ne manque dans le fichier.</p>
+              )}
+            </section>
             {derivedVariables && derivedVariables.assumedAbsentIds.length > 0 && <p className="rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">Réserve : {derivedVariables.assumedAbsentIds.length} poste(s) déclaré(s) absent(s). Les indicateurs calculés sont marqués « à vérifier ».</p>}
             <div className="space-y-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
