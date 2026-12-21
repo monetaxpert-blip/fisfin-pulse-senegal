@@ -229,8 +229,8 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     const q1 = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
     const q2 = makePeriod(1_500_000, 160_000, { v215: 1_300_000, v109: 800_000 }, { v121: 320_000, v224: 10_000 });
     const summary = buildDashboardSummary([
-      makeImportRow("q2", "2026-06-01", "2026-06-30", q2),
-      makeImportRow("q1", "2026-03-01", "2026-03-31", q1),
+      makeImportRow("feb", "2026-02-01", "2026-02-28", q2),
+      makeImportRow("jan", "2026-01-01", "2026-01-31", q1),
     ]);
     expect(summary.evolution).toHaveLength(2);
     expect(summary.evolution.map((point) => point.periodEnd)).toEqual(["2026-01-31", "2026-02-28"]);
@@ -252,7 +252,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     const prev = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 0 });
     const curr = makePeriod(1_250_000, 150_000, { v215: 1_300_000, v109: 800_000 }, { v121: 260_000, v224: 0 });
     const withPrev = buildDashboardSummary([
-      makeImportRow("curr", "2026-01-01", "2026-01-31", curr, {
+      makeImportRow("curr", "2026-02-01", "2026-02-28", curr, {
         previous: prev,
         comparisonStatus: "compare",
         comparisonPeriodEnd: "2026-01-31",
@@ -263,7 +263,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(withPrev.evolution[0]?.ebitda).toBeCloseTo(1_250_000 * 0.15, 2);
     expect(withPrev.comparisonSummary).toContain("31/01/2026");
 
-    const withoutPrev = buildDashboardSummary([makeImportRow("curr", "2026-01-01", "2026-01-31", curr)]);
+    const withoutPrev = buildDashboardSummary([makeImportRow("curr", "2026-02-01", "2026-02-28", curr)]);
     expect(withoutPrev.highlights.find((h) => h.key === "V310")?.variation).toBeNull();
     expect(withoutPrev.highlights.find((h) => h.key === "V342")?.variation).toBeNull();
   });
