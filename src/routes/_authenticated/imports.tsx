@@ -436,17 +436,115 @@ function BalanceImportPage() {
 
   async function selectHistoryImport(importId: string) {
     const selected = importHistory.find((item) => item.id === importId);
-    if (!selected) return;
-    setPersistedImportId(importId);
-    setPersistedStatus(selected.status);
-    setPersistedIssues([]);
-    setReplaceExisting(false);
-    setReplacementReason("");
-    const { data, error } = await supabase.from("balance_import_issues")
-      .select("id, code, severity, message, source_row, acknowledged_at")
-      .eq("import_id", importId).order("created_at", { ascending: true });
-    if (error) return toast.error("Impossible de relire les anomalies de cet import : " + dbErrorMessage(error));
-    setPersistedIssues(data ?? []);
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      const { data: storedImport, error: importError } = await supabase.from("balance_imports")
+        .select("id, company_id, file_name, status, balance_type, amount_basis, period_start, period_end, sheet_name, header_row, column_mapping, excluded_rows")
+        .eq("id", importId)
+        .eq("company_id", ws.activeCompany?.id ?? "")
+        .single();
+      if (importError || !storedImport) throw new Error("Impossible de relire les paramètres de cet import : " + dbErrorMessage(importError));
+
+      setPersistedImportId(importId);
+      setPersistedStatus(storedImport.status);
+      setPersistedIssues([]);
+      setReplaceExisting(false);
+      setReplacementReason("");
+      setPersistError(null);
+      setAnalysisConfirmed(false);
+      setFileBuffer(null);
+      setResult(null);
+      setInspection(null);
+      setSourceUploaded(false);
+
+      const { data: issues, error: issuesError } = await supabase.from("balance_import_issues")
+        .select("id, code, severity, message, source_row, acknowledged_at")
+        .eq("import_id", importId)
+        .order("created_at", { ascending: true });
+      if (issuesError) throw new Error("Impossible de relire les anomalies de cet import : " + dbErrorMessage(issuesError));
+      setPersistedIssues(issues ?? []);
+
+      // Un brouillon ou une analyse peut être repris sans retéléverser le fichier :
+      // le serveur le relira à nouveau depuis le bucket privé et recalculera son empreinte.
+      if (storedImport.status === "brouillon" || storedImport.status === "analyse") {
+        const folder = `${storedImport.company_id}/${importId}`;
+        const { data: objects, error: listError } = await supabase.storage.from("balances").list(folder);
+        if (listError) throw new Error("Impossible de retrouver le fichier source privé : " + listError.message);
+        const sourceObject = objects?.find((object) => object.name === "source.xlsx" || object.name === "source.csv");
+        if (!sourceObject) throw new Error("Le fichier source de cet import est introuvable dans le stockage privé.");
+
+        const fileType = sourceObject.name.endsWith(".csv") ? "csv" : "xlsx";
+        const { data: sourceBlob, error: downloadError } = await supabase.storage.from("balances").download(`${folder}/${sourceObject.name}`);
+        if (downloadError || !sourceBlob) throw new Error("Impossible de télécharger le fichier source privé : " + (downloadError?.message ?? "fichier absent."));
+        const buffer = await sourceBlob.arrayBuffer();
+
+        const { inspectBalanceWorkbook, parseBalanceWorksheet } = await import("@/lib/accounting/balance-workbook");
+        const workbook = inspectBalanceWorkbook(buffer, fileType);
+        const storedSheetName = storedImport.sheet_name ?? workbook.sheetNames[0] ?? "";
+        const selectedSheet = workbook.sheets.find((item) => item.name === storedSheetName);
+        if (!selectedSheet) throw new Error("La feuille d'origine de cet import n'est plus disponible dans le fichier source.");
+
+        const metadata = (storedImport.column_mapping ?? {}) as Record<string, unknown>;
+        const columnKeys: BalanceColumn[] = ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"];
+        const actualMapping = Object.fromEntries(
+          columnKeys.filter((key) => typeof metadata[key] === "number").map((key) => [key, Number(metadata[key])]),
+        ) as BalanceColumnMapping;
+        const relativeMapping = Object.fromEntries(
+          Object.entries(actualMapping).map(([key, index]) => [key, index - (selectedSheet.startColumn ?? 0)]),
+        ) as BalanceColumnMapping;
+        const actualHeaderRow = Number(storedImport.header_row ?? 0);
+        const relativeHeaderRow = Math.max(0, actualHeaderRow - (selectedSheet.startRow ?? 0));
+        const parsed = parseBalanceWorksheet(buffer, {
+          sheetName: storedSheetName,
+          headerRow: actualHeaderRow,
+          mapping: actualMapping,
+          fileType,
+        });
+
+        const rawAssignments = metadata["variableAssignments"] && typeof metadata["variableAssignments"] === "object"
+          ? metadata["variableAssignments"] as Record<string, unknown>
+          : {};
+        const restoredAssignments = Object.fromEntries(
+          Object.entries(rawAssignments).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+        ) as Record<number, string>;
+        const rawExcluded = Array.isArray(storedImport.excluded_rows)
+          ? storedImport.excluded_rows as Array<{ source_row?: number; reason?: string }>
+          : [];
+        const restoredExcludedRows = rawExcluded.map((item) => Number(item.source_row)).filter(Number.isInteger);
+        const restoredReasons = Object.fromEntries(rawExcluded.map((item) => [Number(item.source_row), item.reason ?? ""])) as Record<number, string>;
+        const rawAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
+          ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
+          : [];
+        const rawPeriodType = metadata["periodType"];
+        const restoredPeriodType = rawPeriodType === "annuelle" || rawPeriodType === "cumulee" || rawPeriodType === "periodique"
+          ? rawPeriodType
+          : storedImport.balance_type === "annuelle" ? "annuelle" : storedImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
+        const restoredPeriodMonths = Number(metadata["periodMonths"]) || countInclusiveMonths(storedImport.period_start, storedImport.period_end) || 1;
+
+        setFileName(storedImport.file_name);
+        setFileType(fileType);
+        setFileBuffer(buffer);
+        setInspection(workbook);
+        setSheetName(storedSheetName);
+        setHeaderRow(relativeHeaderRow);
+        setMapping(relativeMapping);
+        setResult(parsed);
+        setAssignments(restoredAssignments);
+        setExcludedRows(restoredExcludedRows);
+        setExclusionReasons(restoredReasons);
+        setStructurallyAbsentVariables(rawAbsent);
+        setPeriodType(restoredPeriodType);
+        setPeriodMonths(restoredPeriodMonths);
+        setSourceUploaded(true);
+        setMappingPage(0);
+        toast.success("Import chargé depuis le stockage privé. Corrigez les affectations ou confirmez les postes absents, puis relancez le contrôle serveur.");
+      }
+    } catch (error) {
+      toast.error((error as Error).message || "Impossible de reprendre cet import.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function acknowledgePersistedIssue(issueId: string) {
