@@ -142,6 +142,8 @@ export interface DashboardDataSummary {
   pendingAnalysisCount: number;
   incompatibleHistoryCount: number;
   latestValidated: DashboardImportRow | null;
+  /** Latest usable financial source; may be an explicitly unvalidated analysis preview. */
+  latestFinancialImport: DashboardImportRow | null;
   latestSnapshot: StoredDashboardSnapshot | null;
   evolution: DashboardEvolutionPoint[];
   equilibriumBars: Array<{ name: string; value: number }>;
@@ -347,7 +349,21 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   const validatedCount = rows.filter((row) => row.status === "valide").length;
 
   const latestValidated = validatedRefs[validatedRefs.length - 1] ?? null;
-  const latestSnapshot = latestValidated ? readDashboardSnapshot(latestValidated.summary) : null;
+  const analyzedImports = rows
+    .filter((row) => row.status === "analyse")
+    .sort((a, b) => a.period_end.localeCompare(b.period_end));
+  const latestAnalyzed = analyzedImports[analyzedImports.length - 1] ?? null;
+  const validatedSnapshot = latestValidated ? readDashboardSnapshot(latestValidated.summary) : null;
+  const analyzedSnapshot = latestAnalyzed ? readDashboardSnapshot(latestAnalyzed.summary) : null;
+  // Show the newest analyzed period as a clearly identified preview when it is
+  // at least as recent as the latest validated reference. Never promote it to
+  // a validated reference or include it in validated counters.
+  const useAnalysisPreview = Boolean(
+    latestAnalyzed && analyzedSnapshot?.ready &&
+    (!latestValidated || latestAnalyzed.period_end >= latestValidated.period_end),
+  );
+  const latestFinancialImport = useAnalysisPreview ? latestAnalyzed : latestValidated;
+  const latestSnapshot = useAnalysisPreview ? analyzedSnapshot : validatedSnapshot;
 
   let incompatibleHistoryCount = 0;
   const evolution: DashboardEvolutionPoint[] = [];
@@ -385,6 +401,24 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   }
 
   const readySnapshot = latestSnapshot?.ready ? latestSnapshot : null;
+
+  if (useAnalysisPreview && latestFinancialImport && readySnapshot) {
+    const previewPoint: DashboardEvolutionPoint = {
+      periodEnd: latestFinancialImport.period_end,
+      label: formatShortPeriodLabel(latestFinancialImport.period_end),
+      fileName: latestFinancialImport.file_name,
+      version: latestFinancialImport.version,
+      revenue: finiteOrNull(readySnapshot.variables["V310"]),
+      ebitda: finiteOrNull(readySnapshot.variables["V323"]),
+      netIncome: finiteOrNull(readySnapshot.variables["V342"]),
+      frng: finiteOrNull(readySnapshot.indicators.IND013?.value),
+      bfr: finiteOrNull(readySnapshot.indicators.IND016?.value),
+      netCash: finiteOrNull(readySnapshot.indicators.IND017?.value),
+    };
+    const existingIndex = evolution.findIndex((point) => point.periodEnd === previewPoint.periodEnd);
+    if (existingIndex >= 0) evolution[existingIndex] = previewPoint;
+    else evolution.push(previewPoint);
+  }
 
   const equilibriumBars: Array<{ name: string; value: number }> = [];
   if (readySnapshot) {
@@ -686,6 +720,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     pendingAnalysisCount,
     incompatibleHistoryCount,
     latestValidated,
+    latestFinancialImport,
     latestSnapshot,
     evolution: insertMissingMonthlyPeriods(evolution, validatedRefs),
     equilibriumBars,
