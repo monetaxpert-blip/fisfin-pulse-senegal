@@ -172,7 +172,9 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.pendingDraftCount).toBe(1);
     expect(summary.pendingAnalysisCount).toBe(1);
     expect(summary.pendingCount).toBe(2);
-    expect(summary.evolution).toHaveLength(1);
+    expect(summary.latestFinancialImport?.id).toBe("analyse-1");
+    expect(summary.latestSnapshot?.ready).toBe(true);
+    expect(summary.evolution).toHaveLength(2);
     expect(summary.highlights).toHaveLength(12);
     expect(summary.highlights.find((h) => h.key === "V310")?.value).toBe(1_000_000);
     expect(summary.highlights.find((h) => h.key === "V321")?.value).toBe(600_000);
@@ -181,6 +183,23 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.highlights.find((h) => h.key === "IND017")?.value).toBe(250_000);
     expect(summary.highlights.find((h) => h.key === "IND008")?.explanation).toBe("Résultat net rapporté au chiffre d'affaires.");
     expect(summary.highlights.find((h) => h.key === "IND012")?.explanation).toBe("Part des capitaux propres dans le total du passif.");
+  });
+
+  it("affiche une balance analysée comme prévisualisation même sans balance mensuelle validée", () => {
+    const p1 = makePeriod(6_450_000, 1_775_000, { v215: 24_000_000, v109: 9_125_000 }, { v121: 7_500_000, v224: 475_000 });
+    const analyzed = makeImportRow("analyse-mars", "2026-03-01", "2026-03-31", p1, {
+      status: "analyse",
+      isReference: false,
+      ready: true,
+    });
+    const summary = buildDashboardSummary([analyzed]);
+    expect(summary.latestValidated).toBeNull();
+    expect(summary.latestFinancialImport?.id).toBe("analyse-mars");
+    expect(summary.latestFinancialImport?.status).toBe("analyse");
+    expect(summary.latestSnapshot?.ready).toBe(true);
+    expect(summary.highlights.find((item) => item.key === "V310")?.value).toBe(6_450_000);
+    expect(summary.highlights.find((item) => item.key === "V342")?.value).toBe(1_775_000);
+    expect(summary.evolution).toHaveLength(1);
   });
 
   it("construit la série d'évolution chronologiquement sans additionner les soldes de clôture", () => {
