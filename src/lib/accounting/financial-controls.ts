@@ -38,7 +38,7 @@ function compare(
   tolerance = 0,
 ): FinancialControl {
   if (actual === null || expected === null) {
-    return { id, name, severity, status: "non_calculable", message: `${message} Contrôle non exécuté : données nécessaires absentes.` };
+    return { id, name, severity, status: "non_calculable", message: `${name} : contrôle non calculable, une ou plusieurs données nécessaires sont absentes. Aucune conclusion de cohérence ne peut être établie.` };
   }
   const difference = actual - expected;
   return {
