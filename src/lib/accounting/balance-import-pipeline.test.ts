@@ -210,6 +210,94 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     expect(indicators.IND001.status).toBe("non_applicable");
   });
 
+  it("reconstitue une balance mensuelle SYSCOHADA complète et calcule les indicateurs du mois", () => {
+    const rows = [
+      ["Compte", "Intitulé", "Ouv Débit", "Ouv Crédit", "Mvt Débit", "Mvt Crédit", "Clot Débit", "Clot Crédit"],
+      ["101", "Capital social", 0, 15_000_000, 0, 0, 0, 15_000_000],
+      ["106", "Réserves", 0, 2_000_000, 0, 0, 0, 2_000_000],
+      ["164", "Emprunts bancaires", 0, 8_000_000, 0, 0, 0, 8_000_000],
+      ["211", "Terrains", 5_000_000, 0, 0, 0, 5_000_000, 0],
+      ["244", "Matériel et outillage", 10_000_000, 0, 0, 0, 10_000_000, 0],
+      ["311", "Marchandises", 8_000_000, 0, 0, 0, 8_000_000, 0],
+      ["401", "Fournisseurs", 0, 3_000_000, 3_000_000, 3_658_000, 0, 3_658_000],
+      ["411", "Clients", 4_000_000, 0, 7_316_000, 5_500_000, 5_816_000, 0],
+      ["421", "Personnel, rémunérations dues", 0, 1_000_000, 900_000, 1_000_000, 0, 1_100_000],
+      ["431", "Organismes sociaux", 0, 500_000, 0, 150_000, 0, 650_000],
+      ["491", "Dépréciations des comptes clients", 0, 500_000, 0, 0, 0, 500_000],
+      ["521", "Banques", 5_000_000, 0, 5_700_000, 4_225_000, 6_475_000, 0],
+      ["571", "Caisse", 500_000, 0, 250_000, 200_000, 550_000, 0],
+      ["601", "Achats de marchandises", 0, 0, 3_000_000, 0, 3_000_000, 0],
+      ["605", "Autres achats", 0, 0, 100_000, 0, 100_000, 0],
+      ["622", "Locations", 0, 0, 300_000, 0, 300_000, 0],
+      ["631", "Frais bancaires", 0, 0, 25_000, 0, 25_000, 0],
+      ["661", "Rémunérations directes", 0, 0, 1_000_000, 0, 1_000_000, 0],
+      ["664", "Charges sociales", 0, 0, 150_000, 0, 150_000, 0],
+      ["681", "Dotations aux amortissements", 0, 0, 100_000, 0, 100_000, 0],
+      ["701", "Ventes de marchandises", 0, 0, 0, 5_250_000, 0, 5_250_000],
+      ["706", "Services vendus", 0, 0, 0, 1_200_000, 0, 1_200_000],
+      ["2844", "Amortissements du matériel", 0, 3_000_000, 0, 100_000, 0, 3_100_000],
+      ["4431", "TVA facturée", 0, 0, 0, 1_116_000, 0, 1_116_000],
+      ["4452", "TVA récupérable sur achats", 500_000, 0, 558_000, 0, 1_058_000, 0],
+    ];
+    const buffer = makeXlsxBuffer(rows);
+    const parsed = parseBalanceWorksheet(buffer, {
+      sheetName: "Balance",
+      headerRow: 0,
+      mapping: fullMapping,
+      fileType: "xlsx",
+    });
+    const accountAssignments: Record<string, string> = {
+      "101": "V201", "106": "V205", "164": "V211", "211": "V102", "244": "V105",
+      "311": "V111", "401": "V218", "411": "V115", "421": "V220", "431": "V219",
+      "491": "V115", "521": "V120", "571": "V120", "601": "V302", "605": "V314",
+      "622": "V317", "631": "V317", "661": "V322", "664": "V322", "681": "V326",
+      "701": "V301", "706": "V306", "2844": "V105", "4431": "V219", "4452": "V116",
+    };
+    const assignments = Object.fromEntries(parsed.lines.map((line) => [line.source_row, accountAssignments[line.account_number]!]));
+    const controlResult = validateBalanceControls(parsed.lines, fullMapping, []);
+    expect(controlResult.issues.filter((issue) => issue.severity === "bloquant")).toHaveLength(0);
+
+    const aggregation = aggregateMappedBalanceLines(parsed.lines, {
+      mapping: fullMapping,
+      assignments,
+      periodType: "periodique",
+      periodMonths: 1,
+      hasBlockingIssues: false,
+    });
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(aggregation.durationMonths).toBe(1);
+
+    const absentVariables = SYSCOHADA_VARIABLES.filter(
+      (item) => item.statement !== "TFT" && !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined,
+    ).map((item) => item.id);
+    const derived = deriveFinancialVariables(aggregation.variables, absentVariables);
+    const period: FinancialPeriod = {
+      variables: derived.variables,
+      durationMonths: 1,
+      tftProvided: false,
+      structurallyAbsentVariables: absentVariables,
+      derivedVariableIds: derived.derivedIds,
+    };
+    const indicators = calculateFinancialIndicators(period);
+    const controls = evaluateFinancialControls(period, indicators);
+
+    expect(derived.variables["V310"]).toBe(6_450_000);
+    expect(derived.variables["V321"]).toBe(3_025_000);
+    expect(derived.variables["V323"]).toBe(1_875_000);
+    expect(derived.variables["V342"]).toBe(1_775_000);
+    expect(indicators.IND003.value).toBeCloseTo(42.857142857, 5);
+    expect(indicators.IND008.value).toBeCloseTo(27.519379845, 5);
+    expect(indicators.IND012.value).toBeCloseTo(56.383074567, 5);
+    expect(indicators.IND013.value).toBe(14_875_000);
+    expect(indicators.IND016.value).toBe(7_850_000);
+    expect(indicators.IND017.value).toBe(7_025_000);
+    expect(indicators.IND018.value).toBeCloseTo(3.280042918, 5);
+    expect(indicators.IND021.value).toBeCloseTo(42.609853529, 5);
+    expect(indicators.IND028.status).toBe("non_calculable");
+    expect(indicators.IND029.status).toBe("non_calculable");
+    expect(controls.find((item) => item.id === "CTRL001")?.status).toBe("ok");
+  });
+
   it("exige un motif d'exclusion d'au moins 10 caractères et bloque les lignes non affectées", () => {
     const buffer = makeXlsxBuffer([
       ["Compte", "Intitulé", "Mvt Débit", "Mvt Crédit", "Clot Débit", "Clot Crédit"],
