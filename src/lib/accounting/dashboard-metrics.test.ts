@@ -205,6 +205,21 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.evolution[2]?.revenue).toBe(1_500_000);
   });
 
+  it("complète plusieurs mois absents lorsque la cadence mensuelle est établie", () => {
+    const jan = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
+    const feb = makePeriod(800_000, 80_000, { v215: 1_220_000, v109: 800_000 }, { v121: 220_000, v224: 20_000 });
+    const jun = makePeriod(2_000_000, 200_000, { v215: 1_400_000, v109: 800_000 }, { v121: 400_000, v224: 10_000 });
+    const summary = buildDashboardSummary([
+      makeImportRow("jun", "2026-01-01", "2026-06-30", jun),
+      makeImportRow("feb", "2026-01-01", "2026-02-28", feb),
+      makeImportRow("jan", "2026-01-01", "2026-01-31", jan),
+    ]);
+    expect(summary.evolution.map((point) => point.periodEnd)).toEqual([
+      "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31", "2026-06-30",
+    ]);
+    expect(summary.evolution.slice(2, 5).every((point) => point.isMissingPeriod && point.revenue === null)).toBe(true);
+  });
+
   it("ne crée pas de faux mois pour des périodes trimestrielles ou annuelles", () => {
     const q1 = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
     const q2 = makePeriod(1_500_000, 160_000, { v215: 1_300_000, v109: 800_000 }, { v121: 320_000, v224: 10_000 });
