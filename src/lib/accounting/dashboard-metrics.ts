@@ -558,7 +558,10 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   const highlights: DashboardDataSummary["highlights"] = [];
   if (readySnapshot) {
     const revenue = finiteOrNull(readySnapshot.variables["V310"]);
+    const valueAdded = finiteOrNull(readySnapshot.variables["V321"]);
+    const ebitda = finiteOrNull(readySnapshot.variables["V323"]);
     const netIncome = finiteOrNull(readySnapshot.variables["V342"]);
+    const caf = finiteOrNull(readySnapshot.variables["V401"]);
     const ind001 = variationValue(readySnapshot.indicators.IND001);
     const ind008 = readySnapshot.indicators.IND008;
     const ind012 = readySnapshot.indicators.IND012;
@@ -566,6 +569,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     const ind016 = readySnapshot.indicators.IND016;
     const ind017 = readySnapshot.indicators.IND017;
     const ind018 = readySnapshot.indicators.IND018;
+    const ind021 = readySnapshot.indicators.IND021;
 
     const cleanExplanation = (ind: FinancialValue | undefined, fallback: string) => {
       const text = ind?.explanation?.trim();
@@ -585,12 +589,42 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
         variationUnit: ind001 !== null ? "%" : null,
       },
       {
+        key: "V321",
+        label: "Valeur ajoutée",
+        value: valueAdded,
+        unit: "FCFA",
+        status: valueAdded !== null ? "calcule" : "non_calculable",
+        explanation: "Richesse créée par l’activité après consommation des biens et services externes.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "V323",
+        label: "Excédent brut d’exploitation (EBE)",
+        value: ebitda,
+        unit: "FCFA",
+        status: ebitda !== null ? "calcule" : "non_calculable",
+        explanation: "Ressource dégagée par l’activité courante avant amortissements, résultat financier et impôts.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
         key: "V342",
         label: "Résultat net",
         value: netIncome,
         unit: "FCFA",
         status: netIncome !== null ? "calcule" : "non_calculable",
         explanation: "Résultat final de la période après charges financières, HAO et impôts.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "V401",
+        label: "Capacité d’autofinancement (CAF)",
+        value: caf,
+        unit: "FCFA",
+        status: caf !== null ? "calcule" : "non_calculable",
+        explanation: "Ressource potentielle générée par l’activité pour financer les investissements et rembourser les emprunts.",
         variation: null,
         variationUnit: null,
       },
@@ -651,6 +685,16 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
         unit: ind018?.unit ?? "x",
         status: ind018?.status ?? "non_calculable",
         explanation: cleanExplanation(ind018, "Capacité des actifs courants à couvrir les dettes à court terme."),
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND021",
+        label: "Ratio d’endettement financier",
+        value: finiteOrNull(ind021?.value),
+        unit: ind021?.unit ?? "%",
+        status: ind021?.status ?? "non_calculable",
+        explanation: cleanExplanation(ind021, "Dettes financières rapportées aux capitaux propres."),
         variation: null,
         variationUnit: null,
       },
