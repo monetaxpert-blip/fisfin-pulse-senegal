@@ -160,7 +160,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     expect(indicators.IND002.value).toBeCloseTo(37.5, 5);
   });
 
-  it("analyse un CSV français UTF-8 avec BOM et refuse une balance périodique contenant un compte de résultat", () => {
+  it("analyse un CSV français UTF-8 et calcule les mouvements mensuels du compte de résultat", () => {
     const csv = "\uFEFFCompte;Intitulé;Débit période;Crédit période;Débit clôture;Crédit clôture\r\n" +
       "521;Banques;1 500;500;1 000;0\r\n" +
       "601;Achats de marchandises;500;0;500;0\r\n" +
@@ -188,8 +188,11 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       periodMonths: 1,
       hasBlockingIssues: false,
     });
-    expect(aggregation.readyToCalculate).toBe(false);
-    expect(aggregation.issues.some((message) => message.includes("mouvement mensuel isolé"))).toBe(true);
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(aggregation.durationMonths).toBe(1);
+    expect(aggregation.variables["V120"]).toBe(1000);
+    expect(aggregation.variables["V302"]).toBe(500);
+    expect(aggregation.variables["V301"]).toBe(1500);
   });
 
   it("exige un motif d'exclusion d'au moins 10 caractères et bloque les lignes non affectées", () => {
