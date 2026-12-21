@@ -284,6 +284,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       .from("balance_imports")
       .select("id, period_start, period_end, balance_type, amount_basis, column_mapping, summary")
       .eq("company_id", visibleImport.company_id)
+      .eq("fiscal_year_id", visibleImport.fiscal_year_id)
+      .eq("balance_type", "mensuelle")
+      .eq("amount_basis", "periodique")
       .eq("status", "valide")
       .eq("is_reference", true)
       .lt("period_end", visibleImport.period_end)
@@ -301,10 +304,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         ? previousDeclaredMonths
         : computedPreviousMonths ?? 0;
       if (previousDuration <= 0) return false;
-      if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
       if (item.period_end >= visibleImport.period_start) return false;
-      if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
-      return previousDuration === currentDuration;
+      const previousDay = new Date(`${visibleImport.period_start}T00:00:00.000Z`);
+      previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+      const immediatelyPreviousMonthEnd = previousDay.toISOString().slice(0, 10);
+      return item.period_end === immediatelyPreviousMonthEnd && previousDuration === currentDuration;
     });
 
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
