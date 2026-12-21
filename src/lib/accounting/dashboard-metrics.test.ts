@@ -28,6 +28,7 @@ function makePeriod(revenue: number, netIncome: number, frngTarget: { v215: numb
       V321: revenue * 0.6,
       V322: revenue * 0.2,
       V323: revenue * 0.15,
+      V401: revenue * 0.1,
       V327: revenue * 0.12,
       V339: 0,
       V342: netIncome,
@@ -172,7 +173,11 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.pendingAnalysisCount).toBe(1);
     expect(summary.pendingCount).toBe(2);
     expect(summary.evolution).toHaveLength(1);
+    expect(summary.highlights).toHaveLength(12);
     expect(summary.highlights.find((h) => h.key === "V310")?.value).toBe(1_000_000);
+    expect(summary.highlights.find((h) => h.key === "V321")?.value).toBe(600_000);
+    expect(summary.highlights.find((h) => h.key === "V323")?.value).toBe(150_000);
+    expect(summary.highlights.find((h) => h.key === "V401")?.value).toBe(100_000);
     expect(summary.highlights.find((h) => h.key === "IND017")?.value).toBe(250_000);
     expect(summary.highlights.find((h) => h.key === "IND008")?.explanation).toBe("Résultat net rapporté au chiffre d'affaires.");
     expect(summary.highlights.find((h) => h.key === "IND012")?.explanation).toBe("Part des capitaux propres dans le total du passif.");
