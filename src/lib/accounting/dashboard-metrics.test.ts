@@ -202,6 +202,25 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.evolution).toHaveLength(1);
   });
 
+  it("conserve les indicateurs sûrs d'une ancienne synthèse et masque les ratios devenus trompeurs", () => {
+    const p1 = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
+    const summary = buildDashboardSummary([
+      makeImportRow("legacy-analysis", "2026-03-01", "2026-03-31", p1, {
+        status: "analyse",
+        isReference: false,
+        engineVersion: "1.3.1",
+      }),
+    ]);
+    expect(summary.latestSnapshot).not.toBeNull();
+    expect(summary.latestSnapshot?.ready).toBe(false);
+    expect(summary.highlights.find((item) => item.key === "V310")?.value).toBe(1_000_000);
+    expect(summary.highlights.find((item) => item.key === "V342")?.value).toBe(100_000);
+    expect(summary.highlights.find((item) => item.key === "IND016")?.value).not.toBeNull();
+    expect(summary.highlights.find((item) => item.key === "IND013")?.value).toBeNull();
+    expect(summary.highlights.find((item) => item.key === "IND012")?.value).toBeNull();
+    expect(summary.cycleBars).toEqual([]);
+  });
+
   it("construit la série d'évolution chronologiquement sans additionner les soldes de clôture", () => {
     const jan = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
     const feb = makePeriod(1_200_000, 140_000, { v215: 1_250_000, v109: 800_000 }, { v121: 310_000, v224: 10_000 });
