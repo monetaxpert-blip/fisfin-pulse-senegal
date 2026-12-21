@@ -9,7 +9,7 @@ import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, getObsoleteSyscohadaMappingCorrection, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
@@ -304,28 +304,20 @@ function BalanceImportPage() {
     if (!result) return;
     const next = { ...assignments };
     let applied = 0;
-    let correctedLegacy = 0;
     for (const line of result.lines) {
       if (excludedRows.includes(line.source_row)) continue;
       const suggestion = suggestSyscohadaVariable(line);
       const candidate = suggestion.candidates[0];
       if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé") continue;
-      const existing = next[line.source_row];
-      if (existing) {
-        const correction = getObsoleteSyscohadaMappingCorrection(line.account_number, existing);
-        if (correction === candidate.id) {
-          next[line.source_row] = candidate.id;
-          correctedLegacy += 1;
-        }
-        continue;
-      }
+      // Ne jamais écraser une affectation existante sans règle de migration explicite et vérifiée.
+      if (next[line.source_row]) continue;
       next[line.source_row] = candidate.id;
       applied += 1;
     }
     setAssignments(next);
     setStructurallyAbsentVariables((current) => current.filter((id) => !Object.values(next).includes(id)));
     invalidatePersistedAnalysis();
-    toast.success(`${applied} nouvelle(s) correspondance(s) proposée(s), ${correctedLegacy} ancienne(s) affectation(s) erronée(s) corrigée(s).`);
+    toast.success(`${applied} nouvelle(s) correspondance(s) exacte(s) proposée(s). Les affectations existantes ont été conservées.`);
   }
 
   async function analyse() {
