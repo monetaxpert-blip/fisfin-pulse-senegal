@@ -16,8 +16,7 @@ import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import { severityLabel } from "@/lib/accounting/dashboard-metrics";
 import { dbErrorMessage } from "@/lib/validation";
 import {
-  countInclusiveMonths,
-  type BalanceColumn,
+    type BalanceColumn,
   type BalanceColumnMapping,
   type ParseBalanceResult,
   type WorkbookInspection,
@@ -155,9 +154,7 @@ function BalanceImportPage() {
     excludedSourceRows: excludedRows,
     exclusionReasons,
     periodType,
-    ...(periodType === "annuelle"
-      ? { periodMonths: countInclusiveMonths(ws.activeFiscalYear?.start_date ?? "", ws.activeFiscalYear?.end_date ?? "") ?? 12 }
-      : periodType === "cumulee" ? { periodMonths } : {}),
+    periodMonths: 1,
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
