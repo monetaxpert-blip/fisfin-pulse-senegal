@@ -149,6 +149,9 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.sigBars.find((b) => b.key === "V310")?.value).toBe(1_000_000);
     expect(summary.sigBars.find((b) => b.key === "V323")?.value).toBe(150_000);
     expect(summary.sigBars.find((b) => b.key === "V342")?.value).toBe(120_000);
+    expect(summary.latestSnapshot?.indicators.IND023.explanation).toContain("stock de clôture");
+    expect(summary.latestSnapshot?.indicators.IND024.explanation).toContain("solde clients de clôture");
+    expect(summary.latestSnapshot?.indicators.IND025.explanation).toContain("solde fournisseurs de clôture");
 
     expect(summary.cycleBars.map((b) => b.key)).toEqual(["IND023", "IND024", "IND025", "IND027"]);
     expect(summary.cycleBars.find((b) => b.key === "IND025")?.kind).toBe("fournisseurs");
