@@ -204,9 +204,9 @@ export function formatShortPeriodLabel(periodEnd: string): string {
 }
 
 /**
- * Inserts explicit null points for absent months only when the selected series
- * is a monthly cumulative series (same opening date and month-end cutoffs).
- * Quarterly, annual and irregular periods are left untouched.
+ * Inserts explicit null points between validated monthly periodic balances.
+ * The dashboard query is scoped to one-month imports, so every missing calendar
+ * month must remain a visible gap instead of being silently bridged by a curve.
  */
 function insertMissingMonthlyPeriods(
   points: DashboardEvolutionPoint[],
