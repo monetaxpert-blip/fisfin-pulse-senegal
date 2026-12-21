@@ -618,7 +618,7 @@ function BalanceImportPage() {
                   <p className="mt-1 text-xs text-muted-foreground">{item.period_start} → {item.period_end} · {new Date(item.created_at).toLocaleString("fr-FR")} · Version {item.version}{item.is_reference ? " · Référence" : ""}</p>
                   <p className="mt-1 text-xs text-muted-foreground">État : {importStatusLabel(item.status)}{item.analysed_at ? " · Analyse serveur effectuée" : ""}</p>
                 </div>
-                <Button type="button" size="sm" variant={persistedImportId === item.id ? "brand" : "outline"} onClick={() => void selectHistoryImport(item.id)}>{persistedImportId === item.id ? "Sélectionné" : "Consulter"}</Button>
+                <Button type="button" size="sm" variant={persistedImportId === item.id ? "brand" : "outline"} disabled={busy} onClick={() => void selectHistoryImport(item.id)}>{persistedImportId === item.id ? "Sélectionné" : item.status === "analyse" || item.status === "brouillon" ? "Reprendre" : "Consulter"}</Button>
               </div>
             ))}
           </div>}
