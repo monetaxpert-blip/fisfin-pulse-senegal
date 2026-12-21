@@ -95,7 +95,7 @@ const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; de
 ];
 
 function formatFinancialValue(value: number | string | null, unit: string, currencyLabel = "FCFA"): string {
-  if (value === null) return "Non calculable";
+  if (value === null) return "—";
   if (typeof value === "number") {
     const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: unit === "FCFA" ? 0 : 2 });
     return unit === "FCFA"
@@ -108,8 +108,8 @@ function formatFinancialValue(value: number | string | null, unit: string, curre
 function statusLabel(status: string): string {
   const labels: Record<string, string> = {
     calcule: "Calculé",
-    non_calculable: "Non calculable",
-    non_applicable: "Non applicable",
+    non_calculable: "Données indisponibles",
+    non_applicable: "Non concerné",
     a_verifier: "À vérifier",
     non_pertinent: "Non pertinent",
     ok: "Conforme",
@@ -539,17 +539,29 @@ function FinancialAnalysisPage() {
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
 
-      <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {indicatorCards.map((card) => {
-          const value = analysis.indicators[card.id];
-          return <Panel key={card.id} className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
-            <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
-            <p className="text-xs text-muted-foreground">{card.description}</p>
-            <p className="text-[11px] text-muted-foreground">Statut : {statusLabel(value.status)}</p>
-          </Panel>;
-        })}
-      </div>
+      <section aria-labelledby="financial-snapshot-title" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="financial-snapshot-title" className="text-base font-semibold text-navy">Indicateurs clés</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Les valeurs disponibles sont présentées en priorité. Les données absentes ne sont ni estimées ni remplacées par zéro.</p>
+          </div>
+          <span className="text-xs text-muted-foreground">{indicatorCards.filter((card) => analysis.indicators[card.id].value !== null).length} indicateurs disponibles sur {indicatorCards.length}</span>
+        </div>
+        {indicatorCards.some((card) => analysis.indicators[card.id].value !== null) ? (
+          <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {indicatorCards.filter((card) => analysis.indicators[card.id].value !== null).map((card) => {
+              const value = analysis.indicators[card.id];
+              return <Panel key={card.id} className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
+                <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
+                <p className="text-xs text-muted-foreground">{card.description}</p>
+              </Panel>;
+            })}
+          </div>
+        ) : (
+          <Panel><p className="text-sm text-muted-foreground">Les indicateurs clés seront affichés dès que les données comptables nécessaires seront disponibles dans la balance de référence.</p></Panel>
+        )}
+      </section>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Performance mensuelle" icon={<BarChart3 className="h-5 w-5 text-primary" />} action={<span className="text-[11px] text-muted-foreground">{currencyLabel}</span>}>
@@ -634,23 +646,6 @@ function FinancialAnalysisPage() {
             </table>
           </div>
         )}
-      </Panel>
-
-      <Panel title="Ensemble complémentaire des 30 indicateurs financiers" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {(["IND001", "IND002", "IND003", "IND004", "IND005", "IND006", "IND007", "IND009", "IND011", "IND014", "IND015", "IND019", "IND020", "IND022", "IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as Array<keyof FinancialIndicatorSet>).map((id) => {
-            const value = analysis.indicators[id];
-            return <div key={id} className="rounded-lg border p-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-semibold text-navy">{id} · {getFinancialIndicatorName(id as IndicatorId)}</span>
-                <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{statusLabel(value.status)}</span>
-              </div>
-              <p className="mt-1.5 text-lg font-semibold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{getReadableFinancialFormula(id as IndicatorId)}</p>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">{value.explanation}</p>
-            </div>;
-          })}
-        </div>
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
