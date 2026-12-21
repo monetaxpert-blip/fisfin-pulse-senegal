@@ -354,7 +354,7 @@ function Dashboard() {
 
       {ws.activeFiscalYear && (
         <>
-          {/* 8 Headline KPIs */}
+          {/* 12 Headline KPIs */}
           <Panel
             title="Synthèse financière"
             icon={<Activity className="h-[18px] w-[18px]" />}
