@@ -731,7 +731,7 @@ function BalanceImportPage() {
                 <select disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={String(periodMonths)} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }}>
                   {periodMonthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
-              </label>}
+              </label>
               <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2">Période qui sera enregistrée : {getSelectedPeriod().period_start} → {getSelectedPeriod().period_end}.</p>
               <p className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2">FISFIN accepte uniquement les balances mensuelles périodiques : les soldes de clôture alimentent le bilan et les mouvements du seul mois alimentent le compte de résultat. La balance doit être équilibrée à la clôture. Les mouvements des comptes 6 et 7 doivent correspondre au mois sélectionné, et non au cumul depuis le début de l’exercice.</p>
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
