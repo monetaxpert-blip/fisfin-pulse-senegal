@@ -292,7 +292,15 @@ export function readDashboardSnapshot(summary: unknown): StoredDashboardSnapshot
     indicators,
     alerts: Array.isArray(snap.alerts) ? snap.alerts : [],
     diagnostics: Array.isArray(snap.diagnostics) ? snap.diagnostics : [],
-    controls: isLegacyEngine ? [] : Array.isArray(snap.controls) ? snap.controls : [],
+    controls: isLegacyEngine
+      ? [{
+          id: "LEGACY_RECALC",
+          name: "Actualisation des contrôles de bilan",
+          severity: "attention" as const,
+          status: "non_calculable" as const,
+          message: "Les contrôles dépendant du résultat cumulé seront actualisés après recalcul de la balance avec le moteur courant.",
+        }]
+      : Array.isArray(snap.controls) ? snap.controls : [],
     ready: isLegacyEngine ? false : snap.ready,
     issues: [
       ...(Array.isArray(snap.issues) ? snap.issues : []),
