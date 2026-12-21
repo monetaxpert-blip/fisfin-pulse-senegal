@@ -121,6 +121,8 @@ export interface DashboardEvolutionPoint {
   frng: number | null;
   bfr: number | null;
   netCash: number | null;
+  /** True only when no validated balance exists for this expected month. */
+  isMissingPeriod?: boolean;
 }
 
 export interface DashboardSignalItem {
@@ -143,7 +145,7 @@ export interface DashboardDataSummary {
   latestSnapshot: StoredDashboardSnapshot | null;
   evolution: DashboardEvolutionPoint[];
   equilibriumBars: Array<{ name: string; value: number }>;
-  sigWaterfallBars: DashboardSigBar[];
+  sigBars: DashboardSigBar[];
   cycleBars: DashboardCycleBar[];
   liquidityBars: Array<{ name: string; value: number; unit: string; status: string }>;
   indicatorsList: DashboardIndicatorItem[];
@@ -199,6 +201,62 @@ export function formatShortPeriodLabel(periodEnd: string): string {
     year: "2-digit",
     timeZone: "UTC",
   });
+}
+
+/**
+ * Inserts explicit null points for absent months only when the selected series
+ * is a monthly cumulative series (same opening date and month-end cutoffs).
+ * Quarterly, annual and irregular periods are left untouched.
+ */
+function insertMissingMonthlyPeriods(
+  points: DashboardEvolutionPoint[],
+  rows: DashboardImportRow[],
+): DashboardEvolutionPoint[] {
+  if (points.length < 2 || new Set(rows.map((row) => row.period_start)).size !== 1) return points;
+  const isMonthEnd = (value: string) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.getUTCDate() === new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  };
+  if (!points.every((point) => isMonthEnd(point.periodEnd))) return points;
+
+  const byMonth = new Map<string, DashboardEvolutionPoint>();
+  for (const point of points) {
+    byMonth.set(point.periodEnd.slice(0, 7), point);
+  }
+  const ordered = [...points].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
+  const complete: DashboardEvolutionPoint[] = [];
+  for (let index = 0; index < ordered.length; index += 1) {
+    const current = ordered[index]!;
+    if (index > 0) {
+      const previousDate = new Date(`${ordered[index - 1]!.periodEnd}T00:00:00.000Z`);
+      const currentDate = new Date(`${current.periodEnd}T00:00:00.000Z`);
+      let cursor = Date.UTC(previousDate.getUTCFullYear(), previousDate.getUTCMonth() + 1, 1);
+      const end = Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth(), 1);
+      while (cursor < end) {
+        const date = new Date(cursor);
+        const monthKey = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+        if (!byMonth.has(monthKey)) {
+          const monthEnd = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+          complete.push({
+            periodEnd: monthEnd,
+            label: formatShortPeriodLabel(monthEnd),
+            fileName: "",
+            version: 0,
+            revenue: null,
+            ebitda: null,
+            netIncome: null,
+            frng: null,
+            bfr: null,
+            netCash: null,
+            isMissingPeriod: true,
+          });
+        }
+        cursor = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+      }
+    }
+    complete.push(current);
+  }
+  return complete;
 }
 
 export function readDashboardSnapshot(summary: unknown): StoredDashboardSnapshot | null {
@@ -307,6 +365,18 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     const snap = readDashboardSnapshot(row.summary);
     if (!snap || !snap.ready) {
       incompatibleHistoryCount += 1;
+      evolution.push({
+        periodEnd: row.period_end,
+        label: formatShortPeriodLabel(row.period_end),
+        fileName: row.file_name,
+        version: row.version,
+        revenue: null,
+        ebitda: null,
+        netIncome: null,
+        frng: null,
+        bfr: null,
+        netCash: null,
+      });
       continue;
     }
     evolution.push({
@@ -335,7 +405,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     if (tn !== null) equilibriumBars.push({ name: "Trésorerie nette", value: tn });
   }
 
-  const sigWaterfallBars: DashboardSigBar[] = [];
+  const sigBars: DashboardSigBar[] = [];
   if (readySnapshot) {
     const sigDefs: Array<{ key: string; name: string }> = [
       { key: "V310", name: "CA" },
@@ -347,7 +417,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     for (const def of sigDefs) {
       const val = finiteOrNull(readySnapshot.variables[def.key]);
       if (val !== null) {
-        sigWaterfallBars.push({ key: def.key, name: def.name, value: val });
+        sigBars.push({ key: def.key, name: def.name, value: val });
       }
     }
   }
@@ -582,9 +652,9 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     incompatibleHistoryCount,
     latestValidated,
     latestSnapshot,
-    evolution,
+    evolution: insertMissingMonthlyPeriods(evolution, validatedRefs),
     equilibriumBars,
-    sigWaterfallBars,
+    sigBars,
     cycleBars,
     liquidityBars,
     indicatorsList,
