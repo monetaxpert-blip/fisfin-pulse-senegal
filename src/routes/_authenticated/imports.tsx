@@ -607,10 +607,10 @@ function BalanceImportPage() {
                 </select>
               </label>
               {(periodType === "cumulee" || periodType === "periodique") && <label className="space-y-1 text-sm">
-                <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
+                <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois dans l’exercice"}</span>
                 <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
               </label>}
-              {periodType === "periodique" && <p className="rounded-md border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900 sm:col-span-2 xl:col-span-3">Une balance périodique contient uniquement les mouvements du mois. FISFIN ne reconstitue pas le résultat cumulé dans les capitaux propres à partir d’un seul mois ; pour valider une analyse complète du bilan, privilégiez une balance cumulée à date ou fournissez le résultat déjà porté au bilan.</p>}
+              {periodType === "periodique" && <p className="rounded-md border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900 sm:col-span-2 xl:col-span-3">Indiquez le rang du mois dans l’exercice : 3 correspond à mars si l’exercice commence en janvier. La balance périodique couvre toujours un seul mois de mouvements. FISFIN ne reconstitue pas le résultat cumulé dans les capitaux propres à partir du seul résultat du mois ; pour une analyse complète du bilan, privilégiez une balance cumulée à date ou fournissez le résultat déjà porté au bilan.</p>}
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
                 <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
