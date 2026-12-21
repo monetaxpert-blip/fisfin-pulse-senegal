@@ -220,7 +220,7 @@ function FinancialAnalysisPage() {
         "Période",
         "Fichier",
         "Version",
-        `Chiffre d'affaires cumulé (${currencyLabel})`,
+        `Chiffre d'affaires (${currencyLabel})`,
         `Résultat net cumulé (${currencyLabel})`,
         `Fonds de roulement net global (${currencyLabel})`,
         `Besoin en fonds de roulement global (${currencyLabel})`,
