@@ -28,6 +28,14 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL020")?.status).toBe("non_applicable");
   });
 
+  it("ne qualifie pas un bilan de déséquilibré lorsque les postes nécessaires manquent", () => {
+    const controls = evaluateFinancialControls({ variables: {} }, indicators);
+    const balanceControl = controls.find((item) => item.id === "CTRL001");
+    expect(balanceControl?.status).toBe("non_calculable");
+    expect(balanceControl?.message).toContain("données nécessaires absentes");
+    expect(balanceControl?.message).not.toContain("Bilan déséquilibré");
+  });
+
   it("contrôle les identités FRNG/BFR/TN indépendamment des autres sous-totaux", () => {
     const period: FinancialPeriod = {
       variables: { V215: 100, V109: 90, V117: 80, V221: 73, V121: 20, V224: 17 },
