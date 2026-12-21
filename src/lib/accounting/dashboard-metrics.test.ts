@@ -113,7 +113,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.highlights).toEqual([]);
     expect(summary.evolution).toEqual([]);
     expect(summary.equilibriumBars).toEqual([]);
-    expect(summary.sigWaterfallBars).toEqual([]);
+    expect(summary.sigBars).toEqual([]);
     expect(summary.cycleBars).toEqual([]);
     expect(summary.liquidityBars).toEqual([]);
     expect(summary.indicatorsList).toEqual([]);
@@ -142,13 +142,13 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.indicatorCoverage.calculable).toBeGreaterThan(15);
   });
 
-  it("construit la cascade SIG et le cycle de conversion de trésorerie à partir des données réelles", () => {
+  it("présente les soldes SIG comme des valeurs distinctes et calcule le cycle de conversion de trésorerie", () => {
     const p1 = makePeriod(1_000_000, 120_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
     const summary = buildDashboardSummary([makeImportRow("val-1", "2026-01-01", "2026-12-31", p1)]);
-    expect(summary.sigWaterfallBars.map((b) => b.key)).toEqual(["V310", "V321", "V323", "V327", "V342"]);
-    expect(summary.sigWaterfallBars.find((b) => b.key === "V310")?.value).toBe(1_000_000);
-    expect(summary.sigWaterfallBars.find((b) => b.key === "V323")?.value).toBe(150_000);
-    expect(summary.sigWaterfallBars.find((b) => b.key === "V342")?.value).toBe(120_000);
+    expect(summary.sigBars.map((b) => b.key)).toEqual(["V310", "V321", "V323", "V327", "V342"]);
+    expect(summary.sigBars.find((b) => b.key === "V310")?.value).toBe(1_000_000);
+    expect(summary.sigBars.find((b) => b.key === "V323")?.value).toBe(150_000);
+    expect(summary.sigBars.find((b) => b.key === "V342")?.value).toBe(120_000);
 
     expect(summary.cycleBars.map((b) => b.key)).toEqual(["IND023", "IND024", "IND025", "IND027"]);
     expect(summary.cycleBars.find((b) => b.key === "IND025")?.kind).toBe("fournisseurs");
@@ -186,6 +186,42 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.evolution[0]?.netCash).toBe(180_000);
     expect(summary.evolution[1]?.netCash).toBe(300_000);
     expect(summary.highlights.find((h) => h.key === "IND017")?.value).toBe(300_000);
+  });
+
+  it("matérialise les mois manquants d'une série mensuelle cumulative sans inventer de valeurs", () => {
+    const jan = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
+    const mar = makePeriod(1_500_000, 160_000, { v215: 1_300_000, v109: 800_000 }, { v121: 320_000, v224: 10_000 });
+    const summary = buildDashboardSummary([
+      makeImportRow("mar", "2026-01-01", "2026-03-31", mar),
+      makeImportRow("jan", "2026-01-01", "2026-01-31", jan),
+    ]);
+    expect(summary.evolution.map((point) => point.periodEnd)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
+    expect(summary.evolution[1]?.isMissingPeriod).toBe(true);
+    expect(summary.evolution[1]?.revenue).toBeNull();
+    expect(summary.evolution[1]?.netCash).toBeNull();
+    expect(summary.evolution[2]?.revenue).toBe(1_500_000);
+  });
+
+  it("ne crée pas de faux mois pour des périodes trimestrielles ou annuelles", () => {
+    const q1 = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
+    const q2 = makePeriod(1_500_000, 160_000, { v215: 1_300_000, v109: 800_000 }, { v121: 320_000, v224: 10_000 });
+    const summary = buildDashboardSummary([
+      makeImportRow("q2", "2026-01-01", "2026-06-30", q2),
+      makeImportRow("q1", "2026-01-01", "2026-03-31", q1),
+    ]);
+    expect(summary.evolution).toHaveLength(2);
+    expect(summary.evolution.every((point) => !point.isMissingPeriod)).toBe(true);
+  });
+
+  it("conserve tous les imports reçus sans plafond artificiel de 100 lignes", () => {
+    const period = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
+    const rows = Array.from({ length: 125 }, (_, index) =>
+      makeImportRow(`val-${index}`, "2026-01-01", "2026-01-31", period),
+    );
+    const summary = buildDashboardSummary(rows);
+    expect(summary.totalImports).toBe(125);
+    expect(summary.validatedCount).toBe(125);
+    expect(summary.evolution).toHaveLength(125);
   });
 
   it("expose les variations N-1 uniquement lorsqu'elles sont réellement calculées", () => {
