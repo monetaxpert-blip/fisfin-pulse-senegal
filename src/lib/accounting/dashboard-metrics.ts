@@ -230,6 +230,13 @@ function insertMissingMonthlyPeriods(
     if (index > 0) {
       const previousDate = new Date(`${ordered[index - 1]!.periodEnd}T00:00:00.000Z`);
       const currentDate = new Date(`${current.periodEnd}T00:00:00.000Z`);
+      const previousMonth = previousDate.getUTCFullYear() * 12 + previousDate.getUTCMonth();
+      const currentMonth = currentDate.getUTCFullYear() * 12 + currentDate.getUTCMonth();
+      // A single absent month is distinguishable from a quarterly reporting cadence.
+      if (currentMonth - previousMonth !== 2) {
+        complete.push(current);
+        continue;
+      }
       let cursor = Date.UTC(previousDate.getUTCFullYear(), previousDate.getUTCMonth() + 1, 1);
       const end = Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth(), 1);
       while (cursor < end) {
