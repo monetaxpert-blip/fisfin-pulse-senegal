@@ -292,13 +292,20 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
     };
-    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
-    const financialPeriod = {
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of derivedVariables.assumedAbsentIds) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
+    const financialPeriod: FinancialPeriod = {
       variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
-      structurallyAbsentVariables: data.structurallyAbsentVariables,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
+      periodType: data.periodType,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -340,6 +347,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ? previousSummary["financialSnapshot"] as {
           engineVersion?: string;
           durationMonths?: number | null;
+          periodType?: "annuelle" | "cumulee" | "periodique";
+          openingVariables?: Record<string, number | null | undefined>;
+          openingBalancesComplete?: boolean;
           variables?: Record<string, number | null | undefined>;
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
@@ -354,10 +364,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate?.variables
       ? {
           variables: previousCandidate.variables,
+          ...(previousCandidate.openingVariables ? { openingVariables: previousCandidate.openingVariables } : {}),
+          ...(previousCandidate.openingBalancesComplete === undefined ? {} : { openingBalancesComplete: previousCandidate.openingBalancesComplete }),
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
           derivedVariableIds: previousCandidate.derivedIds ?? [],
+          periodType: data.periodType,
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
@@ -398,6 +411,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       engineVersion: FINANCIAL_ENGINE_VERSION,
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
+      periodType: data.periodType,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       variables: derivedVariables.variables,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
@@ -408,10 +424,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       diagnostics,
       alerts,
       controls: financialControls,
-      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls,
+      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls && derivedVariables.missingIds.length === 0,
       issues: [
         ...aggregation.issues,
         ...completenessIssues.map((issue) => issue.message),
+        ...(derivedVariables.missingIds.length > 0 ? [`Postes de synthèse non reconstituables pour cette période : ${derivedVariables.missingIds.join(", ")}.`] : []),
         ...financialControlIssues.map((issue) => issue.message),
       ],
     };
