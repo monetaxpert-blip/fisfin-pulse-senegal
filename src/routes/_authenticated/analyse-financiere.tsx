@@ -539,6 +539,18 @@ function FinancialAnalysisPage() {
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
 
+      <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {indicatorCards.map((card) => {
+          const value = analysis.indicators[card.id];
+          return <Panel key={card.id} className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
+            <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
+            <p className="text-xs text-muted-foreground">{card.description}</p>
+            <p className="text-[11px] text-muted-foreground">Statut : {statusLabel(value.status)}</p>
+          </Panel>;
+        })}
+      </div>
+
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Performance mensuelle" icon={<BarChart3 className="h-5 w-5 text-primary" />} action={<span className="text-[11px] text-muted-foreground">{currencyLabel}</span>}>
           {monthlyChartData.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Aucune période mensuelle exploitable.</p> : <>
@@ -578,18 +590,6 @@ function FinancialAnalysisPage() {
             <p className="mt-2 text-xs leading-5 text-muted-foreground">Les soldes FRNG, BFR et trésorerie nette sont des positions à la clôture de chaque mois.</p>
           </>}
         </Panel>
-      </div>
-
-      <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {indicatorCards.map((card) => {
-          const value = analysis.indicators[card.id];
-          return <Panel key={card.id} className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
-            <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(value.value, value.unit, currencyLabel)}</p>
-            <p className="text-xs text-muted-foreground">{card.description}</p>
-            <p className="text-[11px] text-muted-foreground">Statut : {statusLabel(value.status)}</p>
-          </Panel>;
-        })}
       </div>
 
       <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
