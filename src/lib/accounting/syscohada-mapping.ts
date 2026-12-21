@@ -314,6 +314,33 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       reason: "Le compte 799 correspond aux reprises de subventions d’investissement. Il ne doit pas être assimilé aux reprises de provisions d’exploitation (V324) ; le référentiel FISFIN actuel ne dispose pas encore d’un poste dédié. Affectation manuelle ou exclusion explicite requise.",
     };
   }
+  // Les comptes correcteurs d'actif sont agrégés dans le poste net correspondant :
+  // 2844 diminue la valeur nette du matériel (V105) et 491 diminue les créances clients (V115).
+  // Ces règles explicites évitent de présenter amortissements/dépréciations comme des actifs autonomes.
+  if (accountNumber.startsWith("2844")) {
+    const definition = VARIABLE_BY_ID.get("V105")!;
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "proposition",
+      suggestedVariableId: definition.id,
+      candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
+      reason: "Compte correcteur d'actif : les amortissements cumulés du matériel diminuent sa valeur brute et sont agrégés dans V105 pour présenter la valeur nette comptable.",
+    };
+  }
+  if (accountNumber.startsWith("491")) {
+    const definition = VARIABLE_BY_ID.get("V115")!;
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "proposition",
+      suggestedVariableId: definition.id,
+      candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
+      reason: "Compte correcteur d'actif : les dépréciations des comptes clients diminuent les créances clients et sont agrégées dans V115 pour présenter leur valeur nette.",
+    };
+  }
   if (accountNumber.startsWith("295")) {
     return {
       sourceRow: line.source_row,
