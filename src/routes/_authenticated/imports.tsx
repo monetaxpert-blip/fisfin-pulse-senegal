@@ -13,6 +13,8 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohada
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
+import { severityLabel } from "@/lib/accounting/dashboard-metrics";
+import { dbErrorMessage } from "@/lib/validation";
 import {
   countInclusiveMonths,
   type BalanceColumn,
@@ -102,6 +104,7 @@ function BalanceImportPage() {
   const [importHistory, setImportHistory] = useState<Array<{ id: string; file_name: string; status: string; version: number; is_reference: boolean; period_start: string; period_end: string; created_at: string; analysed_at: string | null; summary: Record<string, unknown> | null }>>([]);
   const [historyReload, setHistoryReload] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -374,7 +377,7 @@ function BalanceImportPage() {
           file_name: fileName,
           file_size: fileBuffer.byteLength,
         }).select("id").single();
-        if (draftError || !draft) throw new Error(draftError?.message ?? "Impossible de créer le brouillon.");
+        if (draftError || !draft) throw new Error(draftError ? dbErrorMessage(draftError) : "Impossible de créer le brouillon.");
         importId = draft.id;
         setPersistedImportId(importId);
       }
@@ -437,37 +440,47 @@ function BalanceImportPage() {
     const { data, error } = await supabase.from("balance_import_issues")
       .select("id, code, severity, message, source_row, acknowledged_at")
       .eq("import_id", importId).order("created_at", { ascending: true });
-    if (error) return toast.error("Impossible de relire les anomalies de cet import : " + error.message);
+    if (error) return toast.error("Impossible de relire les anomalies de cet import : " + dbErrorMessage(error));
     setPersistedIssues(data ?? []);
   }
 
   async function acknowledgePersistedIssue(issueId: string) {
-    if (!persistedImportId) return;
-    const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId });
-    if (error) return toast.error(error.message);
-    const { data, error: readError } = await supabase.from("balance_import_issues")
-      .select("id, code, severity, message, source_row, acknowledged_at")
-      .eq("import_id", persistedImportId).order("created_at", { ascending: true });
-    if (readError) return toast.error(readError.message);
-    setPersistedIssues(data ?? []);
-    setHistoryReload((value) => value + 1);
-    toast.success("Point à vérifier confirmé et journalisé.");
+    if (!persistedImportId || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId });
+      if (error) return toast.error(dbErrorMessage(error));
+      const { data, error: readError } = await supabase.from("balance_import_issues")
+        .select("id, code, severity, message, source_row, acknowledged_at")
+        .eq("import_id", persistedImportId).order("created_at", { ascending: true });
+      if (readError) return toast.error(dbErrorMessage(readError));
+      setPersistedIssues(data ?? []);
+      setHistoryReload((value) => value + 1);
+      toast.success("Point à vérifier confirmé et journalisé.");
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   async function validatePersistedImport() {
-    if (!persistedImportId) return;
+    if (!persistedImportId || actionBusy) return;
     if (replaceExisting && replacementReason.trim().length < 10) return toast.error("Le motif de remplacement doit contenir au moins 10 caractères.");
-    const { data, error } = await supabase.rpc("validate_balance_import", {
-      _import_id: persistedImportId,
-      _replace: replaceExisting,
-      ...(replaceExisting ? { _reason: replacementReason.trim() } : {}),
-      _make_reference: true,
-    });
-    if (error) return toast.error(error.message);
-    if (!data) return toast.error("La validation n'a retourné aucun résultat.");
-    setPersistedStatus("valide");
-    setHistoryReload((value) => value + 1);
-    toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
+    setActionBusy(true);
+    try {
+      const { data, error } = await supabase.rpc("validate_balance_import", {
+        _import_id: persistedImportId,
+        _replace: replaceExisting,
+        ...(replaceExisting ? { _reason: replacementReason.trim() } : {}),
+        _make_reference: true,
+      });
+      if (error) return toast.error(dbErrorMessage(error));
+      if (!data) return toast.error("La validation n'a retourné aucun résultat.");
+      setPersistedStatus("valide");
+      setHistoryReload((value) => value + 1);
+      toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   const allIssues = [...(result?.issues ?? []), ...(balanceControls?.issues ?? [])];
@@ -508,19 +521,19 @@ function BalanceImportPage() {
           </div>}
         {persistedImportId && !result && <div className="mt-4 space-y-3 rounded-lg border bg-muted/20 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold">Détail de l’import sélectionné · {persistedStatus ?? "état inconnu"}</p>
+            <p className="text-sm font-semibold">Détail de l’import sélectionné · {persistedStatus ? importStatusLabel(persistedStatus) : "État inconnu"}</p>
             <Button type="button" size="sm" variant="ghost" onClick={() => { setPersistedImportId(null); setPersistedStatus(null); setPersistedIssues([]); }}>Fermer</Button>
           </div>
           {persistedIssues.length === 0
             ? <p className="text-xs text-muted-foreground">Aucune anomalie enregistrée, ou aucune analyse serveur disponible.</p>
             : persistedIssues.map((issue) => <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2">
-              <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? "Ligne " + issue.source_row + " · " : ""}{issue.severity}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
-              {persistedStatus === "analyse" && issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
+              <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? "Ligne " + issue.source_row + " · " : ""}{severityLabel(issue.severity)}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
+              {persistedStatus === "analyse" && issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" disabled={actionBusy} onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
             </div>)}
           {persistedStatus === "analyse" && <div className="space-y-3">
             <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} /><span>Remplacer une balance déjà validée pour cette même période.</span></label>
             {replaceExisting && <label className="block space-y-1 text-xs"><span>Motif obligatoire (10 à 500 caractères)</span><textarea className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={500} value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)} /></label>}
-            <Button type="button" size="sm" variant="brand" onClick={() => void validatePersistedImport()} disabled={persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>Valider cette balance</Button>
+            <Button type="button" size="sm" variant="brand" onClick={() => void validatePersistedImport()} disabled={actionBusy || persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>{actionBusy ? "Validation…" : "Valider cette balance"}</Button>
           </div>}
           {persistedStatus === "valide" && <p className="text-sm font-medium text-emerald-700">Cette version est déjà validée et conservée dans l’historique.</p>}
         </div>}
@@ -575,7 +588,7 @@ function BalanceImportPage() {
             <div className="rounded-lg bg-muted/40 p-4"><p className="text-xs text-muted-foreground">Points à vérifier / alertes</p><p className="text-2xl font-bold tabular-nums">{warnings - blocking}</p></div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {Object.entries(result.totals).map(([key, value]) => <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{fields.find((field) => field.key === key)?.label}</p><p className="font-semibold tabular-nums">{value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} XOF</p></div>)}
+            {Object.entries(result.totals).map(([key, value]) => <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{fields.find((field) => field.key === key)?.label}</p><p className="font-semibold tabular-nums">{value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {ws.activeCompany?.currency ?? "XOF"}</p></div>)}
           </div>
           <div className="mt-6 space-y-4 border-t pt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -685,18 +698,18 @@ function BalanceImportPage() {
                 {persistedImportId && persistedStatus === null && !persisting && sourceUploaded && <p role="status" className="w-full text-xs text-amber-700">Le fichier est téléversé, mais le contrôle serveur n'a pas encore abouti. Vous pouvez relancer le contrôle sans retéléverser le fichier.</p>}
               </div>
               {persistedImportId && <div className="space-y-3 rounded-lg bg-muted/30 p-3 text-sm">
-                <p><strong>Import :</strong> {persistedImportId.slice(0, 8)}… · <strong>État :</strong> {persistedStatus ?? (sourceUploaded ? "fichier téléversé" : "brouillon")}</p>
+                <p><strong>Import :</strong> {persistedImportId.slice(0, 8)}… · <strong>État :</strong> {persistedStatus ? importStatusLabel(persistedStatus) : (sourceUploaded ? "Fichier téléversé" : "Brouillon")}</p>
                 {persistedStatus === "analyse" && <>
                   <div className="space-y-2">
                     <p className="font-semibold">Anomalies relues et enregistrées par le serveur</p>
                     {persistedIssues.length === 0 ? <p className="text-xs text-muted-foreground">Aucune anomalie détectée.</p> : persistedIssues.map((issue) => <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2">
-                      <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? `Ligne ${issue.source_row} · ` : ""}{issue.severity}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
-                      {issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" onClick={() => acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
+                      <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? `Ligne ${issue.source_row} · ` : ""}{severityLabel(issue.severity)}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
+                      {issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" disabled={actionBusy} onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
                     </div>)}
                   </div>
                   <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} /><span>Je souhaite remplacer une balance déjà validée pour cette même période.</span></label>
                   {replaceExisting && <label className="block space-y-1 text-xs"><span>Motif obligatoire (10 à 500 caractères)</span><textarea className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={500} value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)} /></label>}
-                  <Button type="button" variant="brand" onClick={validatePersistedImport} disabled={persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>Valider définitivement cette balance</Button>
+                  <Button type="button" variant="brand" onClick={() => void validatePersistedImport()} disabled={actionBusy || persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>{actionBusy ? "Validation…" : "Valider définitivement cette balance"}</Button>
                 </>}
                 {persistedStatus === "valide" && <p className="font-medium text-emerald-700">Balance validée et conservée dans l'historique des versions.</p>}
               </div>}
@@ -724,11 +737,11 @@ function BalanceImportPage() {
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="space-y-2">
                     <h4 className="font-semibold">Alertes financières</h4>
-                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
+                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{severityLabel(alert.severity)}</p></div>)}
                   </div>
                   <div className="space-y-2">
                     <h4 className="font-semibold">Contrôles de cohérence</h4>
-                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
+                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{financialStatusLabel(control.status)} · {severityLabel(control.severity)}</p></div>)}
                     <p className="text-[11px] text-muted-foreground">Les diagnostics comparatifs nécessitent un exercice N-1. Les contrôles TFT restent non applicables tant qu'un tableau des flux n'est pas fourni.</p>
                   </div>
                 </div>
