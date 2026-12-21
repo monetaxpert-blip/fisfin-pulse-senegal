@@ -126,6 +126,8 @@ function Dashboard() {
           .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary")
           .eq("company_id", companyId)
           .eq("fiscal_year_id", fiscalYearId)
+          .eq("balance_type", "mensuelle")
+          .eq("amount_basis", "periodique")
           .in("status", ["brouillon", "analyse", "valide"])
           .order("period_end", { ascending: false })
           .range(offset, offset + pageSize - 1);
@@ -614,7 +616,7 @@ function Dashboard() {
                       </ResponsiveContainer>
                     </div>
                     <p className="text-xs leading-5 text-muted-foreground">
-                      Les flux de résultat reflètent le cumul à date de chaque période validée. Les soldes de bilan (FRNG, BFR, trésorerie) correspondent à la position de clôture.
+                      Les flux de résultat représentent les mouvements du mois validé. Les soldes de bilan (FRNG, BFR, trésorerie) correspondent à la position de clôture de chaque mois.
                     </p>
                   </div>
                 ) : (
