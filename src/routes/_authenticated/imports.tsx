@@ -105,6 +105,18 @@ function BalanceImportPage() {
   const [historyReload, setHistoryReload] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const periodMonthOptions = useMemo(() => {
+    const startDate = ws.activeFiscalYear?.start_date;
+    if (!startDate) return [];
+    const start = new Date(`${startDate}T00:00:00.000Z`);
+    return Array.from({ length: 12 }, (_, index) => {
+      const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1));
+      return {
+        value: String(index + 1),
+        label: new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(month),
+      };
+    });
+  }, [ws.activeFiscalYear?.start_date]);
 
   useEffect(() => {
     let active = true;
@@ -723,9 +735,12 @@ function BalanceImportPage() {
                 </select>
               </label>
               {(periodType === "cumulee" || periodType === "periodique") && <label className="space-y-1 text-sm">
-                <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
-                <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
+                <span className="font-medium">{periodType === "cumulee" ? "Cumul arrêté au mois de" : "Mois de la période"}</span>
+                <select disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={String(periodMonths)} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }}>
+                  {periodMonthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
               </label>}
+              {periodType !== "annuelle" && <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2">Période qui sera enregistrée : {getSelectedPeriod().period_start} → {getSelectedPeriod().period_end}.</p>}
               {periodType === "periodique" && <p className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2">Balance mensuelle périodique : FISFIN utilise les soldes de clôture pour le bilan et les mouvements du seul mois pour le compte de résultat. La balance doit rester équilibrée à la clôture. Si les mouvements des comptes 6 et 7 sont cumulés depuis le début de l’exercice, choisissez « Balance cumulée à date ». Les comparaisons annuelles restent indisponibles sans exercice comparable.</p>}
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
