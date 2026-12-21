@@ -539,9 +539,11 @@ function FinancialAnalysisPage() {
       const completenessMessage = missingDirectVariables.length > 0
         ? `Postes SYSCOHADA non présents et non confirmés comme absents : ${missingDirectVariables.map((item) => item.label).join(", ")}.`
         : null;
-      const derivedMissingMessage = derived.missingIds.length > 0
-        ? `Postes de synthèse non reconstituables pour cette période : ${derived.missingIds.map(getFinancialVariableName).join(", ")}. Les indicateurs dépendants restent indisponibles.`
-        : null;
+      const derivedMissingMessage = derived.missingIds.includes("V207")
+        ? "Le résultat cumulé de l’exercice (compte 12) n’est pas présent. FISFIN ne le remplace pas par le résultat du seul mois ; les ratios de capitaux propres et le FRNG restent masqués."
+        : derived.missingIds.length > 0
+          ? "Certains sous-totaux du bilan ne peuvent pas être reconstitués à partir des postes disponibles."
+          : null;
       const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && derived.missingIds.length === 0;
       const recalculatedIssues = [
         ...aggregation.issues,
