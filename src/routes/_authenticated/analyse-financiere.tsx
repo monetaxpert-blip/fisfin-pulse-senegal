@@ -12,7 +12,7 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { severityLabel } from "@/lib/accounting/dashboard-metrics";
-import { buildDynamicAnalysis, buildHorizontalAnalysis, buildVerticalAnalysis, findComparableHistoryPoint } from "@/lib/accounting/financial-analysis-methods";
+import { buildDynamicAnalysis, buildHorizontalAnalysis, buildVerticalAnalysis, findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 import { sanitizeSpreadsheetCell } from "@/lib/validation";
 
@@ -485,10 +485,22 @@ function FinancialAnalysisPage() {
         derivedVariableIds: derived.derivedIds,
         periodType,
       };
-      const indicators = calculateFinancialIndicators(financialPeriod);
-      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
-      const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
-      const controls = evaluateFinancialControls(financialPeriod, indicators);
+      const comparablePrevious = findComparableHistoryPoint(history, {
+        periodStart: imported.period_start,
+        periodEnd: imported.period_end,
+        periodType,
+        variables: derived.variables,
+      }, 1);
+      const previousFinancialPeriod: FinancialPeriod | undefined = comparablePrevious ? {
+        variables: comparablePrevious.variables,
+        durationMonths: getPeriodDurationMonths(comparablePrevious.periodStart, comparablePrevious.periodEnd),
+        periodType,
+        tftProvided: false,
+      } : undefined;
+      const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
+      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators);
+      const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
+      const controls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
       const blockingControls = controls.filter((control) =>
         control.severity === "critique" &&
         (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
@@ -529,8 +541,8 @@ function FinancialAnalysisPage() {
           variables: derived.variables,
           ready: recalculatedReady,
           issues: recalculatedIssues,
-          comparisonStatus: "aucune_periode_comparable",
-          comparisonPeriodEnd: null,
+          comparisonStatus: previousFinancialPeriod ? "compare" : "aucune_periode_comparable",
+          comparisonPeriodEnd: comparablePrevious?.periodEnd ?? null,
           history: [
             ...history.filter((point) => point.periodEnd !== imported.period_end),
             {
