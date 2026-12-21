@@ -359,7 +359,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   // at least as recent as the latest validated reference. Never promote it to
   // a validated reference or include it in validated counters.
   const useAnalysisPreview = Boolean(
-    latestAnalyzed && analyzedSnapshot?.ready &&
+    latestAnalyzed &&
     (!latestValidated || latestAnalyzed.period_end >= latestValidated.period_end),
   );
   const latestFinancialImport = useAnalysisPreview ? latestAnalyzed : latestValidated;
