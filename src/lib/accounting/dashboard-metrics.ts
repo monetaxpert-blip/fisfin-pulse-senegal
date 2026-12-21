@@ -280,7 +280,7 @@ export function readDashboardSnapshot(summary: unknown): StoredDashboardSnapshot
     // and used 360-day annual formulas for monthly flows. Keep safe P&L and
     // working-capital figures visible, but suppress affected legacy ratios.
     const unsafeLegacyIndicators: IndicatorId[] = [
-      "IND010", "IND012", "IND013", "IND021", "IND022",
+      "IND001", "IND002", "IND010", "IND012", "IND013", "IND021", "IND022",
       "IND023", "IND024", "IND025", "IND026", "IND027",
     ];
     for (const id of unsafeLegacyIndicators) {
