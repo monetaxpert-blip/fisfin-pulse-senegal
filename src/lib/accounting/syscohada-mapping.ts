@@ -308,6 +308,25 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   };
 }
 
+/**
+ * Corrige uniquement les anciennes affectations connues comme erronées.
+ * Les autres affectations déjà confirmées restent intactes, même si une suggestion
+ * différente existe, afin de ne pas écraser une décision manuelle de l'utilisateur.
+ */
+export function getObsoleteSyscohadaMappingCorrection(accountNumber: string, existingVariableId: string): string | null {
+  const exact: Record<string, string> = {
+    "106:V204": "V205",
+    "421:V116": "V220",
+    "758:V336": "V320",
+    "781:V324": "V325",
+  };
+  const direct = exact[`${accountNumber}:${existingVariableId}`];
+  if (direct) return direct;
+  if (accountNumber.startsWith("759") && existingVariableId === "V324") return "V320";
+  if (accountNumber.startsWith("779") && existingVariableId === "V329") return "V328";
+  return null;
+}
+
 export interface VariableAggregationResult {
   variables: Record<string, number>;
   unmappedRows: number[];
