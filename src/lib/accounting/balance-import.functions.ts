@@ -10,8 +10,6 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
-const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
 const clientAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session?.access_token) {
@@ -245,7 +243,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     // Invalidate any previous analysis before rebuilding child rows. If a request fails
     // halfway through, the import remains a draft and cannot be validated with stale hashes
     // or a partial set of lines from an earlier attempt.
-    const { error: resetError } = await supabaseAdmin.from("balance_imports").update({
+    const { data: resetImport, error: resetError } = await supabaseAdmin.from("balance_imports").update({
       status: "brouillon",
       file_sha256: null,
       content_sha256: null,
@@ -256,14 +254,18 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       parser_version: null,
       summary: {},
       analysed_at: null,
-    }).eq("id", visibleImport.id);
+    }).eq("id", visibleImport.id)
+      .eq("company_id", visibleImport.company_id)
+      .in("status", ["brouillon", "analyse"])
+      .select("id")
+      .maybeSingle();
 
-    if (resetError) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError.message}`);
+    if (resetError || !resetImport) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError?.message ?? "l'import n'est plus modifiable."}`);
 
     // Reprocessing is idempotent: child rows are rebuilt while the import is still editable.
-    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
+    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id).eq("company_id", visibleImport.company_id);
     if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
-    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id);
+    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id).eq("company_id", visibleImport.company_id);
     if (deleteIssuesError) throw new Error(`Impossible de préparer les anomalies de l'import : ${deleteIssuesError.message}`);
 
     for (let offset = 0; offset < storedLines.length; offset += 500) {
@@ -302,17 +304,17 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       .order("period_end", { ascending: false })
       .limit(36);
 
-    const currentDuration = aggregation.durationMonths ?? data.periodMonths ?? 12;
+    const currentDuration = aggregation.durationMonths ?? actualPeriodMonths;
     const comparablePrevious = (previousImports ?? []).find((item) => {
       if (item.balance_type !== visibleImport.balance_type || item.amount_basis !== visibleImport.amount_basis) return false;
       const previousMetadata = (item.column_mapping ?? {}) as Record<string, unknown>;
       if (previousMetadata["periodType"] !== data.periodType) return false;
       const previousDeclaredMonths = Number(previousMetadata["periodMonths"]);
-      const previousStart = new Date(item.period_start + "T00:00:00.000Z");
-      const previousEnd = new Date(item.period_end + "T00:00:00.000Z");
+      const computedPreviousMonths = countInclusiveMonths(item.period_start, item.period_end);
       const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
         ? previousDeclaredMonths
-        : Math.max(1, (previousEnd.getUTCFullYear() - previousStart.getUTCFullYear()) * 12 + previousEnd.getUTCMonth() - previousStart.getUTCMonth() + 1);
+        : computedPreviousMonths ?? 0;
+      if (previousDuration <= 0) return false;
       if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
       if (item.period_end >= visibleImport.period_start) return false;
       if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
@@ -330,6 +332,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
+          derivedIds?: string[];
         }
       : null;
     const previousSnapshotReady = previousCandidate?.engineVersion === FINANCIAL_ENGINE_VERSION
@@ -417,7 +420,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       financialSnapshot,
     };
 
-    const { error: updateError } = await supabaseAdmin.from("balance_imports").update({
+    const { data: updatedImport, error: updateError } = await supabaseAdmin.from("balance_imports").update({
       file_path: expectedPath,
       file_sha256: fileHash,
       content_sha256: contentHash,
@@ -429,9 +432,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       summary: JSON.parse(JSON.stringify(summary)) as NonNullable<Json>,
       analysed_at: new Date().toISOString(),
       status: "analyse",
-    }).eq("id", visibleImport.id);
+    }).eq("id", visibleImport.id)
+      .eq("company_id", visibleImport.company_id)
+      .eq("status", "brouillon")
+      .select("id")
+      .maybeSingle();
 
-    if (updateError) throw new Error(`L'analyse a été calculée mais son état n'a pas pu être enregistré : ${updateError.message}`);
+    if (updateError || !updatedImport) throw new Error(`L'analyse a été calculée mais son état n'a pas pu être enregistré : ${updateError?.message ?? "l'état de l'import a changé entre-temps."}`);
 
     const { data: persistedIssues, error: readIssuesError } = await context.supabase
       .from("balance_import_issues")
