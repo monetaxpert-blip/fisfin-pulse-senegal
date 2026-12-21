@@ -440,6 +440,7 @@ function BalanceImportPage() {
           periodType,
           periodMonths,
           structurallyAbsentVariables,
+          completenessConfirmed: missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id)),
         },
       });
       setPersistedStatus(processed.status);
