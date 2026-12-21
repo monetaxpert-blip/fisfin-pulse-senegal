@@ -113,7 +113,9 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     const keys = Object.keys(expected) as IndicatorId[];
     expect(keys).toHaveLength(30);
     for (const id of keys) {
-      expect(out[id].status, `${id} status`).toBe("calcule");
+      expect(out[id].status, `${id} status`).toBe(
+        ["IND024", "IND025", "IND026", "IND027"].includes(id) ? "a_verifier" : "calcule",
+      );
       expect(typeof out[id].value, `${id} type`).toBe("number");
       expect(out[id].value as number, `${id} value`).toBeCloseTo(expected[id], 2);
     }
