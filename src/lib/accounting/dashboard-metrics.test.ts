@@ -149,7 +149,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.sigBars.find((b) => b.key === "V310")?.value).toBe(1_000_000);
     expect(summary.sigBars.find((b) => b.key === "V323")?.value).toBe(150_000);
     expect(summary.sigBars.find((b) => b.key === "V342")?.value).toBe(120_000);
-    expect(summary.latestSnapshot?.indicators.IND023.explanation).toContain("stock de clôture");
+    expect(summary.latestSnapshot?.indicators.IND023.explanation).toContain("Stock de clôture");
     expect(summary.latestSnapshot?.indicators.IND024.explanation).toContain("solde clients de clôture");
     expect(summary.latestSnapshot?.indicators.IND025.explanation).toContain("solde fournisseurs de clôture");
 
@@ -269,8 +269,11 @@ describe("cockpit tableau de bord — métriques réelles", () => {
       makeImportRow("new", "2026-01-01", "2026-02-28", p1),
     ]);
     expect(summary.incompatibleHistoryCount).toBe(1);
-    expect(summary.evolution).toHaveLength(1);
-    expect(summary.evolution[0]?.periodEnd).toBe("2026-02-28");
+    expect(summary.evolution).toHaveLength(2);
+    expect(summary.evolution[0]?.periodEnd).toBe("2026-01-31");
+    expect(summary.evolution[0]?.revenue).toBeNull();
+    expect(summary.evolution[1]?.periodEnd).toBe("2026-02-28");
+    expect(summary.evolution[1]?.revenue).toBe(1_000_000);
   });
 
   it("trie les diagnostics et alertes par sévérité (critique > attention > info) et compte les origines", () => {
