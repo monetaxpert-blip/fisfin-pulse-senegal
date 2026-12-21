@@ -224,6 +224,13 @@ function insertMissingMonthlyPeriods(
     byMonth.set(point.periodEnd.slice(0, 7), point);
   }
   const ordered = [...points].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
+  const monthNumbers = ordered.map((point) => {
+    const date = new Date(`${point.periodEnd}T00:00:00.000Z`);
+    return date.getUTCFullYear() * 12 + date.getUTCMonth();
+  });
+  // At least one adjacent month confirms a monthly cadence. Without that signal,
+  // a longer interval could simply represent quarterly reporting.
+  const hasMonthlyCadence = monthNumbers.some((month, index) => index > 0 && month - monthNumbers[index - 1]! === 1);
   const complete: DashboardEvolutionPoint[] = [];
   for (let index = 0; index < ordered.length; index += 1) {
     const current = ordered[index]!;
@@ -232,8 +239,8 @@ function insertMissingMonthlyPeriods(
       const currentDate = new Date(`${current.periodEnd}T00:00:00.000Z`);
       const previousMonth = previousDate.getUTCFullYear() * 12 + previousDate.getUTCMonth();
       const currentMonth = currentDate.getUTCFullYear() * 12 + currentDate.getUTCMonth();
-      // A single absent month is distinguishable from a quarterly reporting cadence.
-      if (currentMonth - previousMonth !== 2) {
+      const monthDistance = currentMonth - previousMonth;
+      if (monthDistance > 1 && monthDistance !== 2 && !hasMonthlyCadence) {
         complete.push(current);
         continue;
       }
