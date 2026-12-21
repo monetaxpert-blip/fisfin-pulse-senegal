@@ -331,8 +331,8 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       assignments: { 3: "V302", 4: "V301" },
       excludedSourceRows: [2],
       exclusionReasons: { 2: "doublon" },
-      periodType: "annuelle",
-      periodMonths: 12,
+      periodType: "periodique",
+      periodMonths: 1,
     });
     expect(shortReason.readyToCalculate).toBe(false);
     expect(shortReason.issues.some((message) => message.includes("motif d'exclusion"))).toBe(true);
@@ -342,8 +342,8 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       assignments: { 3: "V302", 4: "V301" },
       excludedSourceRows: [2],
       exclusionReasons: { 2: "Ligne de regroupement déjà ventilée dans 601" },
-      periodType: "annuelle",
-      periodMonths: 12,
+      periodType: "periodique",
+      periodMonths: 1,
     });
     expect(validExclusion.readyToCalculate).toBe(true);
     expect(validExclusion.excludedRows).toEqual([2]);
@@ -355,8 +355,8 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       assignments: { 3: "V302" },
       excludedSourceRows: [2],
       exclusionReasons: { 2: "Ligne de regroupement déjà ventilée dans 601" },
-      periodType: "annuelle",
-      periodMonths: 12,
+      periodType: "periodique",
+      periodMonths: 1,
     });
     expect(unmapped.readyToCalculate).toBe(false);
     expect(unmapped.unmappedRows).toEqual([4]);
