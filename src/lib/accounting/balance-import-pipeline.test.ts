@@ -193,6 +193,21 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     expect(aggregation.variables["V120"]).toBe(1000);
     expect(aggregation.variables["V302"]).toBe(500);
     expect(aggregation.variables["V301"]).toBe(1500);
+
+    const assumedAbsent = ["V303", "V305", "V306", "V309"];
+    const derived = deriveFinancialVariables(aggregation.variables, assumedAbsent);
+    const monthlyPeriod: FinancialPeriod = {
+      variables: derived.variables,
+      durationMonths: aggregation.durationMonths ?? 1,
+      tftProvided: false,
+      structurallyAbsentVariables: assumedAbsent,
+      derivedVariableIds: derived.derivedIds,
+    };
+    const indicators = calculateFinancialIndicators(monthlyPeriod);
+    expect(derived.variables["V304"]).toBe(1000);
+    expect(derived.variables["V310"]).toBe(1500);
+    expect(indicators.IND003.value).toBeCloseTo(100 / 1500 * 100, 5);
+    expect(indicators.IND001.status).toBe("non_applicable");
   });
 
   it("exige un motif d'exclusion d'au moins 10 caractères et bloque les lignes non affectées", () => {
