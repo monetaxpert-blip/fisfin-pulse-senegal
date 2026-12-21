@@ -15,6 +15,7 @@ import { authErrorMessage, dbErrorMessage, monthsBetween, sanitizeSpreadsheetCel
 function makePeriod(revenue: number, netIncome: number, frngTarget: { v215: number; v109: number }, cash: { v121: number; v224: number }): FinancialPeriod {
   return {
     durationMonths: 1,
+    periodType: "periodique",
     tftProvided: false,
     variables: {
       V301: revenue * 0.5,
