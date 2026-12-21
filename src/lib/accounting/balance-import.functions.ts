@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { countInclusiveMonths, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
+import { countInclusiveMonths, isPeriodDurationConsistent, parseBalanceWorksheet, MAX_BALANCE_FILE_BYTES, type BalanceColumnMapping } from "@/lib/accounting/balance-workbook";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
@@ -179,7 +179,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (data.periodType === "periodique" && actualPeriodMonths !== 1) {
       throw new Error("Une balance périodique mensuelle doit couvrir un seul mois comptable. Vérifiez les dates de début et de fin.");
     }
-    if (data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
+    if (!isPeriodDurationConsistent(data.periodType, data.periodMonths, actualPeriodMonths)) {
       throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
     }
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
