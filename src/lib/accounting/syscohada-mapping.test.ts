@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, getObsoleteSyscohadaMappingCorrection, suggestSyscohadaVariable } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, getObsoleteSyscohadaMappingCorrection, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -348,36 +348,63 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.derivedIds).toContain("V401");
   });
 
-  it("reconstitue un bilan équilibré avec la balance mensuelle SEN DISTRIBUTION après les affectations correctes", () => {
-    const result = deriveFinancialVariables({
-      V102: 5_000_000,
-      V105: 10_000_000 - 3_100_000,
-      V111: 8_000_000,
-      V115: 5_816_000 - 500_000,
-      V116: 1_058_000,
-      V120: 7_025_000,
-      V201: 15_000_000,
-      V205: 2_000_000,
-      V211: 8_000_000,
-      V218: 3_658_000,
-      V219: 1_766_000,
-      V220: 1_100_000,
-      V301: 5_250_000,
-      V302: 3_000_000,
-      V306: 1_200_000,
-      V314: 100_000,
-      V317: 325_000,
-      V322: 1_150_000,
-      V326: 100_000,
-    }, [
-      "V101", "V103", "V104", "V106", "V108", "V110", "V112", "V113", "V114",
-      "V118", "V119", "V122", "V202", "V203", "V204", "V206", "V208", "V209",
-      "V212", "V213", "V216", "V217", "V222", "V223", "V225", "V303", "V305",
-      "V307", "V308", "V309", "V312", "V313", "V315", "V316", "V318", "V319",
-      "V320", "V324", "V325", "V328", "V329", "V330", "V331", "V332", "V335",
-      "V336", "V337", "V338", "V340", "V341",
-    ]);
+  it("reconstitue le bilan et les SIG de la balance mensuelle SEN DISTRIBUTION de bout en bout", () => {
+    const lines = [
+      line(2, "101", "Capital social", { closing_credit: 15_000_000 }),
+      line(3, "106", "Réserves", { closing_credit: 2_000_000 }),
+      line(4, "164", "Emprunts", { closing_credit: 8_000_000 }),
+      line(5, "211", "Terrains", { closing_debit: 5_000_000 }),
+      line(6, "244", "Matériel et outillage", { closing_debit: 10_000_000 }),
+      line(7, "311", "Marchandises", { closing_debit: 8_000_000 }),
+      line(8, "401", "Fournisseurs", { closing_credit: 3_658_000 }),
+      line(9, "411", "Clients", { closing_debit: 5_816_000 }),
+      line(10, "421", "Personnel", { closing_credit: 1_100_000 }),
+      line(11, "431", "Organismes sociaux", { closing_credit: 650_000 }),
+      line(12, "491", "Dépréciations clients", { closing_credit: 500_000 }),
+      line(13, "521", "Banques", { closing_debit: 6_475_000 }),
+      line(14, "571", "Caisse", { closing_debit: 550_000 }),
+      line(15, "601", "Achats marchandises", { period_debit: 3_000_000 }),
+      line(16, "605", "Autres achats", { period_debit: 100_000 }),
+      line(17, "622", "Locations", { period_debit: 300_000 }),
+      line(18, "631", "Frais bancaires", { period_debit: 25_000 }),
+      line(19, "661", "Rémunérations", { period_debit: 1_000_000 }),
+      line(20, "664", "Charges sociales", { period_debit: 150_000 }),
+      line(21, "681", "Dotations amortissements", { period_debit: 100_000 }),
+      line(22, "701", "Ventes marchandises", { period_credit: 5_250_000 }),
+      line(23, "706", "Services vendus", { period_credit: 1_200_000 }),
+      line(24, "2844", "Amortissements matériel", { closing_credit: 3_100_000 }),
+      line(25, "4431", "TVA facturée", { closing_credit: 1_116_000 }),
+      line(26, "4452", "TVA récupérable", { closing_debit: 1_058_000 }),
+    ];
+    const assignments: Record<number, string> = {
+      2: "V201", 3: "V205", 4: "V211", 5: "V102", 6: "V105", 7: "V111",
+      8: "V218", 9: "V115", 10: "V220", 11: "V219", 12: "V115", 13: "V120",
+      14: "V120", 15: "V302", 16: "V314", 17: "V317", 18: "V317", 19: "V322",
+      20: "V322", 21: "V326", 22: "V301", 23: "V306", 24: "V105", 25: "V219",
+      26: "V116",
+    };
+    const aggregation = aggregateMappedBalanceLines(lines, {
+      mapping: { ...closingMapping, period_debit: 3, period_credit: 4 },
+      assignments,
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(aggregation.variables["V105"]).toBe(6_900_000);
+    expect(aggregation.variables["V115"]).toBe(5_316_000);
+    expect(aggregation.variables["V120"]).toBe(7_025_000);
 
+    const derivedIds = new Set([
+      "V107", "V109", "V117", "V121", "V123", "V207", "V210", "V214", "V215",
+      "V221", "V224", "V226", "V304", "V310", "V311", "V321", "V323", "V327",
+      "V333", "V334", "V339", "V342", "V401",
+    ]);
+    const absent = SYSCOHADA_VARIABLES
+      .filter((item) => item.statement !== "TFT" && !derivedIds.has(item.id) && aggregation.variables[item.id] === undefined)
+      .map((item) => item.id);
+    const result = deriveFinancialVariables(aggregation.variables, absent);
+
+    expect(result.missingIds).toEqual([]);
     expect(result.variables["V304"]).toBe(2_250_000);
     expect(result.variables["V310"]).toBe(6_450_000);
     expect(result.variables["V321"]).toBe(3_025_000);
