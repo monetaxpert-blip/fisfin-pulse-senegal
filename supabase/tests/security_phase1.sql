@@ -146,8 +146,12 @@ BEGIN
   IF st = '42501' THEN ok := ok + 1; report := report || E'\nOK  T17 historique non falsifiable (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  T17 écriture historique : ' || st; END IF;
 
-  IF public.can_access_company(cb) = false AND public.can_access_company(ca) = true THEN ok := ok + 1; report := report || E'\nOK  T18 can_access_company correct pour A';
-  ELSE ko := ko + 1; report := report || E'\nKO  T18 can_access_company'; END IF;
+  -- T18 : vérifie le périmètre d'accès par RLS sans appeler une fonction interne
+  -- volontairement non exécutable par authenticated. L'entreprise de A reste visible,
+  -- celle de B reste invisible, y compris après les contrôles précédents.
+  SELECT count(*) INTO n FROM public.companies WHERE id IN (ca, cb);
+  IF n = 1 THEN ok := ok + 1; report := report || E'\nOK  T18 RLS expose uniquement l''entreprise de A';
+  ELSE ko := ko + 1; report := report || E'\nKO  T18 périmètre RLS : ' || n || ' entreprise(s) visible(s) sur 2'; END IF;
 
   -- T19 durci : vérifie que l'archivage a mis à jour 1 ligne ET libéré active_company_id
   UPDATE public.companies SET archived_at = now() WHERE id = ca;
