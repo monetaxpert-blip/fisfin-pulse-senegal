@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import {
   countInclusiveMonths,
+  isPeriodDurationConsistent,
   inspectBalanceWorkbook,
   parseBalanceWorksheet,
   parseFrenchNumber,
@@ -27,6 +28,15 @@ describe("Durée des périodes comptables", () => {
     expect(countInclusiveMonths("2026-04-01", "2027-03-31")).toBe(12);
     expect(countInclusiveMonths("2026-07-01", "2026-12-31")).toBe(6);
     expect(countInclusiveMonths("2026-01-01", "2026-01-31")).toBe(1);
+  });
+
+  it("distingue le rang du mois dans l'exercice de la durée d'une balance mensuelle", () => {
+    // Mars est le 3e mois d'un exercice janvier-décembre, mais couvre 1 mois.
+    expect(isPeriodDurationConsistent("periodique", 3, 1)).toBe(true);
+    expect(isPeriodDurationConsistent("periodique", 1, 1)).toBe(true);
+    expect(isPeriodDurationConsistent("periodique", 3, 2)).toBe(false);
+    expect(isPeriodDurationConsistent("cumulee", 3, 3)).toBe(true);
+    expect(isPeriodDurationConsistent("cumulee", 3, 1)).toBe(false);
   });
 
   it("refuse des dates invalides ou inversées", () => {
