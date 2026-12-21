@@ -438,7 +438,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       issues: [
         ...aggregation.issues,
         ...completenessIssues.map((issue) => issue.message),
-        ...(derivedVariables.missingIds.length > 0 ? [`Postes de synthèse non reconstituables pour cette période : ${derivedVariables.missingIds.join(", ")}.`] : []),
+        ...(derivedVariables.missingIds.length > 0 ? ["Le résultat cumulé de l’exercice (compte 12) ou un sous-total de bilan nécessaire est absent ; les indicateurs dépendants restent masqués."] : []),
         ...financialControlIssues.map((issue) => issue.message),
       ],
     };
