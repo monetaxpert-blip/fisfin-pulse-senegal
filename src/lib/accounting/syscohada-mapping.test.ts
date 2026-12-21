@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, getObsoleteSyscohadaMappingCorrection, suggestSyscohadaVariable } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -40,6 +40,19 @@ describe("SYSCOHADA account mapping", () => {
 
   it("classe les primes liées au capital 105 en V203", () => {
     expect(suggestSyscohadaVariable(line(2, "105", "Primes liées au capital")).suggestedVariableId).toBe("V203");
+  });
+
+  it.each([
+    ["106", "V204", "V205"],
+    ["421", "V116", "V220"],
+    ["758", "V336", "V320"],
+    ["781", "V324", "V325"],
+  ])("corrige une ancienne affectation erronée du compte %s", (account, oldId, expectedId) => {
+    expect(getObsoleteSyscohadaMappingCorrection(account, oldId)).toBe(expectedId);
+  });
+
+  it("ne corrige pas une affectation historique non répertoriée", () => {
+    expect(getObsoleteSyscohadaMappingCorrection("411", "V116")).toBeNull();
   });
 
   it("classe les réserves 106 en V205", () => {
