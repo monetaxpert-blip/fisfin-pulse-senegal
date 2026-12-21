@@ -306,25 +306,30 @@ function FinancialAnalysisPage() {
         .from("balance_imports")
         .select("id, file_name, version, status, is_reference, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
         .eq("company_id", ws.activeCompany.id)
-        .eq("fiscal_year_id", ws.activeFiscalYear.id)
         .eq("balance_type", "mensuelle")
         .eq("amount_basis", "periodique")
         .in("status", ["valide", "analyse"])
         .order("period_end", { ascending: false })
-        .limit(24);
+        .limit(48);
 
       if (importError) {
         if (active) { setError(importError.message); setLoading(false); }
         return;
       }
       const candidates = importedRows ?? [];
+      const currentYearCandidates = candidates.filter((item) =>
+        item.period_start >= ws.activeFiscalYear!.start_date && item.period_end <= ws.activeFiscalYear!.end_date,
+      );
       const validatedImports = candidates
         .filter((item) => item.status === "valide" && item.is_reference)
         .sort((a, b) => a.period_end.localeCompare(b.period_end));
-      const analyzedImports = candidates
+      const analyzedImports = currentYearCandidates
         .filter((item) => item.status === "analyse")
         .sort((a, b) => a.period_end.localeCompare(b.period_end));
-      const latestValidated = validatedImports[validatedImports.length - 1] ?? null;
+      const currentYearValidated = currentYearCandidates
+        .filter((item) => item.status === "valide" && item.is_reference)
+        .sort((a, b) => a.period_end.localeCompare(b.period_end));
+      const latestValidated = currentYearValidated[currentYearValidated.length - 1] ?? null;
       const latestAnalyzed = analyzedImports[analyzedImports.length - 1] ?? null;
       // A newer analysis, including a proposed replacement for the same month,
       // is shown as a preview. It never changes the validated reference.
