@@ -448,7 +448,7 @@ function FinancialAnalysisPage() {
       const metadata = (imported.column_mapping ?? {}) as Record<string, unknown>;
       const assignmentsSource = (metadata["variableAssignments"] ?? {}) as Record<string, string>;
       const assignments = Object.fromEntries(Object.entries(assignmentsSource).map(([row, variable]) => [Number(row), variable]));
-      let structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
+      const structurallyAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
         ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
         : [];
       const periodType = "periodique" as const;
