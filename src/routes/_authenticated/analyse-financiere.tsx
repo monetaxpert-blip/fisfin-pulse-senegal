@@ -47,7 +47,15 @@ interface AnalysisHistoryPoint {
   indicators: FinancialIndicatorSet;
 }
 
-function readFinancialSnapshot(summary: unknown): StoredFinancialSnapshot | null {
+function shiftIsoDateByYears(value: string, years: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + years);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
+function readFinancialSnapshot(summary: unknown, periodEnd?: string): StoredFinancialSnapshot | null {
   if (!summary || typeof summary !== "object") return null;
   const candidate = (summary as Record<string, unknown>)["financialSnapshot"];
   if (!candidate || typeof candidate !== "object") return null;
@@ -61,7 +69,24 @@ function readFinancialSnapshot(summary: unknown): StoredFinancialSnapshot | null
     !Array.isArray(snapshot.controls) ||
     !Array.isArray(snapshot.issues)
   ) return null;
-  return snapshot;
+  if (!periodEnd || snapshot.comparisonPeriodEnd === shiftIsoDateByYears(periodEnd, -1)) return snapshot;
+
+  const indicators = { ...snapshot.indicators };
+  for (const id of ["IND001", "IND002"] as const) {
+    const previous = indicators[id];
+    if (previous) indicators[id] = {
+      ...previous,
+      value: null,
+      status: "non_calculable",
+      explanation: "La croissance annuelle exige la même période de l’exercice précédent.",
+    };
+  }
+  return {
+    ...snapshot,
+    indicators,
+    comparisonStatus: "aucune_periode_comparable",
+    comparisonPeriodEnd: null,
+  };
 }
 
 interface SavedAnalysis {
@@ -342,11 +367,11 @@ function FinancialAnalysisPage() {
       }
 
       const historyUnavailableCount = validatedImports.filter((item) => {
-        const snapshot = readFinancialSnapshot(item.summary);
+        const snapshot = readFinancialSnapshot(item.summary, item.period_end);
         return !snapshot || !snapshot.ready;
       }).length;
       const history: AnalysisHistoryPoint[] = validatedImports.flatMap((item) => {
-        const snapshot = readFinancialSnapshot(item.summary);
+        const snapshot = readFinancialSnapshot(item.summary, item.period_end);
         if (!snapshot || !snapshot.ready) return [];
         return [{
           importName: item.file_name,
@@ -359,7 +384,7 @@ function FinancialAnalysisPage() {
         }];
       });
 
-      const latestSnapshot = readFinancialSnapshot(imported.summary);
+      const latestSnapshot = readFinancialSnapshot(imported.summary, imported.period_end);
       if (latestSnapshot?.ready) {
         const latestHistory = [
           ...history.filter((point) => point.periodEnd !== imported.period_end),
