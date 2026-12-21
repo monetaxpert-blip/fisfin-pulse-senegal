@@ -81,6 +81,7 @@ interface SavedAnalysis {
   history: AnalysisHistoryPoint[];
   historyUnavailableCount: number;
   isRecalculatedPreview: boolean;
+  isUnvalidatedPreview: boolean;
 }
 
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
@@ -291,13 +292,12 @@ function FinancialAnalysisPage() {
       }
       const { data: importedRows, error: importError } = await supabase
         .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
+        .select("id, file_name, version, status, is_reference, period_start, period_end, validated_at, column_mapping, excluded_rows, balance_type, amount_basis, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("fiscal_year_id", ws.activeFiscalYear.id)
         .eq("balance_type", "mensuelle")
         .eq("amount_basis", "periodique")
-        .eq("status", "valide")
-        .eq("is_reference", true)
+        .in("status", ["valide", "analyse"])
         .order("period_end", { ascending: false })
         .limit(24);
 
@@ -305,18 +305,30 @@ function FinancialAnalysisPage() {
         if (active) { setError(importError.message); setLoading(false); }
         return;
       }
-      const imports = [...(importedRows ?? [])].reverse();
-      const imported = imports[imports.length - 1];
+      const candidates = importedRows ?? [];
+      const validatedImports = candidates
+        .filter((item) => item.status === "valide" && item.is_reference)
+        .sort((a, b) => a.period_end.localeCompare(b.period_end));
+      const analyzedImports = candidates
+        .filter((item) => item.status === "analyse")
+        .sort((a, b) => a.period_end.localeCompare(b.period_end));
+      const latestValidated = validatedImports[validatedImports.length - 1] ?? null;
+      const latestAnalyzed = analyzedImports[analyzedImports.length - 1] ?? null;
+      // A newer analysis, including a proposed replacement for the same month,
+      // is shown as a preview. It never changes the validated reference.
+      const imported = latestAnalyzed && (!latestValidated || latestAnalyzed.period_end >= latestValidated.period_end)
+        ? latestAnalyzed
+        : latestValidated;
       if (!imported) {
         if (active) setLoading(false);
         return;
       }
 
-      const historyUnavailableCount = imports.slice(0, -1).filter((item) => {
+      const historyUnavailableCount = validatedImports.filter((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         return !snapshot || !snapshot.ready;
       }).length;
-      const history: AnalysisHistoryPoint[] = imports.flatMap((item) => {
+      const history: AnalysisHistoryPoint[] = validatedImports.flatMap((item) => {
         const snapshot = readFinancialSnapshot(item.summary);
         if (!snapshot || !snapshot.ready) return [];
         return [{
@@ -361,6 +373,7 @@ function FinancialAnalysisPage() {
             history: latestHistory,
             historyUnavailableCount,
             isRecalculatedPreview: false,
+            isUnvalidatedPreview: imported.status === "analyse",
           });
           setLoading(false);
         }
@@ -472,6 +485,7 @@ function FinancialAnalysisPage() {
               }],
           historyUnavailableCount,
           isRecalculatedPreview: true,
+          isUnvalidatedPreview: imported.status === "analyse",
         });
         setLoading(false);
       }
@@ -522,14 +536,19 @@ function FinancialAnalysisPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Source : {analysis.importName} · Version {analysis.version}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · Validée le {analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Période {analysis.periodStart} → {analysis.periodEnd} · {analysis.isUnvalidatedPreview ? "Statut : analyse non validée" : `Validée le ${analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible"}`}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
       </div>
 
-      {analysis.isRecalculatedPreview && (
+      {analysis.isUnvalidatedPreview && (
         <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
-          Cette analyse a été recalculée localement avec le moteur financier {FINANCIAL_ENGINE_VERSION} à partir de la balance enregistrée. Elle n'est pas encore enregistrée : réimportez et remplacez cette balance pour actualiser les résultats conservés et le tableau de bord.
+          Prévisualisation financière de la balance analysée, non encore validée. {analysis.isRecalculatedPreview ? `Les calculs ont été recalculés avec le moteur ${FINANCIAL_ENGINE_VERSION} à partir des lignes enregistrées.` : "Les calculs proviennent de l’analyse enregistrée."} Cette prévisualisation ne remplace pas la référence comptable officielle et n’effectue aucune validation.
+        </p>
+      )}
+      {analysis.isRecalculatedPreview && !analysis.isUnvalidatedPreview && (
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+          Cette analyse a été recalculée localement avec le moteur financier {FINANCIAL_ENGINE_VERSION} à partir de la balance enregistrée. Les résultats ne sont pas enregistrés dans l’import de référence.
         </p>
       )}
 
