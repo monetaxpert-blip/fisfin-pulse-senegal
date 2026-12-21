@@ -540,7 +540,7 @@ function Dashboard() {
                               <Area
                                 type="monotone"
                                 dataKey="revenue"
-                                name="Chiffre d'affaires cumulé"
+                                name="Chiffre d'affaires"
                                 stroke="#123fc4"
                                 strokeWidth={2}
                                 fill="url(#fisfinPrimaryFill)"
