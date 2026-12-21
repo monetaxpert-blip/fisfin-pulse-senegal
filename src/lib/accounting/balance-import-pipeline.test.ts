@@ -42,7 +42,7 @@ function makeXlsxBuffer(rows: unknown[][]): ArrayBuffer {
 }
 
 describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
-  it("traite une balance Excel annuelle équilibrée de bout en bout jusqu'aux indicateurs, contrôles et alertes", () => {
+  it("traite une balance Excel mensuelle périodique équilibrée de bout en bout jusqu'aux indicateurs, contrôles et alertes", () => {
     const rows = [
       ["Compte", "Intitulé", "Ouv Débit", "Ouv Crédit", "Mvt Débit", "Mvt Crédit", "Clot Débit", "Clot Crédit"],
       ["101", "Capital social", 0, 1000, 0, 0, 0, 1000],
@@ -73,15 +73,15 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       assignments[line.source_row] = suggestion.suggestedVariableId!;
     }
 
-    const duration = countInclusiveMonths("2026-01-01", "2026-12-31");
-    expect(duration).toBe(12);
+    const duration = countInclusiveMonths("2026-03-01", "2026-03-31");
+    expect(duration).toBe(1);
 
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
       mapping: fullMapping,
       assignments,
       excludedSourceRows: [],
       exclusionReasons: {},
-      periodType: "annuelle",
+      periodType: "periodique",
       periodMonths: duration!,
       hasBlockingIssues: false,
     });
