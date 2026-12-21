@@ -154,18 +154,37 @@ function FinancialAnalysisPage() {
   const [reload, setReload] = useState(0);
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
-  const monthlyChartData = useMemo(() => (analysis?.history ?? [])
-    .slice()
-    .sort((a, b) => a.periodEnd.localeCompare(b.periodEnd))
-    .map((point) => ({
-      period: new Date(point.periodEnd + "T00:00:00.000Z").toLocaleDateString("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" }),
-      revenue: point.variables["V310"] ?? null,
-      ebitda: point.variables["V323"] ?? null,
-      netIncome: point.variables["V342"] ?? null,
-      frng: point.indicators.IND013.value,
-      bfr: point.indicators.IND016.value,
-      netCash: point.indicators.IND017.value,
-    })), [analysis?.history]);
+  const monthlyChartData = useMemo(() => {
+    const history = (analysis?.history ?? []).slice().sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
+    const points: Array<{ period: string; revenue: number | null; ebitda: number | null; netIncome: number | null; frng: number | null; bfr: number | null; netCash: number | null }> = [];
+    for (let index = 0; index < history.length; index += 1) {
+      const point = history[index]!;
+      if (index > 0) {
+        const previous = new Date(history[index - 1]!.periodEnd + "T00:00:00.000Z");
+        const current = new Date(point.periodEnd + "T00:00:00.000Z");
+        let cursor = Date.UTC(previous.getUTCFullYear(), previous.getUTCMonth() + 1, 1);
+        const end = Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), 1);
+        while (cursor < end) {
+          const missingMonth = new Date(cursor);
+          points.push({
+            period: missingMonth.toLocaleDateString("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" }),
+            revenue: null, ebitda: null, netIncome: null, frng: null, bfr: null, netCash: null,
+          });
+          cursor = Date.UTC(missingMonth.getUTCFullYear(), missingMonth.getUTCMonth() + 1, 1);
+        }
+      }
+      points.push({
+        period: new Date(point.periodEnd + "T00:00:00.000Z").toLocaleDateString("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" }),
+        revenue: point.variables["V310"] ?? null,
+        ebitda: point.variables["V323"] ?? null,
+        netIncome: point.variables["V342"] ?? null,
+        frng: point.indicators.IND013.value,
+        bfr: point.indicators.IND016.value,
+        netCash: point.indicators.IND017.value,
+      });
+    }
+    return points;
+  }, [analysis?.history]);
 
   async function exportFinancialWorkbook() {
     if (!analysis || !ws.activeCompany) return;
