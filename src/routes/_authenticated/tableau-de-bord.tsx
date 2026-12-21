@@ -261,12 +261,6 @@ function Dashboard() {
                 {readySnapshot && (
                   <>
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-[.14em] text-white/50">Indicateurs calculés</p>
-                      <p className="mt-0.5 text-base font-semibold tabular-nums text-white">
-                        {summary.indicatorCoverage.calculable} / {summary.indicatorCoverage.total}
-                      </p>
-                    </div>
-                    <div className="min-w-0">
                       <p className="text-[10px] uppercase tracking-[.14em] text-white/50">Arrêté de référence</p>
                       <p className="mt-0.5 break-words text-base font-semibold tabular-nums text-white">
                         {summary.latestValidated ? formatDate(summary.latestValidated.period_end) : "—"}
@@ -363,7 +357,7 @@ function Dashboard() {
                           )}
                         </div>
                         <p className="mt-2.5 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">
-                          {calculable ? formatDashboardMetric(metric.value, metric.unit, currencyLabel) : "Non calculable"}
+                          {calculable ? formatDashboardMetric(metric.value, metric.unit, currencyLabel) : "—"}
                         </p>
                         <p className="mt-2 text-xs leading-5 text-muted-foreground">{metric.explanation}</p>
                         <div className="mt-3 flex items-center gap-1.5">
@@ -394,7 +388,7 @@ function Dashboard() {
                   <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
                     {summary.latestValidated
                       ? "La dernière période enregistrée ne contient pas de synthèse exploitable avec la version actuelle du moteur. Consultez l’analyse pour connaître les contrôles à effectuer."
-                      : "Importez une balance, vérifiez les contrôles puis validez la période. Les 30 indicateurs, graphiques et alertes apparaîtront ici uniquement à partir des données réelles validées."}
+                      : "Importez une balance, vérifiez les contrôles puis validez la période. Votre synthèse financière et les graphiques seront construits à partir des données réellement validées."}
                   </p>
                 </div>
                 <Button asChild variant="outline" className="shrink-0">
