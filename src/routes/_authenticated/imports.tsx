@@ -246,6 +246,15 @@ function BalanceImportPage() {
     setResult(null);
   }
 
+  function invalidatePersistedAnalysis() {
+    // Toute modification des affectations ou des déclarations de complétude rend
+    // le dernier contrôle serveur obsolète. Ne pas laisser valider l'ancien snapshot.
+    setPersistedStatus(null);
+    setPersistedIssues([]);
+    setPersistError(null);
+    setAnalysisConfirmed(false);
+  }
+
   function setLineAssignment(sourceRow: number, variableId: string) {
     setAssignments((current) => {
       const next = { ...current };
@@ -256,7 +265,7 @@ function BalanceImportPage() {
     setExcludedRows((current) => current.filter((row) => row !== sourceRow));
     setExclusionReasons((current) => { const next = { ...current }; delete next[sourceRow]; return next; });
     if (variableId) setStructurallyAbsentVariables((current) => current.filter((id) => id !== variableId));
-    setAnalysisConfirmed(false);
+    invalidatePersistedAnalysis();
   }
 
   function setLineExcluded(sourceRow: number, checked: boolean) {
@@ -276,7 +285,7 @@ function BalanceImportPage() {
         return next;
       });
     }
-    setAnalysisConfirmed(false);
+    invalidatePersistedAnalysis();
   }
 
   function applyExactSuggestions() {
@@ -311,7 +320,7 @@ function BalanceImportPage() {
     }
     setAssignments(next);
     setStructurallyAbsentVariables((current) => current.filter((id) => !Object.values(next).includes(id)));
-    setAnalysisConfirmed(false);
+    invalidatePersistedAnalysis();
     toast.success(`${applied} nouvelle(s) correspondance(s) proposée(s), ${correctedLegacy} ancienne(s) affectation(s) erronée(s) corrigée(s).`);
   }
 
@@ -793,7 +802,7 @@ function BalanceImportPage() {
                   onChange={(event) => {
                     const missingIds = missingDirectVariables.map((item) => item.id);
                     setStructurallyAbsentVariables(event.target.checked ? missingIds : []);
-                    setAnalysisConfirmed(false);
+                    invalidatePersistedAnalysis();
                   }}
                 />
                 <span>
