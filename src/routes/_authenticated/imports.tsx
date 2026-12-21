@@ -158,7 +158,7 @@ function BalanceImportPage() {
     periodType,
     periodMonths: 1,
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
-  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
+  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, activeParserIssues.length, balanceControls]);
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
   const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
     variables: derivedVariables.variables,
