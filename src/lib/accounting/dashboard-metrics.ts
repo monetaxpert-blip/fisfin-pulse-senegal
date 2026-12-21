@@ -258,23 +258,46 @@ export function readDashboardSnapshot(summary: unknown): StoredDashboardSnapshot
   if (!candidate || typeof candidate !== "object") return null;
   const snap = candidate as Partial<StoredDashboardSnapshot>;
   if (
-    snap.engineVersion !== FINANCIAL_ENGINE_VERSION ||
+    (snap.engineVersion !== FINANCIAL_ENGINE_VERSION && snap.engineVersion !== "1.3.1") ||
     !snap.variables ||
     !snap.indicators ||
     typeof snap.ready !== "boolean"
   ) {
     return null;
   }
+  const isLegacyEngine = snap.engineVersion === "1.3.1";
+  const indicators = { ...snap.indicators };
+  if (isLegacyEngine) {
+    // 1.3.1 treated a single month's result as the cumulative equity balance
+    // and used 360-day annual formulas for monthly flows. Keep safe P&L and
+    // working-capital figures visible, but suppress affected legacy ratios.
+    const unsafeLegacyIndicators: IndicatorId[] = [
+      "IND010", "IND012", "IND013", "IND021", "IND022",
+      "IND023", "IND024", "IND025", "IND026", "IND027",
+    ];
+    for (const id of unsafeLegacyIndicators) {
+      const previous = indicators[id];
+      if (previous) indicators[id] = {
+        ...previous,
+        value: null,
+        status: "non_calculable",
+        explanation: "En attente du recalcul avec le moteur financier actualisé.",
+      };
+    }
+  }
   return {
     engineVersion: snap.engineVersion,
     durationMonths: finiteOrNull(snap.durationMonths),
     variables: snap.variables,
-    indicators: snap.indicators,
+    indicators,
     alerts: Array.isArray(snap.alerts) ? snap.alerts : [],
     diagnostics: Array.isArray(snap.diagnostics) ? snap.diagnostics : [],
-    controls: Array.isArray(snap.controls) ? snap.controls : [],
-    ready: snap.ready,
-    issues: Array.isArray(snap.issues) ? snap.issues : [],
+    controls: isLegacyEngine ? [] : Array.isArray(snap.controls) ? snap.controls : [],
+    ready: isLegacyEngine ? false : snap.ready,
+    issues: [
+      ...(Array.isArray(snap.issues) ? snap.issues : []),
+      ...(isLegacyEngine ? ["Synthèse historique recalculée partiellement : les ratios dépendant du résultat cumulé et les délais d'activité sont masqués jusqu'au recalcul complet de la balance."] : []),
+    ],
     ...(snap.comparisonStatus ? { comparisonStatus: snap.comparisonStatus } : {}),
     comparisonPeriodEnd: snap.comparisonPeriodEnd ?? null,
   };
@@ -370,7 +393,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
 
   for (const row of validatedRefs) {
     const snap = readDashboardSnapshot(row.summary);
-    if (!snap || !snap.ready) {
+    if (!snap) {
       incompatibleHistoryCount += 1;
       evolution.push({
         periodEnd: row.period_end,
@@ -400,7 +423,9 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
     });
   }
 
-  const readySnapshot = latestSnapshot?.ready ? latestSnapshot : null;
+  // A partial snapshot still contains useful, verified P&L and working-capital values.
+  // Render those values and hide only the indicators whose dependencies are missing.
+  const readySnapshot = latestSnapshot;
 
   if (useAnalysisPreview && latestFinancialImport && readySnapshot) {
     const previewPoint: DashboardEvolutionPoint = {
@@ -448,7 +473,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   }
 
   const cycleBars: DashboardCycleBar[] = [];
-  if (readySnapshot) {
+  if (readySnapshot && readySnapshot.engineVersion === FINANCIAL_ENGINE_VERSION) {
     const cycleDefs: Array<{ key: IndicatorId; name: string; kind: DashboardCycleBar["kind"] }> = [
       { key: "IND023", name: "Stocks", kind: "actif" },
       { key: "IND024", name: "Clients", kind: "actif" },
