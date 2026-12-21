@@ -319,7 +319,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(formatCompactCurrency(2_500_000_000)).toContain("Md");
     expect(formatCompactCurrency(4_200_000)).toContain("M");
     expect(formatCompactCurrency(12_000)).toContain("k");
-    expect(formatDashboardMetric(null, "FCFA")).toBe("Non calculable");
+    expect(formatDashboardMetric(null, "FCFA")).toBe("—");
     expect(formatDashboardMetric(125_000, "FCFA")).toContain("FCFA");
     expect(severityLabel("a_verifier")).toBe("À vérifier");
   });
