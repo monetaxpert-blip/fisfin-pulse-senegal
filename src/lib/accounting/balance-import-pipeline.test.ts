@@ -115,7 +115,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     };
 
     const indicators = calculateFinancialIndicators(period);
-    expect(FINANCIAL_ENGINE_VERSION).toBe("1.3.1");
+    expect(FINANCIAL_ENGINE_VERSION).toBe("1.7.0");
     expect(indicators.IND003.value).toBe(40);
     expect(indicators.IND008.value).toBe(40);
     expect(indicators.IND012.value).toBe(100);
@@ -143,6 +143,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     const previousPeriod: FinancialPeriod = {
       variables: previousDerived.variables,
       durationMonths: 12,
+      periodType: "annuelle",
       tftProvided: false,
       structurallyAbsentVariables: previousDerived.assumedAbsentIds,
       derivedVariableIds: previousDerived.derivedIds,
@@ -150,6 +151,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     const currentPeriod: FinancialPeriod = {
       variables: currentDerived.variables,
       durationMonths: 12,
+      periodType: "annuelle",
       tftProvided: false,
       structurallyAbsentVariables: currentDerived.assumedAbsentIds,
       derivedVariableIds: currentDerived.derivedIds,
@@ -207,7 +209,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     expect(derived.variables["V304"]).toBe(1000);
     expect(derived.variables["V310"]).toBe(1500);
     expect(indicators.IND003.value).toBeCloseTo(1000 / 1500 * 100, 5);
-    expect(indicators.IND001.status).toBe("non_applicable");
+    expect(indicators.IND001.status).toBe("a_verifier");
   });
 
   it("reconstitue une balance mensuelle SYSCOHADA complète et calcule les indicateurs du mois", () => {
