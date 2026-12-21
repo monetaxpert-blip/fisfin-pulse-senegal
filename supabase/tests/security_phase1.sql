@@ -5,7 +5,7 @@
 -- tout ce qui a été créé pendant le test (y compris les profils via trigger) est annulé.
 -- Exécution : vérifier d'abord en lecture seule les colonnes obligatoires de auth.users
 -- puis coller ce bloc dans le SQL Editor Supabase.
--- Attendu : erreur volontaire « RAPPORT FISFIN 1 (annulé, aucune donnée conservée) : 30 réussis, 0 échoués ».
+-- Attendu : erreur volontaire « RAPPORT FISFIN 1 (annulé, aucune donnée conservée) : 31 réussis, 0 échoués ».
 DO $test$
 DECLARE
   ua uuid := gen_random_uuid();
@@ -216,14 +216,14 @@ BEGIN
   ELSE ko := ko + 1; report := report || E'\nKO  T29 anonyme activity_log : ' || st; END IF;
   RESET ROLE;
 
-  -- ===== Accès privilégié + triggers BEFORE TRUNCATE (2 tests : T23, T30) =====
+  -- ===== Accès privilégié + protection TRUNCATE (3 tests : T23, T30, T31) =====
   st := 'aucune erreur';
   BEGIN DELETE FROM public.companies WHERE id = cb;
   EXCEPTION WHEN OTHERS THEN st := SQLSTATE; END;
   IF st = 'FS001' THEN ok := ok + 1; report := report || E'\nOK  T23 suppression d''entreprise bloquée même hors API (' || st || ')';
   ELSE ko := ko + 1; report := report || E'\nKO  T23 suppression privilégiée : ' || st; END IF;
 
-  -- T30 : vérifie tgtype = 34 (BEFORE=2 | TRUNCATE=32, STATEMENT bit0=0, non-INSTEAD bit6=0), actif et fonction cible exacte
+  -- T30 : vérifie les 7 triggers BEFORE TRUNCATE (tgtype = 34), actifs et reliés aux bonnes fonctions.
   SELECT count(*) INTO n
   FROM pg_trigger t
   JOIN pg_class c ON c.oid = t.tgrelid
@@ -234,12 +234,28 @@ BEGIN
     AND t.tgenabled IN ('O', 'A')
     AND t.tgtype = 34
     AND (
-      (c.relname = 'companies' AND t.tgname = 'companies_no_truncate' AND p.proname = 'prevent_company_delete')
+      (c.relname = 'profiles' AND t.tgname = 'profiles_no_truncate' AND p.proname = 'prevent_truncate')
+      OR (c.relname = 'companies' AND t.tgname = 'companies_no_truncate' AND p.proname = 'prevent_company_delete')
       OR (c.relname = 'fiscal_years' AND t.tgname = 'fiscal_years_no_truncate' AND p.proname = 'prevent_truncate')
       OR (c.relname = 'activity_log' AND t.tgname = 'activity_log_no_truncate' AND p.proname = 'prevent_truncate')
+      OR (c.relname = 'balance_imports' AND t.tgname = 'balance_imports_no_truncate' AND p.proname = 'prevent_balance_import_delete')
+      OR (c.relname = 'balance_lines' AND t.tgname = 'balance_lines_no_truncate' AND p.proname = 'prevent_truncate')
+      OR (c.relname = 'balance_import_issues' AND t.tgname = 'balance_import_issues_no_truncate' AND p.proname = 'prevent_truncate')
     );
-  IF n = 3 THEN ok := ok + 1; report := report || E'\nOK  T30 3 triggers BEFORE TRUNCATE actifs et reliés aux bonnes fonctions';
-  ELSE ko := ko + 1; report := report || E'\nKO  T30 triggers BEFORE TRUNCATE valides : ' || n || '/3'; END IF;
+  IF n = 7 THEN ok := ok + 1; report := report || E'\nOK  T30 7 triggers BEFORE TRUNCATE actifs et reliés aux bonnes fonctions';
+  ELSE ko := ko + 1; report := report || E'\nKO  T30 triggers BEFORE TRUNCATE valides : ' || n || '/7'; END IF;
+
+  -- T31 : aucun rôle API ni rôle applicatif privilégié ne conserve TRUNCATE sur les tables métier.
+  SELECT count(*) INTO n
+  FROM (VALUES
+    ('public.profiles'), ('public.companies'), ('public.fiscal_years'),
+    ('public.activity_log'), ('public.balance_imports'),
+    ('public.balance_lines'), ('public.balance_import_issues')
+  ) AS tables(table_name)
+  CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) AS roles(role_name)
+  WHERE has_table_privilege(roles.role_name, tables.table_name, 'TRUNCATE');
+  IF n = 0 THEN ok := ok + 1; report := report || E'\nOK  T31 aucun privilège TRUNCATE sur les 7 tables métier';
+  ELSE ko := ko + 1; report := report || E'\nKO  T31 privilèges TRUNCATE encore présents : ' || n; END IF;
 
   RAISE EXCEPTION 'RAPPORT FISFIN 1 (annulé, aucune donnée conservée) : % réussis, % échoués%', ok, ko, report;
 END
