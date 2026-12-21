@@ -365,17 +365,17 @@ export function calculateFinancialIndicators(
   } else if (purchases <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
-    out.IND023 = result("IND023", (stocks / purchases) * 360, "calcule", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stock de clôture rapporté aux achats consommés, sur une convention de 360 jours.");
+    out.IND023 = result("IND023", (stocks / purchases) * 360, "calcule", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stock de clôture rapporté aux achats consommés sur une convention de 360 jours. Il s'agit d'une approximation fondée sur le solde de clôture, et non sur un stock moyen.");
   }
 
   out.IND024 = ratio("IND024", get(current, "V115"), get(current, "V310"), ["V115", "V310"], "positive");
-  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * 360, explanation: "Délai clients calculé sur une convention de 360 jours ; base CA HT documentée." };
+  if (out.IND024.value !== null) out.IND024 = { ...out.IND024, value: Number(out.IND024.value) * 360, explanation: "Délai clients estimé à partir du solde clients de clôture, du CA HT documenté et d'une convention de 360 jours. Une moyenne des soldes mensuels donne une mesure plus représentative." };
   out.IND025 = purchases === null
     ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés manquants.")
     : purchases <= 0
       ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
       : ratio("IND025", get(current, "V218"), purchases, ["V218", "V302", "V312", "V313", "V314", "V315"], "positive");
-  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * 360, explanation: "Délai fournisseurs calculé sur une convention de 360 jours." };
+  if (out.IND025.value !== null) out.IND025 = { ...out.IND025, value: Number(out.IND025.value) * 360, explanation: "Délai fournisseurs estimé à partir du solde fournisseurs de clôture et des achats consommés, sur une convention de 360 jours. Une moyenne des soldes mensuels donne une mesure plus représentative." };
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
     out.IND026 = result("IND026", Number(out.IND024.value), "a_verifier", ["IND024"], "Activité sans stock significatif : cycle réduit au seul délai clients.");
