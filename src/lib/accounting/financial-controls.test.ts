@@ -28,11 +28,11 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL020")?.status).toBe("non_applicable");
   });
 
-  it("ne présente pas un contrôle non calculable comme un déséquilibre avéré", () => {
+  it("ne qualifie pas un bilan de déséquilibré lorsque les postes nécessaires manquent", () => {
     const controls = evaluateFinancialControls({ variables: {} }, indicators);
     const balanceControl = controls.find((item) => item.id === "CTRL001");
     expect(balanceControl?.status).toBe("non_calculable");
-    expect(balanceControl?.message).toContain("données nécessaires sont absentes");
+    expect(balanceControl?.message).toContain("données nécessaires absentes");
     expect(balanceControl?.message).not.toContain("Bilan déséquilibré");
   });
 
@@ -44,16 +44,69 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL017")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL018")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL019")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL025")?.status).toBe("ok");
   });
 
-  it("signale un stock à solde créditeur sans masquer le montant", () => {
+  it("bloque un stock de marchandises créditeur (ex. compte 311) sans masquer le montant", () => {
     const controls = evaluateFinancialControls(
       { variables: { V111: -18_000_000, V112: 0, V113: 0 } },
       indicators,
     );
     const stockControl = controls.find((item) => item.id === "CTRL036");
     expect(stockControl?.status).toBe("ecart");
+    expect(stockControl?.severity).toBe("critique");
     expect(stockControl?.message).toContain("stocks de marchandises");
+  });
+
+  it("ne confond pas un solde d'ouverture avec le contrôle du stock de clôture", () => {
+    const controls = evaluateFinancialControls(
+      {
+        variables: { V111: 0, V112: 0, V113: 0 },
+        openingVariables: { V111: -1_000, V112: 0, V113: 0 },
+        openingBalancesComplete: true,
+      },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ok");
+  });
+
+  it("signale un sens anormal des soldes de trésorerie", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V120: -5_000, V223: 0 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+  });
+
+  it("signale les soldes clients créditeurs et fournisseurs débiteurs", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V115: -100, V218: -200 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL038")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL039")?.status).toBe("ecart");
+  });
+
+  it("ne simule pas le contrôle soustractif de CAF tant que la formule de référence est incomplète", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V401: 410, V342: 300, V326: 20, V332: 5, V324: 10, V329: 2, V337: 4, V335: 3 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL023")?.status).toBe("non_calculable");
+    expect(controls.find((item) => item.id === "CTRL023")?.message).toContain("méthode soustractive");
+  });
+
+  it("exclut les transferts de charges 781 de la valeur ajoutée et les inclut dans le résultat d'exploitation", () => {
+    const period: FinancialPeriod = {
+      variables: {
+        V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V325: 10,
+        V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
+        V321: 60, V322: 0, V323: 60, V324: 0, V326: 0, V327: 70,
+      },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
   });
 
   it("détecte les références orphelines et les cycles de dépendance", () => {
