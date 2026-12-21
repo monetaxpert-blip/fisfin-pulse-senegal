@@ -1,0 +1,598 @@
+import {
+  FINANCIAL_ENGINE_VERSION,
+  getFinancialIndicatorName,
+  getReadableFinancialFormula,
+  type FinancialIndicatorSet,
+  type FinancialValue,
+  type IndicatorId,
+} from "./financial-engine";
+import type { FinancialAlert, FinancialDiagnostic } from "./financial-insights";
+import type { FinancialControl } from "./financial-controls";
+
+export type IndicatorCategoryKey = "rentabilite" | "equilibre" | "liquidite" | "cycle" | "flux";
+
+export interface IndicatorCategoryMeta {
+  key: IndicatorCategoryKey;
+  label: string;
+  shortLabel: string;
+  description: string;
+  ids: IndicatorId[];
+}
+
+export const INDICATOR_CATEGORIES: IndicatorCategoryMeta[] = [
+  {
+    key: "rentabilite",
+    label: "Rentabilité & marges",
+    shortLabel: "Rentabilité",
+    description: "Croissance, marges d’exploitation, poids des charges et rentabilité des capitaux.",
+    ids: [
+      "IND001", "IND002", "IND003", "IND004", "IND005", "IND006",
+      "IND007", "IND008", "IND009", "IND010", "IND011",
+    ],
+  },
+  {
+    key: "equilibre",
+    label: "Équilibre & trésorerie",
+    shortLabel: "Équilibre",
+    description: "Autonomie financière, fonds de roulement (FRNG), besoin en fonds de roulement et trésorerie nette.",
+    ids: ["IND012", "IND013", "IND014", "IND015", "IND016", "IND017"],
+  },
+  {
+    key: "liquidite",
+    label: "Liquidité & solvabilité",
+    shortLabel: "Liquidité",
+    description: "Couverture des dettes à court terme, endettement financier et capacité de remboursement.",
+    ids: ["IND018", "IND019", "IND020", "IND021", "IND022"],
+  },
+  {
+    key: "cycle",
+    label: "Cycle d’exploitation",
+    shortLabel: "Cycle",
+    description: "Délais moyens de rotation des stocks, clients, fournisseurs et cycle de trésorerie.",
+    ids: ["IND023", "IND024", "IND025", "IND026", "IND027"],
+  },
+  {
+    key: "flux",
+    label: "Flux & autofinancement",
+    shortLabel: "Flux",
+    description: "Conversion du résultat en trésorerie, flux disponible et capacité d’autofinancement.",
+    ids: ["IND028", "IND029", "IND030"],
+  },
+];
+
+export interface DashboardIndicatorItem {
+  id: IndicatorId;
+  category: IndicatorCategoryKey;
+  name: string;
+  value: number | null;
+  unit: string;
+  status: string;
+  formula: string;
+  explanation: string;
+}
+
+export interface DashboardSigBar {
+  key: string;
+  name: string;
+  value: number;
+}
+
+export interface DashboardCycleBar {
+  key: IndicatorId;
+  name: string;
+  days: number;
+  kind: "actif" | "fournisseurs" | "net";
+}
+
+export interface DashboardImportRow {
+  id: string;
+  file_name: string;
+  status: string;
+  version: number;
+  is_reference: boolean;
+  period_start: string;
+  period_end: string;
+  validated_at: string | null;
+  summary: unknown;
+}
+
+export interface StoredDashboardSnapshot {
+  engineVersion: string;
+  durationMonths: number | null;
+  variables: Record<string, number>;
+  indicators: FinancialIndicatorSet;
+  alerts: FinancialAlert[];
+  diagnostics: FinancialDiagnostic[];
+  controls: FinancialControl[];
+  ready: boolean;
+  issues: string[];
+  comparisonStatus?: "compare" | "indisponible" | "version_precedente_incompatible" | "aucune_periode_comparable";
+  comparisonPeriodEnd?: string | null;
+}
+
+export interface DashboardEvolutionPoint {
+  periodEnd: string;
+  label: string;
+  fileName: string;
+  version: number;
+  revenue: number | null;
+  ebitda: number | null;
+  netIncome: number | null;
+  frng: number | null;
+  bfr: number | null;
+  netCash: number | null;
+}
+
+export interface DashboardSignalItem {
+  id: string;
+  kind: "diagnostic" | "alerte";
+  name: string;
+  severity: "critique" | "attention" | "info";
+  message: string;
+  recommendation?: string;
+}
+
+export interface DashboardDataSummary {
+  totalImports: number;
+  validatedCount: number;
+  pendingCount: number;
+  pendingDraftCount: number;
+  pendingAnalysisCount: number;
+  incompatibleHistoryCount: number;
+  latestValidated: DashboardImportRow | null;
+  latestSnapshot: StoredDashboardSnapshot | null;
+  evolution: DashboardEvolutionPoint[];
+  equilibriumBars: Array<{ name: string; value: number }>;
+  sigWaterfallBars: DashboardSigBar[];
+  cycleBars: DashboardCycleBar[];
+  liquidityBars: Array<{ name: string; value: number; unit: string; status: string }>;
+  indicatorsList: DashboardIndicatorItem[];
+  indicatorCoverage: {
+    calculable: number;
+    aVerifier: number;
+    indisponible: number;
+    total: number;
+  };
+  signals: DashboardSignalItem[];
+  signalCounts: {
+    total: number;
+    critique: number;
+    attention: number;
+    info: number;
+    diagnostic: number;
+    alerte: number;
+  };
+  controlsSummary: {
+    ok: number;
+    ecart: number;
+    nonCalculable: number;
+    critiqueEcart: number;
+  };
+  comparisonSummary: string;
+  highlights: Array<{
+    key: string;
+    label: string;
+    value: number | null;
+    unit: string;
+    status: string;
+    explanation: string;
+    variation: number | null;
+    variationUnit: "%" | null;
+  }>;
+}
+
+const SEVERITY_RANK: Record<string, number> = {
+  critique: 0,
+  attention: 1,
+  info: 2,
+};
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+export function formatShortPeriodLabel(periodEnd: string): string {
+  const parsed = new Date(`${periodEnd}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) return periodEnd;
+  return parsed.toLocaleDateString("fr-FR", {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+export function readDashboardSnapshot(summary: unknown): StoredDashboardSnapshot | null {
+  if (!summary || typeof summary !== "object") return null;
+  const candidate = (summary as Record<string, unknown>)["financialSnapshot"];
+  if (!candidate || typeof candidate !== "object") return null;
+  const snap = candidate as Partial<StoredDashboardSnapshot>;
+  if (
+    snap.engineVersion !== FINANCIAL_ENGINE_VERSION ||
+    !snap.variables ||
+    !snap.indicators ||
+    typeof snap.ready !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    engineVersion: snap.engineVersion,
+    durationMonths: finiteOrNull(snap.durationMonths),
+    variables: snap.variables,
+    indicators: snap.indicators,
+    alerts: Array.isArray(snap.alerts) ? snap.alerts : [],
+    diagnostics: Array.isArray(snap.diagnostics) ? snap.diagnostics : [],
+    controls: Array.isArray(snap.controls) ? snap.controls : [],
+    ready: snap.ready,
+    issues: Array.isArray(snap.issues) ? snap.issues : [],
+    ...(snap.comparisonStatus ? { comparisonStatus: snap.comparisonStatus } : {}),
+    comparisonPeriodEnd: snap.comparisonPeriodEnd ?? null,
+  };
+}
+
+export function financialStatusLabel(status: string | undefined): string {
+  const labels: Record<string, string> = {
+    calcule: "Calculé",
+    a_verifier: "À vérifier",
+    non_calculable: "Non calculable",
+    non_applicable: "Non applicable",
+    non_pertinent: "Non pertinent",
+    ok: "Conforme",
+    ecart: "Écart détecté",
+  };
+  return status ? labels[status] ?? status.replaceAll("_", " ") : "Indisponible";
+}
+
+export function severityLabel(severity: string | undefined): string {
+  const labels: Record<string, string> = {
+    critique: "Critique",
+    bloquant: "Bloquant",
+    attention: "Attention",
+    a_verifier: "À vérifier",
+    info: "Information",
+  };
+  return severity ? labels[severity] ?? severity.replaceAll("_", " ") : "Information";
+}
+
+export function formatDashboardMetric(value: number | null, unit: string, currencyLabel = "FCFA"): string {
+  if (value === null || !Number.isFinite(value)) return "Non calculable";
+  const formatted = value.toLocaleString("fr-FR", { maximumFractionDigits: unit === "FCFA" ? 0 : 2 });
+  if (unit === "FCFA") return `${formatted} ${currencyLabel}`;
+  if (unit === "%") return `${formatted} %`;
+  if (unit === "x") return `${formatted} x`;
+  if (unit === "jours") return `${formatted} jours`;
+  if (unit === "années") return `${formatted} ans`;
+  return formatted;
+}
+
+export function formatCompactCurrency(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000_000) {
+    return `${(value / 1_000_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Md`;
+  }
+  if (abs >= 1_000_000) {
+    return `${(value / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M`;
+  }
+  if (abs >= 1_000) {
+    return `${(value / 1_000).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} k`;
+  }
+  return value.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+}
+
+function variationValue(indicator: FinancialValue | undefined): number | null {
+  if (!indicator || indicator.status !== "calcule") return null;
+  return finiteOrNull(indicator.value);
+}
+
+/**
+ * Construit toutes les métriques du cockpit à partir des imports réels de la base.
+ * Ne génère jamais de chiffre fictif : toute donnée absente ou incompatible reste null.
+ */
+export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardDataSummary {
+  const validatedRefs = rows
+    .filter((row) => row.status === "valide" && row.is_reference)
+    .sort((a, b) => a.period_end.localeCompare(b.period_end));
+
+  const pendingDraftCount = rows.filter((row) => row.status === "brouillon").length;
+  const pendingAnalysisCount = rows.filter((row) => row.status === "analyse").length;
+  const validatedCount = rows.filter((row) => row.status === "valide").length;
+
+  const latestValidated = validatedRefs[validatedRefs.length - 1] ?? null;
+  const latestSnapshot = latestValidated ? readDashboardSnapshot(latestValidated.summary) : null;
+
+  let incompatibleHistoryCount = 0;
+  const evolution: DashboardEvolutionPoint[] = [];
+
+  for (const row of validatedRefs) {
+    const snap = readDashboardSnapshot(row.summary);
+    if (!snap || !snap.ready) {
+      incompatibleHistoryCount += 1;
+      continue;
+    }
+    evolution.push({
+      periodEnd: row.period_end,
+      label: formatShortPeriodLabel(row.period_end),
+      fileName: row.file_name,
+      version: row.version,
+      revenue: finiteOrNull(snap.variables["V310"]),
+      ebitda: finiteOrNull(snap.variables["V323"]),
+      netIncome: finiteOrNull(snap.variables["V342"]),
+      frng: finiteOrNull(snap.indicators.IND013?.value),
+      bfr: finiteOrNull(snap.indicators.IND016?.value),
+      netCash: finiteOrNull(snap.indicators.IND017?.value),
+    });
+  }
+
+  const readySnapshot = latestSnapshot?.ready ? latestSnapshot : null;
+
+  const equilibriumBars: Array<{ name: string; value: number }> = [];
+  if (readySnapshot) {
+    const frng = finiteOrNull(readySnapshot.indicators.IND013?.value);
+    const bfr = finiteOrNull(readySnapshot.indicators.IND016?.value);
+    const tn = finiteOrNull(readySnapshot.indicators.IND017?.value);
+    if (frng !== null) equilibriumBars.push({ name: "FRNG", value: frng });
+    if (bfr !== null) equilibriumBars.push({ name: "BFR global", value: bfr });
+    if (tn !== null) equilibriumBars.push({ name: "Trésorerie nette", value: tn });
+  }
+
+  const sigWaterfallBars: DashboardSigBar[] = [];
+  if (readySnapshot) {
+    const sigDefs: Array<{ key: string; name: string }> = [
+      { key: "V310", name: "CA" },
+      { key: "V321", name: "VA" },
+      { key: "V323", name: "EBE" },
+      { key: "V327", name: "REX" },
+      { key: "V342", name: "Résultat net" },
+    ];
+    for (const def of sigDefs) {
+      const val = finiteOrNull(readySnapshot.variables[def.key]);
+      if (val !== null) {
+        sigWaterfallBars.push({ key: def.key, name: def.name, value: val });
+      }
+    }
+  }
+
+  const cycleBars: DashboardCycleBar[] = [];
+  if (readySnapshot) {
+    const cycleDefs: Array<{ key: IndicatorId; name: string; kind: DashboardCycleBar["kind"] }> = [
+      { key: "IND023", name: "Stocks", kind: "actif" },
+      { key: "IND024", name: "Clients", kind: "actif" },
+      { key: "IND025", name: "Fournisseurs", kind: "fournisseurs" },
+      { key: "IND027", name: "Cycle net", kind: "net" },
+    ];
+    for (const def of cycleDefs) {
+      const val = finiteOrNull(readySnapshot.indicators[def.key]?.value);
+      if (val !== null) {
+        cycleBars.push({ key: def.key, name: def.name, days: val, kind: def.kind });
+      }
+    }
+  }
+
+  const indicatorsList: DashboardIndicatorItem[] = [];
+  const indicatorCoverage = { calculable: 0, aVerifier: 0, indisponible: 0, total: 30 };
+  if (readySnapshot) {
+    for (const category of INDICATOR_CATEGORIES) {
+      for (const id of category.ids) {
+        const ind = readySnapshot.indicators[id];
+        const status = ind?.status ?? "non_calculable";
+        if (status === "calcule") {
+          indicatorCoverage.calculable += 1;
+        } else if (status === "a_verifier") {
+          indicatorCoverage.aVerifier += 1;
+        } else {
+          indicatorCoverage.indisponible += 1;
+        }
+        indicatorsList.push({
+          id,
+          category: category.key,
+          name: getFinancialIndicatorName(id),
+          value: finiteOrNull(ind?.value),
+          unit: ind?.unit ?? "%",
+          status,
+          formula: getReadableFinancialFormula(id),
+          explanation: ind?.explanation || "Indicateur calculé selon le référentiel SYSCOHADA.",
+        });
+      }
+    }
+  }
+
+  const liquidityBars: Array<{ name: string; value: number; unit: string; status: string }> = [];
+  if (readySnapshot) {
+    const defs: Array<{ key: "IND018" | "IND019" | "IND020"; name: string }> = [
+      { key: "IND018", name: "Générale" },
+      { key: "IND019", name: "Réduite" },
+      { key: "IND020", name: "Immédiate" },
+    ];
+    for (const def of defs) {
+      const ind = readySnapshot.indicators[def.key];
+      const val = finiteOrNull(ind?.value);
+      if (val !== null) {
+        liquidityBars.push({ name: def.name, value: val, unit: ind.unit, status: ind.status });
+      }
+    }
+  }
+
+  const signals: DashboardSignalItem[] = [];
+  if (readySnapshot) {
+    for (const diag of readySnapshot.diagnostics) {
+      signals.push({
+        id: diag.id,
+        kind: "diagnostic",
+        name: diag.name,
+        severity: diag.severity,
+        message: diag.message,
+        recommendation: diag.recommendation,
+      });
+    }
+    for (const alert of readySnapshot.alerts) {
+      signals.push({
+        id: alert.id,
+        kind: "alerte",
+        name: alert.name,
+        severity: alert.severity,
+        message: alert.message,
+        ...("recommendation" in alert && typeof alert.recommendation === "string"
+          ? { recommendation: alert.recommendation }
+          : {}),
+      });
+    }
+    signals.sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9));
+  }
+
+  const signalCounts = {
+    total: signals.length,
+    critique: signals.filter((s) => s.severity === "critique").length,
+    attention: signals.filter((s) => s.severity === "attention").length,
+    info: signals.filter((s) => s.severity === "info").length,
+    diagnostic: signals.filter((s) => s.kind === "diagnostic").length,
+    alerte: signals.filter((s) => s.kind === "alerte").length,
+  };
+
+  const controls = readySnapshot?.controls ?? [];
+  const controlsSummary = {
+    ok: controls.filter((c) => c.status === "ok").length,
+    ecart: controls.filter((c) => c.status === "ecart").length,
+    nonCalculable: controls.filter((c) => c.status === "non_calculable").length,
+    critiqueEcart: controls.filter((c) => c.status === "ecart" && c.severity === "critique").length,
+  };
+
+  let comparisonSummary = "Aucune période antérieure comparable n’est disponible pour cet exercice.";
+  if (readySnapshot?.comparisonStatus === "compare" && readySnapshot.comparisonPeriodEnd) {
+    const compDate = new Date(`${readySnapshot.comparisonPeriodEnd}T00:00:00.000Z`).toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    comparisonSummary = `Variations calculées par rapport à la période de référence arrêtée au ${compDate}.`;
+  } else if (readySnapshot?.comparisonStatus === "version_precedente_incompatible") {
+    comparisonSummary = "Une période antérieure existe, mais elle utilise une ancienne version du moteur financier.";
+  } else if (readySnapshot?.comparisonStatus === "indisponible") {
+    comparisonSummary = "La comparaison avec la période précédente est temporairement indisponible.";
+  }
+
+  const highlights: DashboardDataSummary["highlights"] = [];
+  if (readySnapshot) {
+    const revenue = finiteOrNull(readySnapshot.variables["V310"]);
+    const netIncome = finiteOrNull(readySnapshot.variables["V342"]);
+    const ind001 = variationValue(readySnapshot.indicators.IND001);
+    const ind008 = readySnapshot.indicators.IND008;
+    const ind012 = readySnapshot.indicators.IND012;
+    const ind013 = readySnapshot.indicators.IND013;
+    const ind016 = readySnapshot.indicators.IND016;
+    const ind017 = readySnapshot.indicators.IND017;
+    const ind018 = readySnapshot.indicators.IND018;
+
+    const cleanExplanation = (ind: FinancialValue | undefined, fallback: string) => {
+      const text = ind?.explanation?.trim();
+      if (!text || text === "Calcul effectué selon la formule du référentiel.") return fallback;
+      return text;
+    };
+
+    highlights.push(
+      {
+        key: "V310",
+        label: "Chiffre d'affaires",
+        value: revenue,
+        unit: "FCFA",
+        status: revenue !== null ? "calcule" : "non_calculable",
+        explanation: "Ventes de marchandises, production vendue, travaux et produits accessoires.",
+        variation: ind001,
+        variationUnit: ind001 !== null ? "%" : null,
+      },
+      {
+        key: "V342",
+        label: "Résultat net",
+        value: netIncome,
+        unit: "FCFA",
+        status: netIncome !== null ? "calcule" : "non_calculable",
+        explanation: "Résultat final de la période après charges financières, HAO et impôts.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND008",
+        label: "Taux de marge nette",
+        value: finiteOrNull(ind008?.value),
+        unit: ind008?.unit ?? "%",
+        status: ind008?.status ?? "non_calculable",
+        explanation: cleanExplanation(ind008, "Résultat net rapporté au chiffre d'affaires."),
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND012",
+        label: "Autonomie financière",
+        value: finiteOrNull(ind012?.value),
+        unit: ind012?.unit ?? "%",
+        status: ind012?.status ?? "non_calculable",
+        explanation: cleanExplanation(ind012, "Part des capitaux propres dans le total du passif."),
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND013",
+        label: "Fonds de roulement (FRNG)",
+        value: finiteOrNull(ind013?.value),
+        unit: ind013?.unit ?? "FCFA",
+        status: ind013?.status ?? "non_calculable",
+        explanation: "Ressources stables − emplois stables.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND016",
+        label: "Besoin en fonds de roulement",
+        value: finiteOrNull(ind016?.value),
+        unit: ind016?.unit ?? "FCFA",
+        status: ind016?.status ?? "non_calculable",
+        explanation: "BFR d'exploitation + BFR hors activités ordinaires.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND017",
+        label: "Trésorerie nette",
+        value: finiteOrNull(ind017?.value),
+        unit: ind017?.unit ?? "FCFA",
+        status: ind017?.status ?? "non_calculable",
+        explanation: "Trésorerie-actif − trésorerie-passif.",
+        variation: null,
+        variationUnit: null,
+      },
+      {
+        key: "IND018",
+        label: "Liquidité générale",
+        value: finiteOrNull(ind018?.value),
+        unit: ind018?.unit ?? "x",
+        status: ind018?.status ?? "non_calculable",
+        explanation: cleanExplanation(ind018, "Capacité des actifs courants à couvrir les dettes à court terme."),
+        variation: null,
+        variationUnit: null,
+      },
+    );
+  }
+
+  return {
+    totalImports: rows.length,
+    validatedCount,
+    pendingCount: pendingDraftCount + pendingAnalysisCount,
+    pendingDraftCount,
+    pendingAnalysisCount,
+    incompatibleHistoryCount,
+    latestValidated,
+    latestSnapshot,
+    evolution,
+    equilibriumBars,
+    sigWaterfallBars,
+    cycleBars,
+    liquidityBars,
+    indicatorsList,
+    indicatorCoverage,
+    signals,
+    signalCounts,
+    controlsSummary,
+    comparisonSummary,
+    highlights,
+  };
+}
