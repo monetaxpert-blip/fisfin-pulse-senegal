@@ -41,6 +41,7 @@ const processSchema = z.object({
   periodType: z.literal("periodique"),
   periodMonths: z.number().int().min(1).max(12),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
+  completenessConfirmed: z.boolean().default(false),
 });
 
 async function sha256(bytes: Uint8Array): Promise<string> {
@@ -291,6 +292,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
+      completenessConfirmed: data.completenessConfirmed,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
     const openingVariables = { ...aggregation.openingVariables };
