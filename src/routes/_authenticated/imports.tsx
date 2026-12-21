@@ -9,7 +9,7 @@ import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace";
 import { validateBalanceControls } from "@/lib/accounting/balance-validation";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, getObsoleteSyscohadaMappingCorrection, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
@@ -293,10 +293,6 @@ function BalanceImportPage() {
     const next = { ...assignments };
     let applied = 0;
     let correctedLegacy = 0;
-    const obsoleteMappings: Record<string, string> = {
-      "758:V336": "V320",
-      "781:V324": "V325",
-    };
     for (const line of result.lines) {
       if (excludedRows.includes(line.source_row)) continue;
       const suggestion = suggestSyscohadaVariable(line);
@@ -304,11 +300,7 @@ function BalanceImportPage() {
       if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé") continue;
       const existing = next[line.source_row];
       if (existing) {
-        const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
-          (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
-            line.account_number.startsWith("781") && existing === "V324" ? "V325" :
-            line.account_number.startsWith("759") && existing === "V324" ? "V320" :
-            line.account_number.startsWith("779") && existing === "V329" ? "V328" : undefined);
+        const correction = getObsoleteSyscohadaMappingCorrection(line.account_number, existing);
         if (correction === candidate.id) {
           next[line.source_row] = candidate.id;
           correctedLegacy += 1;
