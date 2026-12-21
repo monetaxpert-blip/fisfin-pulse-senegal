@@ -117,22 +117,32 @@ function Dashboard() {
       }
       setLoading(true);
       setLoadError(null);
-      const { data, error } = await supabase
-        .from("balance_imports")
-        .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary")
-        .eq("company_id", companyId)
-        .eq("fiscal_year_id", fiscalYearId)
-        .in("status", ["brouillon", "analyse", "valide"])
-        .order("period_end", { ascending: false })
-        .limit(100);
-      if (!active) return;
-      if (error) {
-        setImportRows([]);
-        setLoadError("La synthèse financière n’a pas pu être chargée.");
-        setLoading(false);
-        return;
+      const pageSize = 500;
+      const allRows: DashboardImportRow[] = [];
+      let offset = 0;
+      while (active) {
+        const { data, error } = await supabase
+          .from("balance_imports")
+          .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary")
+          .eq("company_id", companyId)
+          .eq("fiscal_year_id", fiscalYearId)
+          .in("status", ["brouillon", "analyse", "valide"])
+          .order("period_end", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (!active) return;
+        if (error) {
+          setImportRows([]);
+          setLoadError("La synthèse financière n’a pas pu être chargée.");
+          setLoading(false);
+          return;
+        }
+        const page = (data ?? []) as DashboardImportRow[];
+        allRows.push(...page);
+        if (page.length < pageSize) break;
+        offset += pageSize;
       }
-      setImportRows((data ?? []) as DashboardImportRow[]);
+      if (!active) return;
+      setImportRows(allRows);
       setLoading(false);
     }
     void loadDashboardData();
@@ -454,13 +464,18 @@ function Dashboard() {
                 action={
                   summary.evolution.length >= 2 ? (
                     <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-                      {summary.evolution.length} périodes
+                      {summary.evolution.filter((point) => !point.isMissingPeriod).length} périodes observées
                     </span>
                   ) : undefined
                 }
               >
                 {summary.evolution.length >= 2 ? (
                   <div className="space-y-4">
+                    {summary.evolution.some((point) => point.isMissingPeriod) && (
+                      <p className="text-xs leading-5 text-warning">
+                        Certains mois ne disposent pas de balance validée. Les interruptions du graphique signalent ces périodes sans inventer de valeurs.
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-1.5 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="Séries d’évolution">
                       {(
                         [
@@ -529,7 +544,7 @@ function Dashboard() {
                                 stroke="#123fc4"
                                 strokeWidth={2}
                                 fill="url(#fisfinPrimaryFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                               <Area
                                 type="monotone"
@@ -538,7 +553,7 @@ function Dashboard() {
                                 stroke="#16a765"
                                 strokeWidth={2}
                                 fill="url(#fisfinSuccessFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                             </>
                           )}
@@ -551,7 +566,7 @@ function Dashboard() {
                                 stroke="#123fc4"
                                 strokeWidth={2}
                                 fill="url(#fisfinPrimaryFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                               <Area
                                 type="monotone"
@@ -560,7 +575,7 @@ function Dashboard() {
                                 stroke="#16a765"
                                 strokeWidth={2}
                                 fill="url(#fisfinSuccessFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                             </>
                           )}
@@ -573,7 +588,7 @@ function Dashboard() {
                                 stroke="#123fc4"
                                 strokeWidth={2}
                                 fill="url(#fisfinPrimaryFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                               <Area
                                 type="monotone"
@@ -582,7 +597,7 @@ function Dashboard() {
                                 stroke="#3023c8"
                                 strokeWidth={2}
                                 fill="url(#fisfinIndigoFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                               <Area
                                 type="monotone"
@@ -591,7 +606,7 @@ function Dashboard() {
                                 stroke="#16a765"
                                 strokeWidth={2}
                                 fill="url(#fisfinSuccessFill)"
-                                connectNulls
+                                connectNulls={false}
                               />
                             </>
                           )}
@@ -622,19 +637,22 @@ function Dashboard() {
               </Panel>
 
               <Panel
-                title="Cascade de rentabilité (SIG)"
+                title="Soldes intermédiaires de gestion (SIG)"
                 icon={<BarChart3 className="h-[18px] w-[18px]" />}
                 action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">{currencyLabel}</span>}
               >
-                {summary.sigWaterfallBars.length === 0 ? (
+                {summary.sigBars.length === 0 ? (
                   <p className="py-12 text-center text-sm text-muted-foreground">
                     Les soldes intermédiaires de gestion ne sont pas calculables sur cette période.
                   </p>
                 ) : (
                   <div className="space-y-3">
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      Chaque barre présente un solde distinct du compte de résultat. Les soldes ne sont pas additionnés entre eux.
+                    </p>
                     <div className="h-64 w-full min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={summary.sigWaterfallBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
+                        <BarChart data={summary.sigBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
                           <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
                           <YAxis
@@ -650,7 +668,7 @@ function Dashboard() {
                             contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
                           />
                           <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
-                            {summary.sigWaterfallBars.map((entry) => (
+                            {summary.sigBars.map((entry) => (
                               <Cell
                                 key={entry.key}
                                 fill={
@@ -671,7 +689,7 @@ function Dashboard() {
                       </ResponsiveContainer>
                     </div>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 pt-3 sm:grid-cols-5">
-                      {summary.sigWaterfallBars.map((bar) => (
+                      {summary.sigBars.map((bar) => (
                         <div key={bar.key} className="min-w-0">
                           <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{bar.name}</p>
                           <p
