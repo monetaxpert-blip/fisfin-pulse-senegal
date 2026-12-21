@@ -12,6 +12,7 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { severityLabel } from "@/lib/accounting/dashboard-metrics";
+import { buildDynamicAnalysis, buildHorizontalAnalysis, buildVerticalAnalysis, findComparableHistoryPoint } from "@/lib/accounting/financial-analysis-methods";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 import { sanitizeSpreadsheetCell } from "@/lib/validation";
 
@@ -41,6 +42,7 @@ interface AnalysisHistoryPoint {
   version: number;
   periodStart: string;
   periodEnd: string;
+  periodType: "annuelle" | "cumulee" | "periodique";
   variables: Record<string, number>;
   indicators: FinancialIndicatorSet;
 }
@@ -68,6 +70,7 @@ interface SavedAnalysis {
   validatedAt: string | null;
   periodStart: string;
   periodEnd: string;
+  periodType: "annuelle" | "cumulee" | "periodique";
   durationMonths: number | null;
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
@@ -345,6 +348,7 @@ function FinancialAnalysisPage() {
           version: item.version,
           periodStart: item.period_start,
           periodEnd: item.period_end,
+          periodType: "periodique",
           variables: snapshot.variables,
           indicators: snapshot.indicators,
         }];
@@ -359,6 +363,7 @@ function FinancialAnalysisPage() {
             version: imported.version,
             periodStart: imported.period_start,
             periodEnd: imported.period_end,
+            periodType: "periodique",
             variables: latestSnapshot.variables,
             indicators: latestSnapshot.indicators,
           },
@@ -370,6 +375,7 @@ function FinancialAnalysisPage() {
             validatedAt: imported.validated_at,
             periodStart: imported.period_start,
             periodEnd: imported.period_end,
+            periodType: "periodique",
             durationMonths: latestSnapshot.durationMonths,
             indicators: latestSnapshot.indicators,
             alerts: latestSnapshot.alerts,
@@ -509,6 +515,7 @@ function FinancialAnalysisPage() {
           validatedAt: imported.validated_at,
           periodStart: imported.period_start,
           periodEnd: imported.period_end,
+          periodType,
           durationMonths: aggregation.durationMonths,
           indicators,
           alerts,
@@ -526,6 +533,7 @@ function FinancialAnalysisPage() {
               version: imported.version,
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
+              periodType,
               variables: derived.variables,
               indicators,
             },
@@ -564,6 +572,12 @@ function FinancialAnalysisPage() {
       </Panel>
     </div>;
   }
+
+  const previousComparable = findComparableHistoryPoint(analysis.history, analysis, 1);
+  const previous2Comparable = findComparableHistoryPoint(analysis.history, analysis, 2);
+  const horizontalRows = buildHorizontalAnalysis(analysis, previousComparable);
+  const verticalRows = buildVerticalAnalysis(analysis);
+  const dynamicRows = buildDynamicAnalysis(analysis, previousComparable, previous2Comparable);
 
   return (
     <div className="space-y-6">
@@ -621,6 +635,89 @@ function FinancialAnalysisPage() {
             </Panel>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="horizontal-analysis-title" className="space-y-3">
+        <div>
+          <h2 id="horizontal-analysis-title" className="text-base font-semibold text-navy">Évolution par rapport à l’exercice précédent</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Comparaison avec le même mois de l’exercice précédent, jamais avec le mois immédiatement précédent.</p>
+        </div>
+        {previousComparable ? (
+          <Panel>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] text-sm">
+                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Poste</th><th className="py-2 pr-3 text-right">Période actuelle</th><th className="py-2 pr-3 text-right">Période N-1</th><th className="py-2 pr-3 text-right">Variation</th><th className="py-2 text-right">Évolution</th></tr></thead>
+                <tbody>
+                  {horizontalRows.filter((row) => row.currentValue !== null || row.previousValue !== null).map((row) => (
+                    <tr key={row.id} className="border-b last:border-0">
+                      <td className="py-2 pr-3 font-medium">{row.label}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.currentValue, "FCFA")}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.previousValue, "FCFA")}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.absoluteChange, "FCFA")}</td>
+                      <td className="py-2 text-right tabular-nums">{row.relativeChange === null ? "—" : row.relativeChange.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " %"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        ) : (
+          <Panel><p className="text-sm text-muted-foreground">La comparaison annuelle apparaîtra dès qu’une balance validée du même mois de l’exercice précédent sera disponible.</p></Panel>
+        )}
+      </section>
+
+      <section aria-labelledby="vertical-analysis-title" className="space-y-3">
+        <div>
+          <h2 id="vertical-analysis-title" className="text-base font-semibold text-navy">Structure financière</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Poids des principaux postes par rapport au chiffre d’affaires ou au total de l’actif/passif.</p>
+        </div>
+        <Panel>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-sm">
+              <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Poste</th><th className="py-2 pr-3 text-right">Montant</th><th className="py-2 pr-3">Base</th><th className="py-2 text-right">Poids</th></tr></thead>
+              <tbody>
+                {verticalRows.filter((row) => row.value !== null && row.percentage !== null).map((row) => (
+                  <tr key={row.id} className="border-b last:border-0">
+                    <td className="py-2 pr-3 font-medium">{row.label}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.value, "FCFA")}</td>
+                    <td className="py-2 pr-3 text-xs text-muted-foreground">{row.baseLabel}</td>
+                    <td className="py-2 text-right tabular-nums">{row.percentage?.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {verticalRows.every((row) => row.value === null || row.percentage === null) && <p className="py-3 text-sm text-muted-foreground">Les postes nécessaires à l’analyse de structure ne sont pas encore tous disponibles.</p>}
+          </div>
+        </Panel>
+      </section>
+
+      <section aria-labelledby="dynamic-analysis-title" className="space-y-3">
+        <div>
+          <h2 id="dynamic-analysis-title" className="text-base font-semibold text-navy">Tendance sur trois exercices comparables</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Lecture de l’accélération ou du ralentissement de l’activité sur trois périodes équivalentes.</p>
+        </div>
+        {previous2Comparable ? (
+          <Panel>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3">Poste</th><th className="py-2 pr-3 text-right">N</th><th className="py-2 pr-3 text-right">N-1</th><th className="py-2 pr-3 text-right">N-2</th><th className="py-2 text-right">Tendance</th></tr></thead>
+                <tbody>
+                  {dynamicRows.map((row) => (
+                    <tr key={row.id} className="border-b last:border-0">
+                      <td className="py-2 pr-3 font-medium">{row.label}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.currentValue, "FCFA")}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.previousValue, "FCFA")}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatFinancialValue(row.previous2Value, "FCFA")}</td>
+                      <td className="py-2 text-right">{row.trend}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        ) : (
+          <Panel><p className="text-sm text-muted-foreground">L’analyse dynamique sera disponible après l’enregistrement de trois périodes mensuelles comparables sur des exercices successifs.</p></Panel>
+        )}
       </section>
 
       <section aria-labelledby="financial-snapshot-title" className="space-y-3">
