@@ -42,8 +42,8 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "105", "Primes liées au capital")).suggestedVariableId).toBe("V203");
   });
 
-  it("classe les écarts de réévaluation 106 en V204", () => {
-    expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+  it("classe les réserves 106 en V205", () => {
+    expect(suggestSyscohadaVariable(line(2, "106", "Réserves")).suggestedVariableId).toBe("V205");
   });
 
   it("classe les produits divers 758 parmi les autres produits des activités ordinaires, jamais en HAO", () => {
