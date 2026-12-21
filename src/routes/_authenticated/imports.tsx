@@ -444,7 +444,8 @@ function BalanceImportPage() {
         .eq("id", importId)
         .eq("company_id", ws.activeCompany?.id ?? "")
         .single();
-      if (importError || !storedImport) throw new Error("Impossible de relire les paramètres de cet import : " + dbErrorMessage(importError));
+      if (importError) throw new Error("Impossible de relire les paramètres de cet import : " + dbErrorMessage(importError));
+      if (!storedImport) throw new Error("Cet import est introuvable dans l’entreprise active.");
 
       setPersistedImportId(importId);
       setPersistedStatus(storedImport.status);
