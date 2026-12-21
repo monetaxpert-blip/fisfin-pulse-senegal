@@ -319,6 +319,18 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe(variableId);
   });
 
+  it("explique les affectations nettes des comptes correcteurs 2844 et 491", () => {
+    const depreciation = suggestSyscohadaVariable(line(2, "2844", "Amortissements du matériel et outillage"));
+    expect(depreciation.suggestedVariableId).toBe("V105");
+    expect(depreciation.candidates[0]?.confidence).toBe("Élevé");
+    expect(depreciation.reason).toContain("valeur nette comptable");
+
+    const impairment = suggestSyscohadaVariable(line(3, "491", "Dépréciations des comptes clients"));
+    expect(impairment.suggestedVariableId).toBe("V115");
+    expect(impairment.candidates[0]?.confidence).toBe("Élevé");
+    expect(impairment.reason).toContain("valeur nette");
+  });
+
   it("demande une confirmation lorsque le sous-compte d'amortissement et le libellé se contredisent", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "2813", "Amortissements constructions"));
     expect(suggestion.status).toBe("ambigue");
