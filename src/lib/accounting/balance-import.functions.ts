@@ -89,6 +89,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const expectedEnd = monthEnd.toISOString().slice(0, 10) > fiscalYear.end_date
       ? fiscalYear.end_date
       : monthEnd.toISOString().slice(0, 10);
+    if (expectedStart > fiscalYear.end_date || expectedEnd < expectedStart) {
+      throw new Error("Le mois sélectionné se situe en dehors de l'exercice comptable.");
+    }
     if (visibleImport.period_start !== expectedStart || visibleImport.period_end !== expectedEnd) {
       throw new Error("Le mois sélectionné ne correspond pas aux dates enregistrées. Reprenez l'import et vérifiez le mois de la période.");
     }
