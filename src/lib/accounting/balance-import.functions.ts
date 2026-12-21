@@ -44,6 +44,14 @@ const processSchema = z.object({
   completenessConfirmed: z.boolean().default(false),
 });
 
+function shiftIsoDateByYears(value: string, years: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + years);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -315,7 +323,6 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       .from("balance_imports")
       .select("id, period_start, period_end, balance_type, amount_basis, column_mapping, summary")
       .eq("company_id", visibleImport.company_id)
-      .eq("fiscal_year_id", visibleImport.fiscal_year_id)
       .eq("balance_type", "mensuelle")
       .eq("amount_basis", "periodique")
       .eq("status", "valide")
@@ -339,7 +346,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       const previousDay = new Date(`${visibleImport.period_start}T00:00:00.000Z`);
       previousDay.setUTCDate(previousDay.getUTCDate() - 1);
       const immediatelyPreviousMonthEnd = previousDay.toISOString().slice(0, 10);
-      return item.period_end === immediatelyPreviousMonthEnd && previousDuration === currentDuration;
+      const expectedPreviousStart = shiftIsoDateByYears(visibleImport.period_start, -1);
+      const expectedPreviousEnd = shiftIsoDateByYears(visibleImport.period_end, -1);
+      return item.period_start === expectedPreviousStart
+        && item.period_end === expectedPreviousEnd
+        && previousDuration === currentDuration;
     });
 
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
