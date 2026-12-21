@@ -219,6 +219,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.highlights.find((item) => item.key === "IND016")?.value).not.toBeNull();
     expect(summary.highlights.find((item) => item.key === "IND013")?.value).toBeNull();
     expect(summary.highlights.find((item) => item.key === "IND012")?.value).toBeNull();
+    expect(summary.highlights.find((item) => item.key === "V310")?.variation).toBeNull();
     expect(summary.cycleBars).toEqual([]);
   });
 
