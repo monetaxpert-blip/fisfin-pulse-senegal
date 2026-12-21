@@ -84,6 +84,15 @@ interface SavedAnalysis {
   isUnvalidatedPreview: boolean;
 }
 
+const performanceCards: Array<{ id: "V310" | "V321" | "V323" | "V327" | "V342" | "V401"; label: string; description: string }> = [
+  { id: "V310", label: "Chiffre d’affaires", description: "Activité commerciale et production vendue sur le mois." },
+  { id: "V321", label: "Valeur ajoutée", description: "Richesse créée par l’entreprise." },
+  { id: "V323", label: "Excédent brut d’exploitation", description: "Performance opérationnelle avant amortissements." },
+  { id: "V327", label: "Résultat d’exploitation", description: "Résultat issu de l’activité opérationnelle." },
+  { id: "V342", label: "Résultat net", description: "Résultat de la période après les charges et produits." },
+  { id: "V401", label: "Capacité d’autofinancement", description: "Ressource interne générée par l’activité." },
+];
+
 const indicatorCards: Array<{ id: keyof FinancialIndicatorSet; label: string; description: string }> = [
   { id: "IND008", label: "Taux de marge nette", description: "Résultat net rapporté au chiffre d’affaires" },
   { id: "IND010", label: "Taux de rentabilité financière", description: "Résultat net / capitaux propres" },
@@ -570,6 +579,24 @@ function FinancialAnalysisPage() {
         {analysis.issues.map((issue, index) => <p key={index} className="mt-2 text-xs text-amber-700">{issue}</p>)}
         <Button asChild variant="outline" className="mt-4"><Link to="/imports">Revoir l’import</Link></Button>
       </Panel>}
+
+      <section aria-labelledby="financial-performance-title" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="financial-performance-title" className="text-base font-semibold text-navy">Performance de la période</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Les principaux résultats issus des mouvements comptables du mois.</p>
+          </div>
+        </div>
+        <div className="fisfin-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {performanceCards.filter((card) => typeof analysis.variables[card.id] === "number" && Number.isFinite(analysis.variables[card.id])).map((card) => (
+            <Panel key={card.id} className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</p>
+              <p className="text-2xl font-bold tabular-nums text-navy">{formatFinancialValue(analysis.variables[card.id], "FCFA", currencyLabel)}</p>
+              <p className="text-xs leading-5 text-muted-foreground">{card.description}</p>
+            </Panel>
+          ))}
+        </div>
+      </section>
 
       <section aria-labelledby="financial-snapshot-title" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
