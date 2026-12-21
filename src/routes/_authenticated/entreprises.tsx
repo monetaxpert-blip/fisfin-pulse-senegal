@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Building2, CheckCircle2, Pencil, Plus } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { createCompany, updateCompany, type Company } from "@/lib/data/queries";
-import { companySchema, LEGAL_FORMS, SECTORS } from "@/lib/validation";
+import { companySchema, dbErrorMessage, LEGAL_FORMS, SECTORS } from "@/lib/validation";
 import { MONTHS_FR, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -24,13 +24,20 @@ function Companies() {
   const ws = useWorkspace();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Company | "new" | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
 
   async function toggleArchive(c: Company) {
+    setArchivingId(c.id);
     try {
       await updateCompany(c.id, { archived_at: c.archived_at ? null : new Date().toISOString() });
-      await qc.invalidateQueries({ queryKey: ["companies"] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["companies"] }),
+        qc.invalidateQueries({ queryKey: ["fiscal_years"] }),
+        qc.invalidateQueries({ queryKey: ["activity"] }),
+      ]);
       toast.success(c.archived_at ? "Entreprise restaurée." : "Entreprise archivée.");
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) { toast.error(dbErrorMessage(e as { message: string; code?: string })); }
+    finally { setArchivingId(null); }
   }
 
   return (
@@ -71,7 +78,7 @@ function Companies() {
                   ) : (
                     <Button size="sm" variant="outline" onClick={() => setEditing(c)}><Pencil />Modifier</Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => toggleArchive(c)}>{c.archived_at ? <><ArchiveRestore />Restaurer</> : <><Archive />Archiver</>}</Button>
+                  <Button size="sm" variant="ghost" disabled={archivingId === c.id} onClick={() => toggleArchive(c)}>{c.archived_at ? <><ArchiveRestore />Restaurer</> : <><Archive />Archiver</>}</Button>
                 </div>
               </div>
             );
