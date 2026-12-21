@@ -390,16 +390,16 @@ function Dashboard() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-semibold text-navy">
-                    {summary.latestValidated ? "Synthèse à actualiser" : "Aucune balance validée pour cet exercice"}
+                    {summary.latestFinancialImport ? "Synthèse à actualiser" : "Aucune balance validée pour cet exercice"}
                   </p>
                   <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                    {summary.latestValidated
-                      ? "La dernière période enregistrée ne contient pas de synthèse exploitable avec la version actuelle du moteur. Consultez l’analyse pour connaître les contrôles à effectuer."
-                      : "Importez une balance, vérifiez les contrôles puis validez la période. Votre synthèse financière et les graphiques seront construits à partir des données réellement validées."}
+                    {summary.latestFinancialImport
+                      ? "La dernière balance analysée ne contient pas encore une synthèse exploitable. Consultez l’analyse pour connaître les contrôles à effectuer."
+                      : "Importez une balance mensuelle, vérifiez les contrôles puis lancez son analyse. Les montants disponibles apparaîtront dans le cockpit, avec un statut clair tant que la balance n’est pas validée."}
                   </p>
                 </div>
                 <Button asChild variant="outline" className="shrink-0">
-                  <Link to={summary.latestValidated ? "/analyse-financiere" : "/imports"}>
+                  <Link to={summary.latestFinancialImport ? "/analyse-financiere" : "/imports"}>
                     {summary.latestValidated ? "Consulter l’analyse" : "Importer une balance"}
                   </Link>
                 </Button>
