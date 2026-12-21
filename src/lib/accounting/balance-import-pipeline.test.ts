@@ -246,6 +246,14 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       mapping: fullMapping,
       fileType: "xlsx",
     });
+    const suggestionByAccount = Object.fromEntries(
+      parsed.lines.map((line) => [line.account_number, suggestSyscohadaVariable(line)]),
+    );
+    expect(suggestionByAccount["106"]?.suggestedVariableId).toBe("V205");
+    expect(suggestionByAccount["421"]?.suggestedVariableId).toBe("V220");
+    expect(suggestionByAccount["491"]?.suggestedVariableId).toBe("V115");
+    expect(suggestionByAccount["2844"]?.suggestedVariableId).toBe("V105");
+
     const accountAssignments: Record<string, string> = {
       "101": "V201", "106": "V205", "164": "V211", "211": "V102", "244": "V105",
       "311": "V111", "401": "V218", "411": "V115", "421": "V220", "431": "V219",
@@ -266,6 +274,9 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     });
     expect(aggregation.readyToCalculate).toBe(true);
     expect(aggregation.durationMonths).toBe(1);
+    // Les comptes correcteurs (491 et 2844) diminuent les postes d'actif concernés.
+    expect(aggregation.variables["V115"]).toBe(5_316_000);
+    expect(aggregation.variables["V105"]).toBe(6_900_000);
 
     const absentVariables = SYSCOHADA_VARIABLES.filter(
       (item) => item.statement !== "TFT" && !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined,
