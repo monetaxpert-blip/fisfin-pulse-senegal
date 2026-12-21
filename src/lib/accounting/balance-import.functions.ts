@@ -343,9 +343,6 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         : computedPreviousMonths ?? 0;
       if (previousDuration <= 0) return false;
       if (item.period_end >= visibleImport.period_start) return false;
-      const previousDay = new Date(`${visibleImport.period_start}T00:00:00.000Z`);
-      previousDay.setUTCDate(previousDay.getUTCDate() - 1);
-      const immediatelyPreviousMonthEnd = previousDay.toISOString().slice(0, 10);
       const expectedPreviousStart = shiftIsoDateByYears(visibleImport.period_start, -1);
       const expectedPreviousEnd = shiftIsoDateByYears(visibleImport.period_end, -1);
       return item.period_start === expectedPreviousStart
