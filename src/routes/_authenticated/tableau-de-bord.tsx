@@ -261,9 +261,11 @@ function Dashboard() {
                 {readySnapshot && (
                   <>
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-[.14em] text-white/50">Arrêté de référence</p>
+                      <p className="text-[10px] uppercase tracking-[.14em] text-white/50">
+                        {summary.latestFinancialImport?.status === "analyse" ? "Prévisualisation" : "Arrêté de référence"}
+                      </p>
                       <p className="mt-0.5 break-words text-base font-semibold tabular-nums text-white">
-                        {summary.latestValidated ? formatDate(summary.latestValidated.period_end) : "—"}
+                        {summary.latestFinancialImport ? formatDate(summary.latestFinancialImport.period_end) : "—"}
                       </p>
                     </div>
                     {summary.signalCounts.critique > 0 && (
@@ -323,12 +325,17 @@ function Dashboard() {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3 text-xs text-muted-foreground">
                   <p>
-                    Dernière période de référence
-                    {summary.latestValidated ? ` · arrêtée au ${formatDate(summary.latestValidated.period_end)}` : ""}
-                    {summary.latestValidated ? ` · ${summary.latestValidated.file_name} (v${summary.latestValidated.version})` : ""}
+                    {summary.latestFinancialImport?.status === "analyse" ? "Prévisualisation de l’analyse" : "Dernière période validée"}
+                    {summary.latestFinancialImport ? ` · période arrêtée au ${formatDate(summary.latestFinancialImport.period_end)}` : ""}
+                    {summary.latestFinancialImport ? ` · ${summary.latestFinancialImport.file_name} (v${summary.latestFinancialImport.version})` : ""}
                   </p>
                   <p>{summary.comparisonSummary}</p>
                 </div>
+                {summary.latestFinancialImport?.status === "analyse" && (
+                  <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-5 text-navy">
+                    Prévisualisation financière issue d’une balance analysée, non encore validée. Les montants sont informatifs et ne remplacent pas l’arrêté comptable officiel.
+                  </div>
+                )}
                 <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {summary.highlights.filter((metric) => metric.value !== null && Number.isFinite(metric.value)).map((metric) => {
                     const calculable = metric.value !== null && Number.isFinite(metric.value);
