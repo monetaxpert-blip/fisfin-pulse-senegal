@@ -16,7 +16,8 @@ import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import { severityLabel } from "@/lib/accounting/dashboard-metrics";
 import { dbErrorMessage } from "@/lib/validation";
 import {
-    type BalanceColumn,
+  countInclusiveMonths,
+  type BalanceColumn,
   type BalanceColumnMapping,
   type ParseBalanceResult,
   type WorkbookInspection,
@@ -108,14 +109,15 @@ function BalanceImportPage() {
     const startDate = ws.activeFiscalYear?.start_date;
     if (!startDate) return [];
     const start = new Date(`${startDate}T00:00:00.000Z`);
-    return Array.from({ length: 12 }, (_, index) => {
+    const monthCount = countInclusiveMonths(startDate, ws.activeFiscalYear?.end_date ?? "") ?? 12;
+    return Array.from({ length: monthCount }, (_, index) => {
       const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1));
       return {
         value: String(index + 1),
         label: new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(month),
       };
     });
-  }, [ws.activeFiscalYear?.start_date]);
+  }, [ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
 
   useEffect(() => {
     let active = true;
@@ -372,7 +374,7 @@ function BalanceImportPage() {
       return reason.length < 10 || reason.length > 500;
     });
     if (invalidExclusion !== undefined) return toast.error(`Le motif d'exclusion de la ligne ${invalidExclusion} doit contenir entre 10 et 500 caractères.`);
-    if (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > 12) {
+    if (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > periodMonthOptions.length) {
       return toast.error("Indiquez un nombre de mois valide, entre 1 et 12.");
     }
 
