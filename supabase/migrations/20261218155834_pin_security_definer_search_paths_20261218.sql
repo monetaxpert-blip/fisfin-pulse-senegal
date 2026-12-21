@@ -23,3 +23,4 @@ ALTER FUNCTION public.log_fiscal_year_change() SET search_path = pg_catalog, pub
 ALTER FUNCTION public.profiles_validate_active_company() SET search_path = pg_catalog, public;
 ALTER FUNCTION public.set_reference_balance_import(uuid) SET search_path = pg_catalog, public;
 ALTER FUNCTION public.validate_balance_import(uuid, boolean, text, boolean) SET search_path = pg_catalog, public;
+
