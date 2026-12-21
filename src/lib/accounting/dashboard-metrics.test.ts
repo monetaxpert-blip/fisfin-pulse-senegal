@@ -14,7 +14,7 @@ import { authErrorMessage, dbErrorMessage, monthsBetween, sanitizeSpreadsheetCel
 
 function makePeriod(revenue: number, netIncome: number, frngTarget: { v215: number; v109: number }, cash: { v121: number; v224: number }): FinancialPeriod {
   return {
-    durationMonths: 12,
+    durationMonths: 1,
     tftProvided: false,
     variables: {
       V301: revenue * 0.5,
@@ -89,7 +89,7 @@ function makeImportRow(
     summary: {
       financialSnapshot: {
         engineVersion: options?.engineVersion ?? FINANCIAL_ENGINE_VERSION,
-        durationMonths: 12,
+        durationMonths: 1,
         variables: period.variables,
         indicators,
         alerts: options?.alerts ?? [],
@@ -131,7 +131,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(allIds).toEqual(expected);
 
     const p1 = makePeriod(1_000_000, 120_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
-    const summary = buildDashboardSummary([makeImportRow("val-1", "2026-01-01", "2026-12-31", p1)]);
+    const summary = buildDashboardSummary([makeImportRow("val-1", "2026-01-01", "2026-01-31", p1)]);
     expect(summary.indicatorsList).toHaveLength(30);
     expect(summary.indicatorsList.map((i) => i.id)).toEqual(expected);
     expect(summary.indicatorCoverage.total).toBe(30);
@@ -145,7 +145,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
 
   it("présente les soldes SIG comme des valeurs distinctes et calcule le cycle de conversion de trésorerie", () => {
     const p1 = makePeriod(1_000_000, 120_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
-    const summary = buildDashboardSummary([makeImportRow("val-1", "2026-01-01", "2026-12-31", p1)]);
+    const summary = buildDashboardSummary([makeImportRow("val-1", "2026-01-01", "2026-01-31", p1)]);
     expect(summary.sigBars.map((b) => b.key)).toEqual(["V310", "V321", "V323", "V327", "V342"]);
     expect(summary.sigBars.find((b) => b.key === "V310")?.value).toBe(1_000_000);
     expect(summary.sigBars.find((b) => b.key === "V323")?.value).toBe(150_000);
@@ -187,7 +187,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     const jan = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
     const feb = makePeriod(1_200_000, 140_000, { v215: 1_250_000, v109: 800_000 }, { v121: 310_000, v224: 10_000 });
     const summary = buildDashboardSummary([
-      makeImportRow("feb", "2026-01-01", "2026-02-28", feb),
+      makeImportRow("feb", "2026-02-01", "2026-02-28", feb),
       makeImportRow("jan", "2026-01-01", "2026-01-31", jan),
     ]);
     expect(summary.evolution.map((p) => p.periodEnd)).toEqual(["2026-01-31", "2026-02-28"]);
@@ -196,11 +196,11 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.highlights.find((h) => h.key === "IND017")?.value).toBe(300_000);
   });
 
-  it("matérialise les mois manquants d'une série mensuelle cumulative sans inventer de valeurs", () => {
+  it("matérialise les mois manquants d'une série mensuelle périodique sans inventer de valeurs", () => {
     const jan = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
     const mar = makePeriod(1_500_000, 160_000, { v215: 1_300_000, v109: 800_000 }, { v121: 320_000, v224: 10_000 });
     const summary = buildDashboardSummary([
-      makeImportRow("mar", "2026-01-01", "2026-03-31", mar),
+      makeImportRow("mar", "2026-03-01", "2026-03-31", mar),
       makeImportRow("jan", "2026-01-01", "2026-01-31", jan),
     ]);
     expect(summary.evolution.map((point) => point.periodEnd)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
@@ -215,8 +215,8 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     const feb = makePeriod(800_000, 80_000, { v215: 1_220_000, v109: 800_000 }, { v121: 220_000, v224: 20_000 });
     const jun = makePeriod(2_000_000, 200_000, { v215: 1_400_000, v109: 800_000 }, { v121: 400_000, v224: 10_000 });
     const summary = buildDashboardSummary([
-      makeImportRow("jun", "2026-01-01", "2026-06-30", jun),
-      makeImportRow("feb", "2026-01-01", "2026-02-28", feb),
+      makeImportRow("jun", "2026-06-01", "2026-06-30", jun),
+      makeImportRow("feb", "2026-02-01", "2026-02-28", feb),
       makeImportRow("jan", "2026-01-01", "2026-01-31", jan),
     ]);
     expect(summary.evolution.map((point) => point.periodEnd)).toEqual([
@@ -225,14 +225,15 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.evolution.slice(2, 5).every((point) => point.isMissingPeriod && point.revenue === null)).toBe(true);
   });
 
-  it("ne crée pas de faux mois pour des périodes trimestrielles ou annuelles", () => {
+  it("ne crée pas de mois manquants entre deux périodes mensuelles consécutives", () => {
     const q1 = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
     const q2 = makePeriod(1_500_000, 160_000, { v215: 1_300_000, v109: 800_000 }, { v121: 320_000, v224: 10_000 });
     const summary = buildDashboardSummary([
-      makeImportRow("q2", "2026-01-01", "2026-06-30", q2),
-      makeImportRow("q1", "2026-01-01", "2026-03-31", q1),
+      makeImportRow("q2", "2026-06-01", "2026-06-30", q2),
+      makeImportRow("q1", "2026-03-01", "2026-03-31", q1),
     ]);
     expect(summary.evolution).toHaveLength(2);
+    expect(summary.evolution.map((point) => point.periodEnd)).toEqual(["2026-01-31", "2026-02-28"]);
     expect(summary.evolution.every((point) => !point.isMissingPeriod)).toBe(true);
   });
 
@@ -251,18 +252,18 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     const prev = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 0 });
     const curr = makePeriod(1_250_000, 150_000, { v215: 1_300_000, v109: 800_000 }, { v121: 260_000, v224: 0 });
     const withPrev = buildDashboardSummary([
-      makeImportRow("curr", "2026-01-01", "2026-12-31", curr, {
+      makeImportRow("curr", "2026-01-01", "2026-01-31", curr, {
         previous: prev,
         comparisonStatus: "compare",
-        comparisonPeriodEnd: "2025-12-31",
+        comparisonPeriodEnd: "2026-01-31",
       }),
     ]);
     expect(withPrev.highlights.find((h) => h.key === "V310")?.variation).toBeCloseTo(25, 2);
     expect(withPrev.highlights.find((h) => h.key === "V342")?.variation).toBeNull();
     expect(withPrev.evolution[0]?.ebitda).toBeCloseTo(1_250_000 * 0.15, 2);
-    expect(withPrev.comparisonSummary).toContain("31/12/2025");
+    expect(withPrev.comparisonSummary).toContain("31/01/2026");
 
-    const withoutPrev = buildDashboardSummary([makeImportRow("curr", "2026-01-01", "2026-12-31", curr)]);
+    const withoutPrev = buildDashboardSummary([makeImportRow("curr", "2026-01-01", "2026-01-31", curr)]);
     expect(withoutPrev.highlights.find((h) => h.key === "V310")?.variation).toBeNull();
     expect(withoutPrev.highlights.find((h) => h.key === "V342")?.variation).toBeNull();
   });
@@ -271,7 +272,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     const p1 = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
     const summary = buildDashboardSummary([
       makeImportRow("old", "2026-01-01", "2026-01-31", p1, { engineVersion: "0.0.1-legacy" }),
-      makeImportRow("new", "2026-01-01", "2026-02-28", p1),
+      makeImportRow("new", "2026-02-01", "2026-02-28", p1),
     ]);
     expect(summary.incompatibleHistoryCount).toBe(1);
     expect(summary.evolution).toHaveLength(2);
@@ -284,7 +285,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
   it("trie les diagnostics et alertes par sévérité (critique > attention > info) et compte les origines", () => {
     const p1 = makePeriod(1_000_000, 100_000, { v215: 1_200_000, v109: 800_000 }, { v121: 300_000, v224: 50_000 });
     const summary = buildDashboardSummary([
-      makeImportRow("v1", "2026-01-01", "2026-12-31", p1, {
+      makeImportRow("v1", "2026-01-01", "2026-01-31", p1, {
         alerts: [
           { id: "AL1", name: "Info", severity: "info", message: "Message info" },
           { id: "AL2", name: "Critique", severity: "critique", message: "Message critique" },
@@ -326,7 +327,7 @@ describe("cockpit tableau de bord — métriques réelles", () => {
 
 describe("sécurité et cohérence de validation", () => {
   it("calcule monthsBetween en UTC sans décalage de fuseau horaire", () => {
-    expect(monthsBetween("2026-01-01", "2026-12-31")).toBe(12);
+    expect(monthsBetween("2026-01-01", "2026-01-31")).toBe(12);
     expect(monthsBetween("2026-01-01", "2026-01-31")).toBe(1);
     expect(monthsBetween("2025-07-01", "2026-06-30")).toBe(12);
   });
