@@ -206,7 +206,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     const indicators = calculateFinancialIndicators(monthlyPeriod, { ...monthlyPeriod, durationMonths: 1 });
     expect(derived.variables["V304"]).toBe(1000);
     expect(derived.variables["V310"]).toBe(1500);
-    expect(indicators.IND003.value).toBeCloseTo(100 / 1500 * 100, 5);
+    expect(indicators.IND003.value).toBeCloseTo(1000 / 1500 * 100, 5);
     expect(indicators.IND001.status).toBe("non_applicable");
   });
 
