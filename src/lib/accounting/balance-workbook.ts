@@ -2,6 +2,21 @@ import * as XLSX from "xlsx";
 
 export const MAX_BALANCE_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_BALANCE_ROWS = 20_000;
+/**
+ * Vérifie la durée réelle d'une période comptable.
+ * Pour une balance périodique, selectedPeriodMonths désigne le rang du mois
+ * dans l'exercice (ex. 3 pour mars), et non sa durée, qui reste égale à 1.
+ * Pour une balance cumulée, il désigne bien le nombre de mois couverts.
+ */
+export function isPeriodDurationConsistent(
+  periodType: "annuelle" | "cumulee" | "periodique",
+  selectedPeriodMonths: number | undefined,
+  actualDurationMonths: number,
+): boolean {
+  if (periodType === "periodique") return actualDurationMonths === 1;
+  return selectedPeriodMonths === undefined || selectedPeriodMonths === actualDurationMonths;
+}
+
 /** Nombre de mois calendaires couverts par une période comptable inclusive. */
 export function countInclusiveMonths(startDate: string, endDate: string): number | null {
   const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
