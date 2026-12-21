@@ -38,13 +38,9 @@ const processSchema = z.object({
   excludedRows: z.array(z.number().int().positive()).max(20000),
   exclusionReasons: z.record(z.string(), z.string().max(500)),
   variableAssignments: z.record(z.string(), z.string().max(30)),
-  periodType: z.enum(["annuelle", "cumulee", "periodique"]),
-  periodMonths: z.number().int().min(1).max(12).optional(),
+  periodType: z.literal("periodique"),
+  periodMonths: z.number().int().min(1).max(12),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
-}).superRefine((data, context) => {
-  if (data.periodType !== "annuelle" && (!data.periodMonths || data.periodMonths < 1 || data.periodMonths > 12)) {
-    context.addIssue({ code: "custom", path: ["periodMonths"], message: "Une durée de période comprise entre 1 et 12 mois est obligatoire." });
-  }
 });
 
 async function sha256(bytes: Uint8Array): Promise<string> {
@@ -70,14 +66,12 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (!storedFileType || storedFileType !== data.fileType) {
       throw new Error("Le format déclaré ne correspond pas au fichier original enregistré.");
     }
-    if (visibleImport.balance_type === "annuelle" && visibleImport.amount_basis !== "cumulee") {
-      throw new Error("Une balance annuelle doit utiliser une base de mouvements cumulés.");
+    if (visibleImport.balance_type !== "mensuelle" || visibleImport.amount_basis !== "periodique" || data.periodType !== "periodique") {
+      throw new Error("FISFIN accepte uniquement les balances mensuelles périodiques.");
     }
-    const expectedPeriodType = visibleImport.balance_type === "annuelle"
-      ? "annuelle"
-      : visibleImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
-    if (data.periodType !== expectedPeriodType) {
-      throw new Error("Le type de période transmis ne correspond pas aux caractéristiques enregistrées de l'import.");
+    const declaredMonthCount = countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
+    if (declaredMonthCount !== 1) {
+      throw new Error("La période enregistrée doit couvrir un seul mois comptable.");
     }
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
     if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
@@ -157,15 +151,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`Le poste ${definition.label} est déjà alimenté par une ligne de la balance et ne peut pas être déclaré absent.`);
       }
     }
-    const actualPeriodMonths = data.periodType === "periodique"
-      ? 1
-      : countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
-    if (actualPeriodMonths === null) {
-      throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
-    }
-    if (data.periodType === "cumulee" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
-      throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
-    }
+    const actualPeriodMonths = 1;
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
       mapping: data.mapping as BalanceColumnMapping,
       assignments,
