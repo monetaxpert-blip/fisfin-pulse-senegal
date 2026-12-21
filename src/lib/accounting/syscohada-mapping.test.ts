@@ -348,6 +348,45 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.derivedIds).toContain("V401");
   });
 
+  it("reconstitue un bilan équilibré avec la balance mensuelle SEN DISTRIBUTION après les affectations correctes", () => {
+    const result = deriveFinancialVariables({
+      V102: 5_000_000,
+      V105: 10_000_000 - 3_100_000,
+      V111: 8_000_000,
+      V115: 5_816_000 - 500_000,
+      V116: 1_058_000,
+      V120: 7_025_000,
+      V201: 15_000_000,
+      V205: 2_000_000,
+      V211: 8_000_000,
+      V218: 3_658_000,
+      V219: 1_766_000,
+      V220: 1_100_000,
+      V301: 5_250_000,
+      V302: 3_000_000,
+      V306: 1_200_000,
+      V314: 100_000,
+      V317: 325_000,
+      V322: 1_150_000,
+      V326: 100_000,
+    }, [
+      "V101", "V103", "V104", "V106", "V108", "V110", "V112", "V113", "V114",
+      "V118", "V119", "V122", "V202", "V203", "V204", "V206", "V208", "V209",
+      "V212", "V213", "V216", "V217", "V222", "V223", "V225", "V303", "V305",
+      "V307", "V308", "V309", "V312", "V313", "V315", "V316", "V318", "V319",
+      "V320", "V324", "V325", "V328", "V329", "V330", "V331", "V332", "V335",
+      "V336", "V337", "V338", "V340", "V341",
+    ]);
+
+    expect(result.variables["V304"]).toBe(2_250_000);
+    expect(result.variables["V310"]).toBe(6_450_000);
+    expect(result.variables["V321"]).toBe(3_025_000);
+    expect(result.variables["V323"]).toBe(1_875_000);
+    expect(result.variables["V342"]).toBe(1_775_000);
+    expect(result.variables["V123"]).toBe(33_299_000);
+    expect(result.variables["V226"]).toBe(33_299_000);
+  });
+
   it("inclut les produits accessoires 707 dans le chiffre d'affaires", () => {
     const result = deriveFinancialVariables({
       V301: 100,
