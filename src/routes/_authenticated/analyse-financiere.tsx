@@ -560,7 +560,7 @@ function FinancialAnalysisPage() {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5ebf3" />
                   <XAxis dataKey="period" tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tickFormatter={(value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value)} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} width={54} />
-                  <Tooltip formatter={(value: number | null) => formatFinancialValue(value, "FCFA", currencyLabel)} contentStyle={{ borderRadius: 10, border: "1px solid #e1e8f2", fontSize: 12 }} />
+                  <Tooltip formatter={(value) => formatFinancialValue(typeof value === "number" ? value : null, "FCFA", currencyLabel)} contentStyle={{ borderRadius: 10, border: "1px solid #e1e8f2", fontSize: 12 }} />
                   <Legend />
                   <Line type="monotone" dataKey="revenue" name="Chiffre d'affaires" stroke="#123fc4" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
                   <Line type="monotone" dataKey="ebitda" name="EBE" stroke="#16a765" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
@@ -579,7 +579,7 @@ function FinancialAnalysisPage() {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5ebf3" />
                   <XAxis dataKey="period" tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tickFormatter={(value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value)} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} width={54} />
-                  <Tooltip formatter={(value: number | null) => formatFinancialValue(value, "FCFA", currencyLabel)} contentStyle={{ borderRadius: 10, border: "1px solid #e1e8f2", fontSize: 12 }} />
+                  <Tooltip formatter={(value) => formatFinancialValue(typeof value === "number" ? value : null, "FCFA", currencyLabel)} contentStyle={{ borderRadius: 10, border: "1px solid #e1e8f2", fontSize: 12 }} />
                   <Legend />
                   <Line type="monotone" dataKey="frng" name="FRNG" stroke="#123fc4" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
                   <Line type="monotone" dataKey="bfr" name="BFR" stroke="#d97706" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} />
