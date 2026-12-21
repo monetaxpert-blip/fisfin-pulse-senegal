@@ -456,6 +456,17 @@ function BalanceImportPage() {
       setFileBuffer(null);
       setResult(null);
       setInspection(null);
+      setFileName("");
+      setFileType("xlsx");
+      setSheetName("");
+      setHeaderRow(0);
+      setMapping({});
+      setAssignments({});
+      setExcludedRows([]);
+      setExclusionReasons({});
+      setStructurallyAbsentVariables([]);
+      setPeriodType("annuelle");
+      setPeriodMonths(1);
       setSourceUploaded(false);
 
       const { data: issues, error: issuesError } = await supabase.from("balance_import_issues")
