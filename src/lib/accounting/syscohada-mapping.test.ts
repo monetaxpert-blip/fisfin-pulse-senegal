@@ -149,7 +149,7 @@ describe("SYSCOHADA account mapping", () => {
     const derived = deriveFinancialVariables({
       V301: 100, V302: 10, V303: 0,
       V305: 200, V306: 300, V307: 0, V308: 0, V309: 40, V320: 0, V343: 0,
-      V325: 20, V312: 0, V313: 0, V314: 0, V315: 0,
+      V325: 20, V344: 0, V345: 0, V312: 0, V313: 0, V314: 0, V315: 0,
       V316: 0, V317: 0, V318: 0, V319: 0, V322: 100,
       V324: 5, V326: 7,
     });
@@ -241,6 +241,7 @@ describe("SYSCOHADA account mapping", () => {
   it("calcule la CAF additive selon le référentiel maître FISFIN V1", () => {
     const derived = deriveFinancialVariables({
       V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
     });
     expect(derived.variables["V401"]).toBe(111);
   });
@@ -606,6 +607,7 @@ describe("SYSCOHADA derived variables", () => {
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
       V324: 0, V325: 0, V326: 0, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
       V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
     });
     expect(result.variables["V210"]).toBe(-40);
     expect(result.variables["V342"]).toBe(0);
