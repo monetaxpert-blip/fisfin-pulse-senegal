@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
   ArrowUpRight,
+  BarChart3,
   Building2,
   CalendarRange,
   CheckCircle2,
@@ -17,7 +18,6 @@ import {
   AreaChart,
   Bar,
   BarChart,
-  BarChart3,
   CartesianGrid,
   Cell,
   ReferenceLine,
