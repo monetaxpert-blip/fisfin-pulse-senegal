@@ -639,14 +639,14 @@ export function deriveFinancialVariables(
   // Reconstitute the income statement first. On an interim trial balance, account
   // 12 (net income carried to equity) is commonly absent before year-end closing.
   derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
-  // Le chiffre d’affaires V1 comprend les ventes de marchandises, produits fabriqués et services ; V309 reste hors CA.
-  derive("V310", ["V301", "V305", "V306"]);
+  // Le chiffre d’affaires SYSCOHADA regroupe les ventes 701 à 707 dans le chiffre d’affaires, dont les produits accessoires V309.
+  derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  // V1 : V325 intervient dans le résultat d’exploitation, pas dans la valeur ajoutée.
+  // SYSCOHADA : les transferts de charges d’exploitation (781/V325) entrent dans la valeur ajoutée.
   // V343 isole les autres produits ordinaires de la classe 75, absents du dictionnaire maître initial.
-  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
+  derive("V327", ["V323", "V324", "V326"], [1, 1, -1]);
   derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
   derive("V334", ["V327", "V333"]);
   derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
