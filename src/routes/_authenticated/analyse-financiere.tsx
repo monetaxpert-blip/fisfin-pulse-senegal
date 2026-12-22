@@ -583,6 +583,7 @@ function FinancialAnalysisPage() {
               periodStart: imported.period_start,
               periodEnd: imported.period_end,
               periodType,
+              status: imported.status === "valide" ? "valide" : "analyse",
               variables: derived.variables,
               indicators,
             },
@@ -844,7 +845,7 @@ function FinancialAnalysisPage() {
           </p>
         )}
         {analysis.history.length === 0 ? (
-          <p className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">L’historique apparaîtra à mesure que les balances validées seront analysées avec le moteur financier actuel.</p>
+          <p className="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">L’historique des références validées et les prévisualisations apparaîtront à mesure que les périodes seront analysées avec le moteur financier actuel.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[760px] text-left text-xs">
