@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CalendarRange, Lock, LockOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { closeFiscalYear, createFiscalYear, deleteFiscalYear, reopenFiscalYear, updateFiscalYear, type FiscalYear } from "@/lib/data/queries";
-import { defaultFiscalYear, fiscalYearDeletion, fiscalYearEditable, fiscalYearSchema, reopenReasonSchema } from "@/lib/validation";
+import { dbErrorMessage, defaultFiscalYear, fiscalYearDeletion, fiscalYearEditable, fiscalYearSchema, reopenReasonSchema } from "@/lib/validation";
 import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { ActivityList } from "@/components/ActivityList";
@@ -36,6 +36,7 @@ function FiscalYears() {
   const [toDelete, setToDelete] = useState<FiscalYear | null>(null);
   const [toClose, setToClose] = useState<FiscalYear | null>(null);
   const [toReopen, setToReopen] = useState<FiscalYear | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["fiscal_years"] }), qc.invalidateQueries({ queryKey: ["activity"] })]);
 
   if (!ws.activeCompany)
@@ -103,19 +104,33 @@ function FiscalYears() {
       <Panel title="Historique des opérations"><ActivityList companyId={ws.activeCompany.id} limit={15} /></Panel>
       <FyDialog value={editing} onClose={() => setEditing(null)} onSaved={refresh} />
       <ReopenDialog value={toReopen} onClose={() => setToReopen(null)} onSaved={refresh} />
-      <AlertDialog open={!!toClose} onOpenChange={(o) => !o && setToClose(null)}>
+      <AlertDialog open={!!toClose} onOpenChange={(o) => !o && !actionBusy && setToClose(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Clôturer l'exercice {toClose?.label} ?</AlertDialogTitle><AlertDialogDescription>Une fois clôturé, l'exercice n'est plus modifiable et ne pourra jamais être supprimé, même après une réouverture. La clôture est tracée dans l'historique.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={async () => { try { await closeFiscalYear(toClose!.id); await refresh(); toast.success("Exercice clôturé."); } catch (e) { toast.error((e as Error).message); } }}>Clôturer</AlertDialogAction>
+          <AlertDialogFooter><AlertDialogCancel disabled={actionBusy}>Annuler</AlertDialogCancel>
+            <AlertDialogAction disabled={actionBusy} onClick={async (event) => {
+              event.preventDefault();
+              if (!toClose || actionBusy) return;
+              setActionBusy(true);
+              try { await closeFiscalYear(toClose.id); await refresh(); toast.success("Exercice clôturé."); setToClose(null); }
+              catch (e) { toast.error(dbErrorMessage(e as { message: string; code?: string })); }
+              finally { setActionBusy(false); }
+            }}>{actionBusy ? "Clôture…" : "Clôturer"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && !actionBusy && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Supprimer l'exercice {toDelete?.label} ?</AlertDialogTitle><AlertDialogDescription>Cette opération est définitive et sera tracée dans l'historique.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={async () => { try { await deleteFiscalYear(toDelete!.id); await refresh(); toast.success("Exercice supprimé."); } catch (e) { toast.error((e as Error).message); } }}>Supprimer</AlertDialogAction>
+          <AlertDialogFooter><AlertDialogCancel disabled={actionBusy}>Annuler</AlertDialogCancel>
+            <AlertDialogAction disabled={actionBusy} onClick={async (event) => {
+              event.preventDefault();
+              if (!toDelete || actionBusy) return;
+              setActionBusy(true);
+              try { await deleteFiscalYear(toDelete.id); await refresh(); toast.success("Exercice supprimé."); setToDelete(null); }
+              catch (e) { toast.error(dbErrorMessage(e as { message: string; code?: string })); }
+              finally { setActionBusy(false); }
+            }}>{actionBusy ? "Suppression…" : "Supprimer"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

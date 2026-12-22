@@ -10,8 +10,6 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 
-const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
 const clientAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session?.access_token) {
@@ -40,14 +38,19 @@ const processSchema = z.object({
   excludedRows: z.array(z.number().int().positive()).max(20000),
   exclusionReasons: z.record(z.string(), z.string().max(500)),
   variableAssignments: z.record(z.string(), z.string().max(30)),
-  periodType: z.enum(["annuelle", "cumulee", "periodique"]),
-  periodMonths: z.number().int().min(1).max(12).optional(),
+  periodType: z.literal("periodique"),
+  periodMonths: z.number().int().min(1).max(12),
   structurallyAbsentVariables: z.array(z.string().max(30)).max(200),
-}).superRefine((data, context) => {
-  if (data.periodType !== "annuelle" && (!data.periodMonths || data.periodMonths < 1 || data.periodMonths > 12)) {
-    context.addIssue({ code: "custom", path: ["periodMonths"], message: "Une durée de période comprise entre 1 et 12 mois est obligatoire." });
-  }
+  completenessConfirmed: z.boolean().default(false),
 });
+
+function shiftIsoDateByYears(value: string, years: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + years);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
 
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
@@ -72,14 +75,34 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     if (!storedFileType || storedFileType !== data.fileType) {
       throw new Error("Le format déclaré ne correspond pas au fichier original enregistré.");
     }
-    if (visibleImport.balance_type === "annuelle" && visibleImport.amount_basis !== "cumulee") {
-      throw new Error("Une balance annuelle doit utiliser une base de mouvements cumulés.");
+    if (visibleImport.balance_type !== "mensuelle" || visibleImport.amount_basis !== "periodique" || data.periodType !== "periodique") {
+      throw new Error("FISFIN accepte uniquement les balances mensuelles périodiques.");
     }
-    const expectedPeriodType = visibleImport.balance_type === "annuelle"
-      ? "annuelle"
-      : visibleImport.amount_basis === "cumulee" ? "cumulee" : "periodique";
-    if (data.periodType !== expectedPeriodType) {
-      throw new Error("Le type de période transmis ne correspond pas aux caractéristiques enregistrées de l'import.");
+    const declaredMonthCount = countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
+    if (declaredMonthCount !== 1) {
+      throw new Error("La période enregistrée doit couvrir un seul mois comptable.");
+    }
+    const { data: fiscalYear, error: fiscalYearError } = await context.supabase
+      .from("fiscal_years")
+      .select("start_date, end_date")
+      .eq("id", visibleImport.fiscal_year_id)
+      .eq("company_id", visibleImport.company_id)
+      .single();
+    if (fiscalYearError || !fiscalYear) throw new Error("Impossible de vérifier l'exercice comptable de cette balance.");
+    const fiscalStart = new Date(`${fiscalYear.start_date}T00:00:00.000Z`);
+    const monthStart = new Date(Date.UTC(fiscalStart.getUTCFullYear(), fiscalStart.getUTCMonth() + data.periodMonths - 1, 1));
+    const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
+    const expectedStart = monthStart.toISOString().slice(0, 10) < fiscalYear.start_date
+      ? fiscalYear.start_date
+      : monthStart.toISOString().slice(0, 10);
+    const expectedEnd = monthEnd.toISOString().slice(0, 10) > fiscalYear.end_date
+      ? fiscalYear.end_date
+      : monthEnd.toISOString().slice(0, 10);
+    if (expectedStart > fiscalYear.end_date || expectedEnd < expectedStart) {
+      throw new Error("Le mois sélectionné se situe en dehors de l'exercice comptable.");
+    }
+    if (visibleImport.period_start !== expectedStart || visibleImport.period_end !== expectedEnd) {
+      throw new Error("Le mois sélectionné ne correspond pas aux dates enregistrées. Reprenez l'import et vérifiez le mois de la période.");
     }
     if (!["brouillon", "analyse"].includes(visibleImport.status)) throw new Error("Cet import n'est plus modifiable.");
     if (!visibleImport.file_name.toLowerCase().endsWith(`.${data.fileType}`)) {
@@ -159,15 +182,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
         throw new Error(`Le poste ${definition.label} est déjà alimenté par une ligne de la balance et ne peut pas être déclaré absent.`);
       }
     }
-    const actualPeriodMonths = data.periodType === "periodique"
-      ? 1
-      : countInclusiveMonths(visibleImport.period_start, visibleImport.period_end);
-    if (actualPeriodMonths === null) {
-      throw new Error("Les dates de la période comptable sont invalides : la durée ne peut pas être calculée.");
-    }
-    if (data.periodType === "cumulee" && data.periodMonths !== undefined && data.periodMonths !== actualPeriodMonths) {
-      throw new Error("La durée déclarée ne correspond pas aux dates de la période comptable. Vérifiez l'exercice et le nombre de mois sélectionné.");
-    }
+    const actualPeriodMonths = 1;
     const aggregation = aggregateMappedBalanceLines(parsed.lines, {
       mapping: data.mapping as BalanceColumnMapping,
       assignments,
@@ -245,7 +260,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     // Invalidate any previous analysis before rebuilding child rows. If a request fails
     // halfway through, the import remains a draft and cannot be validated with stale hashes
     // or a partial set of lines from an earlier attempt.
-    const { error: resetError } = await supabaseAdmin.from("balance_imports").update({
+    const { data: resetImport, error: resetError } = await supabaseAdmin.from("balance_imports").update({
       status: "brouillon",
       file_sha256: null,
       content_sha256: null,
@@ -256,14 +271,18 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       parser_version: null,
       summary: {},
       analysed_at: null,
-    }).eq("id", visibleImport.id);
+    }).eq("id", visibleImport.id)
+      .eq("company_id", visibleImport.company_id)
+      .in("status", ["brouillon", "analyse"])
+      .select("id")
+      .maybeSingle();
 
-    if (resetError) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError.message}`);
+    if (resetError || !resetImport) throw new Error(`Impossible de sécuriser la reprise de l'analyse : ${resetError?.message ?? "l'import n'est plus modifiable."}`);
 
     // Reprocessing is idempotent: child rows are rebuilt while the import is still editable.
-    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id);
+    const { error: deleteLinesError } = await supabaseAdmin.from("balance_lines").delete().eq("import_id", visibleImport.id).eq("company_id", visibleImport.company_id);
     if (deleteLinesError) throw new Error(`Impossible de préparer les lignes de l'import : ${deleteLinesError.message}`);
-    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id);
+    const { error: deleteIssuesError } = await supabaseAdmin.from("balance_import_issues").delete().eq("import_id", visibleImport.id).eq("company_id", visibleImport.company_id);
     if (deleteIssuesError) throw new Error(`Impossible de préparer les anomalies de l'import : ${deleteIssuesError.message}`);
 
     for (let offset = 0; offset < storedLines.length; offset += 500) {
@@ -281,14 +300,22 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       periodMonths: actualPeriodMonths,
       structurallyAbsentVariables: data.structurallyAbsentVariables,
+      completenessConfirmed: data.completenessConfirmed,
     };
-    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables);
-    const financialPeriod = {
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of derivedVariables.assumedAbsentIds) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
+    const financialPeriod: FinancialPeriod = {
       variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
-      structurallyAbsentVariables: data.structurallyAbsentVariables,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
+      periodType: data.periodType,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -296,27 +323,31 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       .from("balance_imports")
       .select("id, period_start, period_end, balance_type, amount_basis, column_mapping, summary")
       .eq("company_id", visibleImport.company_id)
+      .eq("balance_type", "mensuelle")
+      .eq("amount_basis", "periodique")
       .eq("status", "valide")
       .eq("is_reference", true)
       .lt("period_end", visibleImport.period_end)
       .order("period_end", { ascending: false })
       .limit(36);
 
-    const currentDuration = aggregation.durationMonths ?? data.periodMonths ?? 12;
+    const currentDuration = aggregation.durationMonths ?? actualPeriodMonths;
     const comparablePrevious = (previousImports ?? []).find((item) => {
       if (item.balance_type !== visibleImport.balance_type || item.amount_basis !== visibleImport.amount_basis) return false;
       const previousMetadata = (item.column_mapping ?? {}) as Record<string, unknown>;
       if (previousMetadata["periodType"] !== data.periodType) return false;
       const previousDeclaredMonths = Number(previousMetadata["periodMonths"]);
-      const previousStart = new Date(item.period_start + "T00:00:00.000Z");
-      const previousEnd = new Date(item.period_end + "T00:00:00.000Z");
+      const computedPreviousMonths = countInclusiveMonths(item.period_start, item.period_end);
       const previousDuration = Number.isInteger(previousDeclaredMonths) && previousDeclaredMonths > 0
         ? previousDeclaredMonths
-        : Math.max(1, (previousEnd.getUTCFullYear() - previousStart.getUTCFullYear()) * 12 + previousEnd.getUTCMonth() - previousStart.getUTCMonth() + 1);
-      if (data.periodType === "cumulee") return item.period_start === visibleImport.period_start;
+        : computedPreviousMonths ?? 0;
+      if (previousDuration <= 0) return false;
       if (item.period_end >= visibleImport.period_start) return false;
-      if (data.periodType === "annuelle") return currentDuration === 12 && previousDuration === 12;
-      return previousDuration === currentDuration;
+      const expectedPreviousStart = shiftIsoDateByYears(visibleImport.period_start, -1);
+      const expectedPreviousEnd = shiftIsoDateByYears(visibleImport.period_end, -1);
+      return item.period_start === expectedPreviousStart
+        && item.period_end === expectedPreviousEnd
+        && previousDuration === currentDuration;
     });
 
     const previousSummary = comparablePrevious?.summary && typeof comparablePrevious.summary === "object"
@@ -326,10 +357,14 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       ? previousSummary["financialSnapshot"] as {
           engineVersion?: string;
           durationMonths?: number | null;
+          periodType?: "annuelle" | "cumulee" | "periodique";
+          openingVariables?: Record<string, number | null | undefined>;
+          openingBalancesComplete?: boolean;
           variables?: Record<string, number | null | undefined>;
           indicators?: FinancialIndicatorSet;
           ready?: boolean;
           assumedAbsentIds?: string[];
+          derivedIds?: string[];
         }
       : null;
     const previousSnapshotReady = previousCandidate?.engineVersion === FINANCIAL_ENGINE_VERSION
@@ -339,10 +374,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
     const previousFinancialPeriod: FinancialPeriod | undefined = previousSnapshotReady && previousCandidate?.variables
       ? {
           variables: previousCandidate.variables,
+          ...(previousCandidate.openingVariables ? { openingVariables: previousCandidate.openingVariables } : {}),
+          ...(previousCandidate.openingBalancesComplete === undefined ? {} : { openingBalancesComplete: previousCandidate.openingBalancesComplete }),
           ...(previousCandidate.durationMonths == null ? {} : { durationMonths: previousCandidate.durationMonths }),
           tftProvided: false,
           structurallyAbsentVariables: previousCandidate.assumedAbsentIds ?? [],
           derivedVariableIds: previousCandidate.derivedIds ?? [],
+          periodType: data.periodType,
         }
       : undefined;
     const previousIndicators = previousSnapshotReady ? previousCandidate?.indicators : undefined;
@@ -383,6 +421,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       engineVersion: FINANCIAL_ENGINE_VERSION,
       calculatedAt: new Date().toISOString(),
       durationMonths: aggregation.durationMonths,
+      periodType: data.periodType,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
       variables: derivedVariables.variables,
       derivedIds: derivedVariables.derivedIds,
       missingIds: derivedVariables.missingIds,
@@ -393,10 +434,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       diagnostics,
       alerts,
       controls: financialControls,
-      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls,
+      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls && derivedVariables.missingIds.length === 0,
       issues: [
         ...aggregation.issues,
         ...completenessIssues.map((issue) => issue.message),
+        ...(derivedVariables.missingIds.length > 0 ? ["Le résultat cumulé de l’exercice (compte 12) ou un sous-total de bilan nécessaire est absent ; les indicateurs dépendants restent masqués."] : []),
         ...financialControlIssues.map((issue) => issue.message),
       ],
     };
@@ -417,7 +459,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       financialSnapshot,
     };
 
-    const { error: updateError } = await supabaseAdmin.from("balance_imports").update({
+    const { data: updatedImport, error: updateError } = await supabaseAdmin.from("balance_imports").update({
       file_path: expectedPath,
       file_sha256: fileHash,
       content_sha256: contentHash,
@@ -429,9 +471,13 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       summary: JSON.parse(JSON.stringify(summary)) as NonNullable<Json>,
       analysed_at: new Date().toISOString(),
       status: "analyse",
-    }).eq("id", visibleImport.id);
+    }).eq("id", visibleImport.id)
+      .eq("company_id", visibleImport.company_id)
+      .eq("status", "brouillon")
+      .select("id")
+      .maybeSingle();
 
-    if (updateError) throw new Error(`L'analyse a été calculée mais son état n'a pas pu être enregistré : ${updateError.message}`);
+    if (updateError || !updatedImport) throw new Error(`L'analyse a été calculée mais son état n'a pas pu être enregistré : ${updateError?.message ?? "l'état de l'import a changé entre-temps."}`);
 
     const { data: persistedIssues, error: readIssuesError } = await context.supabase
       .from("balance_import_issues")

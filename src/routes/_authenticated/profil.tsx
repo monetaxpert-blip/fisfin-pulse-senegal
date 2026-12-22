@@ -6,7 +6,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { updateProfile } from "@/lib/data/queries";
-import { passwordSchema } from "@/lib/validation";
+import { authErrorMessage, passwordSchema } from "@/lib/validation";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,7 @@ function ProfilePage() {
   const ws = useWorkspace();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   async function onProfile(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,12 +42,26 @@ function ProfilePage() {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
+    const current = String(f.get("current") ?? "");
+    if (!current) return toast.error("Indiquez votre mot de passe actuel.");
     const p = passwordSchema.safeParse(f.get("password"));
     if (!p.success) return toast.error(p.error.issues[0]!.message);
     if (f.get("password") !== f.get("confirm")) return toast.error("Les mots de passe ne correspondent pas.");
-    const { error } = await supabase.auth.updateUser({ password: p.data, current_password: String(f.get("current") ?? "") } as never);
-    if (error) return toast.error(error.message);
-    form.reset(); toast.success("Mot de passe modifié.");
+    if (p.data === current) return toast.error("Le nouveau mot de passe doit être différent de l'ancien.");
+    const email = ws.user.email;
+    if (!email) return toast.error("Adresse e-mail du compte introuvable.");
+
+    setPasswordBusy(true);
+    try {
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: current });
+      if (verifyError) return toast.error("Le mot de passe actuel est incorrect.");
+      const { error } = await supabase.auth.updateUser({ password: p.data });
+      if (error) return toast.error(authErrorMessage(error));
+      form.reset();
+      toast.success("Mot de passe modifié.");
+    } finally {
+      setPasswordBusy(false);
+    }
   }
 
   return (
@@ -66,7 +81,7 @@ function ProfilePage() {
             <div className="space-y-1.5"><Label htmlFor="current">Mot de passe actuel</Label><Input id="current" name="current" type="password" autoComplete="current-password" required /></div>
             <div className="space-y-1.5"><Label htmlFor="password">Nouveau mot de passe</Label><Input id="password" name="password" type="password" autoComplete="new-password" required /></div>
             <div className="space-y-1.5"><Label htmlFor="confirm">Confirmer</Label><Input id="confirm" name="confirm" type="password" autoComplete="new-password" required /></div>
-            <Button type="submit" variant="outline">Changer le mot de passe</Button>
+            <Button type="submit" variant="outline" disabled={passwordBusy}>{passwordBusy ? "Modification…" : "Changer le mot de passe"}</Button>
           </form>
         </Panel>
       </div>

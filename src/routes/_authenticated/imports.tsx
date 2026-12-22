@@ -13,6 +13,8 @@ import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohada
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, getFinancialIndicatorName, getReadableFinancialFormula, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
+import { severityLabel } from "@/lib/accounting/dashboard-metrics";
+import { dbErrorMessage } from "@/lib/validation";
 import {
   countInclusiveMonths,
   type BalanceColumn,
@@ -86,7 +88,7 @@ function BalanceImportPage() {
   const [assignments, setAssignments] = useState<Record<number, string>>({});
   const [excludedRows, setExcludedRows] = useState<number[]>([]);
   const [exclusionReasons, setExclusionReasons] = useState<Record<number, string>>({});
-  const [periodType, setPeriodType] = useState<"annuelle" | "cumulee" | "periodique">("annuelle");
+  const periodType = "periodique" as const;
   const [periodMonths, setPeriodMonths] = useState(1);
   const [mappingPage, setMappingPage] = useState(0);
   const [analysisConfirmed, setAnalysisConfirmed] = useState(false);
@@ -102,6 +104,20 @@ function BalanceImportPage() {
   const [importHistory, setImportHistory] = useState<Array<{ id: string; file_name: string; status: string; version: number; is_reference: boolean; period_start: string; period_end: string; created_at: string; analysed_at: string | null; summary: Record<string, unknown> | null }>>([]);
   const [historyReload, setHistoryReload] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const periodMonthOptions = useMemo(() => {
+    const startDate = ws.activeFiscalYear?.start_date;
+    if (!startDate) return [];
+    const start = new Date(`${startDate}T00:00:00.000Z`);
+    const monthCount = countInclusiveMonths(startDate, ws.activeFiscalYear?.end_date ?? "") ?? 12;
+    return Array.from({ length: monthCount }, (_, index) => {
+      const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1));
+      return {
+        value: String(index + 1),
+        label: new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(month),
+      };
+    });
+  }, [ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
 
   useEffect(() => {
     let active = true;
@@ -112,6 +128,8 @@ function BalanceImportPage() {
         .select("id, file_name, status, version, is_reference, period_start, period_end, created_at, analysed_at, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("fiscal_year_id", ws.activeFiscalYear.id)
+        .eq("balance_type", "mensuelle")
+        .eq("amount_basis", "periodique")
         .order("created_at", { ascending: false })
         .limit(20);
       if (active) {
@@ -138,19 +156,29 @@ function BalanceImportPage() {
     excludedSourceRows: excludedRows,
     exclusionReasons,
     periodType,
-    ...(periodType === "annuelle"
-      ? { periodMonths: countInclusiveMonths(ws.activeFiscalYear?.start_date ?? "", ws.activeFiscalYear?.end_date ?? "") ?? 12 }
-      : periodType === "cumulee" ? { periodMonths } : {}),
+    periodMonths: 1,
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
-  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, periodType, periodMonths, activeParserIssues.length, balanceControls, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
-  const derivedVariables = useMemo(() => aggregation?.readyToCalculate ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables) : null, [aggregation, structurallyAbsentVariables]);
-  const financialPeriod = useMemo(() => derivedVariables && aggregation ? {
-    variables: derivedVariables.variables,
-    ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
-    tftProvided: false,
-    structurallyAbsentVariables,
-    derivedVariableIds: derivedVariables.derivedIds,
-  } : null, [derivedVariables, aggregation, structurallyAbsentVariables]);
+  }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, activeParserIssues.length, balanceControls]);
+  const derivedVariables = useMemo(() => aggregation?.readyToCalculate
+    ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables, periodType)
+    : null, [aggregation, structurallyAbsentVariables, periodType]);
+  const financialPeriod = useMemo(() => {
+    if (!derivedVariables || !aggregation) return null;
+    const openingVariables = { ...aggregation.openingVariables };
+    for (const variableId of derivedVariables.assumedAbsentIds) {
+      if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
+    }
+    return {
+      variables: derivedVariables.variables,
+      openingVariables,
+      openingBalancesComplete: aggregation.openingBalancesComplete,
+      ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
+      tftProvided: false,
+      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
+      derivedVariableIds: derivedVariables.derivedIds,
+      periodType,
+    };
+  }, [derivedVariables, aggregation, periodType]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
@@ -158,7 +186,12 @@ function BalanceImportPage() {
   const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
   const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
   const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
-  const missingDirectVariables = aggregation ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined && !(periodType === "periodique" && item.statement === "Compte de résultat")) : [];
+  // Les postes du compte de résultat sont aussi requis pour une balance mensuelle
+  // périodique : leurs montants proviennent des mouvements du mois et les postes
+  // absents doivent être explicitement confirmés avant d'être traités à zéro.
+  const missingDirectVariables = aggregation
+    ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined)
+    : [];
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
@@ -225,6 +258,15 @@ function BalanceImportPage() {
     setResult(null);
   }
 
+  function invalidatePersistedAnalysis() {
+    // Toute modification des affectations ou des déclarations de complétude rend
+    // le dernier contrôle serveur obsolète. Ne pas laisser valider l'ancien snapshot.
+    setPersistedStatus(null);
+    setPersistedIssues([]);
+    setPersistError(null);
+    setAnalysisConfirmed(false);
+  }
+
   function setLineAssignment(sourceRow: number, variableId: string) {
     setAssignments((current) => {
       const next = { ...current };
@@ -235,7 +277,7 @@ function BalanceImportPage() {
     setExcludedRows((current) => current.filter((row) => row !== sourceRow));
     setExclusionReasons((current) => { const next = { ...current }; delete next[sourceRow]; return next; });
     if (variableId) setStructurallyAbsentVariables((current) => current.filter((id) => id !== variableId));
-    setAnalysisConfirmed(false);
+    invalidatePersistedAnalysis();
   }
 
   function setLineExcluded(sourceRow: number, checked: boolean) {
@@ -255,43 +297,27 @@ function BalanceImportPage() {
         return next;
       });
     }
-    setAnalysisConfirmed(false);
+    invalidatePersistedAnalysis();
   }
 
   function applyExactSuggestions() {
     if (!result) return;
     const next = { ...assignments };
     let applied = 0;
-    let correctedLegacy = 0;
-    const obsoleteMappings: Record<string, string> = {
-      "758:V336": "V320",
-      "781:V324": "V325",
-    };
     for (const line of result.lines) {
       if (excludedRows.includes(line.source_row)) continue;
       const suggestion = suggestSyscohadaVariable(line);
       const candidate = suggestion.candidates[0];
       if (suggestion.status !== "proposition" || candidate?.confidence !== "Élevé") continue;
-      const existing = next[line.source_row];
-      if (existing) {
-        const correction = obsoleteMappings[`${line.account_number}:${existing}`] ??
-          (line.account_number.startsWith("758") && existing === "V336" ? "V320" :
-            line.account_number.startsWith("781") && existing === "V324" ? "V325" :
-            line.account_number.startsWith("759") && existing === "V324" ? "V320" :
-            line.account_number.startsWith("779") && existing === "V329" ? "V328" : undefined);
-        if (correction === candidate.id) {
-          next[line.source_row] = candidate.id;
-          correctedLegacy += 1;
-        }
-        continue;
-      }
+      // Ne jamais écraser une affectation existante sans règle de migration explicite et vérifiée.
+      if (next[line.source_row]) continue;
       next[line.source_row] = candidate.id;
       applied += 1;
     }
     setAssignments(next);
     setStructurallyAbsentVariables((current) => current.filter((id) => !Object.values(next).includes(id)));
-    setAnalysisConfirmed(false);
-    toast.success(`${applied} nouvelle(s) correspondance(s) proposée(s), ${correctedLegacy} ancienne(s) affectation(s) erronée(s) corrigée(s).`);
+    invalidatePersistedAnalysis();
+    toast.success(`${applied} nouvelle(s) correspondance(s) exacte(s) proposée(s). Les affectations existantes ont été conservées.`);
   }
 
   async function analyse() {
@@ -332,19 +358,15 @@ function BalanceImportPage() {
   function getSelectedPeriod() {
     if (!ws.activeFiscalYear) throw new Error("Aucun exercice actif.");
     const fy = ws.activeFiscalYear;
-    if (periodType === "annuelle") {
-      return { balance_type: "annuelle" as const, amount_basis: "cumulee" as const, period_start: fy.start_date, period_end: fy.end_date };
-    }
     const start = new Date(`${fy.start_date}T00:00:00.000Z`);
     const monthStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + periodMonths - 1, 1));
     const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
-    const end = monthEnd.toISOString().slice(0, 10) > fy.end_date ? fy.end_date : monthEnd.toISOString().slice(0, 10);
     const firstOfMonth = monthStart.toISOString().slice(0, 10);
     return {
       balance_type: "mensuelle" as const,
-      amount_basis: periodType === "cumulee" ? "cumulee" as const : "periodique" as const,
-      period_start: periodType === "cumulee" || firstOfMonth < fy.start_date ? fy.start_date : firstOfMonth,
-      period_end: end,
+      amount_basis: "periodique" as const,
+      period_start: firstOfMonth < fy.start_date ? fy.start_date : firstOfMonth,
+      period_end: monthEnd.toISOString().slice(0, 10) > fy.end_date ? fy.end_date : monthEnd.toISOString().slice(0, 10),
     };
   }
 
@@ -357,7 +379,7 @@ function BalanceImportPage() {
       return reason.length < 10 || reason.length > 500;
     });
     if (invalidExclusion !== undefined) return toast.error(`Le motif d'exclusion de la ligne ${invalidExclusion} doit contenir entre 10 et 500 caractères.`);
-    if (periodType !== "annuelle" && (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > 12)) {
+    if (!Number.isInteger(periodMonths) || periodMonths < 1 || periodMonths > periodMonthOptions.length) {
       return toast.error("Indiquez un nombre de mois valide, entre 1 et 12.");
     }
 
@@ -374,7 +396,7 @@ function BalanceImportPage() {
           file_name: fileName,
           file_size: fileBuffer.byteLength,
         }).select("id").single();
-        if (draftError || !draft) throw new Error(draftError?.message ?? "Impossible de créer le brouillon.");
+        if (draftError || !draft) throw new Error(draftError ? dbErrorMessage(draftError) : "Impossible de créer le brouillon.");
         importId = draft.id;
         setPersistedImportId(importId);
       }
@@ -410,6 +432,7 @@ function BalanceImportPage() {
           periodType,
           periodMonths,
           structurallyAbsentVariables,
+          completenessConfirmed: missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id)),
         },
       });
       setPersistedStatus(processed.status);
@@ -428,46 +451,164 @@ function BalanceImportPage() {
 
   async function selectHistoryImport(importId: string) {
     const selected = importHistory.find((item) => item.id === importId);
-    if (!selected) return;
-    setPersistedImportId(importId);
-    setPersistedStatus(selected.status);
-    setPersistedIssues([]);
-    setReplaceExisting(false);
-    setReplacementReason("");
-    const { data, error } = await supabase.from("balance_import_issues")
-      .select("id, code, severity, message, source_row, acknowledged_at")
-      .eq("import_id", importId).order("created_at", { ascending: true });
-    if (error) return toast.error("Impossible de relire les anomalies de cet import : " + error.message);
-    setPersistedIssues(data ?? []);
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      const { data: storedImport, error: importError } = await supabase.from("balance_imports")
+        .select("id, company_id, file_name, status, balance_type, amount_basis, period_start, period_end, sheet_name, header_row, column_mapping, excluded_rows")
+        .eq("id", importId)
+        .eq("company_id", ws.activeCompany?.id ?? "")
+        .single();
+      if (importError) throw new Error("Impossible de relire les paramètres de cet import : " + dbErrorMessage(importError));
+      if (!storedImport) throw new Error("Cet import est introuvable dans l’entreprise active.");
+
+      setPersistedImportId(importId);
+      setPersistedStatus(storedImport.status);
+      setPersistedIssues([]);
+      setReplaceExisting(false);
+      setReplacementReason("");
+      setPersistError(null);
+      setAnalysisConfirmed(false);
+      setFileBuffer(null);
+      setResult(null);
+      setInspection(null);
+      setFileName("");
+      setFileType("xlsx");
+      setSheetName("");
+      setHeaderRow(0);
+      setMapping({});
+      setAssignments({});
+      setExcludedRows([]);
+      setExclusionReasons({});
+      setStructurallyAbsentVariables([]);
+      setPeriodMonths(1);
+      setSourceUploaded(false);
+
+      const { data: issues, error: issuesError } = await supabase.from("balance_import_issues")
+        .select("id, code, severity, message, source_row, acknowledged_at")
+        .eq("import_id", importId)
+        .order("created_at", { ascending: true });
+      if (issuesError) throw new Error("Impossible de relire les anomalies de cet import : " + dbErrorMessage(issuesError));
+      setPersistedIssues(issues ?? []);
+
+      // Un brouillon ou une analyse peut être repris sans retéléverser le fichier :
+      // le serveur le relira à nouveau depuis le bucket privé et recalculera son empreinte.
+      if (storedImport.status === "brouillon" || storedImport.status === "analyse") {
+        const folder = `${storedImport.company_id}/${importId}`;
+        const { data: objects, error: listError } = await supabase.storage.from("balances").list(folder);
+        if (listError) throw new Error("Impossible de retrouver le fichier source privé : " + listError.message);
+        const sourceObject = objects?.find((object) => object.name === "source.xlsx" || object.name === "source.csv");
+        if (!sourceObject) throw new Error("Le fichier source de cet import est introuvable dans le stockage privé.");
+
+        const fileType = sourceObject.name.endsWith(".csv") ? "csv" : "xlsx";
+        const { data: sourceBlob, error: downloadError } = await supabase.storage.from("balances").download(`${folder}/${sourceObject.name}`);
+        if (downloadError || !sourceBlob) throw new Error("Impossible de télécharger le fichier source privé : " + (downloadError?.message ?? "fichier absent."));
+        const buffer = await sourceBlob.arrayBuffer();
+
+        const { inspectBalanceWorkbook, parseBalanceWorksheet } = await import("@/lib/accounting/balance-workbook");
+        const workbook = inspectBalanceWorkbook(buffer, fileType);
+        const storedSheetName = storedImport.sheet_name ?? workbook.sheetNames[0] ?? "";
+        const selectedSheet = workbook.sheets.find((item) => item.name === storedSheetName);
+        if (!selectedSheet) throw new Error("La feuille d'origine de cet import n'est plus disponible dans le fichier source.");
+
+        const metadata = (storedImport.column_mapping ?? {}) as Record<string, unknown>;
+        const columnKeys: BalanceColumn[] = ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"];
+        const actualMapping = Object.fromEntries(
+          columnKeys.filter((key) => typeof metadata[key] === "number").map((key) => [key, Number(metadata[key])]),
+        ) as BalanceColumnMapping;
+        const relativeMapping = Object.fromEntries(
+          Object.entries(actualMapping).map(([key, index]) => [key, index - (selectedSheet.startColumn ?? 0)]),
+        ) as BalanceColumnMapping;
+        const actualHeaderRow = Number(storedImport.header_row ?? 0);
+        const relativeHeaderRow = Math.max(0, actualHeaderRow - (selectedSheet.startRow ?? 0));
+        const parsed = parseBalanceWorksheet(buffer, {
+          sheetName: storedSheetName,
+          headerRow: actualHeaderRow,
+          mapping: actualMapping,
+          fileType,
+        });
+
+        const rawAssignments = metadata["variableAssignments"] && typeof metadata["variableAssignments"] === "object"
+          ? metadata["variableAssignments"] as Record<string, unknown>
+          : {};
+        const restoredAssignments = Object.fromEntries(
+          Object.entries(rawAssignments).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+        ) as Record<number, string>;
+        const rawExcluded = Array.isArray(storedImport.excluded_rows)
+          ? storedImport.excluded_rows as Array<{ source_row?: number; reason?: string }>
+          : [];
+        const restoredExcludedRows = rawExcluded.map((item) => Number(item.source_row)).filter(Number.isInteger);
+        const restoredReasons = Object.fromEntries(rawExcluded.map((item) => [Number(item.source_row), item.reason ?? ""])) as Record<number, string>;
+        const rawAbsent = Array.isArray(metadata["structurallyAbsentVariables"])
+          ? metadata["structurallyAbsentVariables"].filter((value): value is string => typeof value === "string")
+          : [];
+        const fiscalStart = new Date(`${ws.activeFiscalYear?.start_date ?? storedImport.period_start}T00:00:00.000Z`);
+        const importedStart = new Date(`${storedImport.period_start}T00:00:00.000Z`);
+        const restoredPeriodMonths = Math.max(1, Math.min(12,
+          (importedStart.getUTCFullYear() - fiscalStart.getUTCFullYear()) * 12 + importedStart.getUTCMonth() - fiscalStart.getUTCMonth() + 1,
+        ));
+
+        setFileName(storedImport.file_name);
+        setFileType(fileType);
+        setFileBuffer(buffer);
+        setInspection(workbook);
+        setSheetName(storedSheetName);
+        setHeaderRow(relativeHeaderRow);
+        setMapping(relativeMapping);
+        setResult(parsed);
+        setAssignments(restoredAssignments);
+        setExcludedRows(restoredExcludedRows);
+        setExclusionReasons(restoredReasons);
+        setStructurallyAbsentVariables(rawAbsent);
+        setPeriodMonths(restoredPeriodMonths);
+        setSourceUploaded(true);
+        setMappingPage(0);
+        toast.success("Import chargé depuis le stockage privé. Corrigez les affectations ou confirmez les postes absents, puis relancez le contrôle serveur.");
+      }
+    } catch (error) {
+      toast.error((error as Error).message || "Impossible de reprendre cet import.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function acknowledgePersistedIssue(issueId: string) {
-    if (!persistedImportId) return;
-    const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId });
-    if (error) return toast.error(error.message);
-    const { data, error: readError } = await supabase.from("balance_import_issues")
-      .select("id, code, severity, message, source_row, acknowledged_at")
-      .eq("import_id", persistedImportId).order("created_at", { ascending: true });
-    if (readError) return toast.error(readError.message);
-    setPersistedIssues(data ?? []);
-    setHistoryReload((value) => value + 1);
-    toast.success("Point à vérifier confirmé et journalisé.");
+    if (!persistedImportId || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const { error } = await supabase.rpc("acknowledge_balance_issue", { _issue_id: issueId });
+      if (error) return toast.error(dbErrorMessage(error));
+      const { data, error: readError } = await supabase.from("balance_import_issues")
+        .select("id, code, severity, message, source_row, acknowledged_at")
+        .eq("import_id", persistedImportId).order("created_at", { ascending: true });
+      if (readError) return toast.error(dbErrorMessage(readError));
+      setPersistedIssues(data ?? []);
+      setHistoryReload((value) => value + 1);
+      toast.success("Point à vérifier confirmé et journalisé.");
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   async function validatePersistedImport() {
-    if (!persistedImportId) return;
+    if (!persistedImportId || actionBusy) return;
     if (replaceExisting && replacementReason.trim().length < 10) return toast.error("Le motif de remplacement doit contenir au moins 10 caractères.");
-    const { data, error } = await supabase.rpc("validate_balance_import", {
-      _import_id: persistedImportId,
-      _replace: replaceExisting,
-      ...(replaceExisting ? { _reason: replacementReason.trim() } : {}),
-      _make_reference: true,
-    });
-    if (error) return toast.error(error.message);
-    if (!data) return toast.error("La validation n'a retourné aucun résultat.");
-    setPersistedStatus("valide");
-    setHistoryReload((value) => value + 1);
-    toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
+    setActionBusy(true);
+    try {
+      const { data, error } = await supabase.rpc("validate_balance_import", {
+        _import_id: persistedImportId,
+        _replace: replaceExisting,
+        ...(replaceExisting ? { _reason: replacementReason.trim() } : {}),
+        _make_reference: true,
+      });
+      if (error) return toast.error(dbErrorMessage(error));
+      if (!data) return toast.error("La validation n'a retourné aucun résultat.");
+      setPersistedStatus("valide");
+      setHistoryReload((value) => value + 1);
+      toast.success(`Balance validée. Version ${data.version} enregistrée comme source comptable.`);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   const allIssues = [...(result?.issues ?? []), ...(balanceControls?.issues ?? [])];
@@ -502,25 +643,25 @@ function BalanceImportPage() {
                   <p className="mt-1 text-xs text-muted-foreground">{item.period_start} → {item.period_end} · {new Date(item.created_at).toLocaleString("fr-FR")} · Version {item.version}{item.is_reference ? " · Référence" : ""}</p>
                   <p className="mt-1 text-xs text-muted-foreground">État : {importStatusLabel(item.status)}{item.analysed_at ? " · Analyse serveur effectuée" : ""}</p>
                 </div>
-                <Button type="button" size="sm" variant={persistedImportId === item.id ? "brand" : "outline"} onClick={() => void selectHistoryImport(item.id)}>{persistedImportId === item.id ? "Sélectionné" : "Consulter"}</Button>
+                <Button type="button" size="sm" variant={persistedImportId === item.id ? "brand" : "outline"} disabled={busy} onClick={() => void selectHistoryImport(item.id)}>{persistedImportId === item.id ? "Sélectionné" : item.status === "analyse" || item.status === "brouillon" ? "Reprendre" : "Consulter"}</Button>
               </div>
             ))}
           </div>}
         {persistedImportId && !result && <div className="mt-4 space-y-3 rounded-lg border bg-muted/20 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold">Détail de l’import sélectionné · {persistedStatus ?? "état inconnu"}</p>
+            <p className="text-sm font-semibold">Détail de l’import sélectionné · {persistedStatus ? importStatusLabel(persistedStatus) : "État inconnu"}</p>
             <Button type="button" size="sm" variant="ghost" onClick={() => { setPersistedImportId(null); setPersistedStatus(null); setPersistedIssues([]); }}>Fermer</Button>
           </div>
           {persistedIssues.length === 0
             ? <p className="text-xs text-muted-foreground">Aucune anomalie enregistrée, ou aucune analyse serveur disponible.</p>
             : persistedIssues.map((issue) => <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2">
-              <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? "Ligne " + issue.source_row + " · " : ""}{issue.severity}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
-              {persistedStatus === "analyse" && issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
+              <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? "Ligne " + issue.source_row + " · " : ""}{severityLabel(issue.severity)}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
+              {persistedStatus === "analyse" && issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" disabled={actionBusy} onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
             </div>)}
           {persistedStatus === "analyse" && <div className="space-y-3">
             <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} /><span>Remplacer une balance déjà validée pour cette même période.</span></label>
             {replaceExisting && <label className="block space-y-1 text-xs"><span>Motif obligatoire (10 à 500 caractères)</span><textarea className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={500} value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)} /></label>}
-            <Button type="button" size="sm" variant="brand" onClick={() => void validatePersistedImport()} disabled={persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>Valider cette balance</Button>
+            <Button type="button" size="sm" variant="brand" onClick={() => void validatePersistedImport()} disabled={actionBusy || persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>{actionBusy ? "Validation…" : "Valider cette balance"}</Button>
           </div>}
           {persistedStatus === "valide" && <p className="text-sm font-medium text-emerald-700">Cette version est déjà validée et conservée dans l’historique.</p>}
         </div>}
@@ -575,7 +716,7 @@ function BalanceImportPage() {
             <div className="rounded-lg bg-muted/40 p-4"><p className="text-xs text-muted-foreground">Points à vérifier / alertes</p><p className="text-2xl font-bold tabular-nums">{warnings - blocking}</p></div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {Object.entries(result.totals).map(([key, value]) => <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{fields.find((field) => field.key === key)?.label}</p><p className="font-semibold tabular-nums">{value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} XOF</p></div>)}
+            {Object.entries(result.totals).map(([key, value]) => <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{fields.find((field) => field.key === key)?.label}</p><p className="font-semibold tabular-nums">{value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {ws.activeCompany?.currency ?? "XOF"}</p></div>)}
           </div>
           <div className="mt-6 space-y-4 border-t pt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -588,16 +729,16 @@ function BalanceImportPage() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <label className="space-y-1 text-sm">
                 <span className="font-medium">Type de balance</span>
-                <select className="h-10 w-full rounded-md border bg-background px-3" value={periodType} disabled={!!persistedImportId} onChange={(event) => { setPeriodType(event.target.value as typeof periodType); setAnalysisConfirmed(false); }}>
-                  <option value="annuelle">Balance annuelle</option>
-                  <option value="cumulee">Balance cumulée à date</option>
-                  <option value="periodique">Balance périodique mensuelle</option>
+                <div className="flex h-10 items-center rounded-md border bg-muted/30 px-3 text-sm font-medium">Balance mensuelle périodique</div>
+              </label>
+              <label className="space-y-1 text-sm">
+                <span className="font-medium">Mois de la période</span>
+                <select disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={String(periodMonths)} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }}>
+                  {periodMonthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>
-              {(periodType === "cumulee" || periodType === "periodique") && <label className="space-y-1 text-sm">
-                <span className="font-medium">{periodType === "cumulee" ? "Nombre de mois cumulés" : "Mois de la période"}</span>
-                <input type="number" min={1} max={12} disabled={!!persistedImportId} className="h-10 w-full rounded-md border bg-background px-3" value={periodMonths} onChange={(event) => { setPeriodMonths(Number(event.target.value)); setAnalysisConfirmed(false); }} />
-              </label>}
+              <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2">Période qui sera enregistrée : {getSelectedPeriod().period_start} → {getSelectedPeriod().period_end}.</p>
+              <p className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground sm:col-span-2">FISFIN accepte uniquement les balances mensuelles périodiques : les soldes de clôture alimentent le bilan et les mouvements du seul mois alimentent le compte de résultat. La balance doit être équilibrée à la clôture. Les mouvements des comptes 6 et 7 doivent correspondre au mois sélectionné, et non au cumul depuis le début de l’exercice.</p>
               <div className="rounded-lg bg-muted/40 p-3 text-xs">
                 <p><strong>{Object.keys(assignments).length}</strong> ligne(s) affectée(s)</p>
                 <p><strong>{aggregation?.unmappedRows.length ?? result.lines.length}</strong> ligne(s) non affectée(s)</p>
@@ -630,7 +771,7 @@ function BalanceImportPage() {
                           </select>
                         </td>
                         <td className="px-3 py-2">
-                          <div className="space-y-2"><label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>{excluded && <input aria-label="Motif d’exclusion" className="h-8 w-64 rounded-md border bg-background px-2" placeholder="Motif obligatoire (10–500 caractères)" value={exclusionReasons[line.source_row] ?? ""} onChange={(event) => { setExclusionReasons((current) => ({ ...current, [line.source_row]: event.target.value })); setAnalysisConfirmed(false); }} />}</div>
+                          <div className="space-y-2"><label className="flex items-center gap-2"><input type="checkbox" checked={excluded} onChange={(event) => setLineExcluded(line.source_row, event.target.checked)} /><span>Exclure</span></label>{excluded && <input aria-label="Motif d’exclusion" className="h-8 w-64 rounded-md border bg-background px-2" placeholder="Motif obligatoire (10–500 caractères)" value={exclusionReasons[line.source_row] ?? ""} onChange={(event) => { setExclusionReasons((current) => ({ ...current, [line.source_row]: event.target.value })); invalidatePersistedAnalysis(); }} />}</div>
                         </td>
                       </tr>
                     );
@@ -646,31 +787,41 @@ function BalanceImportPage() {
               </div>
             </div>
             {aggregation && aggregation.issues.length > 0 && <div className="space-y-1 rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">{aggregation.issues.slice(0, 10).map((message, index) => <p key={index}>{message}</p>)}</div>}
-            <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">Complétude de la balance · {structurallyAbsentVariables.length} poste(s) confirmé(s) absent(s)</summary>
-              <p className="mt-2 text-xs text-muted-foreground">Si le fichier est bien l'intégralité de la balance de l'entreprise pour cette période, FISFIN peut traiter à zéro les postes SYSCOHADA pour lesquels aucun compte n'est présent. Ne confirmez pas si le fichier est un extrait partiel ou si certaines classes de comptes manquent.</p>
-              <label className="mt-3 flex items-start gap-2 rounded-md bg-muted/30 p-3 text-xs">
+            <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/30 p-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold">Complétude de la balance</h3>
+                <p className="text-xs text-muted-foreground">
+                  {missingDirectVariables.length > 0
+                    ? `${missingDirectVariables.length} poste(s) SYSCOHADA ne sont alimentés par aucune ligne de ce fichier.`
+                    : "Tous les postes importables sont alimentés par les comptes affectés."}
+                  {" "}FISFIN ne peut les considérer à zéro que si le fichier contient l'intégralité de la balance mensuelle.
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-3 text-sm">
                 <input
                   type="checkbox"
-                  className="mt-0.5"
+                  className="mt-0.5 h-4 w-4 shrink-0"
                   checked={missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
                   disabled={missingDirectVariables.length === 0}
                   onChange={(event) => {
                     const missingIds = missingDirectVariables.map((item) => item.id);
                     setStructurallyAbsentVariables(event.target.checked ? missingIds : []);
-                    setAnalysisConfirmed(false);
+                    invalidatePersistedAnalysis();
                   }}
                 />
-                <span>
-                  <strong>Je confirme que cette balance est complète.</strong>
-                  <span className="mt-1 block text-muted-foreground">
+                <span className="space-y-1">
+                  <strong className="block">Je confirme que ce fichier représente toute la balance comptable de la période.</strong>
+                  <span className="block text-xs text-muted-foreground">
                     {missingDirectVariables.length > 0
-                      ? `${missingDirectVariables.length} poste(s) sans compte correspondant seront traités à zéro. Les indicateurs concernés resteront signalés « à vérifier ».`
-                      : "Tous les postes importables sont déjà alimentés par les comptes affectés."}
+                      ? `Les ${missingDirectVariables.length} postes non présents seront traités à zéro. Cette confirmation est obligatoire pour calculer les sous-totaux et contrôler l'équilibre du bilan. Les postes concernés resteront identifiés comme absents dans l'analyse.`
+                      : "Aucun poste importable n'est manquant."}
                   </span>
                 </span>
               </label>
-            </details>
+              {missingDirectVariables.length > 0 && structurallyAbsentVariables.length === 0 && (
+                <p className="text-xs font-medium text-amber-800">Action requise : confirme la complétude uniquement si aucune ligne ni classe de comptes ne manque dans le fichier.</p>
+              )}
+            </section>
             {derivedVariables && derivedVariables.assumedAbsentIds.length > 0 && <p className="rounded-lg border border-amber-300/70 bg-amber-50/40 p-3 text-xs text-amber-900">Réserve : {derivedVariables.assumedAbsentIds.length} poste(s) déclaré(s) absent(s). Les indicateurs calculés sont marqués « à vérifier ».</p>}
             <div className="space-y-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -685,18 +836,18 @@ function BalanceImportPage() {
                 {persistedImportId && persistedStatus === null && !persisting && sourceUploaded && <p role="status" className="w-full text-xs text-amber-700">Le fichier est téléversé, mais le contrôle serveur n'a pas encore abouti. Vous pouvez relancer le contrôle sans retéléverser le fichier.</p>}
               </div>
               {persistedImportId && <div className="space-y-3 rounded-lg bg-muted/30 p-3 text-sm">
-                <p><strong>Import :</strong> {persistedImportId.slice(0, 8)}… · <strong>État :</strong> {persistedStatus ?? (sourceUploaded ? "fichier téléversé" : "brouillon")}</p>
+                <p><strong>Import :</strong> {persistedImportId.slice(0, 8)}… · <strong>État :</strong> {persistedStatus ? importStatusLabel(persistedStatus) : (sourceUploaded ? "Fichier téléversé" : "Brouillon")}</p>
                 {persistedStatus === "analyse" && <>
                   <div className="space-y-2">
                     <p className="font-semibold">Anomalies relues et enregistrées par le serveur</p>
                     {persistedIssues.length === 0 ? <p className="text-xs text-muted-foreground">Aucune anomalie détectée.</p> : persistedIssues.map((issue) => <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2">
-                      <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? `Ligne ${issue.source_row} · ` : ""}{issue.severity}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
-                      {issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" onClick={() => acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
+                      <div className="min-w-0"><p className="text-xs font-medium">{issue.code} · {issue.message}</p><p className="text-[11px] text-muted-foreground">{issue.source_row ? `Ligne ${issue.source_row} · ` : ""}{severityLabel(issue.severity)}{issue.acknowledged_at ? " · confirmé" : ""}</p></div>
+                      {issue.severity === "a_verifier" && !issue.acknowledged_at && <Button type="button" size="sm" variant="outline" disabled={actionBusy} onClick={() => void acknowledgePersistedIssue(issue.id)}>Confirmer</Button>}
                     </div>)}
                   </div>
                   <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} /><span>Je souhaite remplacer une balance déjà validée pour cette même période.</span></label>
                   {replaceExisting && <label className="block space-y-1 text-xs"><span>Motif obligatoire (10 à 500 caractères)</span><textarea className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={500} value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)} /></label>}
-                  <Button type="button" variant="brand" onClick={validatePersistedImport} disabled={persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>Valider définitivement cette balance</Button>
+                  <Button type="button" variant="brand" onClick={() => void validatePersistedImport()} disabled={actionBusy || persistedIssues.some((issue) => issue.severity === "bloquant" || (issue.severity === "a_verifier" && !issue.acknowledged_at)) || (replaceExisting && replacementReason.trim().length < 10)}>{actionBusy ? "Validation…" : "Valider définitivement cette balance"}</Button>
                 </>}
                 {persistedStatus === "valide" && <p className="font-medium text-emerald-700">Balance validée et conservée dans l'historique des versions.</p>}
               </div>}
@@ -724,11 +875,11 @@ function BalanceImportPage() {
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="space-y-2">
                     <h4 className="font-semibold">Alertes financières</h4>
-                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{alert.severity}</p></div>)}
+                    {financialAlerts.length === 0 ? <p className="text-xs text-muted-foreground">Aucune alerte calculable sur les données disponibles.</p> : financialAlerts.map((alert) => <div key={alert.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{alert.name}</p><p className="mt-1">{alert.message}</p><p className="mt-1 text-muted-foreground">{severityLabel(alert.severity)}</p></div>)}
                   </div>
                   <div className="space-y-2">
                     <h4 className="font-semibold">Contrôles de cohérence</h4>
-                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{control.status} · {control.severity}</p></div>)}
+                    {financialControls.filter((control) => control.status !== "ok").slice(0, 12).map((control) => <div key={control.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{control.name}</p><p className="mt-1">{control.message}</p><p className="mt-1 text-muted-foreground">{financialStatusLabel(control.status)} · {severityLabel(control.severity)}</p></div>)}
                     <p className="text-[11px] text-muted-foreground">Les diagnostics comparatifs nécessitent un exercice N-1. Les contrôles TFT restent non applicables tant qu'un tableau des flux n'est pas fourni.</p>
                   </div>
                 </div>

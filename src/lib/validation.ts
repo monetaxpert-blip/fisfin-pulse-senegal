@@ -63,7 +63,7 @@ export type FiscalYearValues = z.infer<typeof fiscalYearSchema>;
 export function monthsBetween(start: string, end: string): number {
   const s = new Date(start);
   const e = new Date(end);
-  return (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1;
+  return (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + (e.getUTCMonth() - s.getUTCMonth()) + 1;
 }
 
 /** Overlap check mirrored server-side by a database trigger. */
@@ -125,7 +125,7 @@ export const reopenReasonSchema = z
 export function dbErrorMessage(error: { message: string; code?: string }): string {
   switch (error.code) {
     case "23P01": return "Cet exercice chevauche un exercice existant.";
-    case "23505": return "Un exercice porte déjà ce libellé.";
+    case "23505": return "Un élément avec cette valeur existe déjà.";
     case "23503": return "Cet élément est lié à d'autres données et ne peut pas être supprimé.";
     case "23514": return "Une valeur saisie ne respecte pas les règles attendues.";
     case "42501": return "Vous n'avez pas les droits nécessaires pour cette opération.";
@@ -138,7 +138,54 @@ export function dbErrorMessage(error: { message: string; code?: string }): strin
     case "FS007": return "Entreprise archivée : restaurez-la avant de créer, modifier ou supprimer quoi que ce soit.";
     case "FS008": return "Un exercice clôturé ne peut pas être modifié. Rouvrez-le d'abord avec un motif.";
     case "FS009": return "La réouverture d'un exercice clôturé exige un motif d'au moins 10 caractères.";
-    case "FS021": return error.message;
+    case "FS010": return "Exercice clôturé : rouvrez-le avec un motif avant d'importer ou de modifier une balance.";
+    case "FS011": return error.message || "Cette opération n'est pas autorisée dans l'état actuel de l'import.";
+    case "FS012": return error.message || "Les données d'un import validé ou verrouillé ne peuvent plus être modifiées.";
+    case "FS013": return error.message || "L'exercice sélectionné ne correspond pas à l'entreprise active.";
+    case "FS014": return "Une balance validée existe déjà pour cette période. Cochez l'option de remplacement et indiquez un motif.";
+    case "FS015": return error.message || "Des anomalies bloquantes empêchent la validation.";
+    case "FS016": return error.message || "Toutes les anomalies à vérifier doivent être confirmées avant validation.";
+    case "FS017": return "Ce fichier ou ce contenu comptable a déjà été importé et validé.";
+    case "FS018": return "Un motif de 10 à 500 caractères est obligatoire.";
+    case "FS019": return "Clôture impossible : un import est encore en brouillon ou en cours d'analyse. Validez-le ou abandonnez-le.";
+    case "FS020": return "Les dates d'un exercice contenant des balances importées ne peuvent pas être modifiées.";
+    case "FS021": return error.message || "Archivage impossible : validez ou abandonnez d'abord les imports en cours.";
+    case "FS022": return "Un import comptable ne peut jamais être supprimé. Utilisez le retrait ou l'abandon avec traçabilité.";
+    case "FS023": return "Un fichier source comptable archivé ne peut être ni modifié ni supprimé.";
     default: return error.message;
   }
 }
+
+/** Translates common Supabase Auth error messages into French. */
+export function authErrorMessage(error: { message: string }): string {
+  const msg = error.message.toLowerCase();
+  if (msg.includes("invalid login credentials")) return "Adresse e-mail ou mot de passe incorrect.";
+  if (msg.includes("same_password") || msg.includes("different from the old password")) {
+    return "Le nouveau mot de passe doit être différent de l'ancien.";
+  }
+  if (msg.includes("password should be at least") || msg.includes("weak password")) {
+    return "Le mot de passe ne respecte pas les exigences de sécurité.";
+  }
+  if (msg.includes("email not confirmed")) return "Veuillez confirmer votre adresse e-mail avant de vous connecter.";
+  if (msg.includes("rate limit") || msg.includes("too many requests")) {
+    return "Trop de tentatives récentes. Patientez quelques instants avant de réessayer.";
+  }
+  if (msg.includes("expired") || msg.includes("invalid token")) {
+    return "Le lien de sécurité a expiré ou n'est plus valide. Demandez-en un nouveau.";
+  }
+  if (msg.includes("auth session missing") || msg.includes("session not found")) {
+    return "Votre session a expiré. Reconnectez-vous pour continuer.";
+  }
+  return error.message;
+}
+
+/** Neutralizes spreadsheet formula injection (CWE-1236) for exported text cells. */
+export function sanitizeSpreadsheetCell(value: unknown): string | number | boolean | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "boolean") return value;
+  const text = String(value);
+  if (/^[=+\-@\t\r]/.test(text)) return `'${text}`;
+  return text;
+}
+

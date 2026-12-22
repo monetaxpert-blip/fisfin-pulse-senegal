@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogoLink } from "@/components/brand/Logo";
-import { passwordSchema } from "@/lib/validation";
+import { authErrorMessage, passwordSchema } from "@/lib/validation";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -28,11 +28,12 @@ function ResetPassword() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const isRecovery = window.location.hash.includes("type=recovery");
+    const params = new URLSearchParams(window.location.search);
+    const isRecovery = window.location.hash.includes("type=recovery") || params.get("type") === "recovery" || params.has("code");
     const { data } = supabase.auth.onAuthStateChange((e) => {
       if (e === "PASSWORD_RECOVERY") setReady(true);
     });
-    supabase.auth.getSession().then(({ data }) => { if (data.session && isRecovery) setReady(true); });
+    supabase.auth.getSession().then(({ data: sessionData }) => { if (sessionData.session && isRecovery) setReady(true); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -45,7 +46,7 @@ function ResetPassword() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pwd.data });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(authErrorMessage(error));
     toast.success("Mot de passe mis à jour.");
     navigate({ to: "/tableau-de-bord", replace: true });
   }

@@ -9,11 +9,18 @@ import { loadEnv } from "vite";
 import { cloudBrowserDefines } from "./config/cloud-env";
 
 export default defineConfig({
+  nitro: {
+    preset: "vercel",
+  },
   vite: {
+    server: {
+      host: "0.0.0.0",
+      port: 3000,
+      allowedHosts: true,
+    },
     // iPhone 7 Plus is limited to Safari 15.x. Keep both generated JavaScript
     // and CSS compatible with that engine instead of Vite's newer default baseline.
-    build: { target: "safari15" },
-    css: { target: "safari15" },
+    build: { target: "safari15", cssTarget: "safari15" },
     define: cloudBrowserDefines(loadEnv("", process.cwd(), "VITE_")),
   },
   tanstackStart: {
