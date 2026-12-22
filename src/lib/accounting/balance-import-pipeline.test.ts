@@ -133,11 +133,11 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
   it("reconstitue la comparaison N-1 en conservant les derivedIds du snapshot précédent", () => {
     const previousDerived = deriveFinancialVariables(
       { V301: 1000, V302: 600, V305: 0, V306: 0, V309: 0, V303: 0, V343: 0 },
-      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325"],
+      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325", "V344", "V345", "V346", "V347", "V348", "V349"],
     );
     const currentDerived = deriveFinancialVariables(
       { V301: 1250, V302: 700, V305: 0, V306: 0, V309: 0, V303: 0, V343: 0 },
-      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325"],
+      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325", "V344", "V345", "V346", "V347", "V348", "V349"],
     );
 
     const previousPeriod: FinancialPeriod = {
