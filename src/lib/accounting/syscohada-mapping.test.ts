@@ -71,7 +71,7 @@ describe("SYSCOHADA account mapping", () => {
 
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V343");
+    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
     expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
     expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V324");
     expect(suggestSyscohadaVariable(line(6, "779", "Reprises de provisions financières")).suggestedVariableId).toBe("V329");
@@ -157,6 +157,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables["V321"]).toBe(650);
     expect(derived.variables["V323"]).toBe(550);
     expect(derived.variables["V327"]).toBe(548);
+  });
+
+
+  it("calcule la CAF additive en neutralisant les cessions courantes et les éléments non encaissables", () => {
+    const result = deriveFinancialVariables({
+      V342: 1000, V326: 100, V332: 20, V347: 5,
+      V324: 10, V329: 2, V346: 3, V337: 30, V345: 40,
+      V335: 20, V344: 15, V325: 11, V330: 12, V348: 13, V349: 14,
+    });
+    expect(result.variables["V401"]).toBe(1095);
   });
 
   it("conserve les soldes d'ouverture pour la traçabilité et les contrôles", () => {
@@ -306,7 +316,13 @@ describe("SYSCOHADA account mapping", () => {
     ["791", "Reprises de provisions d'exploitation", "V324"],
     ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
     ["7791", "Reprises de charges provisionnées financières", "V329"],
-    ["848", "Transferts de charges HAO", "V336"],
+    ["848", "Transferts de charges HAO", "V348"],
+    ["849", "Reprises de charges provisionnées HAO", "V346"],
+    ["851", "Dotations HAO", "V347"],
+    ["861", "Reprises HAO", "V346"],
+    ["654", "Valeurs comptables des cessions courantes", "V345"],
+    ["754", "Produits des cessions courantes d'immobilisations", "V344"],
+    ["777", "Quote-part de subventions d’investissement virée au résultat", "V349"],
     ["849", "Reprises de charges provisionnées HAO", "V336"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
@@ -518,6 +534,7 @@ describe("SYSCOHADA derived variables", () => {
       V301: 100, V302: 40, V303: 5, V305: 20, V306: 30, V307: 5, V308: 2, V309: 3, V320: 2, V343: 0,
       V312: 10, V313: 1, V314: 2, V315: 1, V316: 2, V317: 3, V318: 1, V319: 2, V322: 30,
       V324: 2, V325: 1, V326: 5, V328: 4, V329: 1, V330: 2, V331: 3, V332: 1,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
       V335: 10, V336: 5, V337: 3, V338: 2, V340: 2, V341: 3,
     });
 
@@ -542,7 +559,7 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V334"]).toBe(66);
     expect(result.variables["V339"]).toBe(10);
     expect(result.variables["V342"]).toBe(71);
-    expect(result.variables["V401"]).toBe(67);
+    expect(result.variables["V401"]).toBe(64);
     expect(result.derivedIds).toContain("V401");
   });
 
