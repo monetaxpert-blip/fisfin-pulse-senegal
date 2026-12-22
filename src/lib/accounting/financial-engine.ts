@@ -113,7 +113,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
   V335: "Produits des cessions d'immobilisations", V336: "Autres produits hors activités ordinaires", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V401: "Capacité d'autofinancement",
+  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises HAO", V347: "Dotations HAO", V348: "Transferts de charges HAO", V349: "Quote-part de subventions d’investissement virée au résultat", V401: "Capacité d'autofinancement",
   V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
@@ -126,12 +126,12 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V304: ["V301", "V302", "V303"],
   V310: ["V301", "V305", "V306", "V309"],
   V311: ["V305", "V306", "V307", "V308"],
-  V321: ["V304", "V311", "V309", "V320", "V343", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"],
+  V321: ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"],
   V323: ["V321", "V322"],
   V327: ["V323", "V324", "V326"],
-  V333: ["V328", "V329", "V330", "V331", "V332"],
+  V333: ["V328", "V329", "V330", "V349", "V331", "V332"],
   V334: ["V327", "V333"],
-  V339: ["V335", "V336", "V337", "V338"],
+  V339: ["V335", "V336", "V346", "V348", "V337", "V338", "V347"],
   V342: ["V334", "V339", "V340", "V341"],
   V207: ["V342"],
   V210: ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"],
@@ -140,7 +140,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V324", "V329", "V337", "V335"],
+  V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"],
 };
 
 function dependsOnAssumedAbsent(
