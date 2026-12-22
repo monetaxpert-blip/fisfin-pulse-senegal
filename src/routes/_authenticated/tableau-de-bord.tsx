@@ -60,7 +60,6 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   component: Dashboard,
 });
 
-type EvolutionSeriesMode = "ca_tresorerie" | "ebe_resultat" | "equilibre";
 type SignalFilterTab = "tous" | "critique" | "attention" | "info";
 
 function statusTextClass(status: string): string {
@@ -82,7 +81,6 @@ function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [evolutionMode, setEvolutionMode] = useState<EvolutionSeriesMode>("ca_tresorerie");
   const [signalTab, setSignalTab] = useState<SignalFilterTab>("tous");
   const [showAllSignals, setShowAllSignals] = useState(false);
 
@@ -140,6 +138,38 @@ function Dashboard() {
   const summary = useMemo(() => buildDashboardSummary(importRows), [importRows]);
   // Keep all eight executive KPIs visible; missing inputs are shown explicitly, never hidden or replaced with zero.
   const readySnapshot = summary.latestSnapshot;
+  const profitabilityMargins = useMemo(() => {
+    const variables = readySnapshot?.variables;
+    if (!variables) return [];
+    const revenue = variables.V310;
+    const ebitda = variables.V323;
+    const netIncome = variables.V342;
+    if (![revenue, ebitda, netIncome].every((value) => typeof value === "number" && Number.isFinite(value)) || revenue <= 0) return [];
+    return [
+      { name: "Marge EBE", value: (ebitda / revenue) * 100 },
+      { name: "Marge nette", value: (netIncome / revenue) * 100 },
+    ];
+  }, [readySnapshot]);
+  const chargeComposition = useMemo(() => {
+    const variables = readySnapshot?.variables;
+    if (!variables) return null;
+    const groups = [
+      { name: "Achats marchandises", keys: ["V302", "V303"] },
+      { name: "Matières & approvisionnements", keys: ["V312", "V313", "V314", "V315"] },
+      { name: "Transports & services", keys: ["V316", "V317"] },
+      { name: "Impôts & taxes", keys: ["V318"] },
+      { name: "Autres charges", keys: ["V319"] },
+      { name: "Personnel", keys: ["V322"] },
+      { name: "Dotations exploitation", keys: ["V326"] },
+      { name: "Charges financières", keys: ["V331", "V332"] },
+      { name: "Charges HAO & impôt résultat", keys: ["V337", "V338", "V340", "V341"] },
+    ];
+    const requiredKeys = groups.flatMap((group) => group.keys);
+    if (!requiredKeys.every((key) => typeof variables[key] === "number" && Number.isFinite(variables[key]))) return null;
+    return groups
+      .map((group) => ({ name: group.name, value: group.keys.reduce((total, key) => total + variables[key]!, 0) }))
+      .filter((item) => item.value !== 0);
+  }, [readySnapshot]);
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
   const filteredSignals = useMemo(() => {
@@ -413,180 +443,57 @@ function Dashboard() {
             )}
           </Panel>
 
-          {/* Row 1: Evolution (interactive toggle) + SIG balances */}
+          {/* Les quatre vues de pilotage convenues */}
           {readySnapshot && (
             <div className="grid gap-5 xl:grid-cols-2">
               <Panel
-                title="Évolution multi-périodes"
+                title="Évolution du chiffre d’affaires"
                 icon={<LineChartIcon className="h-[18px] w-[18px]" />}
                 action={
-                  summary.evolution.length >= 2 ? (
-                    <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-                      {summary.evolution.filter((point) => !point.isMissingPeriod).length} périodes observées
-                    </span>
-                  ) : undefined
+                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
+                    {summary.evolution.filter((point) => !point.isMissingPeriod && point.revenue !== null).length} périodes observées
+                  </span>
                 }
               >
-                {summary.evolution.length >= 2 ? (
-                  <div className="space-y-4">
+                {summary.evolution.filter((point) => point.revenue !== null).length >= 2 ? (
+                  <div className="space-y-3">
                     {summary.evolution.some((point) => point.isMissingPeriod) && (
                       <p className="text-xs leading-5 text-warning">
-                        Certains mois ne disposent pas de balance validée. Les interruptions du graphique signalent ces périodes sans inventer de valeurs.
+                        Certains mois ne disposent pas de balance validée. Les interruptions signalent ces périodes sans inventer de valeurs.
                       </p>
                     )}
-                    <div className="flex flex-wrap gap-1.5 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="Séries d’évolution">
-                      {(
-                        [
-                          { id: "ca_tresorerie", label: "CA & Trésorerie" },
-                          { id: "ebe_resultat", label: "EBE & Résultat net" },
-                          { id: "equilibre", label: "FRNG / BFR / TN" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={evolutionMode === opt.id}
-                          onClick={() => setEvolutionMode(opt.id)}
-                          className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                            evolutionMode === opt.id
-                              ? "bg-card text-navy shadow-xs"
-                              : "text-muted-foreground hover:text-navy"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-
                     <div className="h-64 w-full min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={summary.evolution} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
                           <defs>
-                            <linearGradient id="fisfinPrimaryFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#123fc4" stopOpacity={0.2} />
+                            <linearGradient id="fisfinRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#123fc4" stopOpacity={0.22} />
                               <stop offset="95%" stopColor="#123fc4" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="fisfinSuccessFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#16a765" stopOpacity={0.18} />
-                              <stop offset="95%" stopColor="#16a765" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="fisfinIndigoFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#3023c8" stopOpacity={0.15} />
-                              <stop offset="95%" stopColor="#3023c8" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
                           <XAxis dataKey="label" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis
-                            tickFormatter={formatCompactCurrency}
-                            tick={{ fill: "#657796", fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={64}
-                          />
+                          <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} width={64} />
                           <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="2 2" />
                           <Tooltip
-                            formatter={(val: number, name: string) => [
-                              formatDashboardMetric(val, "FCFA", currencyLabel),
-                              name,
-                            ]}
+                            formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Chiffre d’affaires"]}
                             contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
                           />
-                          {evolutionMode === "ca_tresorerie" && (
-                            <>
-                              <Area
-                                type="monotone"
-                                dataKey="revenue"
-                                name="Chiffre d'affaires"
-                                stroke="#123fc4"
-                                strokeWidth={2}
-                                fill="url(#fisfinPrimaryFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="netCash"
-                                name="Trésorerie nette"
-                                stroke="#16a765"
-                                strokeWidth={2}
-                                fill="url(#fisfinSuccessFill)"
-                                connectNulls={false}
-                              />
-                            </>
-                          )}
-                          {evolutionMode === "ebe_resultat" && (
-                            <>
-                              <Area
-                                type="monotone"
-                                dataKey="ebitda"
-                                name="EBE"
-                                stroke="#123fc4"
-                                strokeWidth={2}
-                                fill="url(#fisfinPrimaryFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="netIncome"
-                                name="Résultat net"
-                                stroke="#16a765"
-                                strokeWidth={2}
-                                fill="url(#fisfinSuccessFill)"
-                                connectNulls={false}
-                              />
-                            </>
-                          )}
-                          {evolutionMode === "equilibre" && (
-                            <>
-                              <Area
-                                type="monotone"
-                                dataKey="frng"
-                                name="FRNG"
-                                stroke="#123fc4"
-                                strokeWidth={2}
-                                fill="url(#fisfinPrimaryFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="bfr"
-                                name="BFR global"
-                                stroke="#3023c8"
-                                strokeWidth={2}
-                                fill="url(#fisfinIndigoFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="netCash"
-                                name="Trésorerie nette"
-                                stroke="#16a765"
-                                strokeWidth={2}
-                                fill="url(#fisfinSuccessFill)"
-                                connectNulls={false}
-                              />
-                            </>
-                          )}
+                          <Area type="monotone" dataKey="revenue" name="Chiffre d’affaires" stroke="#123fc4" strokeWidth={2.5} fill="url(#fisfinRevenueFill)" connectNulls={false} />
                         </AreaChart>
                       </ResponsiveContainer>
                     </div>
                     <p className="text-xs leading-5 text-muted-foreground">
-                      Les flux de résultat représentent les mouvements du mois validé. Les soldes de bilan (FRNG, BFR, trésorerie) correspondent à la position de clôture de chaque mois.
+                      Chiffre d’affaires issu des mouvements de la période. Les mois sans données restent visibles comme des interruptions.
                     </p>
                   </div>
                 ) : (
                   <div className="flex h-64 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/25 px-6 text-center">
                     <LineChartIcon className="h-8 w-8 text-primary/70" />
-                    <p className="mt-3 text-sm font-semibold text-navy">Courbe d’évolution en attente</p>
+                    <p className="mt-3 text-sm font-semibold text-navy">Historique insuffisant</p>
                     <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">
-                      Une seule période validée est disponible pour cet exercice. Importez et validez une deuxième période mensuelle pour visualiser la tendance réelle.
+                      Deux périodes mensuelles exploitables sont nécessaires pour afficher une évolution réelle du chiffre d’affaires.
                     </p>
-                    {summary.incompatibleHistoryCount > 0 && (
-                      <p className="mt-2 text-[11px] text-warning">
-                        {summary.incompatibleHistoryCount} période(s) antérieure(s) utilisent une version antérieure du moteur.
-                      </p>
-                    )}
                     <Button asChild size="sm" variant="outline" className="mt-4">
                       <Link to="/imports">Importer une nouvelle période</Link>
                     </Button>
@@ -595,88 +502,63 @@ function Dashboard() {
               </Panel>
 
               <Panel
-                title="Soldes intermédiaires de gestion (SIG)"
-                icon={<BarChart3 className="h-[18px] w-[18px]" />}
-                action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">{currencyLabel}</span>}
+                title="Rentabilité"
+                icon={<TrendingUp className="h-[18px] w-[18px]" />}
+                action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">Marges · % du CA</span>}
               >
-                {summary.sigBars.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-muted-foreground">
-                    Les soldes intermédiaires de gestion ne sont pas calculables sur cette période.
-                  </p>
+                {profitabilityMargins.length === 0 ? (
+                  <div className="flex h-64 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/25 px-6 text-center">
+                    <p className="text-sm font-semibold text-navy">Marges non calculables</p>
+                    <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">
+                      Le chiffre d’affaires doit être strictement positif et les valeurs EBE et résultat net doivent être disponibles.
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      Chaque barre présente un solde distinct du compte de résultat. Les soldes ne sont pas additionnés entre eux.
-                    </p>
                     <div className="h-64 w-full min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={summary.sigBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
+                        <BarChart data={profitabilityMargins} margin={{ top: 12, right: 18, left: 4, bottom: 4 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
                           <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis
-                            tickFormatter={formatCompactCurrency}
-                            tick={{ fill: "#657796", fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={64}
-                          />
-                          <ReferenceLine y={0} stroke="#94a3b8" strokeWidth={1} />
+                          <YAxis tickFormatter={(value: number) => `${value} %`} tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} width={54} />
+                          <ReferenceLine y={0} stroke="#94a3b8" />
                           <Tooltip
-                            formatter={(val: number) => [formatDashboardMetric(val, "FCFA", currencyLabel), "Solde"]}
+                            formatter={(value: number) => [`${value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`, "Marge"]}
                             contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
                           />
-                          <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
-                            {summary.sigBars.map((entry) => (
-                              <Cell
-                                key={entry.key}
-                                fill={
-                                  entry.value < 0
-                                    ? "#d64545"
-                                    : entry.key === "V310"
-                                      ? "#102746"
-                                      : entry.key === "V342"
-                                        ? "#16a765"
-                                        : entry.key === "V323"
-                                          ? "#123fc4"
-                                          : "#3023c8"
-                                }
-                              />
+                          <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={64}>
+                            {profitabilityMargins.map((item) => (
+                              <Cell key={item.name} fill={item.name === "Marge nette" ? "#16a765" : "#123fc4"} />
                             ))}
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 pt-3 sm:grid-cols-5">
-                      {summary.sigBars.map((bar) => (
-                        <div key={bar.key} className="min-w-0">
-                          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{bar.name}</p>
-                          <p
-                            className={`mt-0.5 text-xs font-semibold tabular-nums ${
-                              bar.value < 0 ? "text-destructive" : "text-navy"
-                            }`}
-                          >
-                            {formatCompactCurrency(bar.value)}
+                    <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
+                      {profitabilityMargins.map((item) => (
+                        <div key={item.name}>
+                          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{item.name}</p>
+                          <p className={`mt-0.5 text-lg font-bold tabular-nums ${item.value < 0 ? "text-destructive" : "text-navy"}`}>
+                            {item.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %
                           </p>
                         </div>
                       ))}
                     </div>
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      Marge EBE = EBE / CA. Marge nette = résultat net / CA. Les ratios sont calculés sur la période analysée.
+                    </p>
                   </div>
                 )}
               </Panel>
-            </div>
-          )}
 
-          {/* Row 2: Equilibrium + Liquidity & Cash Conversion Cycle & Controls */}
-          {readySnapshot && (
-            <div className="grid gap-5 xl:grid-cols-2">
               <Panel
-                title="Équilibre fonctionnel (FRNG, BFR, Trésorerie)"
+                title="Équilibre financier"
                 icon={<Landmark className="h-[18px] w-[18px]" />}
                 action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">{currencyLabel}</span>}
               >
                 {summary.equilibriumBars.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    Les composantes de l’équilibre fonctionnel ne sont pas calculables sur cette période.
+                  <p className="py-12 text-center text-sm text-muted-foreground">
+                    FRNG, BFR et trésorerie nette ne sont pas calculables sur cette période.
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -685,136 +567,63 @@ function Dashboard() {
                         <BarChart data={summary.equilibriumBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
                           <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis
-                            tickFormatter={formatCompactCurrency}
-                            tick={{ fill: "#657796", fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={64}
-                          />
+                          <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} width={64} />
                           <ReferenceLine y={0} stroke="#94a3b8" strokeWidth={1} />
                           <Tooltip
-                            formatter={(val: number) => [formatDashboardMetric(val, "FCFA", currencyLabel), "Montant"]}
+                            formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Montant"]}
                             contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
                           />
                           <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={72}>
-                            {summary.equilibriumBars.map((entry) => (
-                              <Cell
-                                key={entry.name}
-                                fill={
-                                  entry.name === "Trésorerie nette"
-                                    ? entry.value >= 0
-                                      ? "#16a765"
-                                      : "#d64545"
-                                    : entry.name === "FRNG"
-                                      ? "#123fc4"
-                                      : "#3023c8"
-                                }
-                              />
+                            {summary.equilibriumBars.map((item) => (
+                              <Cell key={item.name} fill={item.name === "Trésorerie nette" ? (item.value >= 0 ? "#16a765" : "#d64545") : item.name === "FRNG" ? "#123fc4" : "#3023c8"} />
                             ))}
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
                     <p className="text-xs leading-5 text-muted-foreground">
-                      {summary.equilibriumBars.some((item) => item.name === "FRNG")
-                        ? "Règle d’équilibre SYSCOHADA : Trésorerie nette = FRNG − BFR global. Une trésorerie négative traduit un besoin de financement à court terme."
-                        : "Le FRNG sera présenté lorsque le résultat cumulé de l’exercice pourra être reconstitué à partir des données comptables."}
+                      Trésorerie nette = FRNG − BFR global. Une trésorerie négative signale un besoin de financement à court terme.
                     </p>
                   </div>
                 )}
               </Panel>
 
-              <Panel title="Liquidité, cycle et contrôles" icon={<ShieldCheck className="h-[18px] w-[18px]" />}>
-                <div className="space-y-5">
-                  {summary.liquidityBars.length > 0 ? (
-                    <div className="space-y-2">
-                      <p className="text-xs font-semibold text-navy">Ratios de liquidité (seuil indicatif : 1,00 x)</p>
-                      <div className="h-36 w-full min-w-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={summary.liquidityBars}
-                            layout="vertical"
-                            margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" horizontal={false} />
-                            <XAxis type="number" tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} />
-                            <YAxis
-                              type="category"
-                              dataKey="name"
-                              width={74}
-                              tick={{ fill: "#52647f", fontSize: 12 }}
-                              axisLine={false}
-                              tickLine={false}
-                            />
-                            <ReferenceLine x={1} stroke="#e99a26" strokeDasharray="4 4" />
-                            <Tooltip
-                              formatter={(val: number) => [
-                                `${val.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x`,
-                                "Ratio",
-                              ]}
-                              contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
-                            />
-                            <Bar dataKey="value" fill="#123fc4" radius={[0, 6, 6, 0]} maxBarSize={20} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Les ratios de liquidité ne sont pas calculables sur cette balance.
+              <Panel
+                title="Composition des charges"
+                icon={<BarChart3 className="h-[18px] w-[18px]" />}
+                action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">{currencyLabel}</span>}
+              >
+                {!chargeComposition ? (
+                  <div className="flex h-60 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/25 px-6 text-center">
+                    <p className="text-sm font-semibold text-navy">Détail des charges incomplet</p>
+                    <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">
+                      La répartition n’est présentée que lorsque tous les postes nécessaires sont disponibles. Vérifiez le détail du compte de résultat dans l’analyse financière.
                     </p>
-                  )}
-
-                  {summary.cycleBars.length > 0 && (
-                    <div className="border-t border-border/60 pt-4">
-                      <div className="mb-2.5 flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-primary" />
-                        <p className="text-xs font-semibold text-navy">Cycle de conversion de trésorerie (en jours)</p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {summary.cycleBars.map((item) => (
-                          <div key={item.key} className="min-w-0">
-                            <p className="text-[11px] text-muted-foreground">{item.name}</p>
-                            <p
-                              className={`mt-0.5 text-sm font-bold tabular-nums ${
-                                item.kind === "fournisseurs"
-                                  ? "text-success"
-                                  : item.kind === "net"
-                                    ? item.days > 60
-                                      ? "text-warning"
-                                      : "text-navy"
-                                    : "text-navy"
-                              }`}
-                            >
-                              {item.kind === "fournisseurs"
-                                ? item.days >= 0
-                                  ? `−${item.days.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`
-                                  : `+${Math.abs(item.days).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`
-                                : item.days.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}{" "}
-                              j
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-3 gap-3 border-t border-border/60 pt-4">
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold tabular-nums text-success">{summary.controlsSummary.ok}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">Contrôles conformes</p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold tabular-nums text-destructive">{summary.controlsSummary.ecart}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">Écarts détectés</p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold tabular-nums text-navy">{summary.controlsSummary.nonCalculable}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">Indisponibles</p>
-                    </div>
                   </div>
-                </div>
+                ) : chargeComposition.length === 0 ? (
+                  <p className="py-12 text-center text-sm text-muted-foreground">Aucune charge positive ou négative n’est enregistrée sur les postes retenus.</p>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="h-[340px] w-full min-w-0">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={chargeComposition} layout="vertical" margin={{ top: 4, right: 18, left: 8, bottom: 4 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" horizontal={false} />
+                          <XAxis type="number" tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} />
+                          <YAxis type="category" dataKey="name" width={142} tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
+                          <ReferenceLine x={0} stroke="#94a3b8" />
+                          <Tooltip
+                            formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Montant"]}
+                            contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
+                          />
+                          <Bar dataKey="value" fill="#123fc4" radius={[0, 5, 5, 0]} maxBarSize={18} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      Montants SYSCOHADA par poste. Les variations de stocks conservent leur signe comptable et ne sont pas transformées artificiellement en charges positives.
+                    </p>
+                  </div>
+                )}
               </Panel>
             </div>
           )}
