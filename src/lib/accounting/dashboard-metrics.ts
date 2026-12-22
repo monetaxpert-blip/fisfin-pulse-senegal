@@ -650,16 +650,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
         variation: ind001,
         variationUnit: ind001 !== null ? "%" : null,
       },
-      {
-        key: "V321",
-        label: "Valeur ajoutée",
-        value: valueAdded,
-        unit: "FCFA",
-        status: valueAdded !== null ? "calcule" : "non_calculable",
-        explanation: "Richesse créée par l’activité après consommation des biens et services externes.",
-        variation: null,
-        variationUnit: null,
-      },
+
       {
         key: "V323",
         label: "Excédent brut d’exploitation (EBE)",
@@ -690,26 +681,8 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
         variation: null,
         variationUnit: null,
       },
-      {
-        key: "IND008",
-        label: "Taux de marge nette",
-        value: finiteOrNull(ind008?.value),
-        unit: ind008?.unit ?? "%",
-        status: ind008?.status ?? "non_calculable",
-        explanation: cleanExplanation(ind008, "Résultat net rapporté au chiffre d'affaires."),
-        variation: null,
-        variationUnit: null,
-      },
-      {
-        key: "IND012",
-        label: "Autonomie financière",
-        value: finiteOrNull(ind012?.value),
-        unit: ind012?.unit ?? "%",
-        status: ind012?.status ?? "non_calculable",
-        explanation: cleanExplanation(ind012, "Part des capitaux propres dans le total du passif."),
-        variation: null,
-        variationUnit: null,
-      },
+
+
       {
         key: "IND013",
         label: "Fonds de roulement (FRNG)",
@@ -750,16 +723,7 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
         variation: null,
         variationUnit: null,
       },
-      {
-        key: "IND021",
-        label: "Ratio d’endettement financier",
-        value: finiteOrNull(ind021?.value),
-        unit: ind021?.unit ?? "%",
-        status: ind021?.status ?? "non_calculable",
-        explanation: cleanExplanation(ind021, "Dettes financières rapportées aux capitaux propres."),
-        variation: null,
-        variationUnit: null,
-      },
+
     );
   }
 
