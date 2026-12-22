@@ -8,7 +8,6 @@ import {
   Building2,
   CalendarRange,
   CheckCircle2,
-  Clock,
   History,
   Landmark,
   LineChart as LineChartIcon,
@@ -631,7 +630,7 @@ function Dashboard() {
           {/* Row 4: Alerts, Risks & Financial Diagnostics */}
           {readySnapshot && (
             <Panel
-              title="Alertes, risques et diagnostics financiers"
+              title="Diagnostic financier, risques et actions prioritaires"
               icon={<ShieldAlert className="h-[18px] w-[18px]" />}
               action={
                 <Link to="/analyse-financiere" className="shrink-0 text-xs font-semibold text-primary hover:underline">
