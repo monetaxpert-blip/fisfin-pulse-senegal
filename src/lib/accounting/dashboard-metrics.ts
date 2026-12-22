@@ -620,18 +620,14 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   const highlights: DashboardDataSummary["highlights"] = [];
   if (readySnapshot) {
     const revenue = finiteOrNull(readySnapshot.variables["V310"]);
-    const valueAdded = finiteOrNull(readySnapshot.variables["V321"]);
     const ebitda = finiteOrNull(readySnapshot.variables["V323"]);
     const netIncome = finiteOrNull(readySnapshot.variables["V342"]);
     const caf = finiteOrNull(readySnapshot.variables["V401"]);
     const ind001 = hasYearOverYearComparison ? variationValue(readySnapshot.indicators.IND001) : null;
-    const ind008 = readySnapshot.indicators.IND008;
-    const ind012 = readySnapshot.indicators.IND012;
     const ind013 = readySnapshot.indicators.IND013;
     const ind016 = readySnapshot.indicators.IND016;
     const ind017 = readySnapshot.indicators.IND017;
     const ind018 = readySnapshot.indicators.IND018;
-    const ind021 = readySnapshot.indicators.IND021;
 
     const cleanExplanation = (ind: FinancialValue | undefined, fallback: string) => {
       const text = ind?.explanation?.trim();
@@ -681,7 +677,6 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
         variation: null,
         variationUnit: null,
       },
-
 
       {
         key: "IND013",
