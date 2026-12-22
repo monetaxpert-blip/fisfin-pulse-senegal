@@ -566,7 +566,7 @@ describe("SYSCOHADA derived variables", () => {
   it("exclut les produits accessoires 707 du chiffre d'affaires mais les inclut dans la valeur ajoutée", () => {
     const result = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 5,
-      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0, V325: 0,
+      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0, V344: 0, V345: 0, V325: 0,
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
     });
     expect(result.variables["V310"]).toBe(157);
