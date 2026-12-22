@@ -145,17 +145,18 @@ describe("SYSCOHADA account mapping", () => {
     expect(creditSuggestion.candidates[0]?.confidence).toBe("Moyen");
   });
 
-  it("exclut les transferts de charges 781 de la valeur ajoutée et les ajoute au résultat d'exploitation", () => {
+  it("intègre les ventes accessoires 707 au chiffre d'affaires et les transferts 781 à la valeur ajoutée sans double comptage", () => {
     const derived = deriveFinancialVariables({
-      V301: 100, V302: 40, V303: 0,
-      V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0,
-      V325: 10, V312: 0, V313: 0, V314: 0, V315: 0,
-      V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
-      V324: 0, V326: 0,
+      V301: 100, V302: 10, V303: 0,
+      V305: 200, V306: 300, V307: 0, V308: 0, V309: 40, V320: 0, V343: 0,
+      V325: 20, V312: 0, V313: 0, V314: 0, V315: 0,
+      V316: 0, V317: 0, V318: 0, V319: 0, V322: 100,
+      V324: 5, V326: 7,
     });
-    expect(derived.variables["V321"]).toBe(60);
-    expect(derived.variables["V323"]).toBe(60);
-    expect(derived.variables["V327"]).toBe(70);
+    expect(derived.variables["V310"]).toBe(640);
+    expect(derived.variables["V321"]).toBe(650);
+    expect(derived.variables["V323"]).toBe(550);
+    expect(derived.variables["V327"]).toBe(548);
   });
 
   it("conserve les soldes d'ouverture pour la traçabilité et les contrôles", () => {
