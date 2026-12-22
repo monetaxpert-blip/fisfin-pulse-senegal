@@ -80,7 +80,13 @@ const RAW_MAPPING = [
 ["V338","Autres charges HAO",["Autres charges HAO","Charges exceptionnelles"],"Compte de résultat","Débiteur","Moyen"],
 ["V340","Participation des travailleurs",["Participation des travailleurs","Intéressement"],"Compte de résultat","Débiteur","Faible variance mais rare"],
 ["V341","Impôts sur le résultat",["Impôts sur les bénéfices","Impôt sur les sociétés","IS"],"Compte de résultat","Débiteur","Élevé"],
-["V343","Autres produits des activités ordinaires (comptes 75)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
+["V343","Autres produits des activités ordinaires (comptes 75 hors 754)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
+["V344","Produits des cessions courantes d'immobilisations (754)",["Produits des cessions courantes d'immobilisations"],"Compte de résultat","Créditeur","Élevé"],
+["V345","Valeurs comptables des cessions courantes d'immobilisations (654)",["Valeurs comptables des cessions courantes d'immobilisations"],"Compte de résultat","Débiteur","Élevé"],
+["V346","Reprises HAO (849 et 86)",["Reprises de charges provisionnées HAO","Reprises HAO"],"Compte de résultat","Créditeur","Moyen"],
+["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
+["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
+["V349","Quote-part de subventions d'investissement virée au résultat (777)",["Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Moyen"],
 ["V404","Décaissements liés aux acquisitions d'immobilisations",["Acquisitions d'immobilisations","Investissements"],"TFT","Débiteur","Moyen"],
 ["V405","Encaissements liés aux cessions d'immobilisations",["Cessions d'immobilisations","Produits de cession encaissés"],"TFT","Créditeur","Moyen"],
 ["V407","Augmentations de capital par apports nouveaux",["Augmentation de capital","Apports en capital"],"TFT","Créditeur","Faible variance mais rare"],
@@ -254,6 +260,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "63", id: "V317", confidence: "Élevé" },
   { prefix: "64", id: "V318", confidence: "Élevé" },
   { prefix: "659", id: "V326", confidence: "Élevé" },
+  { prefix: "654", id: "V345", confidence: "Élevé" },
   { prefix: "65", id: "V319", confidence: "Élevé" },
   { prefix: "66", id: "V322", confidence: "Élevé" },
   { prefix: "679", id: "V332", confidence: "Élevé" },
@@ -274,13 +281,14 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "751", id: "V343", confidence: "Élevé" },
   { prefix: "752", id: "V343", confidence: "Élevé" },
   { prefix: "753", id: "V343", confidence: "Élevé" },
-  { prefix: "754", id: "V343", confidence: "Élevé" },
+  { prefix: "754", id: "V344", confidence: "Élevé" },
   { prefix: "755", id: "V343", confidence: "Élevé" },
   { prefix: "756", id: "V343", confidence: "Élevé" },
   { prefix: "757", id: "V343", confidence: "Élevé" },
   { prefix: "758", id: "V343", confidence: "Élevé" },
   { prefix: "759", id: "V324", confidence: "Élevé" },
   { prefix: "779", id: "V329", confidence: "Élevé" },
+  { prefix: "777", id: "V349", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
   { prefix: "781", id: "V325", confidence: "Élevé" },
   { prefix: "787", id: "V330", confidence: "Élevé" },
@@ -290,14 +298,14 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "81", id: "V337", confidence: "Élevé" },
   { prefix: "82", id: "V335", confidence: "Élevé" },
   { prefix: "83", id: "V338", confidence: "Élevé" },
+  { prefix: "848", id: "V348", confidence: "Élevé" },
+  { prefix: "849", id: "V346", confidence: "Élevé" },
   { prefix: "84", id: "V336", confidence: "Élevé" },
-  { prefix: "85", id: "V338", confidence: "Élevé" },
-  { prefix: "86", id: "V336", confidence: "Élevé" },
+  { prefix: "85", id: "V347", confidence: "Élevé" },
+  { prefix: "86", id: "V346", confidence: "Élevé" },
   { prefix: "87", id: "V340", confidence: "Élevé" },
   { prefix: "88", id: "V336", confidence: "Élevé" },
-  { prefix: "848", id: "V336", confidence: "Élevé" },
-  { prefix: "849", id: "V336", confidence: "Élevé" },
-  { prefix: "89", id: "V341", confidence: "Élevé" },
+    { prefix: "89", id: "V341", confidence: "Élevé" },
 ];
 
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
@@ -639,17 +647,17 @@ export function deriveFinancialVariables(
   // Reconstitute the income statement first. On an interim trial balance, account
   // 12 (net income carried to equity) is commonly absent before year-end closing.
   derive("V304", ["V301", "V302", "V303"], [1, -1, -1]);
-  // Le chiffre d’affaires V1 comprend les ventes de marchandises, produits fabriqués et services ; V309 reste hors CA.
-  derive("V310", ["V301", "V305", "V306"]);
+  // Le chiffre d’affaires SYSCOHADA regroupe les ventes 701 à 707 dans le chiffre d’affaires, dont les produits accessoires V309.
+  derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  // V1 : V325 intervient dans le résultat d’exploitation, pas dans la valeur ajoutée.
-  // V343 isole les autres produits ordinaires de la classe 75, absents du dictionnaire maître initial.
-  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  // SYSCOHADA : les transferts de charges d’exploitation (781/V325) entrent dans la valeur ajoutée.
+  // V343 regroupe les autres produits des comptes 75 ; les cessions courantes 754 sont isolées en V344.
+  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  derive("V327", ["V323", "V324", "V325", "V326"], [1, 1, 1, -1]);
-  derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
+  derive("V327", ["V323", "V324", "V326"], [1, 1, -1]);
+  derive("V333", ["V328", "V329", "V330", "V349", "V331", "V332"], [1, 1, 1, 1, -1, -1]);
   derive("V334", ["V327", "V333"]);
-  derive("V339", ["V335", "V336", "V337", "V338"], [1, 1, -1, -1]);
+  derive("V339", ["V335", "V336", "V346", "V348", "V337", "V338", "V347"], [1, 1, 1, 1, -1, -1, -1]);
   derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
 
   // If account 12 is not present, carry the calculated period result into equity.
@@ -664,7 +672,7 @@ export function deriveFinancialVariables(
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
   // CAF additive retenue par le référentiel maître FISFIN V1.
-  derive("V401", ["V342", "V326", "V332", "V324", "V329", "V337", "V335"], [1, 1, 1, -1, -1, 1, -1]);
+  derive("V401", ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"], [1, 1, 1, 1, -1, -1, -1, 1, 1, -1, -1, -1, -1, -1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }

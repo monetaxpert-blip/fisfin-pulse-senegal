@@ -71,7 +71,7 @@ describe("SYSCOHADA account mapping", () => {
 
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
-    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V343");
+    expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
     expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
     expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V324");
     expect(suggestSyscohadaVariable(line(6, "779", "Reprises de provisions financières")).suggestedVariableId).toBe("V329");
@@ -145,17 +145,28 @@ describe("SYSCOHADA account mapping", () => {
     expect(creditSuggestion.candidates[0]?.confidence).toBe("Moyen");
   });
 
-  it("exclut les transferts de charges 781 de la valeur ajoutée et les ajoute au résultat d'exploitation", () => {
+  it("intègre les ventes accessoires 707 au chiffre d'affaires et les transferts 781 à la valeur ajoutée sans double comptage", () => {
     const derived = deriveFinancialVariables({
-      V301: 100, V302: 40, V303: 0,
-      V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0,
-      V325: 10, V312: 0, V313: 0, V314: 0, V315: 0,
-      V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
-      V324: 0, V326: 0,
+      V301: 100, V302: 10, V303: 0,
+      V305: 200, V306: 300, V307: 0, V308: 0, V309: 40, V320: 0, V343: 0,
+      V325: 20, V344: 0, V345: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+      V316: 0, V317: 0, V318: 0, V319: 0, V322: 100,
+      V324: 5, V326: 7,
     });
-    expect(derived.variables["V321"]).toBe(60);
-    expect(derived.variables["V323"]).toBe(60);
-    expect(derived.variables["V327"]).toBe(70);
+    expect(derived.variables["V310"]).toBe(640);
+    expect(derived.variables["V321"]).toBe(650);
+    expect(derived.variables["V323"]).toBe(550);
+    expect(derived.variables["V327"]).toBe(548);
+  });
+
+
+  it("calcule la CAF additive en neutralisant les cessions courantes et les éléments non encaissables", () => {
+    const result = deriveFinancialVariables({
+      V342: 1000, V326: 100, V332: 20, V347: 5,
+      V324: 10, V329: 2, V346: 3, V337: 30, V345: 40,
+      V335: 20, V344: 15, V325: 11, V330: 12, V348: 13, V349: 14,
+    });
+    expect(result.variables["V401"]).toBe(1095);
   });
 
   it("conserve les soldes d'ouverture pour la traçabilité et les contrôles", () => {
@@ -230,6 +241,7 @@ describe("SYSCOHADA account mapping", () => {
   it("calcule la CAF additive selon le référentiel maître FISFIN V1", () => {
     const derived = deriveFinancialVariables({
       V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0, V325: 0, V330: 0,
     });
     expect(derived.variables["V401"]).toBe(111);
   });
@@ -305,8 +317,14 @@ describe("SYSCOHADA account mapping", () => {
     ["791", "Reprises de provisions d'exploitation", "V324"],
     ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
     ["7791", "Reprises de charges provisionnées financières", "V329"],
-    ["848", "Transferts de charges HAO", "V336"],
-    ["849", "Reprises de charges provisionnées HAO", "V336"],
+    ["848", "Transferts de charges HAO", "V348"],
+    ["849", "Reprises de charges provisionnées HAO", "V346"],
+    ["851", "Dotations HAO", "V347"],
+    ["861", "Reprises HAO", "V346"],
+    ["654", "Valeurs comptables des cessions courantes", "V345"],
+    ["754", "Produits des cessions courantes d'immobilisations", "V344"],
+    ["777", "Quote-part de subventions d’investissement virée au résultat", "V349"],
+    ["849", "Reprises de charges provisionnées HAO", "V346"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
     ["822", "Produits des cessions d'immobilisations", "V335"],
@@ -517,6 +535,7 @@ describe("SYSCOHADA derived variables", () => {
       V301: 100, V302: 40, V303: 5, V305: 20, V306: 30, V307: 5, V308: 2, V309: 3, V320: 2, V343: 0,
       V312: 10, V313: 1, V314: 2, V315: 1, V316: 2, V317: 3, V318: 1, V319: 2, V322: 30,
       V324: 2, V325: 1, V326: 5, V328: 4, V329: 1, V330: 2, V331: 3, V332: 1,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
       V335: 10, V336: 5, V337: 3, V338: 2, V340: 2, V341: 3,
     });
 
@@ -532,26 +551,26 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V224"]).toBe(5);
     expect(result.variables["V226"]).toBe(161);
     expect(result.variables["V304"]).toBe(55);
-    expect(result.variables["V310"]).toBe(150);
+    expect(result.variables["V310"]).toBe(153);
     expect(result.variables["V311"]).toBe(57);
-    expect(result.variables["V321"]).toBe(95);
-    expect(result.variables["V323"]).toBe(65);
+    expect(result.variables["V321"]).toBe(96);
+    expect(result.variables["V323"]).toBe(66);
     expect(result.variables["V327"]).toBe(63);
     expect(result.variables["V333"]).toBe(3);
     expect(result.variables["V334"]).toBe(66);
     expect(result.variables["V339"]).toBe(10);
     expect(result.variables["V342"]).toBe(71);
-    expect(result.variables["V401"]).toBe(67);
+    expect(result.variables["V401"]).toBe(64);
     expect(result.derivedIds).toContain("V401");
   });
 
-  it("exclut les produits accessoires 707 du chiffre d'affaires mais les inclut dans la valeur ajoutée", () => {
+  it("inclut les produits accessoires 707 dans le chiffre d'affaires et la valeur ajoutée", () => {
     const result = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 5,
-      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0,
+      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0, V344: 0, V345: 0, V325: 0,
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
     });
-    expect(result.variables["V310"]).toBe(150);
+    expect(result.variables["V310"]).toBe(157);
     expect(result.variables["V321"]).toBe(119);
   });
 
@@ -588,6 +607,7 @@ describe("SYSCOHADA derived variables", () => {
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
       V324: 0, V325: 0, V326: 0, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
       V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
     });
     expect(result.variables["V210"]).toBe(-40);
     expect(result.variables["V342"]).toBe(0);
