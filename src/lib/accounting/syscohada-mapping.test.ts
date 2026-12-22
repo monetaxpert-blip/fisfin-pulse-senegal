@@ -241,7 +241,7 @@ describe("SYSCOHADA account mapping", () => {
   it("calcule la CAF additive selon le référentiel maître FISFIN V1", () => {
     const derived = deriveFinancialVariables({
       V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
-      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0, V325: 0, V330: 0,
     });
     expect(derived.variables["V401"]).toBe(111);
   });
