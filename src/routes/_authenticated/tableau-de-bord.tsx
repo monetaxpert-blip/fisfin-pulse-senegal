@@ -179,6 +179,36 @@ function Dashboard() {
       : "Aucune période disponible";
   const prioritySignals = summary.signals.slice(0, 3);
   const reportDate = new Date().toLocaleDateString("fr-FR", { dateStyle: "long" });
+  const revenuePoints = summary.evolution.filter((point) => point.revenue !== null);
+  const firstRevenue = revenuePoints[0]?.revenue ?? null;
+  const lastRevenue = revenuePoints[revenuePoints.length - 1]?.revenue ?? null;
+  const revenueChange = firstRevenue !== null && firstRevenue !== 0 && lastRevenue !== null
+    ? ((lastRevenue - firstRevenue) / Math.abs(firstRevenue)) * 100
+    : null;
+  const frngValue = summary.equilibriumBars.find((item) => item.name === "FRNG")?.value ?? null;
+  const bfrValue = summary.equilibriumBars.find((item) => item.name === "BFR global")?.value ?? null;
+  const cashValue = summary.equilibriumBars.find((item) => item.name === "Trésorerie nette")?.value ?? null;
+  const ebitdaValue = summary.sigBars.find((item) => item.key === "V323")?.value ?? null;
+  const netIncomeValue = summary.sigBars.find((item) => item.key === "V342")?.value ?? null;
+  const generalLiquidity = summary.liquidityBars.find((item) => item.name === "Générale")?.value ?? null;
+  const netCycle = summary.cycleBars.find((item) => item.kind === "net")?.days ?? null;
+  const revenueInsight = revenuePoints.length >= 2
+    ? revenueChange === null
+      ? "La courbe retrace le chiffre d’affaires des périodes disponibles. Elle décrit le niveau d’activité, mais ne suffit pas à mesurer la rentabilité."
+      : `Entre la première et la dernière période affichées, le chiffre d’affaires ${revenueChange >= 0 ? "progresse" : "recule"} de ${Math.abs(revenueChange).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %. Cette évolution mesure l’activité, pas à elle seule la rentabilité.`
+    : "Deux périodes mensuelles exploitables au minimum sont nécessaires pour commenter une évolution.";
+  const equilibriumInsight = frngValue !== null && bfrValue !== null && cashValue !== null
+    ? `Le FRNG (${formatCompactCurrency(frngValue)}), le BFR (${formatCompactCurrency(bfrValue)}) et la trésorerie nette (${formatCompactCurrency(cashValue)}) se lisent ensemble : la trésorerie nette correspond au FRNG diminué du BFR. ${cashValue >= 0 ? "Le solde ressort positif sur la période." : "Le solde ressort négatif sur la période et mérite une attention particulière."}`
+    : "La lecture complète nécessite les trois composantes : FRNG, BFR et trésorerie nette. Les postes absents ne sont pas estimés.";
+  const performanceInsight = ebitdaValue !== null || netIncomeValue !== null
+    ? `L’EBE mesure la performance de l’activité avant amortissements et éléments financiers ; le résultat net représente le solde final. ${ebitdaValue !== null ? (ebitdaValue >= 0 ? "L’EBE est positif." : "L’EBE est négatif.") : "L’EBE n’est pas calculable."} ${netIncomeValue !== null ? (netIncomeValue >= 0 ? "Le résultat net est positif." : "Le résultat net est négatif.") : "Le résultat net n’est pas calculable."}`
+    : "Les soldes intermédiaires apparaîtront lorsque les postes SYSCOHADA nécessaires seront disponibles.";
+  const liquidityInsight = generalLiquidity !== null
+    ? `Le ratio de liquidité générale est de ${generalLiquidity.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x. Une valeur supérieure ou égale à 1 indique que les actifs courants couvrent les dettes à court terme sur la base des postes retenus ; elle ne garantit pas à elle seule la disponibilité immédiate de trésorerie.`
+    : "Le ratio de liquidité générale n’est pas calculable avec les données disponibles.";
+  const cycleInsight = summary.cycleBars.length
+    ? `Les délais affichés décrivent la durée d’immobilisation dans le cycle d’exploitation. ${netCycle !== null ? `Le cycle net ressort à ${netCycle.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} jours.` : "Le cycle net n’est pas calculable."} Une durée élevée peut immobiliser davantage de trésorerie.`
+    : "Les délais de stocks, clients et fournisseurs nécessitent des données d’activité et de bilan suffisantes.";
 
   return (
     <>
@@ -297,6 +327,7 @@ function Dashboard() {
                         <p className="max-w-sm text-sm text-muted-foreground">L’évolution apparaîtra après l’enregistrement d’au moins deux périodes mensuelles exploitables.</p>
                       </div>
                     )}
+                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{revenueInsight}</p>
                   </Panel>
 
                   <Panel title="Équilibre financier" icon={<Landmark className="h-5 w-5 text-primary" />}>
@@ -322,8 +353,65 @@ function Dashboard() {
                         <p className="max-w-sm text-sm text-muted-foreground">L’équilibre financier sera affiché lorsque le FRNG, le BFR et la trésorerie nette seront calculables.</p>
                       </div>
                     )}
+                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{equilibriumInsight}</p>
                   </Panel>
                 </div>
+
+                <section className="grid gap-5 xl:grid-cols-3">
+                  <Panel title="Performance économique" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
+                    {summary.sigBars.length ? (
+                      <div className="h-56 w-full min-w-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={summary.sigBars} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
+                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
+                            <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 9 }} axisLine={false} tickLine={false} width={48} />
+                            <ReferenceLine y={0} stroke="#94a3b8" />
+                            <Tooltip formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Montant"]} />
+                            <Bar dataKey="value" fill="#123fc4" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">Soldes économiques indisponibles.</p>}
+                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{performanceInsight}</p>
+                  </Panel>
+
+                  <Panel title="Liquidité" icon={<ShieldCheck className="h-5 w-5 text-primary" />}>
+                    {summary.liquidityBars.length ? (
+                      <div className="h-56 w-full min-w-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={summary.liquidityBars} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
+                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
+                            <YAxis tick={{ fill: "#657796", fontSize: 9 }} axisLine={false} tickLine={false} width={34} />
+                            <ReferenceLine y={1} stroke="#d97706" strokeDasharray="4 4" />
+                            <Tooltip formatter={(value: number) => [`${value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x`, "Ratio"]} />
+                            <Bar dataKey="value" fill="#168b70" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">Ratios de liquidité indisponibles.</p>}
+                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{liquidityInsight}</p>
+                  </Panel>
+
+                  <Panel title="Cycle d’exploitation" icon={<CalendarRange className="h-5 w-5 text-primary" />}>
+                    {summary.cycleBars.length ? (
+                      <div className="h-56 w-full min-w-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={summary.cycleBars} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
+                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
+                            <YAxis tick={{ fill: "#657796", fontSize: 9 }} axisLine={false} tickLine={false} width={34} />
+                            <ReferenceLine y={0} stroke="#94a3b8" />
+                            <Tooltip formatter={(value: number) => [`${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} jours`, "Délai"]} />
+                            <Bar dataKey="days" fill="#d18a24" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">Délais du cycle indisponibles.</p>}
+                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{cycleInsight}</p>
+                  </Panel>
+                </section>
 
                 <section className="rounded-xl border bg-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -429,6 +517,7 @@ function Dashboard() {
                     </ResponsiveContainer>
                   </div>
                 ) : <p className="mt-3 text-xs text-[#657796]">Historique insuffisant pour afficher une évolution.</p>}
+                <p className="mt-2 border-t pt-2 text-[10px] leading-4 text-[#52647f]">{revenueInsight}</p>
               </div>
               <div className="rounded-lg border border-[#dce4ef] p-3">
                 <h2 className="text-sm font-bold text-[#10213d]">Équilibre financier</h2>
@@ -446,7 +535,61 @@ function Dashboard() {
                     </ResponsiveContainer>
                   </div>
                 ) : <p className="mt-3 text-xs text-[#657796]">Données insuffisantes pour afficher cet équilibre.</p>}
+                <p className="mt-2 border-t pt-2 text-[10px] leading-4 text-[#52647f]">{equilibriumInsight}</p>
               </div>
+            </section>
+            <section className="mt-6 grid grid-cols-2 gap-4">
+              <article className="rounded-lg border border-[#dce4ef] p-3">
+                <h2 className="text-sm font-bold text-[#10213d]">Performance économique</h2>
+                {summary.sigBars.length ? (
+                  <div className="mt-2 h-40">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={summary.sigBars} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
+                        <XAxis dataKey="name" tick={{ fontSize: 8 }} />
+                        <YAxis tickFormatter={formatCompactCurrency} tick={{ fontSize: 7 }} width={38} />
+                        <ReferenceLine y={0} stroke="#94a3b8" />
+                        <Bar dataKey="value" fill="#123fc4" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : <p className="mt-2 text-xs text-[#657796]">Données indisponibles.</p>}
+                <p className="mt-2 text-[10px] leading-4 text-[#52647f]">{performanceInsight}</p>
+              </article>
+              <article className="rounded-lg border border-[#dce4ef] p-3">
+                <h2 className="text-sm font-bold text-[#10213d]">Liquidité</h2>
+                {summary.liquidityBars.length ? (
+                  <div className="mt-2 h-40">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={summary.liquidityBars} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
+                        <XAxis dataKey="name" tick={{ fontSize: 8 }} />
+                        <YAxis tick={{ fontSize: 7 }} width={30} />
+                        <ReferenceLine y={1} stroke="#d97706" strokeDasharray="4 4" />
+                        <Bar dataKey="value" fill="#168b70" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : <p className="mt-2 text-xs text-[#657796]">Données indisponibles.</p>}
+                <p className="mt-2 text-[10px] leading-4 text-[#52647f]">{liquidityInsight}</p>
+              </article>
+              <article className="rounded-lg border border-[#dce4ef] p-3">
+                <h2 className="text-sm font-bold text-[#10213d]">Cycle d’exploitation</h2>
+                {summary.cycleBars.length ? (
+                  <div className="mt-2 h-40">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={summary.cycleBars} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
+                        <XAxis dataKey="name" tick={{ fontSize: 8 }} />
+                        <YAxis tick={{ fontSize: 7 }} width={30} />
+                        <ReferenceLine y={0} stroke="#94a3b8" />
+                        <Bar dataKey="days" fill="#d18a24" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : <p className="mt-2 text-xs text-[#657796]">Données indisponibles.</p>}
+                <p className="mt-2 text-[10px] leading-4 text-[#52647f]">{cycleInsight}</p>
+              </article>
             </section>
             <section className="mt-6">
               <h2 className="text-lg font-bold text-[#10213d]">Points d’attention</h2>
