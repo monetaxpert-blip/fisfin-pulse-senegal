@@ -17,6 +17,7 @@ import {
   AreaChart,
   Bar,
   BarChart,
+  BarChart3,
   CartesianGrid,
   Cell,
   ReferenceLine,
