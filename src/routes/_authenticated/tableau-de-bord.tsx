@@ -32,12 +32,10 @@ import {
   financialStatusLabel,
   formatCompactCurrency,
   formatDashboardMetric,
-  severityLabel,
   type DashboardImportRow,
 } from "@/lib/accounting/dashboard-metrics";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
-import { ActivityList } from "@/components/ActivityList";
 import { formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
@@ -116,18 +114,6 @@ function Dashboard() {
   const summary = useMemo(() => buildDashboardSummary(importRows), [importRows]);
   // Keep all eight executive KPIs visible; missing inputs are shown explicitly, never hidden or replaced with zero.
   const readySnapshot = summary.latestSnapshot;
-  const profitabilityMargins = useMemo(() => {
-    const variables = readySnapshot?.variables;
-    if (!variables) return [];
-    const revenue = variables.V310;
-    const ebitda = variables.V323;
-    const netIncome = variables.V342;
-    if (![revenue, ebitda, netIncome].every((value) => typeof value === "number" && Number.isFinite(value)) || revenue <= 0) return [];
-    return [
-      { name: "Marge EBE", value: (ebitda / revenue) * 100 },
-      { name: "Marge nette", value: (netIncome / revenue) * 100 },
-    ];
-  }, [readySnapshot]);
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
 
