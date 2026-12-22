@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, Download, Printer, RefreshCw, Upload } from "lucide-react";
+import { AlertTriangle, BarChart3, Download, RefreshCw, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
@@ -272,10 +272,6 @@ function FinancialAnalysisPage() {
 
     const safeCompany = ws.activeCompany.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "") || "entreprise";
     XLSX.writeFile(workbook, `FISFIN_${safeCompany}_${analysis.periodEnd}.xlsx`);
-  }
-
-  function printFinancialReport() {
-    window.print();
   }
 
   useEffect(() => {
@@ -595,8 +591,6 @@ function FinancialAnalysisPage() {
 
   return (
     <div className="space-y-5">
-      <style>{`\n        @media print {\n          body { background: #fff !important; }\n          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }\n          .fisfin-main { padding: 0 !important; }\n          .rounded-xl, .rounded-lg { break-inside: avoid; }\n        }\n      `}</style>
-
       <PageHeader
         title="Analyse financière"
         subtitle="Comprenez les principaux résultats de votre entreprise, sans vous perdre dans les détails comptables."
@@ -612,7 +606,6 @@ function FinancialAnalysisPage() {
         </div>
         <div className="print-hidden flex shrink-0 flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={exportFinancialWorkbook}><Download className="mr-2 h-4 w-4" />Exporter Excel</Button>
-          <Button type="button" variant="outline" onClick={printFinancialReport}><Printer className="mr-2 h-4 w-4" />Imprimer / PDF</Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
         </div>
       </section>
