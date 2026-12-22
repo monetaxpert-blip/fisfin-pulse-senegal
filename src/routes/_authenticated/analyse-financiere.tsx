@@ -595,14 +595,7 @@ function FinancialAnalysisPage() {
 
   return (
     <div className="space-y-5">
-      <style>{'
-        @media print {
-          body { background: #fff !important; }
-          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }
-          .fisfin-main { padding: 0 !important; }
-          .rounded-xl, .rounded-lg { break-inside: avoid; }
-        }
-      '}</style>
+      <style>{`\n        @media print {\n          body { background: #fff !important; }\n          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }\n          .fisfin-main { padding: 0 !important; }\n          .rounded-xl, .rounded-lg { break-inside: avoid; }\n        }\n      `}</style>
 
       <PageHeader
         title="Analyse financière"
