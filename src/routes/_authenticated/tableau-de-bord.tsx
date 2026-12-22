@@ -138,7 +138,7 @@ function Dashboard() {
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
   const summary = useMemo(() => buildDashboardSummary(importRows), [importRows]);
-  // A partial snapshot still drives a useful cockpit; unavailable metrics are omitted individually.
+  // Keep all eight executive KPIs visible; missing inputs are shown explicitly, never hidden or replaced with zero.
   const readySnapshot = summary.latestSnapshot;
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
@@ -343,7 +343,7 @@ function Dashboard() {
                   </div>
                 )}
                 <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {summary.highlights.filter((metric) => metric.value !== null && Number.isFinite(metric.value)).map((metric) => {
+                  {summary.highlights.map((metric) => {
                     const calculable = metric.value !== null && Number.isFinite(metric.value);
                     const hasVariation = metric.variation !== null && Number.isFinite(metric.variation);
                     return (
@@ -401,7 +401,7 @@ function Dashboard() {
                   <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
                     {summary.latestFinancialImport
                       ? "La dernière balance analysée ne contient pas encore une synthèse exploitable. Consultez l’analyse pour connaître les contrôles à effectuer."
-                      : "Importez une balance mensuelle, vérifiez les contrôles puis lancez son analyse. Les montants disponibles apparaîtront dans le cockpit, avec un statut clair tant que la balance n’est pas validée."}
+                      : "Importez une balance mensuelle, vérifiez les contrôles puis lancez son analyse. Les montants disponibles apparaîtront dans le tableau de bord, avec un statut clair tant que la balance n’est pas validée."}
                   </p>
                 </div>
                 <Button asChild variant="outline" className="shrink-0">
