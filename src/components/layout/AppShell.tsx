@@ -17,11 +17,9 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const nav = [
-  { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "/entreprises", label: "Mes entreprises", icon: Building2 },
-  { to: "/exercices", label: "Exercices comptables", icon: CalendarRange },
-  { to: "/imports", label: "Balances mensuelles", icon: FileSpreadsheet },
-  { to: "/analyse-financiere", label: "Analyse financière", icon: LineChart },
+  { to: "/tableau-de-bord", label: "Cockpit financier", icon: LayoutDashboard },
+  { to: "/imports", label: "Mes balances", icon: FileSpreadsheet },
+  { to: "/entreprises", label: "Mon entreprise", icon: Building2 },
   { to: "/profil", label: "Profil et paramètres", icon: UserRound },
 ] as const;
 
@@ -46,9 +44,9 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
       <nav className="fisfin-sidebar-nav flex-1 px-3 py-6">
-        <p className="fisfin-sidebar-label px-3 pb-3 text-[9px] font-bold uppercase tracking-[.2em] text-sidebar-muted/70">Votre activité</p>
+        <p className="fisfin-sidebar-label px-3 pb-3 text-[9px] font-bold uppercase tracking-[.2em] text-sidebar-muted/70">Pilotage</p>
         <div className="space-y-1">
-          {nav.slice(0, 5).map((item) => {
+          {nav.slice(0, 3).map((item) => {
             const active = path === item.to || path.startsWith(item.to + "/");
             return (
               <Link
@@ -68,8 +66,8 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
           })}
         </div>
         <div className="mx-3 my-6 h-px bg-sidebar-border/80" />
-        <p className="fisfin-sidebar-label px-3 pb-3 text-[9px] font-bold uppercase tracking-[.2em] text-sidebar-muted/70">Préférences</p>
-        {nav.slice(5).map((item) => {
+        <p className="fisfin-sidebar-label px-3 pb-3 text-[9px] font-bold uppercase tracking-[.2em] text-sidebar-muted/70">Compte</p>
+        {nav.slice(3).map((item) => {
           const active = path === item.to || path.startsWith(item.to + "/");
           return (
             <Link key={item.to} to={item.to} onClick={onNavigate}
