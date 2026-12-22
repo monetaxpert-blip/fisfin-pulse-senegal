@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, BarChart3, Download, Printer, RefreshCw, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
