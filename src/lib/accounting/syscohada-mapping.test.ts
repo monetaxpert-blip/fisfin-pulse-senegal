@@ -323,7 +323,7 @@ describe("SYSCOHADA account mapping", () => {
     ["654", "Valeurs comptables des cessions courantes", "V345"],
     ["754", "Produits des cessions courantes d'immobilisations", "V344"],
     ["777", "Quote-part de subventions d’investissement virée au résultat", "V349"],
-    ["849", "Reprises de charges provisionnées HAO", "V336"],
+    ["849", "Reprises de charges provisionnées HAO", "V346"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
     ["822", "Produits des cessions d'immobilisations", "V335"],
@@ -563,7 +563,7 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.derivedIds).toContain("V401");
   });
 
-  it("exclut les produits accessoires 707 du chiffre d'affaires mais les inclut dans la valeur ajoutée", () => {
+  it("inclut les produits accessoires 707 dans le chiffre d'affaires et la valeur ajoutée", () => {
     const result = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 5,
       V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0, V344: 0, V345: 0, V325: 0,
