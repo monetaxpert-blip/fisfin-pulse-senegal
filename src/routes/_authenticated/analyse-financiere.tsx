@@ -43,6 +43,7 @@ interface AnalysisHistoryPoint {
   periodStart: string;
   periodEnd: string;
   periodType: "annuelle" | "cumulee" | "periodique";
+  status?: "valide" | "analyse";
   variables: Record<string, number>;
   indicators: FinancialIndicatorSet;
 }
@@ -238,7 +239,7 @@ function FinancialAnalysisPage() {
       ["Fichier source", analysis.importName],
       ["Version de la balance", analysis.version],
       ["Période", analysis.periodStart + " au " + analysis.periodEnd],
-      ["Validation", analysis.validatedAt ?? "Date indisponible"],
+      ["Statut de la source", analysis.isUnvalidatedPreview ? "Analyse enregistrée, non validée (prévisualisation)" : "Balance validée le " + (analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible")],
       ["Généré le", generatedAt],
       ["Version du moteur", FINANCIAL_ENGINE_VERSION],
       ["Réserve", "Les résultats sont limités aux données disponibles et aux contrôles documentés."],
@@ -290,6 +291,7 @@ function FinancialAnalysisPage() {
         "Période",
         "Fichier",
         "Version",
+        "Statut",
         `Chiffre d'affaires (${currencyLabel})`,
         `Résultat net (${currencyLabel})`,
         `Fonds de roulement net global (${currencyLabel})`,
@@ -300,6 +302,7 @@ function FinancialAnalysisPage() {
         point.periodEnd,
         point.importName,
         point.version,
+        point.status === "analyse" ? "Prévisualisation non validée" : "Validée",
         point.variables["V310"] ?? null,
         point.variables["V342"] ?? null,
         point.indicators.IND013.value,
@@ -379,6 +382,7 @@ function FinancialAnalysisPage() {
           periodStart: item.period_start,
           periodEnd: item.period_end,
           periodType: "periodique",
+          status: "valide",
           variables: snapshot.variables,
           indicators: snapshot.indicators,
         }];
@@ -394,6 +398,7 @@ function FinancialAnalysisPage() {
             periodStart: imported.period_start,
             periodEnd: imported.period_end,
             periodType: "periodique",
+            status: imported.status === "valide" ? "valide" : "analyse",
             variables: latestSnapshot.variables,
             indicators: latestSnapshot.indicators,
           },
@@ -706,7 +711,7 @@ function FinancialAnalysisPage() {
             </div>
           </Panel>
         ) : (
-          <Panel><p className="text-sm text-muted-foreground">La comparaison annuelle apparaîtra dès qu’une balance validée du même mois de l’exercice précédent sera disponible.</p></Panel>
+          <Panel><p className="text-sm text-muted-foreground">La comparaison annuelle apparaîtra dès qu’une période de référence comparable du même mois de l’exercice précédent sera disponible.</p></Panel>
         )}
       </section>
 
@@ -829,9 +834,9 @@ function FinancialAnalysisPage() {
         </Panel>
       </div>
 
-      <Panel title="Historique des périodes validées" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
+      <Panel title="Historique des périodes et prévisualisation" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          Chaque mois est analysé séparément : les mouvements du mois alimentent le compte de résultat et les soldes de clôture alimentent le bilan. Les soldes de bilan ne sont jamais additionnés entre les mois.
+          Les périodes validées constituent l’historique de référence. Une période en cours d’analyse peut aussi apparaître comme prévisualisation, clairement signalée. Les mouvements du mois alimentent le compte de résultat et les soldes de clôture alimentent le bilan ; les soldes de bilan ne sont jamais additionnés entre les mois.
         </p>
         {analysis.historyUnavailableCount > 0 && (
           <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
@@ -859,6 +864,7 @@ function FinancialAnalysisPage() {
                     <td className="whitespace-nowrap px-3 py-3 font-medium">
                       {new Date(point.periodEnd + "T00:00:00.000Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })}
                       <span className="mt-1 block text-[10px] font-normal text-muted-foreground">{point.importName} · v{point.version}</span>
+                      <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${point.status === "analyse" ? "bg-amber-500/10 text-amber-700" : "bg-emerald-500/10 text-emerald-700"}`}>{point.status === "analyse" ? "Prévisualisation non validée" : "Validée"}</span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V310"] ?? null, "FCFA", currencyLabel)}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatFinancialValue(point.variables["V342"] ?? null, "FCFA", currencyLabel)}</td>
@@ -914,8 +920,8 @@ function FinancialAnalysisPage() {
 
       <Panel title="Périmètre et limites de cette analyse" icon={<CalendarClock className="h-5 w-5 text-primary" />}>
         <ul className="list-disc space-y-2 pl-5 text-xs text-muted-foreground">
-          <li>La source est la dernière balance validée et marquée comme référence pour cet exercice.</li>
-          <li>Les comparatifs N-1/N-2 restent non calculables tant que les exercices antérieurs ne sont pas importés.</li>
+          <li>{analysis.isUnvalidatedPreview ? "La source affichée est une prévisualisation issue de la dernière balance analysée de cet exercice ; elle ne remplace pas la balance validée de référence." : "La source affichée est la dernière balance validée et marquée comme référence pour cet exercice."}</li>
+          <li>Les comparatifs N-1/N-2 restent non calculables tant qu’aucune période comparable des exercices antérieurs n’est disponible.</li>
           <li>Les indicateurs de trésorerie issus du TFT restent non calculables : aucun flux de trésorerie n’est inventé à partir de la balance.</li>
           <li>Les seuils indicatifs du référentiel ne sont pas présentés comme des normes légales ou bancaires.</li>
         </ul>
