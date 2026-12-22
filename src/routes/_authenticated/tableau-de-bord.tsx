@@ -182,18 +182,7 @@ function Dashboard() {
 
   return (
     <>
-      <style>{'
-        .fisfin-executive-report { display: none; }
-        @page { size: A4; margin: 12mm; }
-        @media print {
-          body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          body * { visibility: hidden !important; }
-          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }
-          .fisfin-executive-report, .fisfin-executive-report * { visibility: visible !important; }
-          .fisfin-executive-report { display: block !important; position: absolute; top: 0; left: 0; width: 100%; padding: 0; color: #10213d !important; background: #fff !important; }
-          .fisfin-executive-report section, .fisfin-executive-report article { break-inside: avoid; }
-        }
-      '}</style>
+      <style>{`\n        .fisfin-executive-report { display: none; }\n        @page { size: A4; margin: 12mm; }\n        @media print {\n          body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n          body * { visibility: hidden !important; }\n          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }\n          .fisfin-executive-report, .fisfin-executive-report * { visibility: visible !important; }\n          .fisfin-executive-report { display: block !important; position: absolute; top: 0; left: 0; width: 100%; padding: 0; color: #10213d !important; background: #fff !important; }\n          .fisfin-executive-report section, .fisfin-executive-report article { break-inside: avoid; }\n        }\n      `}</style>
 
       <div className="print-hidden mx-auto max-w-[1360px] space-y-5">
         <PageHeader
