@@ -442,7 +442,7 @@ function BalanceImportPage() {
       setHistoryReload((value) => value + 1);
       toast.success(`Balance enregistrée et relue côté serveur : ${processed.summary.includedLines} ligne(s) incluses, ${processed.summary.blockingIssues} anomalie(s) bloquante(s).`);
       if (processed.status === "analyse" && processed.summary.blockingIssues === 0) {
-        toast.success("Votre cockpit financier est prêt avec la prévisualisation de cette analyse.");
+        toast.success("Votre tableau de bord est prêt avec la prévisualisation de cette analyse.");
         await navigate({ to: "/tableau-de-bord" });
       }
     } catch (error) {
