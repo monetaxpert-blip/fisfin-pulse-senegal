@@ -207,8 +207,8 @@ function Dashboard() {
   return (
     <div className="mx-auto max-w-[1360px] space-y-5">
       <PageHeader
-        eyebrow="FISFIN / PILOTAGE"
-        title="Tableau de bord"
+        eyebrow="FISFIN / COCKPIT FINANCIER"
+        title="Cockpit financier"
         subtitle={`Bonjour${first ? `, ${first}` : ""}. Cockpit de pilotage de ${ws.activeCompany.name}${ws.activeFiscalYear ? ` · Exercice ${ws.activeFiscalYear.label}` : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -309,14 +309,14 @@ function Dashboard() {
 
       {ws.activeFiscalYear && (
         <>
-          {/* 12 Headline KPIs */}
+          {/* 8 KPI essentiels pour le dirigeant */}
           <Panel
-            title="Synthèse financière"
+            title="Les indicateurs essentiels"
             icon={<Activity className="h-[18px] w-[18px]" />}
           >
             {loading ? (
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                Lecture des balances validées de l’exercice…
+                Lecture de vos dernières données financières…
               </p>
             ) : loadError ? (
               <p className="text-sm text-destructive" role="status">
