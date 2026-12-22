@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const nav = [
-  { to: "/tableau-de-bord", label: "Cockpit financier", icon: LayoutDashboard },
+  { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/imports", label: "Mes balances", icon: FileSpreadsheet },
   { to: "/entreprises", label: "Mon entreprise", icon: Building2 },
   { to: "/profil", label: "Profil et paramètres", icon: UserRound },
