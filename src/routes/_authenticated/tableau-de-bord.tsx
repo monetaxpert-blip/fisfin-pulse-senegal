@@ -50,7 +50,7 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   head: () => ({
     meta: [
       { title: "Tableau de bord | FISFIN" },
-      { name: "description", content: "Cockpit de pilotage financier SYSCOHADA de votre entreprise." },
+      { name: "description", content: "Tableau de bord financier SYSCOHADA de votre entreprise." },
       { property: "og:title", content: "Tableau de bord | FISFIN" },
       { property: "og:description", content: "Vue d'ensemble financière." },
       { property: "og:type", content: "website" },
@@ -207,9 +207,9 @@ function Dashboard() {
   return (
     <div className="mx-auto max-w-[1360px] space-y-5">
       <PageHeader
-        eyebrow="FISFIN / COCKPIT FINANCIER"
-        title="Cockpit financier"
-        subtitle={`Bonjour${first ? `, ${first}` : ""}. Cockpit de pilotage de ${ws.activeCompany.name}${ws.activeFiscalYear ? ` · Exercice ${ws.activeFiscalYear.label}` : ""}.`}
+        eyebrow="FISFIN / PILOTAGE"
+        title="Tableau de bord"
+        subtitle={`Bonjour${first ? `, ${first}` : ""}. Suivi financier de ${ws.activeCompany.name}${ws.activeFiscalYear ? ` · Exercice ${ws.activeFiscalYear.label}` : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
             {readySnapshot && (
