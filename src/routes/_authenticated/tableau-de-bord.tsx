@@ -209,10 +209,42 @@ function Dashboard() {
   const cycleInsight = summary.cycleBars.length
     ? `Les délais affichés décrivent la durée d’immobilisation dans le cycle d’exploitation. ${netCycle !== null ? `Le cycle net ressort à ${netCycle.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} jours.` : "Le cycle net n’est pas calculable."} Une durée élevée peut immobiliser davantage de trésorerie.`
     : "Les délais de stocks, clients et fournisseurs nécessitent des données d’activité et de bilan suffisantes.";
+  const executiveFindings = [
+    {
+      title: "Activité",
+      detail: revenuePoints.length >= 2 && revenueChange !== null
+        ? `Le chiffre d’affaires évolue de ${revenueChange >= 0 ? "+" : "−"}${Math.abs(revenueChange).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % entre les deux périodes mensuelles exploitables retenues. Cette comparaison porte sur les périodes affichées, pas sur une croissance annuelle.`
+        : revenuePoints.length === 1
+          ? "Une seule période exploitable est disponible : le niveau d’activité est mesuré, mais aucune tendance ne peut être conclue."
+          : "Le chiffre d’affaires ne peut pas être commenté avec les données disponibles.",
+    },
+    {
+      title: "Rentabilité",
+      detail: ebitdaValue !== null && netIncomeValue !== null
+        ? `L’EBE ressort à ${formatCompactCurrency(ebitdaValue)} ${currencyLabel} et le résultat net à ${formatCompactCurrency(netIncomeValue)} ${currencyLabel}. ${ebitdaValue >= 0 ? "L’activité dégage un excédent brut positif." : "L’activité présente un EBE négatif, signal de vigilance sur l’exploitation."} ${netIncomeValue >= 0 ? "Le résultat final est bénéficiaire." : "Le résultat final est déficitaire."}`
+        : "La rentabilité ne peut être appréciée complètement : l’EBE ou le résultat net est indisponible.",
+    },
+    {
+      title: "Équilibre financier",
+      detail: frngValue !== null && bfrValue !== null && cashValue !== null
+        ? `Le FRNG de ${formatCompactCurrency(frngValue)} ${currencyLabel} couvre un BFR de ${formatCompactCurrency(bfrValue)} ${currencyLabel}, pour une trésorerie nette de ${formatCompactCurrency(cashValue)} ${currencyLabel}. ${cashValue >= 0 ? "L’équilibre ressort positif à la date observée." : "La trésorerie nette négative appelle un suivi rapproché du financement du cycle."}`
+        : "L’équilibre financier ne peut être conclu sans les trois composantes FRNG, BFR et trésorerie nette.",
+    },
+    {
+      title: "Liquidité",
+      detail: generalLiquidity !== null
+        ? `Le ratio de liquidité générale s’établit à ${generalLiquidity.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x. ${generalLiquidity >= 1 ? "Les actifs courants couvrent comptablement les dettes à court terme." : "Les actifs courants ne couvrent pas intégralement les dettes à court terme."} Ce ratio ne remplace pas l’examen des échéances et de la trésorerie disponible.`
+        : "La liquidité générale n’est pas calculable avec les postes disponibles.",
+    },
+  ];
 
   return (
     <>
-      <style>{`\n        .fisfin-executive-report { display: none; }\n        @page { size: A4; margin: 12mm; }\n        @media print {\n          body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n          body * { visibility: hidden !important; }\n          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }\n          .fisfin-executive-report, .fisfin-executive-report * { visibility: visible !important; }\n          .fisfin-executive-report { display: block !important; position: absolute; top: 0; left: 0; width: 100%; padding: 0; color: #10213d !important; background: #fff !important; }\n          .fisfin-executive-report section, .fisfin-executive-report article { break-inside: avoid; }\n        }\n      `}</style>
+      <style>{`\n        .fisfin-executive-report { display: none; }\n        @page { size: A4; margin: 12mm; }\n        @media print {\n          body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n          body * { visibility: hidden !important; }\n          .fisfin-sidebar-rail, .fisfin-topbar, .print-hidden { display: none !important; }\n          .fisfin-executive-report, .fisfin-executive-report * { visibility: visible !important; }\n          .fisfin-executive-report { display: block !important; position: absolute; top: 0; left: 0; width: 100%; padding: 0; color: #10213d !important; background: #fff !important; }\n          .fisfin-executive-report section, .fisfin-executive-report article { break-inside: avoid; }
+          .fisfin-executive-report h1, .fisfin-executive-report h2, .fisfin-executive-report h3 { break-after: avoid; }
+          .fisfin-executive-report p, .fisfin-executive-report li { orphans: 3; widows: 3; }
+          .fisfin-executive-report .recharts-wrapper { max-width: 100% !important; }
+          .fisfin-executive-report { font-family: Arial, sans-serif; font-size: 10pt; }\n        }\n      `}</style>
 
       <div className="print-hidden mx-auto max-w-[1360px] space-y-5">
         <PageHeader
@@ -488,6 +520,18 @@ function Dashboard() {
               )}
             </section>
             <section className="mt-6">
+              <h2 className="text-lg font-bold text-[#10213d]">Lecture du dirigeant</h2>
+              <p className="mt-1 text-xs leading-5 text-[#657796]">Les constats ci-dessous sont générés à partir des indicateurs calculés pour la période source.</p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {executiveFindings.map((finding) => (
+                  <article key={finding.title} className="rounded-lg border border-[#dce4ef] border-l-4 border-l-[#123fc4] p-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-[#123fc4]">{finding.title}</h3>
+                    <p className="mt-2 text-xs leading-5 text-[#52647f]">{finding.detail}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+            <section className="mt-6">
               <h2 className="text-lg font-bold text-[#10213d]">Indicateurs essentiels</h2>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {summary.highlights.map((metric) => (
@@ -591,18 +635,49 @@ function Dashboard() {
                 <p className="mt-2 text-[10px] leading-4 text-[#52647f]">{cycleInsight}</p>
               </article>
             </section>
+            <section className="mt-6 rounded-lg border border-[#dce4ef] p-4">
+              <h2 className="text-lg font-bold text-[#10213d]">Fiabilité et limites de l’analyse</h2>
+              <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-[#657796]">Statut de la source</p>
+                  <p className="mt-1 font-semibold text-[#10213d]">{sourceStatus}</p>
+                </div>
+                <div>
+                  <p className="text-[#657796]">Indicateurs calculables</p>
+                  <p className="mt-1 font-semibold text-[#10213d]">{summary.indicatorCoverage.calculable} / {summary.indicatorCoverage.total}</p>
+                </div>
+                <div>
+                  <p className="text-[#657796]">Contrôles conformes</p>
+                  <p className="mt-1 font-semibold text-[#10213d]">{summary.controlsSummary.ok}</p>
+                </div>
+                <div>
+                  <p className="text-[#657796]">Écarts détectés</p>
+                  <p className="mt-1 font-semibold text-[#10213d]">{summary.controlsSummary.ecart}</p>
+                </div>
+              </div>
+              <p className="mt-3 border-t border-[#dce4ef] pt-3 text-xs leading-5 text-[#52647f]">{summary.comparisonSummary}</p>
+              {readySnapshot.issues.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-[#52647f]">
+                  {readySnapshot.issues.map((issue, index) => <li key={index}>{issue}</li>)}
+                </ul>
+              )}
+              {summary.controlsSummary.nonCalculable > 0 && (
+                <p className="mt-2 text-xs leading-5 text-[#657796]">{summary.controlsSummary.nonCalculable} contrôle(s) non calculable(s) ou non applicable(s) ne permettent pas de conclure sur ces postes.</p>
+              )}
+            </section>
             <section className="mt-6">
-              <h2 className="text-lg font-bold text-[#10213d]">Points d’attention</h2>
+              <h2 className="text-lg font-bold text-[#10213d]">Points d’attention et actions proposées</h2>
               {prioritySignals.length ? (
                 <ul className="mt-3 space-y-3">
                   {prioritySignals.map((item) => (
-                    <li key={item.kind + "-" + item.id} className="border-l-2 border-[#d97706] pl-3">
+                    <li key={item.kind + "-" + item.id} className="break-inside-avoid border-l-2 border-[#d97706] pl-3">
                       <p className="text-sm font-semibold text-[#10213d]">{item.name}</p>
                       <p className="mt-1 text-xs leading-5 text-[#52647f]">{item.message}</p>
+                      {item.recommendation && <p className="mt-1 text-xs leading-5 text-[#123fc4]"><strong>Action proposée :</strong> {item.recommendation}</p>}
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-3 text-sm text-[#52647f]">Aucun signal prioritaire détecté par les règles disponibles sur cette période.</p>}
+              ) : <p className="mt-3 text-sm text-[#52647f]">Aucun signal prioritaire détecté par les règles disponibles sur cette période. Cela ne dispense pas des contrôles comptables habituels.</p>}
             </section>
           </>
         ) : (
