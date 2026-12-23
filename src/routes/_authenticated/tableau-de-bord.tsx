@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity,
-  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Building2,
@@ -12,11 +11,8 @@ import {
   Coins,
   Droplets,
   FileSpreadsheet,
-  Landmark,
   PieChart as PieIcon,
   ShieldCheck,
-  TrendingUp,
-  Wallet,
 } from "lucide-react";
 import {
   Area,
