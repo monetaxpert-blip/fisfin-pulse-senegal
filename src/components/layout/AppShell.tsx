@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { LayoutDashboard, Gauge, ChartNoAxesCombined, FileText, Upload, Settings, LogOut, Menu } from "lucide-react";
+import { LayoutDashboard, ChartNoAxesCombined, FileText, Upload, Settings, LogOut, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -15,7 +15,6 @@ import { toast } from "sonner";
 
 const nav = [
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "/analyse-financiere", label: "Indicateurs", icon: Gauge },
   { to: "/analyse-financiere", label: "Analyse", icon: ChartNoAxesCombined },
   { to: "/analyse-financiere", label: "Rapports", icon: FileText },
   { to: "/imports", label: "Import", icon: Upload },
