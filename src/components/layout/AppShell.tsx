@@ -110,13 +110,18 @@ function ShellInner() {
         </main>
       </div>
       <style>{`
+        .fisfin-sidebar-rail { width: 240px !important; box-shadow: none !important; }
+        .fisfin-sidebar { background: #0A1628 !important; }
+        .fisfin-sidebar::after { display: none !important; }
+        .fisfin-sidebar .fisfin-nav-active { background: #14315E !important; box-shadow: none !important; }
+        .fisfin-sidebar .fisfin-nav-item::before { display: none !important; }
+        .fisfin-sidebar .fisfin-nav-active::before { display: block !important; content: "" !important; }
         @media (max-width: 1099px) {
           .fisfin-sidebar-rail { width: 72px !important; }
           .fisfin-sidebar { padding-left: 12px !important; padding-right: 12px !important; }
           .fisfin-sidebar-wordmark, .fisfin-sidebar-label, .fisfin-company-context { display: none !important; }
           .fisfin-nav-item { justify-content: center; padding-left: 0 !important; padding-right: 0 !important; }
         }
-        @media (max-width: 1023px) { .fisfin-sidebar-rail { display: none !important; } }
       `}</style>
     </div>
   );
