@@ -43,7 +43,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
           const active = index === 0 ? path === item.to : path === item.to && index === 1;
           return (
             <Link key={item.label} to={item.to} onClick={onNavigate}
-              className={cn("fisfin-nav-item relative flex h-11 items-center gap-3 rounded-[10px] px-[14px] text-sm font-medium transition-colors",
+              className={cn("fisfin-nav-item relative flex h-11 items-center gap-3 rounded-[10px] px-[14px] text-sm font-medium transition-colors", active && "fisfin-nav-active",
                 active ? "bg-[#14315E] font-bold text-white before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-[#5B9BD5]" : "text-[#A8B3C5] hover:bg-[#111F36] hover:text-white")}>
               <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-[#5B9BD5]" : "text-[#7C8AA0")} />
               <span className="fisfin-sidebar-label">{item.label}</span>
