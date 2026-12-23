@@ -185,7 +185,7 @@ function Dashboard() {
 
         {loading ? <div className="rounded-2xl border border-[#E6EAF0] bg-white p-6 text-sm text-[#6B778C]">Lecture des données financières…</div>
           : loadError ? <div role="alert" className="rounded-2xl border border-[#E6EAF0] bg-white p-6 text-sm text-[#6B778C]">{loadError}</div>
-          : <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          : <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
             {kpis.map((kpi) => <article key={kpi.label} className="min-h-[150px] rounded-2xl border border-[#E6EAF0] bg-white p-5 shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] text-[#6B778C]">{kpi.label}</span><Badge tone={kpi.tone}>{kpi.status}</Badge>
