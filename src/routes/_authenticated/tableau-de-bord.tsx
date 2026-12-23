@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
 
 function amount(value: number | null | undefined) {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  return Math.round(value).toLocaleString("fr-FR").replace(/[\\u202f\\u00a0]/g, " ");
+  return Math.round(value).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
 }
 function dateFr(value?: string | null) {
   if (!value) return "Non disponible";
