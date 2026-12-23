@@ -100,7 +100,6 @@ function Dashboard() {
   const marginEbe = percent(ebe, revenue);
   const marginNet = percent(net, revenue);
   const isPreview = latest !== null && latest.status !== "valide";
-  const hasBalanceHistory = summary.evolution.length;
   const chartPoints = summary.evolution.slice(-12);
   const validChartPoints = chartPoints.filter((point) => typeof point.revenue === "number" && Number.isFinite(point.revenue));
   const chartMax = Math.max(0, ...validChartPoints.map((point) => point.revenue ?? 0)) * 1.12;
@@ -138,7 +137,7 @@ function Dashboard() {
             <nav className="mt-8 flex-1 space-y-1">
               <Link onClick={() => setMobileMenuOpen(false)} to="/tableau-de-bord" className="block rounded-[10px] bg-[#14315E] px-4 py-3 text-sm font-bold">Tableau de bord</Link>
               <Link onClick={() => setMobileMenuOpen(false)} to="/analyse-financiere" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Analyse</Link>
-              <Link onClick={() => setMobileMenuOpen(false)} to="/rapports" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Rapports</Link>
+              <Link onClick={() => setMobileMenuOpen(false)} to="/analyse-financiere" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Rapports</Link>
               <Link onClick={() => setMobileMenuOpen(false)} to="/imports" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Import</Link>
               <Link onClick={() => setMobileMenuOpen(false)} to="/profil" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Paramètres</Link>
             </nav>
@@ -198,7 +197,7 @@ function Dashboard() {
             </article>)}
           </section>}
 
-        <section className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section className="fisfin-chart-row grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <article className="min-h-[360px] rounded-2xl border border-[#E6EAF0] bg-white p-[22px] shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
             <h2 className="text-base font-bold text-[#0A1628]">Évolution du chiffre d'affaires</h2>
             <p className="mt-1 text-xs text-[#6B778C]">Historique mensuel disponible</p>
@@ -247,7 +246,7 @@ function Dashboard() {
           </article>
         </section>
 
-        <section className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <section className="fisfin-bottom-row grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
           <article className="rounded-2xl border border-[#E6EAF0] bg-white p-[22px] shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
             <h2 className="text-base font-bold text-[#0A1628]">Lecture du dirigeant</h2>
             <div className="mt-[18px] flex flex-col gap-4">
@@ -272,8 +271,7 @@ function Dashboard() {
       <style>{`
         .fisfin-executive-dashboard { color: #0A1628; font-family: Inter, system-ui, sans-serif; }
         @media (max-width: 1099px) {
-          .fisfin-executive-dashboard > div > section:first-of-type { grid-template-columns: minmax(0, 1fr) !important; }
-          .fisfin-executive-dashboard > div > section:nth-of-type(2) { grid-template-columns: minmax(0, 1fr) !important; }
+          .fisfin-chart-row, .fisfin-bottom-row { grid-template-columns: minmax(0, 1fr) !important; }
         }
         @media print {
           @page { size: A4 landscape; margin: 12mm; }
