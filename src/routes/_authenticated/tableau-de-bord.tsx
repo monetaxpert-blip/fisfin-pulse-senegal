@@ -4,14 +4,22 @@ import {
   AlertTriangle,
   ArrowUpRight,
   BarChart3,
+  CircleDollarSign,
+  Droplets,
+  Gauge,
   Building2,
   CalendarRange,
   CheckCircle2,
   Landmark,
   LineChart as LineChartIcon,
+  Landmark,
+  PiggyBank,
   Printer,
+  RefreshCw,
   ShieldCheck,
+  TrendingUp,
   Upload,
+  Wallet,
 } from "lucide-react";
 import {
   Area,
@@ -247,267 +255,218 @@ function Dashboard() {
           .fisfin-executive-report .recharts-wrapper { max-width: 100% !important; }
           .fisfin-executive-report { font-family: Arial, sans-serif; font-size: 10pt; }\n        }\n      `}</style>
 
-      <div className="print-hidden mx-auto max-w-[1360px] space-y-5">
-        <header className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="print-hidden mx-auto max-w-[1440px] space-y-5">
+        <header className="flex flex-col gap-4 border-b border-[#dce5f2] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <nav aria-label="Fil d’Ariane" className="mb-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-              <span>Accueil</span>
-              <span aria-hidden="true">/</span>
-              <span className="font-medium text-navy">Tableau de bord</span>
+            <nav aria-label="Fil d’Ariane" className="mb-2 flex items-center gap-2 text-[11px] font-medium text-[#74839b]">
+              <span>Accueil</span><span aria-hidden="true">/</span><span className="text-[#102b59]">Tableau de bord</span>
             </nav>
-            <h1 className="break-words font-display text-[1.75rem] font-bold leading-tight tracking-[-.045em] text-navy sm:text-[2rem]">
+            <h1 className="break-words font-display text-[1.8rem] font-bold leading-tight tracking-[-.045em] text-[#10213d] sm:text-[2.1rem]">
               Bonjour, {ws.activeCompany.name}
             </h1>
-            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:text-[13px]">
-              <span>Vue d’ensemble</span>
-              <span aria-hidden="true">•</span>
+            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#71809a] sm:text-[13px]">
+              <span>Vue d’ensemble</span><span aria-hidden="true">•</span>
               <span className="capitalize">
                 {summary.latestFinancialImport
                   ? new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(new Date(summary.latestFinancialImport.period_end))
-                  : ws.activeFiscalYear
-                    ? "Exercice " + ws.activeFiscalYear.label
-                    : "Aucune période sélectionnée"}
+                  : ws.activeFiscalYear ? "Exercice " + ws.activeFiscalYear.label : "Aucune période sélectionnée"}
               </span>
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Button asChild variant="brand">
-              <Link to="/imports"><Upload className="mr-2 h-4 w-4" /> Importer une balance</Link>
-            </Button>
-            {readySnapshot && (
-              <Button type="button" variant="outline" onClick={() => window.print()}>
-                <Printer className="mr-2 h-4 w-4" /> Exporter PDF
-              </Button>
-            )}
+            {readySnapshot && <Button type="button" variant="outline" className="border-[#d5deec] bg-white text-[#17345f] hover:bg-[#f5f8fd]" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Exporter PDF</Button>}
+            <Button asChild variant="brand"><Link to="/imports"><Upload className="mr-2 h-4 w-4" />Importer une balance</Link></Button>
           </div>
         </header>
 
-        <section className="relative overflow-hidden rounded-2xl bg-[#0b2041] px-6 py-7 text-white md:px-8">
-          <div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full border border-white/10" />
-          <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <section className="relative isolate overflow-hidden rounded-[18px] bg-[#09265a] px-5 py-5 text-white shadow-[0_12px_30px_rgba(8,35,82,.13)] sm:px-7 sm:py-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 h-80 w-80 rounded-full border border-white/10" />
+          <div aria-hidden="true" className="pointer-events-none absolute right-16 -top-24 h-64 w-64 rounded-full border border-white/[.07]" />
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-white/55">Situation financière</p>
-              <h2 className="mt-2 break-words font-display text-2xl font-semibold md:text-3xl">{ws.activeCompany.name}</h2>
-              <p className="mt-2 text-sm text-white/70">
+              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.2em] text-blue-100/65">
+                <ShieldCheck className="h-4 w-4" />Situation financière
+              </div>
+              <h2 className="mt-2 break-words font-display text-[1.45rem] font-semibold tracking-tight sm:text-[1.8rem]">{sourceStatus === "Balance validée" ? "Données financières disponibles" : sourceStatus === "Prévisualisation non validée" ? "Prévisualisation financière" : "Votre situation financière"}</h2>
+              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-blue-50/75">
                 {ws.activeFiscalYear ? "Exercice " + ws.activeFiscalYear.label + " · " + formatDate(ws.activeFiscalYear.start_date) + " au " + formatDate(ws.activeFiscalYear.end_date) : "Aucun exercice comptable actif"}
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-xs text-white/75">
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-3 text-[11px] text-blue-50/75">
                 <span>{summary.validatedCount} balance(s) validée(s)</span>
                 <span>{summary.pendingCount} analyse(s) en attente</span>
-                <span>{summary.latestFinancialImport ? "Dernière période : " + formatDate(summary.latestFinancialImport.period_end) : "Aucune période analysée"}</span>
+                <span>{summary.latestFinancialImport ? "Dernière période : " + formatDate(summary.latestFinancialImport.period_end) : "Aucune période disponible"}</span>
               </div>
             </div>
-            <Button asChild variant="nav" className="border-white/20 bg-white/10 text-white hover:bg-white/15">
-              <Link to="/analyse-financiere">Comprendre les résultats <ArrowUpRight className="ml-1 h-4 w-4" /></Link>
-            </Button>
+            <div className="flex shrink-0 flex-col items-start gap-2 sm:flex-row sm:items-center">
+              <div className="rounded-xl border border-white/15 bg-white/[.08] px-4 py-3">
+                <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-blue-100/60">Source des données</p>
+                <p className="mt-1 text-sm font-semibold">{sourceStatus}</p>
+              </div>
+              <Button asChild variant="nav" className="border border-white/20 bg-white text-[#0b2859] hover:bg-blue-50"><Link to="/analyse-financiere">Voir le diagnostic <ArrowUpRight className="ml-1 h-4 w-4" /></Link></Button>
+            </div>
           </div>
         </section>
 
         {ws.activeFiscalYear ? (
           <>
             {loading ? (
-              <Panel><p className="text-sm text-muted-foreground">Lecture de vos données financières…</p></Panel>
+              <div className="rounded-2xl border border-[#e0e7f1] bg-white p-8 text-sm text-[#64748b] shadow-sm">Lecture de vos données financières…</div>
             ) : loadError ? (
-              <Panel><p className="text-sm text-destructive">{loadError}</p></Panel>
-            ) : readySnapshot ? (
+              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{loadError}</div>
+            ) : (
               <>
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
-                      <h2 className="text-lg font-semibold text-navy">Les 8 indicateurs essentiels</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {sourceStatus} · Arrêté au {summary.latestFinancialImport ? formatDate(summary.latestFinancialImport.period_end) : "—"}
-                      </p>
+                      <h2 className="text-lg font-bold tracking-tight text-[#142b4d]">Les 8 indicateurs essentiels</h2>
+                      <p className="mt-1 text-xs text-[#7a879b]">{sourceStatus} · Arrêté au {summary.latestFinancialImport ? formatDate(summary.latestFinancialImport.period_end) : "—"}</p>
                     </div>
-                    <span className="text-xs text-muted-foreground">{currencyLabel}</span>
+                    <span className="text-[11px] font-medium text-[#7a879b]">{currencyLabel}</span>
                   </div>
                   {summary.latestFinancialImport?.status === "analyse" && (
-                    <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-5 text-navy">
-                      Ces chiffres sont une prévisualisation issue d’une balance analysée. Ils ne remplacent pas une balance validée.
-                    </p>
+                    <div className="flex items-start gap-2 rounded-xl border border-[#ead7b1] bg-[#fff8e9] px-4 py-3 text-xs leading-5 text-[#76521b]">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <p>Ces chiffres proviennent d’une balance analysée mais non validée. Ils constituent une prévisualisation et ne remplacent pas une balance validée.</p>
+                    </div>
                   )}
                   <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    {summary.highlights.map((metric) => {
-                      const calculable = metric.value !== null && Number.isFinite(metric.value);
-                      const hasVariation = metric.variation !== null && Number.isFinite(metric.variation);
+                    {[
+                      { key: "V310", label: "Chiffre d’affaires", icon: Wallet, hint: "Ventes et produits de l’activité." },
+                      { key: "V323", label: "Excédent brut d’exploitation", icon: TrendingUp, hint: "Ressource dégagée par l’activité courante." },
+                      { key: "V342", label: "Résultat net", icon: CircleDollarSign, hint: "Solde final de la période." },
+                      { key: "V401", label: "Capacité d’autofinancement", icon: PiggyBank, hint: "Ressource potentielle générée par l’activité." },
+                      { key: "IND013", label: "Fonds de roulement (FRNG)", icon: Landmark, hint: "Ressources stables moins emplois stables." },
+                      { key: "IND016", label: "Besoin en fonds de roulement", icon: RefreshCw, hint: "Financement nécessaire au cycle d’exploitation." },
+                      { key: "IND017", label: "Trésorerie nette", icon: Droplets, hint: "Trésorerie actif moins trésorerie passif." },
+                      { key: "IND018", label: "Liquidité générale", icon: Gauge, hint: "Couverture des dettes à court terme." },
+                    ].map((definition) => {
+                      const metric = summary.highlights.find((item) => item.key === definition.key);
+                      const calculable = metric?.value !== null && metric?.value !== undefined && Number.isFinite(metric.value);
+                      const MetricIcon = definition.icon;
+                      const hasVariation = metric?.variation !== null && metric?.variation !== undefined && Number.isFinite(metric.variation);
                       return (
-                        <article key={metric.key} className="min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-sm">
+                        <article key={definition.key} className="group min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.045)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(20,42,75,.08)]">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs font-semibold text-muted-foreground">{metric.label}</p>
-                            {hasVariation && (
-                              <span className={"shrink-0 text-[11px] font-semibold tabular-nums " + (metric.variation! >= 0 ? "text-success" : "text-destructive")}>
-                                {metric.variation! > 0 ? "+" : ""}{metric.variation!.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %
-                              </span>
-                            )}
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf3ff] text-[#17439b]"><MetricIcon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
+                              <div className="min-w-0">
+                                <h3 className="text-[12px] font-bold leading-4 text-[#1b2d49]">{definition.label}</h3>
+                                <p className="mt-0.5 text-[10px] text-[#8490a3]">{metric?.unit === "x" ? "Ratio financier" : metric?.unit === "%" ? "Taux financier" : "Indicateur financier"}</p>
+                              </div>
+                            </div>
+                            {hasVariation && <span className={"shrink-0 rounded-md px-1.5 py-1 text-[10px] font-bold tabular-nums " + (metric!.variation! >= 0 ? "bg-[#e7f6ef] text-[#13845a]" : "bg-[#fff0ef] text-[#bf4545]")}>{metric!.variation! > 0 ? "+" : ""}{metric!.variation!.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %</span>}
                           </div>
-                          <p className="mt-3 break-words font-display text-2xl font-bold tracking-tight text-navy tabular-nums">
-                            {calculable ? formatDashboardMetric(metric.value, metric.unit, currencyLabel) : "Non disponible"}
+                          <p className="mt-4 break-words font-display text-[1.55rem] font-bold leading-tight tracking-[-.035em] text-[#10213d] tabular-nums sm:text-[1.7rem]">
+                            {calculable ? formatDashboardMetric(metric!.value, metric!.unit, currencyLabel) : "Non disponible"}
                           </p>
-                          <p className="mt-2 text-xs leading-5 text-muted-foreground">{metric.explanation}</p>
-                          <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{financialStatusLabel(metric.status)}</p>
+                          <p className="mt-2 min-h-[32px] text-[10px] leading-[1.55] text-[#758299]">{metric?.explanation || definition.hint}</p>
+                          <div className="mt-3 flex items-center justify-between border-t border-[#eef2f7] pt-2">
+                            <span className="text-[9px] font-bold uppercase tracking-[.09em] text-[#8a96a8]">{metric ? financialStatusLabel(metric.status) : "Données indisponibles"}</span>
+                            {metric?.status === "calcule" && <CheckCircle2 className="h-3.5 w-3.5 text-[#15966a]" />}
+                            {metric?.status === "a_verifier" && <AlertTriangle className="h-3.5 w-3.5 text-[#c48a27]" />}
+                          </div>
                         </article>
                       );
                     })}
                   </div>
                 </section>
 
-                <div className="grid gap-5 xl:grid-cols-2">
-                  <Panel title="Évolution du chiffre d’affaires" icon={<LineChartIcon className="h-5 w-5 text-primary" />}>
-                    {summary.evolution.filter((point) => point.revenue !== null).length >= 2 ? (
-                      <div className="h-64 w-full min-w-0">
+                <section className="grid gap-4 xl:grid-cols-[1.45fr_1fr_0.9fr]">
+                  <article className="min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.045)] sm:p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><h2 className="text-sm font-bold text-[#172b4a]">Évolution du chiffre d’affaires</h2><p className="mt-1 text-[10px] text-[#8792a4]">En {currencyLabel} · Périodes mensuelles disponibles</p></div>
+                      <span className="rounded-lg border border-[#e4eaf2] px-2.5 py-1.5 text-[10px] font-semibold text-[#53647d]">Historique</span>
+                    </div>
+                    {revenuePoints.length >= 2 ? (
+                      <div className="mt-3 h-[220px] w-full min-w-0">
                         <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={summary.evolution} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
-                            <defs>
-                              <linearGradient id="fisfinRevenueFillExecutive" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#123fc4" stopOpacity={0.22} />
-                                <stop offset="95%" stopColor="#123fc4" stopOpacity={0} />
-                              </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                            <XAxis dataKey="label" tick={{ fill: "#52647f", fontSize: 11 }} axisLine={false} tickLine={false} />
-                            <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} width={58} />
+                          <BarChart data={summary.evolution.slice(-6)} margin={{ top: 12, right: 8, left: -12, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#edf1f6" vertical={false} />
+                            <XAxis dataKey="label" tick={{ fill: "#718096", fontSize: 10 }} axisLine={{ stroke: "#dce4ee" }} tickLine={false} />
+                            <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#8a96a8", fontSize: 9 }} axisLine={false} tickLine={false} width={48} />
                             <Tooltip formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Chiffre d’affaires"]} />
-                            <Area type="monotone" dataKey="revenue" stroke="#123fc4" strokeWidth={2.5} fill="url(#fisfinRevenueFillExecutive)" connectNulls={false} />
-                          </AreaChart>
+                            <Bar dataKey="revenue" fill="#17449a" radius={[5, 5, 0, 0]} maxBarSize={34} />
+                          </BarChart>
                         </ResponsiveContainer>
                       </div>
                     ) : (
-                      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed bg-muted/20 px-5 text-center">
-                        <p className="max-w-sm text-sm text-muted-foreground">L’évolution apparaîtra après l’enregistrement d’au moins deux périodes mensuelles exploitables.</p>
+                      <div className="mt-3 flex h-[220px] items-center justify-center rounded-xl border border-dashed border-[#dce5f0] bg-[#f9fbfe] px-5 text-center">
+                        <p className="max-w-xs text-xs leading-5 text-[#7a879b]">Deux périodes mensuelles exploitables sont nécessaires pour afficher une évolution. Aucune période manquante n’est remplacée par une estimation.</p>
                       </div>
                     )}
-                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{revenueInsight}</p>
-                  </Panel>
+                    <p className="mt-3 border-t border-[#edf1f6] pt-3 text-[10px] leading-5 text-[#697991]">{revenueInsight}</p>
+                  </article>
 
-                  <Panel title="Équilibre financier" icon={<Landmark className="h-5 w-5 text-primary" />}>
-                    {summary.equilibriumBars.length > 0 ? (
-                      <div className="h-64 w-full min-w-0">
+                  <article className="min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.045)] sm:p-5">
+                    <div className="flex items-center gap-2"><Landmark className="h-4 w-4 text-[#17449a]" /><h2 className="text-sm font-bold text-[#172b4a]">Équilibre financier</h2></div>
+                    {summary.equilibriumBars.length ? (
+                      <div className="mt-3 h-[220px] w-full min-w-0">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={summary.equilibriumBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 11 }} axisLine={false} tickLine={false} />
-                            <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 10 }} axisLine={false} tickLine={false} width={58} />
-                            <ReferenceLine y={0} stroke="#94a3b8" />
+                          <BarChart data={summary.equilibriumBars} margin={{ top: 12, right: 4, left: -14, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#edf1f6" vertical={false} />
+                            <XAxis dataKey="name" tick={{ fill: "#718096", fontSize: 9 }} axisLine={{ stroke: "#dce4ee" }} tickLine={false} />
+                            <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#8a96a8", fontSize: 8 }} axisLine={false} tickLine={false} width={45} />
+                            <ReferenceLine y={0} stroke="#aab6c7" />
                             <Tooltip formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Montant"]} />
-                            <Bar dataKey="value" radius={[5, 5, 0, 0]}>
-                              {summary.equilibriumBars.map((item) => (
-                                <Cell key={item.name} fill={item.name === "Trésorerie nette" ? (item.value >= 0 ? "#16a765" : "#d64545") : item.name === "FRNG" ? "#123fc4" : "#d97706"} />
-                              ))}
+                            <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={38}>
+                              {summary.equilibriumBars.map((item) => <Cell key={item.name} fill={item.name === "Trésorerie nette" ? (item.value >= 0 ? "#15966a" : "#d34b4b") : item.name === "FRNG" ? "#17449a" : "#e3a04a"} />)}
                             </Bar>
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
+                    ) : <div className="mt-3 flex h-[220px] items-center justify-center rounded-xl border border-dashed border-[#dce5f0] bg-[#f9fbfe] px-4 text-center text-xs leading-5 text-[#7a879b]">Les postes FRNG, BFR et trésorerie nette ne sont pas tous disponibles.</div>}
+                    <p className="mt-3 border-t border-[#edf1f6] pt-3 text-[10px] leading-5 text-[#697991]">{equilibriumInsight}</p>
+                  </article>
+
+                  <article className="min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.045)] sm:p-5">
+                    <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-[#172b4a]">Points d’attention</h2><p className="mt-1 text-[10px] text-[#8792a4]">Signaux financiers à surveiller</p></div><span className="rounded-md bg-[#0d3478] px-2 py-1 text-[10px] font-bold text-white">{prioritySignals.length} signal(aux)</span></div>
+                    {prioritySignals.length ? (
+                      <div className="mt-4 space-y-3">
+                        {prioritySignals.slice(0, 3).map((item) => (
+                          <div key={item.kind + "-" + item.id} className="flex gap-2.5 border-b border-[#edf1f6] pb-3 last:border-0 last:pb-0">
+                            <span className={"mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full " + (item.severity === "critique" ? "bg-[#fff0ef] text-[#c53d3d]" : "bg-[#fff6e8] text-[#b47b22]")}><AlertTriangle className="h-3.5 w-3.5" /></span>
+                            <div className="min-w-0"><p className="text-[11px] font-bold text-[#243650]">{item.name}</p><p className="mt-1 text-[10px] leading-4 text-[#78869a]">{item.message}</p></div>
+                          </div>
+                        ))}
+                      </div>
                     ) : (
-                      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed bg-muted/20 px-5 text-center">
-                        <p className="max-w-sm text-sm text-muted-foreground">L’équilibre financier sera affiché lorsque le FRNG, le BFR et la trésorerie nette seront calculables.</p>
-                      </div>
+                      <div className="mt-5 flex items-start gap-2 rounded-lg bg-[#f1f8f4] p-3 text-[10px] leading-5 text-[#47745f]"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><span>Aucun signal prioritaire détecté par les règles disponibles. Cela ne remplace pas les contrôles comptables.</span></div>
                     )}
-                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{equilibriumInsight}</p>
-                  </Panel>
-                </div>
-
-                <section className="grid gap-5 xl:grid-cols-3">
-                  <Panel title="Performance économique" icon={<BarChart3 className="h-5 w-5 text-primary" />}>
-                    {summary.sigBars.length ? (
-                      <div className="h-56 w-full min-w-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={summary.sigBars} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
-                            <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: "#657796", fontSize: 9 }} axisLine={false} tickLine={false} width={48} />
-                            <ReferenceLine y={0} stroke="#94a3b8" />
-                            <Tooltip formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Montant"]} />
-                            <Bar dataKey="value" fill="#123fc4" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    ) : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">Soldes économiques indisponibles.</p>}
-                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{performanceInsight}</p>
-                  </Panel>
-
-                  <Panel title="Liquidité" icon={<ShieldCheck className="h-5 w-5 text-primary" />}>
-                    {summary.liquidityBars.length ? (
-                      <div className="h-56 w-full min-w-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={summary.liquidityBars} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
-                            <YAxis tick={{ fill: "#657796", fontSize: 9 }} axisLine={false} tickLine={false} width={34} />
-                            <ReferenceLine y={1} stroke="#d97706" strokeDasharray="4 4" />
-                            <Tooltip formatter={(value: number) => [`${value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x`, "Ratio"]} />
-                            <Bar dataKey="value" fill="#168b70" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    ) : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">Ratios de liquidité indisponibles.</p>}
-                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{liquidityInsight}</p>
-                  </Panel>
-
-                  <Panel title="Cycle d’exploitation" icon={<CalendarRange className="h-5 w-5 text-primary" />}>
-                    {summary.cycleBars.length ? (
-                      <div className="h-56 w-full min-w-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={summary.cycleBars} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 10 }} axisLine={false} tickLine={false} />
-                            <YAxis tick={{ fill: "#657796", fontSize: 9 }} axisLine={false} tickLine={false} width={34} />
-                            <ReferenceLine y={0} stroke="#94a3b8" />
-                            <Tooltip formatter={(value: number) => [`${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} jours`, "Délai"]} />
-                            <Bar dataKey="days" fill="#d18a24" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    ) : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">Délais du cycle indisponibles.</p>}
-                    <p className="mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">{cycleInsight}</p>
-                  </Panel>
+                    <Link to="/analyse-financiere" className="mt-4 flex items-center justify-between rounded-lg border border-[#e2e9f2] bg-[#f8fafd] px-3 py-2.5 text-[10px] font-bold text-[#173b7a] hover:bg-[#eef4fc]">Voir le diagnostic <ArrowUpRight className="h-4 w-4" /></Link>
+                  </article>
                 </section>
 
-                <section className="rounded-xl border bg-card p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="font-semibold text-navy">Points d’attention</h2>
-                      <p className="mt-1 text-xs text-muted-foreground">Les signaux prioritaires issus des règles financières disponibles.</p>
-                    </div>
-                    <Link to="/analyse-financiere" className="text-xs font-semibold text-primary hover:underline">Voir les explications</Link>
-                  </div>
-                  {prioritySignals.length ? (
-                    <div className="mt-4 space-y-3">
-                      {prioritySignals.map((item) => (
-                        <div key={item.kind + "-" + item.id} className="flex gap-3 border-t border-border/70 pt-3 first:border-0 first:pt-0">
-                          <AlertTriangle className={"mt-0.5 h-4 w-4 shrink-0 " + (item.severity === "critique" ? "text-destructive" : "text-warning")} />
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-navy">{item.name}</p>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.message}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-                      <CheckCircle2 className="h-4 w-4 text-success" />
-                      Aucun signal prioritaire détecté par les règles disponibles sur cette période.
-                    </div>
-                  )}
+                <section className="grid gap-4 lg:grid-cols-3">
+                  <article className="min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.04)]">
+                    <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-[#17449a]" /><h2 className="text-sm font-bold text-[#172b4a]">Performance économique</h2></div>
+                    {summary.sigBars.length ? <div className="mt-2 h-40"><ResponsiveContainer width="100%" height="100%"><BarChart data={summary.sigBars} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#edf1f6" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#718096" }} axisLine={false} tickLine={false} /><YAxis tickFormatter={formatCompactCurrency} tick={{ fontSize: 8, fill: "#8a96a8" }} width={42} axisLine={false} tickLine={false} /><ReferenceLine y={0} stroke="#aab6c7" /><Tooltip formatter={(value: number) => [formatDashboardMetric(value, "FCFA", currencyLabel), "Montant"]} /><Bar dataKey="value" fill="#5279c7" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="mt-4 text-xs text-[#7a879b]">Soldes économiques indisponibles.</p>}
+                    <p className="mt-2 border-t border-[#edf1f6] pt-2 text-[10px] leading-4 text-[#697991]">{performanceInsight}</p>
+                  </article>
+                  <article className="min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.04)]">
+                    <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#17449a]" /><h2 className="text-sm font-bold text-[#172b4a]">Liquidité</h2></div>
+                    {summary.liquidityBars.length ? <div className="mt-2 h-40"><ResponsiveContainer width="100%" height="100%"><BarChart data={summary.liquidityBars} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#edf1f6" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#718096" }} axisLine={false} tickLine={false} /><YAxis tick={{ fontSize: 8, fill: "#8a96a8" }} width={32} axisLine={false} tickLine={false} /><ReferenceLine y={1} stroke="#d99a3d" strokeDasharray="4 4" /><Tooltip formatter={(value: number) => [value.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " x", "Ratio"]} /><Bar dataKey="value" fill="#83c7b2" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="mt-4 text-xs text-[#7a879b]">Ratios de liquidité indisponibles.</p>}
+                    <p className="mt-2 border-t border-[#edf1f6] pt-2 text-[10px] leading-4 text-[#697991]">{liquidityInsight}</p>
+                  </article>
+                  <article className="min-w-0 rounded-[15px] border border-[#e3eaf3] bg-white p-4 shadow-[0_3px_12px_rgba(20,42,75,.04)]">
+                    <div className="flex items-center gap-2"><CalendarRange className="h-4 w-4 text-[#17449a]" /><h2 className="text-sm font-bold text-[#172b4a]">Cycle d’exploitation</h2></div>
+                    {summary.cycleBars.length ? <div className="mt-2 h-40"><ResponsiveContainer width="100%" height="100%"><BarChart data={summary.cycleBars} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#edf1f6" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#718096" }} axisLine={false} tickLine={false} /><YAxis tick={{ fontSize: 8, fill: "#8a96a8" }} width={32} axisLine={false} tickLine={false} /><Tooltip formatter={(value: number) => [value.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " jours", "Délai"]} /><Bar dataKey="days" fill="#e3b16d" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="mt-4 text-xs text-[#7a879b]">Délais du cycle indisponibles.</p>}
+                    <p className="mt-2 border-t border-[#edf1f6] pt-2 text-[10px] leading-4 text-[#697991]">{cycleInsight}</p>
+                  </article>
+                </section>
+
+                <section className="flex flex-col gap-3 rounded-[15px] border border-[#e3eaf3] bg-white px-5 py-4 shadow-[0_3px_12px_rgba(20,42,75,.035)] sm:flex-row sm:items-center sm:justify-between">
+                  <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#8491a4]">Fiabilité des données</p><p className="mt-1 text-xs text-[#53647d]">{summary.indicatorCoverage.calculable} indicateur(s) calculable(s) sur {summary.indicatorCoverage.total} · {summary.controlsSummary.ok} contrôle(s) conforme(s) · {summary.controlsSummary.ecart} écart(s) détecté(s)</p><p className="mt-1 text-[10px] text-[#8792a4]">{summary.comparisonSummary}</p></div>
+                  <Link to="/analyse-financiere" className="shrink-0 text-xs font-bold text-[#17449a] hover:underline">Consulter les explications <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></Link>
                 </section>
               </>
-            ) : (
-              <Panel title="Votre tableau de bord est prêt à être alimenté">
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {summary.latestFinancialImport
-                    ? "La dernière balance ne permet pas encore de produire une synthèse exploitable. Consultez les quelques points à corriger dans l’analyse financière."
-                    : "Importez une balance mensuelle puis lancez son analyse. Les indicateurs calculables apparaîtront ici, sans estimation des données absentes."}
-                </p>
-                <Button asChild variant="brand" className="mt-4"><Link to={summary.latestFinancialImport ? "/analyse-financiere" : "/imports"}>{summary.latestFinancialImport ? "Consulter l’analyse" : "Importer une balance"}</Link></Button>
-              </Panel>
             )}
           </>
         ) : (
-          <Panel title="Commencez votre suivi financier">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Créez un exercice comptable puis importez vos balances mensuelles pour construire votre historique financier.</p>
-              <Button asChild variant="brand"><Link to="/exercices"><CalendarRange className="mr-2 h-4 w-4" />Créer un exercice</Link></Button>
-            </div>
-          </Panel>
+          <div className="rounded-2xl border border-[#e0e7f1] bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#142b4d]">Commencez votre suivi financier</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#71809a]">Créez un exercice comptable puis importez vos balances mensuelles pour construire votre historique financier.</p>
+            <Button asChild variant="brand" className="mt-4"><Link to="/exercices"><CalendarRange className="mr-2 h-4 w-4" />Créer un exercice</Link></Button>
+          </div>
         )}
       </div>
 
