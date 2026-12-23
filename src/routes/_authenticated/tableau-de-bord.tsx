@@ -248,23 +248,39 @@ function Dashboard() {
           .fisfin-executive-report { font-family: Arial, sans-serif; font-size: 10pt; }\n        }\n      `}</style>
 
       <div className="print-hidden mx-auto max-w-[1360px] space-y-5">
-        <PageHeader
-          eyebrow="FISFIN / PILOTAGE"
-          title="Tableau de bord"
-          subtitle={"Vue d’ensemble de " + ws.activeCompany.name + (ws.activeFiscalYear ? " · Exercice " + ws.activeFiscalYear.label : "") + ". Les chiffres essentiels pour comprendre la situation et préparer vos décisions."}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              {readySnapshot && (
-                <Button type="button" variant="outline" onClick={() => window.print()}>
-                  <Printer className="mr-2 h-4 w-4" /> Exporter PDF
-                </Button>
-              )}
-              <Button asChild variant="brand">
-                <Link to="/imports"><Upload className="mr-2 h-4 w-4" /> Importer une balance</Link>
+        <header className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <nav aria-label="Fil d’Ariane" className="mb-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+              <span>Accueil</span>
+              <span aria-hidden="true">/</span>
+              <span className="font-medium text-navy">Tableau de bord</span>
+            </nav>
+            <h1 className="break-words font-display text-[1.75rem] font-bold leading-tight tracking-[-.045em] text-navy sm:text-[2rem]">
+              Bonjour, {ws.activeCompany.name}
+            </h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:text-[13px]">
+              <span>Vue d’ensemble</span>
+              <span aria-hidden="true">•</span>
+              <span className="capitalize">
+                {summary.latestFinancialImport
+                  ? new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(new Date(summary.latestFinancialImport.period_end))
+                  : ws.activeFiscalYear
+                    ? "Exercice " + ws.activeFiscalYear.label
+                    : "Aucune période sélectionnée"}
+              </span>
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button asChild variant="brand">
+              <Link to="/imports"><Upload className="mr-2 h-4 w-4" /> Importer une balance</Link>
+            </Button>
+            {readySnapshot && (
+              <Button type="button" variant="outline" onClick={() => window.print()}>
+                <Printer className="mr-2 h-4 w-4" /> Exporter PDF
               </Button>
-            </div>
-          }
-        />
+            )}
+          </div>
+        </header>
 
         <section className="relative overflow-hidden rounded-2xl bg-[#0b2041] px-6 py-7 text-white md:px-8">
           <div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full border border-white/10" />
