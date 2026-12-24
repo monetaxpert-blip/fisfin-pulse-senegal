@@ -635,7 +635,35 @@ function FinancialAnalysisPage() {
         .fa-comparison-banner { display:flex;align-items:center;gap:10px;min-width:0;border-top:1px solid rgba(255,255,255,.16);padding-top:12px;color:rgba(255,255,255,.84);font-size:11px; }
         .fa-comparison-banner strong { color:#fff;font-weight:800; }
         .fa-comparison-dot { width:7px;height:7px;flex:none;border-radius:50%;background:#75dfb2;box-shadow:0 0 0 4px rgba(117,223,178,.13); }
-        .fa-comparison-empty .fa-comparison-dot { background:#f4c66a;box-shadow:0 0 0 4px rgba(244,198,106,.13); }
+        .fa-comparison-empty .fa-comparison-dot { background:#f4c66a;box-shadow:0 0 0 4px rgba(244,198,106,.13); } 
+        .fa-analysis-grid { align-items:stretch; }
+        .fa-analysis-grid > .fa-section { height:100%; }
+        .fa-balance-content { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:13px;background:linear-gradient(180deg,#f7faff 0%,#fff 100%); }
+        .fa-balance-item { position:relative;display:flex;min-width:0;min-height:164px;flex-direction:column;align-items:flex-start;gap:7px;overflow:hidden;border:1px solid #e0e9f5;border-radius:13px;background:#fff;padding:13px;box-shadow:0 2px 7px rgba(16,43,96,.035);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;animation:fa-enter .55s cubic-bezier(.2,.7,.2,1) both; }
+        .fa-balance-item:nth-child(2){animation-delay:80ms}.fa-balance-item:nth-child(3){animation-delay:160ms}
+        .fa-balance-item:hover{transform:translateY(-3px);border-color:#b7cbea;box-shadow:0 10px 22px rgba(16,43,96,.09)}
+        .fa-balance-item:before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,#174b9b,#8bb0e2)}
+        .fa-balance-item p:first-child{font-size:11px!important;color:#52627a!important;letter-spacing:.04em;text-transform:uppercase}
+        .fa-balance-value{color:#102b60!important;font-size:clamp(18px,1.6vw,23px);font-weight:850;letter-spacing:-.04em;line-height:1.2}
+        .fa-balance-item .mb-1{min-height:15px}
+        .fa-balance-item .inline-flex{font-size:9px;padding:5px 9px;border-radius:999px}
+        .fa-balance-track{width:100%;height:5px;margin-top:auto;overflow:hidden;border-radius:99px;background:#edf2f8}
+        .fa-balance-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#174b9b,#6e9edb);animation:fa-bar-grow .9s ease-out both}
+        @keyframes fa-bar-grow{from{width:0;opacity:.5}to{opacity:1}}
+        .fa-balance-aside{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:0!important;border:1px solid #dce8f7;border-radius:12px;background:linear-gradient(105deg,#edf5ff,#f8fbff);padding:11px 14px;color:#24466f}
+        .fa-balance-aside p:first-child{flex:none;color:#174b9b!important;margin:0!important}
+        .fa-balance-aside p:last-child{margin:0!important;font-size:11px;line-height:1.5;color:#526783}
+        .fa-diagnostic{display:flex;flex-direction:column;gap:9px;padding:13px;background:linear-gradient(180deg,#f7faff 0%,#fff 100%)}
+        .fa-diagnostic-row{display:grid;grid-template-columns:28px minmax(94px,auto) minmax(0,1fr);align-items:start;gap:9px;border:1px solid #e4ebf4;border-radius:11px;background:#fff;padding:12px;box-shadow:0 2px 6px rgba(16,43,96,.025);animation:fa-enter .5s ease both}
+        .fa-diagnostic-row:nth-child(2){animation-delay:80ms}.fa-diagnostic-row:nth-child(3){animation-delay:160ms}
+        .fa-diagnostic-row>svg{width:28px;height:28px;padding:6px;border-radius:9px;background:#eef8f2}
+        .fa-diagnostic-row:nth-child(2)>svg{background:#fff6e5}.fa-diagnostic-row:nth-child(3)>svg{background:#edf4ff}
+        .fa-diagnostic-row strong{padding-top:5px;font-size:11px;white-space:nowrap}
+        .fa-diagnostic-row p{padding-top:4px;font-size:10px;line-height:1.55;color:#64748b!important}
+        .fa-diagnostic>p{border:1px solid #d9e7f8;border-radius:10px}
+        @media(max-width:900px){.fa-balance-content{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-balance-aside{grid-column:1/-1}}
+        @media(max-width:640px){.fa-balance-content{grid-template-columns:1fr;padding:10px}.fa-balance-item{min-height:140px}.fa-diagnostic-row{grid-template-columns:28px minmax(0,1fr);gap:7px}.fa-diagnostic-row p{grid-column:2;padding-top:0}.fa-diagnostic-row strong{white-space:normal}.fa-balance-aside{align-items:flex-start;flex-direction:column;gap:6px}}
+
         .fa-status-preview { background:#FFF4D6; color:#8A5A00; }
         .fa-status-valid { background:#E5F5EF; color:#176B4B; }
         .fa-animate-in { opacity:0; animation:fa-enter .55s cubic-bezier(.2,.7,.2,1) forwards; }\n        .fa-kpi { transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease; }\n        .fa-kpi:hover { transform:translateY(-3px); border-color:#b9cce6; box-shadow:0 8px 20px rgba(16,43,96,.09); }\n        @keyframes fa-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }\n        .fa-section { overflow:hidden; border:1px solid #dce6f3; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(16,39,70,.045); }
@@ -802,8 +830,8 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale className="h-5 w-5"/>Équilibre financier</h2><span className="text-[10px] font-semibold text-[#102746]">Vue d’ensemble</span></div>
           <div className="fa-balance-content">
-            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></p><div className="mb-1">{comparisonMarkup(id, value, item.unit)}</div><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+(financialStatus(id,value)==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800")}>{financialStatus(id,value)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
-            <aside className="fa-insight fa-balance-aside"><p className="flex items-center gap-2 text-[12px] font-bold"><Info className="h-4 w-4"/>À retenir</p><p className="mt-2">Le FRNG, le BFR et la trésorerie nette doivent être interprétés ensemble.</p></aside>
+            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));const state=financialStatus(id,value);const stateClass=value===null?"bg-slate-100 text-slate-600":state==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800";return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></p><div className="mb-1">{comparisonMarkup(id, value, item.unit)}</div><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+stateClass}>{state}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
+            <aside className="fa-insight fa-balance-aside"><p className="flex items-center gap-2 text-[12px] font-bold"><Info className="h-4 w-4"/>À retenir</p><p>Le FRNG, le BFR et la trésorerie nette doivent être interprétés ensemble. Une trésorerie positive ne suffit pas à elle seule : il faut vérifier que les ressources stables couvrent les besoins du cycle d’exploitation.</p></aside>
           </div>
         </section>
         <section className="fa-section">
@@ -811,7 +839,7 @@ function FinancialAnalysisPage() {
           <div className="fa-diagnostic">
             <div className="fa-diagnostic-row"><CheckCircle2 className="h-4 w-4 text-emerald-600"/><strong className="text-[#102746]">Points forts</strong><p className="text-slate-600">{strongItems.length?strongItems.map((item)=>item.message).join(" "):"Aucun point fort particulier n’a été identifié."}</p></div>
             <div className="fa-diagnostic-row"><AlertTriangle className="h-4 w-4 text-amber-500"/><strong className="text-[#102746]">Points d’attention</strong><p className="text-slate-600">{attentionItems.length?attentionItems.map((item)=>item.message).join(" "):"Aucun point d’attention prioritaire n’a été détecté."}</p></div>
-            <div className="fa-diagnostic-row"><Info className="h-4 w-4 text-blue-600"/><strong className="text-[#102746]">À vérifier</strong><p className="text-slate-600">{toVerifyCount>0?toVerifyCount+" indicateur(s) demandent une vérification.":"Aucun indicateur n’est signalé à vérifier."}</p></div>
+            <div className="fa-diagnostic-row"><Info className="h-4 w-4 text-blue-600"/><strong className="text-[#102746]">À vérifier <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-[9px] text-blue-800">{toVerifyCount}</span></strong><p className="text-slate-600">{toVerifyCount>0?toVerifyCount+" indicateur(s) demandent une vérification.":"Aucun indicateur n’est signalé à vérifier."}</p></div>
             {recommendation&&<p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-[11px] leading-4 text-[#123d7a]"><strong>Recommandation :</strong> {recommendation}</p>}
           </div>
         </section>
