@@ -553,7 +553,7 @@ function FinancialAnalysisPage() {
 
   return (
     <div className="fisfin-analysis space-y-3">
-      <style>{String.raw\`
+      <style>{String.raw`
         .fisfin-analysis { color:#102746; width:100%; max-width:none; }
         .fa-top-header { min-height:82px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:10px 8px 12px; }
         .fa-meta { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:center; gap:8px; }
@@ -591,7 +591,7 @@ function FinancialAnalysisPage() {
         @media(max-width:1100px){.fa-top-header{align-items:flex-start;flex-direction:column}.fa-meta{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.fa-analysis-grid{grid-template-columns:1fr}.fa-bottom-grid{grid-template-columns:1fr}.fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
         @media(max-width:640px){.fa-top-header{padding:4px 0 8px}.fa-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-meta-item{min-width:0}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-kpi:nth-child(2n){border-right:0}.fa-activity-content{grid-template-columns:1fr}.fa-insight{min-height:90px}.fa-profit-content{grid-template-columns:96px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:1fr}.fa-balance-item{border-right:0;border-bottom:1px solid #e5ebf4;padding:10px 4px}.fa-balance-aside{grid-column:auto}.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr)}.fa-diagnostic-row p{grid-column:2}.fa-reliability-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell{border-bottom:1px solid #e5ebf4}.fa-bottom-grid{gap:10px}}
         @media print{@page{size:A4 landscape;margin:8mm}body{background:#fff!important}.fisfin-analysis{font-size:9pt!important}.fisfin-analysis .print-hidden{display:none!important}.fa-section{break-inside:avoid;box-shadow:none!important}.fa-kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr))!important}.fa-analysis-grid{grid-template-columns:1.35fr 1fr!important}.fa-bottom-grid{grid-template-columns:1fr 230px!important}}
-      \`}</style>
+      `}</style>
       <header className="fa-top-header">
         <div className="flex min-w-0 items-center gap-3">
           <div className="grid h-[54px] w-[54px] shrink-0 place-items-center rounded-xl bg-[#0b3479] text-white shadow-sm"><BarChart3 className="h-8 w-8"/></div>
