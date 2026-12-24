@@ -7,6 +7,7 @@ import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, type FinancialIndicatorSet, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { severityLabel, financialStatusLabel } from "@/lib/accounting/dashboard-metrics";
+import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
 
 export const Route = createFileRoute("/_authenticated/rapports")({
   head: () => ({ meta: [{ title: "Rapports financiers | FISFIN" }, { name: "description", content: "Générez un rapport financier professionnel à partir de votre dernière balance mensuelle validée." }] }),
@@ -34,6 +35,8 @@ interface ReportImport {
   status: "valide" | "analyse";
   is_reference: boolean;
   summary: Record<string, unknown> | null;
+  column_mapping: Record<string, unknown> | null;
+  excluded_rows: unknown;
 }
 
 function readReportSnapshot(summary: unknown): ReportSnapshot | null {
@@ -76,6 +79,8 @@ function FinancialReportsPage() {
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<ReportSnapshot | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [reload, setReload] = useState(0);
   const currency = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
@@ -92,7 +97,7 @@ function FinancialReportsPage() {
       }
       const { data, error: queryError } = await supabase
         .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, status, is_reference, summary")
+        .select("id, file_name, version, period_start, period_end, validated_at, status, is_reference, summary, column_mapping, excluded_rows")
         .eq("company_id", ws.activeCompany.id)
         .eq("balance_type", "mensuelle")
         .eq("amount_basis", "periodique")
@@ -120,7 +125,25 @@ function FinancialReportsPage() {
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id, reload]);
 
   const selectedImport = useMemo(() => imports.find((item) => item.id === selectedId) ?? null, [imports, selectedId]);
-  const snapshot = useMemo(() => readReportSnapshot(selectedImport?.summary), [selectedImport]);
+
+  useEffect(() => {
+    let active = true;
+    setSnapshot(null);
+    setError(null);
+    if (!selectedImport) {
+      setSnapshotLoading(false);
+      return () => { active = false; };
+    }
+    setSnapshotLoading(true);
+    void recalculateFinancialImport(selectedImport).then((result) => {
+      if (active) setSnapshot(result);
+    }).catch((calculationError: unknown) => {
+      if (active) setError(calculationError instanceof Error ? calculationError.message : "Le recalcul financier a échoué.");
+    }).finally(() => {
+      if (active) setSnapshotLoading(false);
+    });
+    return () => { active = false; };
+  }, [selectedImport]);
   const alerts = useMemo(() => [
     ...(snapshot?.diagnostics ?? []).map((item) => ({ ...item, kind: "Diagnostic" })),
     ...(snapshot?.alerts ?? []).map((item) => ({ ...item, kind: "Alerte" })),
@@ -134,7 +157,8 @@ function FinancialReportsPage() {
     { label: "Capacité d’autofinancement", value: snapshot?.variables.V401, description: "Ressources internes générées." },
   ];
   const structureMetrics: IndicatorId[] = ["IND013", "IND016", "IND017", "IND018"];
-  const reportReady = !!snapshot?.ready && !!selectedImport;
+  const canExport = !!snapshot && !!selectedImport && Object.keys(snapshot.variables ?? {}).length > 0;
+  const officialReport = !!snapshot?.ready && selectedImport?.status === "valide" && selectedImport.is_reference;
 
   if (ws.loading || loading) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Préparation de votre rapport financier…" /><Panel><p className="text-sm text-muted-foreground">Lecture des dernières balances mensuelles validées.</p></Panel></div>;
   if (!ws.activeCompany || !ws.activeFiscalYear) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Entreprise ou exercice non sélectionné." /><Panel><p className="text-sm text-muted-foreground">Sélectionnez une entreprise et un exercice pour générer un rapport.</p></Panel></div>;
@@ -155,7 +179,7 @@ function FinancialReportsPage() {
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
-          <Button type="button" variant="brand" disabled={!reportReady} onClick={() => window.print()}><Download className="mr-2 h-4 w-4" />Exporter en PDF</Button>
+          <Button type="button" variant="brand" disabled={!canExport || snapshotLoading} onClick={() => window.print()}><Download className="mr-2 h-4 w-4" />{officialReport ? "Exporter en PDF" : "Exporter l’aperçu PDF"}</Button>
         </div>
       </section>
 
@@ -172,15 +196,15 @@ function FinancialReportsPage() {
         </Panel>
       )}
 
-      {selectedImport && !snapshot && (
+      {snapshotLoading && selectedImport && <Panel><p className="text-sm text-muted-foreground">Recalcul des indicateurs avec le moteur financier FISFIN {FINANCIAL_ENGINE_VERSION} à partir des lignes enregistrées…</p></Panel>}\n\n      {selectedImport && !snapshot && !snapshotLoading && (
         <Panel><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" /><div><h2 className="font-semibold text-navy">Rapport indisponible pour cette version</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">La synthèse financière enregistrée n’est pas compatible avec la version actuelle du moteur. Actualisez l’analyse de la balance dans la page Analyse avant de générer le rapport.</p><Button asChild variant="outline" className="mt-3"><Link to="/analyse-financiere">Ouvrir l’analyse</Link></Button></div></div></Panel>
       )}
 
-      {selectedImport && snapshot && !snapshot.ready && (
-        <Panel><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" /><div><h2 className="font-semibold text-navy">Rapport complet non disponible</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">La balance comporte des données manquantes ou des contrôles non résolus. Consultez l’analyse et corrigez les éléments signalés. Aucun rapport définitif ne sera produit à partir d’une analyse partielle.</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{snapshot.issues.slice(0, 5).map((issue, index) => <li key={index}>{issue}</li>)}</ul><Button asChild variant="outline" className="mt-3"><Link to="/analyse-financiere">Consulter l’analyse</Link></Button></div></div></Panel>
+      {selectedImport && snapshot && !officialReport && (
+        <Panel><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" /><div><h2 className="font-semibold text-navy">{selectedImport.status === "analyse" ? "Aperçu non officiel" : "Rapport définitif indisponible"}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{selectedImport.status === "analyse" ? "Cette balance est encore au statut analyse. Le document peut servir à vérifier les résultats, mais il ne constitue pas un rapport officiel." : "La balance validée ne satisfait pas encore tous les contrôles de complétude. Le document restera un aperçu tant que les points signalés ne sont pas résolus."}</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{snapshot.issues.slice(0, 5).map((issue, index) => <li key={index}>{issue}</li>)}</ul><Button asChild variant="outline" className="mt-3"><Link to="/analyse-financiere">Consulter l’analyse</Link></Button></div></div></Panel>
       )}
 
-      {reportReady && selectedImport && snapshot && (
+      {canExport && selectedImport && snapshot && (
         <article id="fisfin-report" className="fisfin-print-report space-y-6 rounded-xl border bg-white p-5 text-[#10233F] shadow-sm sm:p-8">
           <header className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
             <div>
@@ -197,7 +221,7 @@ function FinancialReportsPage() {
 
           <section>
             <h2 className="text-base font-bold">1. Synthèse de la période</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Ce rapport présente les principaux indicateurs de performance et d’équilibre financier calculés à partir de la balance mensuelle validée. Les valeurs indisponibles ne sont ni estimées ni remplacées par zéro.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Ce document présente les indicateurs recalculés à partir des lignes de la balance avec le moteur FISFIN {snapshot.engineVersion}. Les valeurs indisponibles ne sont ni estimées ni remplacées par zéro.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {keyMetrics.map((metric) => <div key={metric.label} className="rounded-lg border border-slate-200 p-4"><p className="text-xs font-semibold text-slate-500">{metric.label}</p><p className="mt-2 break-words text-xl font-bold tabular-nums">{money(metric.value, currency)}</p><p className="mt-2 text-xs text-slate-500">{metric.description}</p></div>)}
             </div>
@@ -225,13 +249,13 @@ function FinancialReportsPage() {
               <p><span className="text-slate-500">Exercice :</span> <strong>{ws.activeFiscalYear.label}</strong></p>
               <p><span className="text-slate-500">Fichier source :</span> <strong className="break-all">{selectedImport.file_name}</strong></p>
               <p><span className="text-slate-500">Version de balance :</span> <strong>{selectedImport.version}</strong></p>
-              <p><span className="text-slate-500">Validation :</span> <strong>{dateLabel(selectedImport.validated_at)}</strong></p>
+              <p><span className="text-slate-500">Statut :</span> <strong>{officialReport ? "Référence validée" : "Prévisualisation non officielle"}</strong></p><p><span className="text-slate-500">Validation :</span> <strong>{selectedImport.status === "valide" ? dateLabel(selectedImport.validated_at) : "Non validée"}</strong></p>
               <p><span className="text-slate-500">Moteur financier :</span> <strong>{snapshot.engineVersion}</strong></p>
             </div>
           </section>
 
           <footer className="border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
-            Document généré par FISFIN à partir d’une balance mensuelle de référence validée. Il constitue un support de pilotage et ne remplace pas les états financiers officiels. Les conclusions sont limitées aux données disponibles et aux contrôles documentés.
+            {officialReport ? "Document généré par FISFIN à partir d’une balance mensuelle de référence validée." : "APERÇU NON OFFICIEL : cette balance n’est pas validée ou son analyse est incomplète. Ce document ne doit pas être présenté comme un rapport financier définitif."} Il constitue un support de pilotage et ne remplace pas les états financiers officiels. Les conclusions sont limitées aux données disponibles et aux contrôles documentés.
           </footer>
         </article>
       )}
