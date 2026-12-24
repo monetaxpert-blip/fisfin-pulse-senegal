@@ -35,7 +35,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
     : null;
   return (
     <div className="fisfin-sidebar flex h-full flex-col bg-[#0A1628] px-4 py-6 text-white">
-      <div className="flex h-[58px] items-center px-1"><Logo className="h-[50px] w-auto max-w-[188px] object-contain object-left brightness-0 invert" /></div>
+      <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>
       <nav className="mt-8 flex-1 space-y-1">
         {nav.map((item, index) => {
           const active = index === 0 ? path === item.to : path === item.to && index === 1;
