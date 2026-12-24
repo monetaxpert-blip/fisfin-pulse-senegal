@@ -484,11 +484,6 @@ function FinancialAnalysisPage() {
     </div>;
   }
 
-  const priorityItems = [
-    ...analysis.diagnostics.map((item) => ({ ...item, kind: "Diagnostic" })),
-    ...analysis.alerts.map((item) => ({ ...item, kind: "Alerte", recommendation: "" })),
-  ].sort((a, b) => ({ info: 1, attention: 2, critique: 3 }[b.severity] - { info: 1, attention: 2, critique: 3 }[a.severity])).slice(0, 5);
-
   const previousPoint = analysis.history.length > 1 ? analysis.history[analysis.history.length - 2] : null;
   const previousValue = (id: string): number | null => {
     if (!previousPoint) return null;
