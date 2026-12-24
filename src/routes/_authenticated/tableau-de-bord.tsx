@@ -80,9 +80,9 @@ function Dashboard() {
 
   useEffect(() => {
     let active = true;
+    const companyId = ws.activeCompany?.id;
+    const fiscalYearId = ws.activeFiscalYear?.id;
     async function load() {
-      const companyId = ws.activeCompany?.id;
-      const fiscalYearId = ws.activeFiscalYear?.id;
       if (!companyId || !fiscalYearId) { setImports([]); setLoadError(null); setLoading(false); return; }
       setLoading(true); setLoadError(null);
       const all: DashboardImportRow[] = [];
@@ -104,8 +104,12 @@ function Dashboard() {
       if (active) { setImports(all); setLoading(false); }
     }
     void load();
-    const channel = supabase.channel(`dashboard-balance-${companyId}`).on("postgres_changes", { event: "*", schema: "public", table: "balance_imports", filter: `company_id=eq.${companyId}` }, () => { void load(); }).subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    const channel = companyId
+      ? supabase.channel(`dashboard-balance-${companyId}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "balance_imports", filter: `company_id=eq.${companyId}` }, () => { void load(); })
+          .subscribe()
+      : null;
+    return () => { active = false; if (channel) void supabase.removeChannel(channel); };
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
   const summary = useMemo(() => buildDashboardSummary(imports), [imports]);
