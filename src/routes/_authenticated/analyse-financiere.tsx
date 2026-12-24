@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, BarChart3, Download, RefreshCw, Upload, TrendingUp, Wallet, ShieldCheck, Gem, Trophy, Database, Scale, Lightbulb, CheckCircle2, Info, CircleDollarSign, Gauge, FileText } from "lucide-react";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
@@ -578,6 +578,19 @@ function FinancialAnalysisPage() {
     ebe: point.variables.V323 ?? null,
     result: point.variables.V342 ?? null,
   }));
+  const structureHistory = analysis.history.slice(-12).map((point) => ({
+    period: new Date(point.periodEnd + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" }),
+    frng: point.indicators.IND013?.value ?? null,
+    bfr: point.indicators.IND016?.value ?? null,
+    treasury: point.indicators.IND017?.value ?? null,
+  }));
+  const profitabilityRows = [
+    { name: "Marge commerciale", value: analysis.indicators.IND003.value },
+    { name: "Marge d’EBE", value: analysis.indicators.IND005.value },
+    { name: "Marge nette", value: analysis.indicators.IND008.value },
+    { name: "ROE", value: analysis.indicators.IND010.value },
+    { name: "ROA", value: analysis.indicators.IND011.value },
+  ].filter((item): item is {name:string;value:number} => typeof item.value === "number");
   const availableCount = Object.values(analysis.indicators).filter((item) => item.value !== null && item.status !== "non_calculable").length;
   const toVerifyCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier").length;
   const unavailableCount = Object.values(analysis.indicators).filter((item) => item.status === "non_calculable").length;
@@ -976,104 +989,79 @@ function FinancialAnalysisPage() {
           .fa-insight{background:#EAF1FA!important;color:#102B60!important}
           .fa-section,.fa-kpi,.fa-meta-card{page-break-inside:avoid!important}
         }
+
+        .fisfin-analysis{display:flex;flex-direction:column;gap:15px!important;background:#f4f7fb;color:#172033;padding-bottom:16px}
+        .fa-top-header{display:grid;grid-template-columns:1fr 1.4fr;gap:18px;padding:19px 22px;border-radius:13px;background:linear-gradient(112deg,#081d43,#103a78 68%,#174b91)}
+        .fa-heading h1{font-size:25px!important}.fa-heading p{font-size:11px!important}
+        .fa-meta{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.fa-meta-item{padding-right:10px}.fa-meta-item strong{font-size:11px}
+        .fa-comparison-banner{flex-wrap:wrap;font-size:10px;padding-top:8px}.fa-header-buttons{justify-content:space-between}
+        .fa-section{border:1px solid #e2e8f0;border-radius:11px;background:#fff;box-shadow:0 2px 7px rgba(15,35,70,.035)}
+        .fa-section-head{min-height:47px;padding:11px 15px;background:#fff;border-bottom:1px solid #e9eef5}
+        .fa-section-title{gap:8px;color:#102b60;font-size:13px;font-weight:800}.fa-section-title svg{color:#174b9b}
+        .fa-section-head>span{color:#7b8798!important;font-size:9px!important}
+        .fa-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:11px}
+        .fa-kpi{position:relative;min-height:112px;padding:12px 13px 10px 15px;border:1px solid #e7edf5;border-radius:9px;background:#fff!important;box-shadow:none}
+        .fa-kpi:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:#174b9b;border-radius:9px 0 0 9px}
+        .fa-kpi-icon{width:16px;height:16px;color:#174b9b;margin-bottom:6px}.fa-kpi-label{font-size:10px!important;color:#64748b!important;font-weight:700}
+        .fa-kpi-value{font-size:clamp(16px,1.5vw,22px)!important;color:#102b60!important;line-height:1.2;letter-spacing:-.035em}
+        .fa-kpi-description{display:none}.fa-kpi-status{font-size:8px;padding:3px 7px;margin-top:5px}
+        .fa-pbi-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:13px;align-items:stretch}
+        .fa-pbi-side{display:grid;grid-template-rows:1fr 1fr;gap:13px;min-width:0}
+        .fa-pbi-body{padding:13px 14px}.fa-pbi-subtitle{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px}
+        .fa-pbi-subtitle strong{font-size:11px;color:#24344d}.fa-pbi-subtitle span{font-size:9px;color:#8793a5}
+        .fa-pbi-chart{height:235px;min-width:0}.fa-pbi-mini{height:175px;min-width:0}
+        .fa-pbi-legend{display:flex;gap:13px;flex-wrap:wrap;margin:0 0 8px}.fa-pbi-legend span{display:flex;align-items:center;gap:5px;font-size:9px;color:#64748b}
+        .fa-pbi-dot{width:7px;height:7px;border-radius:50%}
+        .fa-pbi-empty{height:100%;min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;border:1px dashed #d8e2ef;border-radius:8px;background:#f8fafd;text-align:center;padding:16px}
+        .fa-pbi-empty strong{font-size:11px;color:#334155}.fa-pbi-empty p{font-size:9px;line-height:1.6;color:#7b8798;max-width:260px}
+        .fa-pbi-lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:13px}
+        .fa-pbi-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:11px 12px 0}
+        .fa-pbi-balance article{min-width:0;padding:9px;border:1px solid #e8edf4;border-radius:8px;background:#fbfcfe}
+        .fa-pbi-balance span{display:block;font-size:9px;color:#748197;font-weight:700}.fa-pbi-balance strong{display:block;margin-top:4px;font-size:14px;color:#102b60;overflow-wrap:anywhere}
+        .fa-pbi-balance small{font-size:8px;color:#8290a3}
+        .fa-pbi-insight{margin:12px;padding:13px 14px;border-radius:9px;background:#0c2857;color:white}
+        .fa-pbi-insight strong{font-size:11px}.fa-pbi-insight p{margin-top:5px;font-size:9px;line-height:1.6;color:#dbe7f8}
+        .fa-diagnostic{gap:7px;padding:11px}.fa-diagnostic-row{grid-template-columns:23px minmax(88px,auto) minmax(0,1fr);gap:7px;padding:9px;border:1px solid #edf1f6;border-radius:8px;box-shadow:none}
+        .fa-diagnostic-row strong{font-size:9px}.fa-diagnostic-row p{font-size:9px}
+        .fa-reliability-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 11px}
+        .fa-reliability-cell{padding:6px 8px;border-right:1px solid #edf1f5}.fa-reliability-cell:nth-child(3n){border-right:0}
+        .fa-pbi-tooltip{padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 5px 18px #0f23401c;font-size:9px}
+        @media(max-width:980px){.fa-pbi-grid{grid-template-columns:1fr}.fa-pbi-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}}
+        @media(max-width:720px){.fa-top-header{grid-template-columns:1fr;padding:16px}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-pbi-lower{grid-template-columns:1fr}.fa-pbi-side{grid-template-columns:1fr}.fa-pbi-chart{height:220px}}
+        @media(max-width:540px){.fa-meta{grid-template-columns:1fr;gap:7px}.fa-meta-item{padding:0!important;border:0!important}.fa-comparison-banner{align-items:flex-start}.fa-pbi-balance{grid-template-columns:1fr}.fa-diagnostic-row{grid-template-columns:23px minmax(0,1fr)}.fa-diagnostic-row p{grid-column:2}.fa-reliability-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:nth-child(odd){border-right:1px solid #edf1f5}.fa-reliability-cell:nth-child(even){border-right:0}}
+        @media(prefers-reduced-motion:reduce){.fa-animate-in{animation:none!important;opacity:1!important}}
+
       `}</style>
+
       <header className="fa-top-header">
-        <div className="fa-heading">
-          <div className="grid shrink-0 place-items-center text-white"><BarChart3 className="h-6 w-6"/></div>
-          <div className="min-w-0">
-            <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[.18em] text-blue-100">FISFIN / PILOTAGE FINANCIER</p>
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-[-.04em] text-white">Analyse financière</h1>
-            <p className="mt-1 text-[11px] text-blue-100/80">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions</p>
-          </div>
-        </div>
+        <div className="fa-heading"><div className="grid shrink-0 place-items-center text-white"><BarChart3 className="h-6 w-6"/></div><div className="min-w-0"><p className="mb-1 text-[9px] font-extrabold uppercase tracking-[.18em] text-blue-100">FISFIN / ANALYSE &amp; PERFORMANCE</p><h1 className="text-[22px] font-extrabold leading-tight tracking-[-.04em] text-white">Analyse financière</h1><p className="mt-1 text-[11px] text-blue-100/80">Performance, rentabilité et équilibre financier</p></div></div>
         <div className="fa-header-actions">
           <div className="fa-meta fa-meta-plain">
-            <div className="fa-meta-item"><span className="fa-meta-label">Entreprise · Exercice</span><strong>{ws.activeCompany.name}</strong><span>Exercice {ws.activeFiscalYear.label}</span></div>
+            <div className="fa-meta-item"><span className="fa-meta-label">Entreprise</span><strong>{ws.activeCompany.name}</strong><span>Exercice {ws.activeFiscalYear.label}</span></div>
             <div className="fa-meta-item"><span className="fa-meta-label">Période analysée</span><strong>{formatDate(analysis.periodEnd)}</strong><span>Balance mensuelle · {analysis.durationMonths ?? 1} mois</span></div>
-            <div className="fa-meta-item"><span className="fa-meta-label">Dernière mise à jour</span><strong>{updatedAt}</strong><span>{analysis.validatedAt ? "Date de validation" : "Date de la période analysée"}</span></div>
+            <div className="fa-meta-item"><span className="fa-meta-label">Mise à jour</span><strong>{updatedAt}</strong><span>{analysis.validatedAt ? "Dernière validation" : "Fin de période analysée"}</span></div>
           </div>
-          <div className={"fa-comparison-banner " + (previousPoint ? "" : "fa-comparison-empty")}>
-            <span className="fa-comparison-dot"/>
-            {previousPoint ? <><span>Comparaison active :</span><strong>{formatDate(previousPoint.periodEnd)}</strong><span>→</span><strong>{formatDate(analysis.periodEnd)}</strong><span className="text-blue-100/70">Évolution calculée sur une période mensuelle comparable.</span></> : <><span>Comparaison en attente</span><strong>Pas encore de période mensuelle comparable.</strong><span className="text-blue-100/70">Importez et analysez le mois précédent pour afficher les évolutions.</span></>}
-          </div>
-          <div className="fa-header-buttons">
-            <span className={analysis.isUnvalidatedPreview ? "fa-status fa-status-preview" : "fa-status fa-status-valid"}>{analysis.isUnvalidatedPreview ? "Prévisualisation" : "Analyse validée"}</span>
-            <div>
-              <Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)} className="print-hidden h-[38px] rounded-lg border-white/25 bg-white/10 px-3 text-[11px] font-semibold text-white hover:bg-white/20"><RefreshCw className="mr-1.5 h-4 w-4"/>Actualiser</Button>
-              <Button type="button" onClick={exportFinancialPdf} className="print-hidden h-[38px] rounded-lg bg-white px-3 text-[11px] font-bold text-[#123b7d] shadow-sm hover:bg-blue-50"><Download className="mr-1.5 h-4 w-4"/>Exporter PDF</Button>
-            </div>
-          </div>
+          <div className={"fa-comparison-banner "+(previousPoint?"":"fa-comparison-empty")}><span className="fa-comparison-dot"/>{previousPoint?<><span>Comparaison :</span><strong>{formatDate(previousPoint.periodEnd)}</strong><span>à</span><strong>{formatDate(analysis.periodEnd)}</strong><span className="text-blue-100/70">Périodes comparables</span></>:<><strong>Historique comparatif indisponible.</strong><span>Importez une période mensuelle antérieure pour mesurer les évolutions.</span></>}</div>
+          <div className="fa-header-buttons"><span className={analysis.isUnvalidatedPreview?"fa-status fa-status-preview":"fa-status fa-status-valid"}>{analysis.isUnvalidatedPreview?"Analyse provisoire":"Données validées"}</span><div><Button type="button" variant="outline" onClick={()=>setReload(v=>v+1)} className="print-hidden h-[36px] rounded-lg border-white/25 bg-white/10 px-3 text-[11px] font-semibold text-white hover:bg-white/20"><RefreshCw className="mr-1.5 h-4 w-4"/>Actualiser</Button><Button type="button" onClick={exportFinancialPdf} className="print-hidden h-[36px] rounded-lg bg-white px-3 text-[11px] font-bold text-[#123b7d] hover:bg-blue-50"><Download className="mr-1.5 h-4 w-4"/>Exporter</Button></div></div>
         </div>
       </header>
+
       <section className="fa-section">
-        <div className="fa-section-head"><h2 className="fa-section-title"><FileText className="h-5 w-5"/>Synthèse financière</h2><span className="text-[10px] font-semibold text-[#102746]">8 indicateurs clés pour évaluer la santé financière de votre entreprise</span></div>
-        <div className="fa-kpi-grid">
-          {executiveCards.map((card) => {
-            const Icon = card.icon;
-            const previous = previousValue(card.id);
-            const change = previous !== null && previous !== 0 && card.value !== null ? ((card.value - previous) / Math.abs(previous)) * 100 : null;
-            const status = financialStatus(card.id, card.value);
-            return <article key={card.id} className="fa-kpi fa-animate-in" style={{ animationDelay: (executiveCards.indexOf(card) * 55) + "ms", color:"#102746", background:"#fff" }}>
-              <Icon className="fa-kpi-icon"/>
-              <p className="fa-kpi-label">{card.label}</p>
-              <p className="fa-kpi-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p>
-              {change !== null && <p className={change >= 0 ? "mt-1 text-[11px] font-bold text-emerald-700" : "mt-1 text-[11px] font-bold text-red-700"}>{change >= 0 ? "↑ +" : "↓ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} % <span className="font-medium text-slate-500">vs {comparisonPeriodLabel ?? "période comparable"}</span></p>}
-              <span className={"fa-kpi-status "+(status==="À surveiller"?"bg-amber-100 text-amber-900":status==="Non disponible"?"bg-slate-100 text-slate-600":"bg-emerald-100 text-emerald-800")}>{status}</span>
-              <p className="fa-kpi-description">{card.description}</p>
-            </article>;
-          })}
-        </div>
+        <div className="fa-section-head"><h2 className="fa-section-title"><Gauge className="h-4 w-4"/>Indicateurs de pilotage</h2><span>Valeurs issues de la balance analysée</span></div>
+        <div className="fa-kpi-grid">{executiveCards.map((card,index)=>{const Icon=card.icon;const previous=previousValue(card.id);const change=previous!==null&&previous!==0&&card.value!==null?((card.value-previous)/Math.abs(previous))*100:null;const status=financialStatus(card.id,card.value);return <article key={card.id} className="fa-kpi fa-animate-in" style={{animationDelay:index*45+"ms"}}><Icon className="fa-kpi-icon"/><p className="fa-kpi-label">{card.label}</p><p className="fa-kpi-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p>{change!==null&&<p className={change>=0?"mt-1 text-[10px] font-bold text-emerald-700":"mt-1 text-[10px] font-bold text-red-700"}>{change>=0?"↑ +":"↓ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} % <span className="font-medium text-slate-500">vs période comparable</span></p>}<span className={"fa-kpi-status "+(status==="À surveiller"?"bg-amber-100 text-amber-900":status==="Non disponible"?"bg-slate-100 text-slate-600":"bg-emerald-100 text-emerald-800")}>{status}</span></article>})}</div>
       </section>
-      <div className="fa-analysis-grid">
-        <section className="fa-section fa-section-activity">
-          <div className="fa-section-head"><h2 className="fa-section-title"><TrendingUp className="h-5 w-5"/>Analyse de l’activité</h2><span className="text-[10px] font-semibold text-[#102746]">12 derniers mois</span></div>
-          <div className="fa-activity-content">
-            <div className="h-[205px] min-w-0">
-              {activityHistory.length > 1 ? <ResponsiveContainer width="100%" height="100%"><LineChart data={activityHistory} margin={{top:8,right:8,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e5edf8"/><XAxis dataKey="period" tick={{fontSize:10}} tickLine={false} axisLine={false}/><YAxis tick={{fontSize:10}} tickLine={false} axisLine={false} tickFormatter={(value:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(value)} width={38}/><Tooltip formatter={(value)=>typeof value==="number"?formatFinancialValue(value,"FCFA",currencyLabel):"Non disponible"}/><Legend/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#174B9B" strokeWidth={2.5} dot={{r:3}} connectNulls={false} isAnimationActive animationDuration={1100} animationEasing="ease-out"/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#15966c" strokeWidth={2.5} dot={{r:3}} connectNulls={false} isAnimationActive animationDuration={1250} animationEasing="ease-out"/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#163d91" strokeWidth={2.5} dot={{r:3}} connectNulls={false} isAnimationActive animationDuration={1400} animationEasing="ease-out"/></LineChart></ResponsiveContainer> : <div className="flex h-full flex-col items-center justify-center rounded-lg bg-[#f1f7ff] text-center"><BarChart3 className="h-8 w-8 text-[#174B9B]"/><p className="mt-2 text-sm font-bold text-[#102746]">Historique insuffisant</p><p className="mt-1 max-w-xs px-3 text-[10px] leading-4 text-slate-600">Deux périodes mensuelles comparables sont nécessaires pour afficher une évolution.</p></div>}
-            </div>
-            <aside className="fa-insight"><p className="flex items-center gap-2 text-[13px] font-bold"><Lightbulb className="h-4 w-4"/>À retenir</p><p className="mt-2">{activityHistory.length > 1 ? "L’activité évolue selon les périodes mensuelles disponibles." : "Une deuxième période mensuelle comparable permettra de mesurer l’évolution de l’activité."}</p></aside>
-          </div>
-        </section>
-        <section className="fa-section fa-section-profitability">
-          <div className="fa-section-head"><h2 className="fa-section-title"><CircleDollarSign className="h-5 w-5"/>Analyse de la rentabilité</h2><span className="text-[10px] font-semibold text-[#102746]">Détails</span></div>
-          <div className="fa-profit-content">
-            <div className="fa-profit-donut grid h-[116px] w-[116px] place-items-center rounded-full" style={donutStyle}><div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center"><strong className="text-[19px] font-extrabold text-[#102746] tabular-nums"><AnimatedFinancialValue value={marginNetValue} unit={marginNet.unit} currencyLabel={currencyLabel}/></strong><span className="text-[10px] text-slate-500">Marge nette</span></div></div>
-            <div className="fa-profit-rows">{profitabilityRows.map((id)=>{const item=analysis.indicators[id];return <div key={id} className="fa-profit-row"><span className="text-slate-600">{id==="IND011"?"ROA":id==="IND010"?"ROE":id==="IND005"?"Marge d’EBE":id==="IND008"?"Marge nette":"Marge commerciale"}</span><div className="flex flex-col items-end gap-1"><strong className="text-[#102746] tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></strong>{comparisonMarkup(id, item.value, item.unit)}</div></div>})}</div>
-            <aside className="fa-appreciation"><p className="flex items-center gap-2 text-[13px] font-bold"><CheckCircle2 className="h-4 w-4"/>Appréciation</p><p className="mt-2">{marginNet.value===null?"La marge nette n’est pas calculable avec les données disponibles.":"La marge nette calculée est de "+formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)+". Son appréciation dépend du secteur et des périodes comparables."}</p></aside>
-          </div>
-        </section>
+
+      <div className="fa-pbi-grid">
+        <section className="fa-section"><div className="fa-section-head"><h2 className="fa-section-title"><TrendingUp className="h-4 w-4"/>Activité &amp; performance</h2><span>Évolution mensuelle · 12 mois maximum</span></div><div className="fa-pbi-body"><div className="fa-pbi-subtitle"><strong>Chiffre d’affaires, EBE et résultat net</strong><span>Montants en {currencyLabel}</span></div><div className="fa-pbi-legend"><span><i className="fa-pbi-dot" style={{background:"#174b9b"}}/>CA</span><span><i className="fa-pbi-dot" style={{background:"#15966c"}}/>EBE</span><span><i className="fa-pbi-dot" style={{background:"#e29b36"}}/>Résultat net</span></div><div className="fa-pbi-chart">{activityHistory.length>1?<ResponsiveContainer width="100%" height="100%"><AreaChart data={activityHistory} margin={{top:10,right:10,left:0,bottom:0}}><defs><linearGradient id="faCaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#174b9b" stopOpacity={.2}/><stop offset="95%" stopColor="#174b9b" stopOpacity={.01}/></linearGradient></defs><CartesianGrid stroke="#edf1f6" vertical={false}/><XAxis dataKey="period" tick={{fontSize:9,fill:"#8793a5"}} tickLine={false} axisLine={false}/><YAxis tick={{fontSize:9,fill:"#8793a5"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(v)} tickLine={false} axisLine={false} width={42}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"Non disponible"}/><Area type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#174b9b" strokeWidth={2.6} fill="url(#faCaFill)" connectNulls={false} isAnimationActive animationDuration={1000}/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#15966c" strokeWidth={2.2} dot={{r:2.5}} connectNulls={false} isAnimationActive animationDuration={1150}/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#e29b36" strokeWidth={2.2} dot={{r:2.5}} connectNulls={false} isAnimationActive animationDuration={1300}/></AreaChart></ResponsiveContainer>:<div className="fa-pbi-empty"><BarChart3 className="h-7 w-7 text-[#174b9b]"/><strong>Historique mensuel insuffisant</strong><p>Deux périodes mensuelles comparables sont nécessaires. Aucune donnée fictive n’est affichée.</p></div>}</div></div></section>
+        <div className="fa-pbi-side">
+          <section className="fa-section"><div className="fa-section-head"><h2 className="fa-section-title"><CircleDollarSign className="h-4 w-4"/>Rentabilité</h2><span>Ratios calculés</span></div><div className="fa-pbi-body"><div className="fa-pbi-subtitle"><strong>Marges et rendement</strong><span>En %</span></div><div className="fa-pbi-mini">{profitabilityRows.length?<ResponsiveContainer width="100%" height="100%"><BarChart data={profitabilityRows} layout="vertical" margin={{top:2,right:14,left:3,bottom:2}}><CartesianGrid stroke="#edf1f6" horizontal={false}/><XAxis type="number" tick={{fontSize:8,fill:"#8793a5"}} tickFormatter={(v:number)=>v+"%"} tickLine={false} axisLine={false}/><YAxis type="category" dataKey="name" width={105} tick={{fontSize:8,fill:"#536278"}} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %":"Non disponible"}/><ReferenceLine x={0} stroke="#9aa8ba"/><Bar dataKey="value" name="Taux" fill="#174b9b" radius={[0,4,4,0]} isAnimationActive animationDuration={900}/></BarChart></ResponsiveContainer>:<div className="fa-pbi-empty"><strong>Ratios non calculables</strong><p>Les données nécessaires ne sont pas disponibles.</p></div>}</div></div></section>
+          <section className="fa-section"><div className="fa-section-head"><h2 className="fa-section-title"><Lightbulb className="h-4 w-4"/>Lecture rapide</h2><span>Signal de gestion</span></div><div className="fa-pbi-body"><div className="fa-pbi-insight"><strong>{marginNet.value===null?"Rentabilité à documenter":marginNet.value>=0?"Marge nette positive":"Marge nette négative"}</strong><p>{marginNet.value===null?"La marge nette ne peut pas être évaluée avec les données disponibles.":"La marge nette ressort à "+formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)+". Interprétez-la avec le niveau d’activité et les périodes comparables."}</p><p>{previousPoint?"Une période comparable est disponible pour suivre les variations.":"La comparaison temporelle sera activée après un nouvel import mensuel comparable."}</p></div></div></section>
+        </div>
       </div>
-      <div className="fa-analysis-grid">
-        <section className="fa-section fa-section-balance">
-          <div className="fa-section-head"><h2 className="fa-section-title"><Scale className="h-5 w-5"/>Équilibre financier</h2><span className="text-[10px] font-semibold text-[#102746]">Vue d’ensemble</span></div>
-          <div className="fa-balance-content">
-            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));const state=financialStatus(id,value);const stateClass=value===null?"bg-slate-100 text-slate-600":state==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800";return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></p><div className="mb-1">{comparisonMarkup(id, value, item.unit)}</div><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+stateClass}>{state}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
-            <aside className="fa-insight fa-balance-aside"><p className="flex items-center gap-2 text-[12px] font-bold"><Info className="h-4 w-4"/>À retenir</p><p>Le FRNG, le BFR et la trésorerie nette doivent être interprétés ensemble. Une trésorerie positive ne suffit pas à elle seule : il faut vérifier que les ressources stables couvrent les besoins du cycle d’exploitation.</p></aside>
-          </div>
-        </section>
-        <section className="fa-section fa-section-diagnostic">
-          <div className="fa-section-head"><h2 className="fa-section-title"><AlertTriangle className="h-5 w-5 text-[#ff7373]"/>Diagnostic financier</h2><span className="text-[10px] font-semibold text-[#102746]">Points clés</span></div>
-          <div className="fa-diagnostic">
-            <div className="fa-diagnostic-row"><CheckCircle2 className="h-4 w-4 text-emerald-600"/><strong className="text-[#102746]">Points forts</strong><p className="text-slate-600">{strongItems.length?strongItems.map((item)=>item.message).join(" "):"Aucun point fort particulier n’a été identifié."}</p></div>
-            <div className="fa-diagnostic-row"><AlertTriangle className="h-4 w-4 text-amber-500"/><strong className="text-[#102746]">Points d’attention</strong><p className="text-slate-600">{attentionItems.length?attentionItems.map((item)=>item.message).join(" "):"Aucun point d’attention prioritaire n’a été détecté."}</p></div>
-            <div className="fa-diagnostic-row"><Info className="h-4 w-4 text-blue-600"/><strong className="text-[#102746]">À vérifier <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-[9px] text-blue-800">{toVerifyCount}</span></strong><p className="text-slate-600">{toVerifyCount>0?toVerifyCount+" indicateur(s) demandent une vérification.":"Aucun indicateur n’est signalé à vérifier."}</p></div>
-            {recommendation&&<p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-[11px] leading-4 text-[#123d7a]"><strong>Recommandation :</strong> {recommendation}</p>}
-          </div>
-        </section>
-      </div>
-      <div className="fa-bottom-grid">
-        <section className="fa-section">
-          <div className="fa-section-head"><h2 className="fa-section-title"><ShieldCheck className="h-5 w-5"/>Fiabilité des données</h2></div>
-          <div className="fa-reliability-row">
-            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"0ms"}}><p className="text-[10px] text-slate-500">Indicateurs calculés</p><p className="mt-1 text-[18px] font-extrabold text-emerald-700"><AnimatedCount value={availableCount}/><span className="text-[10px] text-slate-500"> / 30</span></p></div>
-            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"70ms"}}><p className="text-[10px] text-slate-500">À vérifier</p><p className="mt-1 text-[18px] font-extrabold text-amber-700"><AnimatedCount value={toVerifyCount}/></p></div>
-            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"140ms"}}><p className="text-[10px] text-slate-500">Non calculables</p><p className="mt-1 text-[18px] font-extrabold text-slate-700"><AnimatedCount value={unavailableCount}/></p></div>
-            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"210ms"}}><p className="text-[10px] text-slate-500">Anomalies</p><p className="mt-1 text-[18px] font-extrabold text-red-700"><AnimatedCount value={anomalyCount}/></p></div>
-            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"280ms"}}><p className="text-[10px] text-slate-500">Statut de la balance</p><p className="mt-1 text-[11px] font-bold text-[#102746]">{analysis.isUnvalidatedPreview?"Analysée":"Validée"}</p></div>
-            <div className="fa-reliability-cell fa-animate-in flex items-center gap-2 border-r-0" style={{animationDelay:"350ms"}}><CheckCircle2 className={analysis.ready&&anomalyCount===0?"h-6 w-6 shrink-0 text-emerald-600":"h-6 w-6 shrink-0 text-amber-600"}/><p className="text-[11px] font-semibold leading-4 text-[#102746]">{reliabilityText}</p></div>
-          </div>
-        </section>
-      </div>
-    </div>
+
+      <div className="fa-pbi-lower">
+        <section className="fa-section"><div className="fa-section-head"><h2 className="fa-section-title"><Scale className="h-4 w-4"/>Équilibre financier</h2><span>FRNG · BFR · Trésorerie nette</span></div><div className="fa-pbi-balance">{balanceIds.map(id=>{const item=analysis.indicators[id];const label=id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette";return <article key={id}><span>{label}</span><strong><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></strong><small>{financialStatus(id,typeof item.value==="number"?item.value:null)}</small></article>})}</div><div className="fa-pbi-body"><div className="fa-pbi-subtitle"><strong>Évolution de la structure financière</strong><span>Montants en {currencyLabel}</span></div><div className="fa-pbi-legend"><span><i className="fa-pbi-dot" style={{background:"#174b9b"}}/>FRNG</span><span><i className="fa-pbi-dot" style={{background:"#d99a37"}}/>BFR</span><span><i className="fa-pbi-dot" style={{background:"#15966c"}}/>Trésorerie nette</span></div><div className="fa-pbi-chart">{structureHistory.length>1?<ResponsiveContainer width="100%" height="100%"><LineChart data={structureHistory} margin={{top:10,right:10,left:0,bottom:0}}><CartesianGrid stroke="#edf1f6" vertical={false}/><XAxis dataKey="period" tick={{fontSize:9,fill:"#8793a5"}} tickLine={false} axisLine={false}/><YAxis tick={{fontSize:9,fill:"#8793a5"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(v)} tickLine={false} axisLine={false} width={42}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"Non disponible"}/><ReferenceLine y={0} stroke="#aeb9c8" strokeDasharray="3 3"/><Line type="monotone" dataKey="frng" name="FRNG" stroke="#174b9b" strokeWidth={2.4} dot={{r:2.5}} connectNulls={false}/><Line type="monotone" dataKey="bfr" name="BFR" stroke="#d99a37" strokeWidth={2.4} dot={{r:2.5}} connectNulls={false}/><Line type="monotone" dataKey="treasury" name="Trésorerie nette" stroke="#15966c" strokeWidth={2.4} dot={{r:2.5}} connectNulls={false}/></LineChart></ResponsiveContainer>:<div className="fa-pbi-empty"><strong>Historique insuffisant</strong><p>Au moins deux périodes avec les indicateurs calculés sont nécessaires pour afficher cette évolution.</p></div>}</div></div></section>
+        <section className="fa-section"><div className="fa-section-head"><h2 className="fa-section-title"><ShieldCheck className="h-4 w-4"/>Diagnostic &amp; fiabilité</h2><span>Contrôles de cohérence</span></div><div className="fa-diagnostic"><div className="fa-diagnostic-row"><CheckCircle2 className="h-4 w-4 text-emerald-600"/><strong>Points forts</strong><p>{strongItems.length?strongItems.map(item=>item.message).join(" "):"Aucun point fort particulier n’a été identifié."}</p></div><div className="fa-diagnostic-row"><AlertTriangle className="h-4 w-4 text-amber-500"/><strong>Points d’attention</strong><p>{attentionItems.length?attentionItems.map(item=>item.message).join(" "):"Aucun point d’attention prioritaire n’a été détecté."}</p></div><div className="fa-diagnostic-row"><Info className="h-4 w-4 text-blue-600"/><strong>À vérifier ({toVerifyCount})</strong><p>{toVerifyCount>0?toVerifyCount+" indicateur(s) demandent une vérification.":"Aucun indicateur n’est signalé à vérifier."}</p></div>{recommendation&&<p className="rounded-lg bg-blue-50 px-3 py-2 text-[10px] leading-4 text-[#123d7a]"><strong>Recommandation :</strong> {recommendation}</p>}</div><div className="fa-reliability-row"><div className="fa-reliability-cell"><p className="text-[9px] text-slate-500">Calculés</p><p className="mt-1 text-[17px] font-extrabold text-emerald-700"><AnimatedCount value={availableCount}/><span className="text-[9px] text-slate-500"> / 30</span></p></div><div className="fa-reliability-cell"><p className="text-[9px] text-slate-500">À vérifier</p><p className="mt-1 text-[17px] font-extrabold text-amber-700"><AnimatedCount value={toVerifyCount}/></p></div><div className="fa-reliability-cell"><p className="text-[9px] text-slate-500">Indisponibles</p><p className="mt-1 text-[17px] font-extrabold text-slate-700"><AnimatedCount value={unavailableCount}/></p></div><div className="fa-reliability-cell"><p className="text-[9px] text-slate-500">Anomalies</p><p className="mt-1 text-[17px] font-extrabold text-red-700"><AnimatedCount value={anomalyCount}/></p></div><div className="fa-reliability-cell"><p className="text-[9px] text-slate-500">Balance</p><p className="mt-1 text-[10px] font-bold text-[#102746]">{analysis.isUnvalidatedPreview?"Analysée":"Validée"}</p></div><div className="fa-reliability-cell flex items-center gap-2 border-r-0"><CheckCircle2 className={analysis.ready&&anomalyCount===0?"h-5 w-5 shrink-0 text-emerald-600":"h-5 w-5 shrink-0 text-amber-600"}/><p className="text-[9px] font-semibold leading-4 text-[#102746]">{reliabilityText}</p></div></div></section>
+      </div>    </div>
   );
 }
