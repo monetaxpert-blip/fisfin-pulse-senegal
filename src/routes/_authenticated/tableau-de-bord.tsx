@@ -175,10 +175,7 @@ function Dashboard() {
           <Brand />
           <nav className="mt-8 flex-1 space-y-2">
             <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active onClick={() => setMobileMenuOpen(false)} />
-            <NavLink to="/analyse-financiere" label="Comptabilité" icon={BriefcaseBusiness} onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} onClick={() => setMobileMenuOpen(false)} />
-            <NavLink to="/analyse-financiere" label="Trésorerie" icon={Wallet} onClick={() => setMobileMenuOpen(false)} />
-            <NavLink to="/analyse-financiere" label="Prévisions" icon={ChartNoAxesColumnIncreasing} onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/imports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/profil" label="Paramètres" icon={Settings} onClick={() => setMobileMenuOpen(false)} />
           </nav>
@@ -221,8 +218,7 @@ function Dashboard() {
               <label className="flex h-[32px] w-[200px] items-center gap-2 rounded-[8px] border border-[#D6DEEA] bg-white px-2.5 text-[#7A8799] shadow-[0_1px_2px_rgba(16,36,76,.03)]">
                 <Search className="h-4 w-4" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher..." className="w-full bg-transparent text-[11px] text-[#1A2D4E] outline-none placeholder:text-[#8792A3]" />
               </label>
-              <button type="button" aria-label="Notifications" className="relative flex h-[32px] w-[36px] items-center justify-center rounded-[8px] border border-[#D6DEEA] bg-white text-[#1B3159]"><Bell className="h-4 w-4" /><i className="absolute right-[7px] top-[5px] h-[6px] w-[6px] rounded-full bg-[#D94C54]" /></button>
-              <button type="button" aria-label="Alertes" className="relative flex h-[32px] w-[36px] items-center justify-center rounded-[8px] border border-[#D6DEEA] bg-white text-[#1B3159]"><Bell className="h-4 w-4" /><i className="absolute right-[7px] top-[5px] h-[6px] w-[6px] rounded-full bg-[#D94C54]" /></button>
+              <button type="button" aria-label="Voir les points d’attention" onClick={() => document.getElementById("fisfin-attention")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="relative flex h-[32px] w-[36px] items-center justify-center rounded-[8px] border border-[#D6DEEA] bg-white text-[#1B3159]"><Bell className="h-4 w-4" />{attention.length > 0 && <i className="absolute right-[7px] top-[5px] h-[6px] w-[6px] rounded-full bg-[#D94C54]" />}</button>
             </div>
             <div className="flex items-center gap-2">
               <Button asChild className="h-[34px] rounded-[8px] bg-[#09285E] px-[13px] text-[11px] font-semibold text-white shadow-sm hover:bg-[#123B7D]"><Link to="/imports"><span className="mr-2 inline-block">↥</span>Importer une balance</Link></Button>
@@ -295,7 +291,7 @@ function Dashboard() {
             </div>
           </article>
 
-          <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+          <article id="fisfin-attention" className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
             <div className="flex items-center justify-between gap-2"><div><h2 className="text-[12px] font-bold text-[#172849]">Points d'attention</h2><p className="mt-1 text-[10px] text-[#6D7889]">À surveiller</p></div><span className="rounded-[6px] bg-[#0D3478] px-2 py-1 text-[9px] font-semibold text-white">{attention.length} alerte{attention.length > 1 ? "s" : ""}</span></div>
             <div className="mt-[8px] space-y-[6px]">
               {attention.slice(0, 2).map((item, i) => <div key={item.title + i} className="flex items-center gap-2 rounded-[7px] border border-[#E9EDF4] bg-[#FBFCFE] px-2 py-[7px]">
