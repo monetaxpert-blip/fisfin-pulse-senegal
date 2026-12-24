@@ -505,7 +505,12 @@ function FinancialAnalysisPage() {
     </div>;
   }
 
-  const previousPoint = analysis.history.length > 1 ? analysis.history[analysis.history.length - 2] : null;
+  const previousPoint = analysis.comparisonPeriodEnd
+    ? analysis.history.find((point) => point.periodEnd === analysis.comparisonPeriodEnd) ?? null
+    : null;
+  const comparisonPeriodLabel = previousPoint
+    ? new Date(previousPoint.periodEnd + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
+    : null;
   const previousValue = (id: string): number | null => {
     if (!previousPoint) return null;
     if (["V310","V321","V323","V342","V401"].includes(id)) {
@@ -522,6 +527,19 @@ function FinancialAnalysisPage() {
     }
     const value = analysis.indicators[id as IndicatorId]?.value;
     return typeof value === "number" ? value : null;
+  };
+  const comparisonMarkup = (id: string, current: number | null, unit: string) => {
+    const prior = previousValue(id);
+    if (current === null || prior === null) return <span className="text-[10px] font-medium text-slate-400">Comparaison indisponible</span>;
+    const delta = current - prior;
+    const isRate = unit === "%" || unit === "ratio";
+    const change = isRate ? delta : (prior === 0 ? null : (delta / Math.abs(prior)) * 100);
+    const favorable = id === "IND016" ? delta <= 0 : id === "IND010" || id === "IND011" ? delta >= 0 : delta >= 0;
+    const tone = delta === 0 ? "text-slate-500" : favorable ? "text-emerald-700" : "text-red-700";
+    const amount = isRate
+      ? (delta > 0 ? "+" : "") + delta.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + (unit === "%" ? " pt" : "")
+      : change === null ? "Écart " + formatFinancialValue(delta, unit, currencyLabel) : (change > 0 ? "+" : "") + change.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %";
+    return <span className={"text-[10px] font-bold " + tone}>{delta > 0 ? "↑ " : delta < 0 ? "↓ " : "• "}{amount}</span>;
   };
   const executiveCards = [
     { id: "V310", label: "Chiffre d’affaires", description: "Activité réalisée sur la période.", value: cardValue("V310"), unit: "FCFA", icon: TrendingUp },
@@ -682,7 +700,7 @@ function FinancialAnalysisPage() {
               <Icon className="fa-kpi-icon"/>
               <p className="fa-kpi-label">{card.label}</p>
               <p className="fa-kpi-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p>
-              {change !== null && <p className={change >= 0 ? "mt-1 text-[11px] font-bold text-emerald-700" : "mt-1 text-[11px] font-bold text-red-700"}>{change >= 0 ? "↑ +" : "↓ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} %</p>}
+              {change !== null && <p className={change >= 0 ? "mt-1 text-[11px] font-bold text-emerald-700" : "mt-1 text-[11px] font-bold text-red-700"}>{change >= 0 ? "↑ +" : "↓ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} % <span className="font-medium text-slate-500">vs {comparisonPeriodLabel ?? "période comparable"}</span></p>}
               <span className={"fa-kpi-status "+(status==="À surveiller"?"bg-amber-100 text-amber-900":status==="Non disponible"?"bg-slate-100 text-slate-600":"bg-emerald-100 text-emerald-800")}>{status}</span>
               <p className="fa-kpi-description">{card.description}</p>
             </article>;
@@ -703,7 +721,7 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head"><h2 className="fa-section-title"><CircleDollarSign className="h-5 w-5"/>Analyse de la rentabilité</h2><span className="text-[10px] font-semibold text-[#102746]">Détails</span></div>
           <div className="fa-profit-content">
             <div className="grid h-[116px] w-[116px] place-items-center rounded-full" style={donutStyle}><div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center"><strong className="text-[19px] font-extrabold text-[#102746] tabular-nums"><AnimatedFinancialValue value={marginNetValue} unit={marginNet.unit} currencyLabel={currencyLabel}/></strong><span className="text-[10px] text-slate-500">Marge nette</span></div></div>
-            <div className="fa-profit-rows">{profitabilityRows.map((id)=>{const item=analysis.indicators[id];return <div key={id} className="fa-profit-row"><span className="text-slate-600">{id==="IND011"?"ROA":id==="IND010"?"ROE":id==="IND005"?"Marge d’EBE":id==="IND008"?"Marge nette":"Marge commerciale"}</span><strong className="text-[#102746] tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></strong></div>})}</div>
+            <div className="fa-profit-rows">{profitabilityRows.map((id)=>{const item=analysis.indicators[id];return <div key={id} className="fa-profit-row"><span className="text-slate-600">{id==="IND011"?"ROA":id==="IND010"?"ROE":id==="IND005"?"Marge d’EBE":id==="IND008"?"Marge nette":"Marge commerciale"}</span><div className="flex flex-col items-end gap-1"><strong className="text-[#102746] tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></strong>{comparisonMarkup(id, item.value, item.unit)}</div></div>})}</div>
             <aside className="fa-appreciation"><p className="flex items-center gap-2 text-[13px] font-bold"><CheckCircle2 className="h-4 w-4"/>Appréciation</p><p className="mt-2">{marginNet.value===null?"La marge nette n’est pas calculable avec les données disponibles.":"La marge nette calculée est de "+formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)+". Son appréciation dépend du secteur et des périodes comparables."}</p></aside>
           </div>
         </section>
@@ -712,7 +730,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale className="h-5 w-5"/>Équilibre financier</h2><span className="text-[10px] font-semibold text-[#102746]">Vue d’ensemble</span></div>
           <div className="fa-balance-content">
-            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></p><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+(financialStatus(id,value)==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800")}>{financialStatus(id,value)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
+            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></p><div className="mb-1">{comparisonMarkup(id, value, item.unit)}</div><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+(financialStatus(id,value)==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800")}>{financialStatus(id,value)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
             <aside className="fa-insight fa-balance-aside"><p className="flex items-center gap-2 text-[12px] font-bold"><Info className="h-4 w-4"/>À retenir</p><p className="mt-2">Le FRNG, le BFR et la trésorerie nette doivent être interprétés ensemble.</p></aside>
           </div>
         </section>
