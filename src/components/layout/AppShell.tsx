@@ -17,7 +17,7 @@ import { Logo } from "@/components/brand/Logo";
 const nav = [
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/analyse-financiere", label: "Analyse", icon: ChartNoAxesCombined },
-  { to: "/analyse-financiere", label: "Rapports", icon: FileText },
+  { to: "/rapports", label: "Rapports", icon: FileText },
   { to: "/imports", label: "Import", icon: Upload },
   { to: "/profil", label: "Paramètres", icon: Settings },
 ] as const;
@@ -38,7 +38,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>
       <nav className="mt-8 flex-1 space-y-1">
         {nav.map((item, index) => {
-          const active = index === 0 ? path === item.to : path === item.to && index === 1;
+          const active = path === item.to;
           return (
             <Link key={item.label} to={item.to} onClick={onNavigate}
               className={cn("fisfin-nav-item relative flex h-11 items-center gap-3 rounded-[10px] px-[14px] text-sm font-medium transition-colors", active && "fisfin-nav-active",
