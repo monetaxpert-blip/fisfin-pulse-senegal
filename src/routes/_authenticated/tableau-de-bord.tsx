@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, ChartNoAxesColumnIncreasing,
-  ChevronDown, CircleAlert, CircleCheck, Droplets, FileText, Folder, Landmark, Layers3, LogOut,
+  CircleAlert, CircleCheck, Droplets, FileText, Folder, Landmark, Layers3, LogOut,
   Menu, Percent, Search, Settings, ShieldCheck, Wallet,
 } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
@@ -21,8 +21,6 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   component: Dashboard,
 });
 
-const NAVY = "#071D49";
-const BLUE = "#174B9B";
 function n(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
@@ -259,6 +257,7 @@ function Dashboard() {
               <Sparkline values={card.spark} positive={!card.inverse} />
             </div>
           </article>)}
+          {visibleCards.length === 0 && <p className="col-span-full rounded-[10px] border border-dashed border-[#CCD6E5] bg-white p-5 text-center text-xs text-[#75839A]">Aucun indicateur ne correspond à cette recherche.</p>}
         </section>
 
         <section className="mt-[13px] grid grid-cols-1 items-stretch gap-[11px] xl:grid-cols-[1.45fr_1.02fr_.88fr]">
