@@ -702,6 +702,110 @@ function FinancialAnalysisPage() {
         @media(max-width:480px){.fisfin-analysis{gap:12px}.fa-page-title{font-size:21px}.fa-period-cell{padding:10px}.fa-kpi-group{padding:11px 9px}.fa-kpi-grid{gap:7px}.fa-kpi-card{min-height:116px;padding:9px}.fa-kpi-card-value{font-size:15px}.fa-section-head{align-items:flex-start;flex-direction:column}.fa-section-head>span{text-align:left}.fa-chart-area{height:205px}.fa-balance-grid{grid-template-columns:1fr;padding:10px}.fa-diagnostic-row{grid-template-columns:20px minmax(0,1fr);gap:7px}.fa-diagnostic-row p{grid-column:2}.fa-reliability-cell{padding:9px}.fa-reliability-cell strong{font-size:13px}}
         @media(prefers-reduced-motion:reduce){.fisfin-analysis *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
         @media print{.fisfin-analysis{background:#fff!important;gap:9px;padding:0}.fa-page-actions{display:none!important}.fa-page-head{padding-bottom:8px}.fa-section,.fa-period-strip{break-inside:avoid;box-shadow:none}.fa-analysis-columns{grid-template-columns:1.3fr 1fr}.fa-chart-area{height:175px}.fa-kpi-card{min-height:95px}}
+
+        /* Executive finance report visual system */
+        .fisfin-analysis{gap:22px;padding:10px 4px 36px;background:#f2f5fa;color:#172b49}
+        .fa-page-head{align-items:center;padding:12px 4px 20px;border-bottom:1px solid #d9e2ee}
+        .fa-page-title{font-size:30px;letter-spacing:-.045em;color:#102c55}
+        .fa-page-subtitle{font-size:13px;color:#687b94}
+        .fa-page-actions button{height:40px;padding-inline:15px;border-radius:7px;font-size:12px}
+        .fa-period-strip{border:1px solid #dce4ef;border-radius:10px;box-shadow:0 3px 12px rgba(23,48,82,.035)}
+        .fa-period-cell{padding:16px 18px}
+        .fa-period-label{font-size:10px;letter-spacing:.08em;color:#7889a0}
+        .fa-period-value{font-size:14px;color:#1b3559}
+        .fa-period-note{font-size:10px;color:#8391a5}
+        .fa-status{font-size:10px;padding:6px 9px;border-radius:5px}
+        .fa-comparison-line{padding:0 3px;font-size:11px}
+        .fa-section{border:1px solid #dce4ef;border-radius:10px;box-shadow:0 4px 16px rgba(22,45,76,.045)}
+        .fa-section-head{min-height:56px;padding:15px 19px;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%)}
+        .fa-section-title{font-size:14px;gap:10px;color:#18385f}
+        .fa-section-title svg{width:17px;height:17px}
+        .fa-section-head>span{font-size:10px;color:#78899f}
+        .fa-kpi-group{padding:17px 18px 19px}
+        .fa-kpi-group-heading{margin-bottom:13px}
+        .fa-kpi-group-heading strong{font-size:12px;color:#29466b}
+        .fa-kpi-group-heading span{font-size:10px;color:#8997a9}
+        .fa-kpi-group:first-child .fa-kpi-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+        .fa-kpi-group:last-child .fa-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .fa-kpi-grid{gap:11px}
+        .fa-kpi-card{min-height:146px;padding:15px 15px 13px;border:1px solid #e0e7f0;border-radius:8px;background:#fff;box-shadow:0 2px 7px rgba(21,47,79,.025);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+        .fa-kpi-card:hover{transform:translateY(-2px);border-color:#b8c9df;box-shadow:0 8px 18px rgba(21,47,79,.075)}
+        .fa-kpi-card-label{font-size:11px;color:#596f8b;font-weight:700}
+        .fa-kpi-card-icon{width:30px;height:30px;border-radius:7px;background:#edf3fa;color:#244f83}
+        .fa-kpi-card-icon svg{width:15px;height:15px}
+        .fa-kpi-card-value{margin-top:15px;font-size:clamp(17px,1.65vw,23px);font-weight:800;color:#122f58;letter-spacing:-.04em}
+        .fa-kpi-card-foot{padding-top:12px;gap:8px}
+        .fa-kpi-card-description{font-size:10px;color:#8492a5}
+        .fa-kpi-badge{padding:4px 7px;border-radius:4px;font-size:9px;letter-spacing:.01em}
+        .fa-kpi-comparison{font-size:10px}
+        .fa-analysis-columns{grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:18px}
+        .fa-analysis-side{gap:18px}
+        .fa-chart-body{padding:18px 19px}
+        .fa-chart-subhead{margin-bottom:12px}
+        .fa-chart-subhead strong{font-size:12px;color:#304d70}
+        .fa-chart-subhead span{font-size:10px;color:#8190a4}
+        .fa-chart-legend{gap:17px;margin-bottom:12px}
+        .fa-chart-legend span{font-size:10px;color:#60748e}
+        .fa-chart-dot{width:8px;height:8px}
+        .fa-chart-area{height:285px}
+        .fa-chart-area.compact{height:205px}
+        .fa-empty{min-height:190px;border-radius:8px;background:#f8fafd}
+        .fa-empty strong{font-size:12px;color:#344f73}
+        .fa-empty p{font-size:10px;color:#788ba3}
+        .fa-reading{padding:18px;border-left-width:4px;border-radius:0 7px 7px 0;background:#f3f7fc}
+        .fa-reading-label{font-size:10px}
+        .fa-reading strong{font-size:16px;color:#1b3e68}
+        .fa-reading p{font-size:11px;line-height:1.7}
+        .fa-balance-grid{gap:12px;padding:17px 19px}
+        .fa-balance-card{padding:16px;border:1px solid #e1e8f0;border-radius:8px;background:#f9fbfd}
+        .fa-balance-card span{font-size:10px}
+        .fa-balance-card strong{font-size:20px}
+        .fa-balance-card small{font-size:10px}
+        .fa-diagnostic-list{padding:2px 19px}
+        .fa-diagnostic-row{grid-template-columns:24px 126px minmax(0,1fr);gap:11px;padding:16px 0}
+        .fa-diagnostic-row strong{font-size:11px}
+        .fa-diagnostic-row p{font-size:11px;line-height:1.65}
+        .fa-recommendation{margin:0 19px 17px;padding:13px 15px;border-radius:0 6px 6px 0;font-size:11px}
+        .fa-reliability{grid-template-columns:repeat(5,minmax(0,1fr)) 1.7fr}
+        .fa-reliability-cell{padding:14px}
+        .fa-reliability-cell span{font-size:10px}
+        .fa-reliability-cell strong{font-size:17px}
+        .fa-reliability-cell p{font-size:10px;line-height:1.55}
+        @media(max-width:1180px){
+          .fa-kpi-group:first-child .fa-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+          .fa-analysis-columns{grid-template-columns:1fr}
+          .fa-analysis-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+        }
+        @media(max-width:760px){
+          .fisfin-analysis{gap:15px;padding:4px 0 24px}
+          .fa-page-title{font-size:25px}
+          .fa-period-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .fa-period-cell{padding:12px}
+          .fa-kpi-group:first-child .fa-kpi-grid,.fa-kpi-group:last-child .fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .fa-analysis-side{grid-template-columns:1fr}
+          .fa-reliability{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .fa-reliability-cell:last-child{grid-column:1/-1}
+          .fa-chart-area{height:245px}
+        }
+        @media(max-width:480px){
+          .fa-page-title{font-size:22px}
+          .fa-page-actions{justify-content:flex-start}
+          .fa-kpi-card{min-height:132px;padding:11px}
+          .fa-kpi-card-value{font-size:16px}
+          .fa-kpi-card-description{font-size:9px}
+          .fa-section-head{padding:12px 13px}
+          .fa-section-head>span{text-align:left}
+          .fa-chart-body{padding:13px}
+          .fa-balance-grid{grid-template-columns:1fr;padding:12px}
+          .fa-diagnostic-row{grid-template-columns:22px minmax(0,1fr);gap:8px}
+          .fa-diagnostic-row p{grid-column:2}
+        }
+        @media print{
+          .fisfin-analysis{gap:12px;background:#fff!important;padding:0}
+          .fa-kpi-card,.fa-section,.fa-period-strip{box-shadow:none!important}
+          .fa-kpi-card{min-height:110px}
+          .fa-chart-area{height:190px}
+        }
       `}</style>
 
       <header className="fa-page-head">
