@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, Plus, Menu, ChartNoAxesColumnIncreasing, TriangleAlert, CircleCheck } from "lucide-react";
+import {
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, ChartNoAxesColumnIncreasing,
+  ChevronDown, CircleAlert, CircleCheck, Droplets, FileText, Folder, Landmark, Layers3, LogOut,
+  Menu, Percent, Search, Settings, ShieldCheck, Wallet, X,
+} from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
 import { buildDashboardSummary, type DashboardImportRow } from "@/lib/accounting/dashboard-metrics";
@@ -15,29 +19,55 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
   component: Dashboard,
 });
 
-function amount(value: number | null | undefined) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  return Math.round(value).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
-}
-function dateFr(value?: string | null) {
-  if (!value) return "Non disponible";
-  return new Date(value + "T00:00:00Z").toLocaleDateString("fr-FR", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
-}
-function percent(value: number | null, revenue: number | null) {
-  if (value === null || revenue === null || revenue <= 0) return null;
-  return (value / revenue * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-}
-function numeric(value: unknown): number | null {
+const NAVY = "#071D49";
+const BLUE = "#174B9B";
+const MUTED = "#718096";
+function n(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
-function money(value: number | null) {
-  return value === null ? "Non disponible" : `${amount(value)} FCFA`;
+function fmt(value: number | null, decimals = 0): string {
+  return value === null ? "Non disponible" : value.toLocaleString("fr-FR", { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
 }
-function Badge({ children, tone = "blue" }: { children: string; tone?: "blue" | "orange" | "gray" }) {
-  const styles = tone === "orange" ? "bg-[#FEF3E2] text-[#B45309]" : tone === "gray" ? "bg-[#F4F6F9] text-[#6B778C]" : "bg-[#EAF1FA] text-[#1E5AA8]";
-  return <span className={`inline-flex shrink-0 rounded-full px-[10px] py-1 text-[11px] font-bold ${styles}`}>{children}</span>;
+function money(value: number | null): string {
+  return value === null ? "Non disponible" : `${fmt(value)} FCFA`;
+}
+function shortMonth(value?: string | null): string {
+  if (!value) return "Période non définie";
+  return new Date(value + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+function dateLabel(value?: string | null): string {
+  if (!value) return "Non disponible";
+  return new Date(value + "T00:00:00Z").toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+}
+function change(now: number | null, before: number | null): number | null {
+  return now === null || before === null || before === 0 ? null : (now - before) / Math.abs(before) * 100;
+}
+function Sparkline({ values, positive = true }: { values: Array<number | null>; positive?: boolean }) {
+  const usable = values.filter((v): v is number => v !== null && Number.isFinite(v));
+  if (usable.length < 2) return <span className="block h-7 w-[54px]" />;
+  const min = Math.min(...usable), max = Math.max(...usable), range = max - min || 1;
+  const points = values.map((v, i) => v === null ? null : `${(i / Math.max(1, values.length - 1)) * 100},${25 - ((v - min) / range) * 21}`).filter(Boolean).join(" ");
+  return <svg viewBox="0 0 100 30" className="h-7 w-[58px] shrink-0 overflow-visible" aria-hidden="true">
+    <polyline points={points} fill="none" stroke={positive ? "#174B9B" : "#A8B6C9"} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+function Trend({ value, inverse = false }: { value: number | null; inverse?: boolean }) {
+  if (value === null) return <span className="rounded-md bg-[#F1F4F8] px-2 py-1 text-[11px] text-[#7C8798]">Comparaison indisponible</span>;
+  const up = value >= 0;
+  const good = inverse ? !up : up;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return <span className={`inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold ${good ? "bg-[#E5F5EF] text-[#27956E]" : "bg-[#FCEBEC] text-[#C6535B]"}`}>
+    <Icon className="h-3 w-3" />{fmt(Math.abs(value), 1)} %
+  </span>;
+}
+function NavLink({ to, label, icon: Icon, active = false, onClick }: {
+  to: "/tableau-de-bord" | "/analyse-financiere" | "/imports" | "/profil";
+  label: string; icon: typeof Activity; active?: boolean; onClick?: () => void;
+}) {
+  return <Link to={to} onClick={onClick} className={`flex h-[36px] items-center gap-3 rounded-[9px] px-3 text-[12px] transition-colors ${active ? "bg-white text-[#102B5A] font-bold shadow-sm" : "text-[#B9C7E0] hover:bg-white/10 hover:text-white"}`}>
+    <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? "text-[#174B9B]" : "text-[#A9B9D4]"}`} strokeWidth={1.8} />
+    <span>{label}</span>
+  </Link>;
 }
 
 function Dashboard() {
@@ -46,37 +76,32 @@ function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let active = true;
     async function load() {
       const companyId = ws.activeCompany?.id;
       const fiscalYearId = ws.activeFiscalYear?.id;
-      if (!companyId || !fiscalYearId) {
-        setImports([]); setLoadError(null); setLoading(false); return;
-      }
+      if (!companyId || !fiscalYearId) { setImports([]); setLoadError(null); setLoading(false); return; }
       setLoading(true); setLoadError(null);
       const all: DashboardImportRow[] = [];
       let offset = 0;
-      const pageSize = 500;
       while (active) {
         const { data, error } = await supabase.from("balance_imports")
           .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary")
           .eq("company_id", companyId).eq("fiscal_year_id", fiscalYearId)
           .eq("balance_type", "mensuelle").eq("amount_basis", "periodique")
           .in("status", ["brouillon", "analyse", "valide"])
-          .order("period_end", { ascending: false }).range(offset, offset + pageSize - 1);
+          .order("period_end", { ascending: false }).range(offset, offset + 499);
         if (!active) return;
-        if (error) {
-          setImports([]); setLoadError("Les données financières n'ont pas pu être chargées."); setLoading(false); return;
-        }
+        if (error) { setImports([]); setLoadError("Les données financières n'ont pas pu être chargées."); setLoading(false); return; }
         const page = (data ?? []) as DashboardImportRow[];
         all.push(...page);
-        if (page.length < pageSize) break;
-        offset += pageSize;
+        if (page.length < 500) break;
+        offset += 500;
       }
-      if (!active) return;
-      setImports(all); setLoading(false);
+      if (active) { setImports(all); setLoading(false); }
     }
     void load();
     return () => { active = false; };
@@ -84,204 +109,235 @@ function Dashboard() {
 
   const summary = useMemo(() => buildDashboardSummary(imports), [imports]);
   const snapshot = summary.latestSnapshot;
-  const variables = snapshot?.variables ?? {};
-  const indicators = snapshot?.indicators;
-  const revenue = numeric(variables.V310);
-  const ebe = numeric(variables.V323);
-  const net = numeric(variables.V342);
-  const frng = numeric(indicators?.IND013?.value);
-  const bfr = numeric(indicators?.IND016?.value);
-  const netCash = numeric(indicators?.IND017?.value);
-  const liquidity = numeric(indicators?.IND018?.value);
+  const vars = snapshot?.variables ?? {};
+  const ind = snapshot?.indicators;
+  const revenue = n(vars.V310), net = n(vars.V342);
+  const marginNet = n(ind?.IND008?.value);
+  const treasury = n(ind?.IND017?.value);
+  const frng = n(ind?.IND013?.value), bfr = n(ind?.IND016?.value);
+  const liquidity = n(ind?.IND018?.value), debt = n(ind?.IND021?.value);
   const latest = summary.latestFinancialImport;
-  const periodDate = latest?.period_end ?? null;
-  const periodLabel = dateFr(periodDate);
-  const companyName = ws.activeCompany?.name ?? "Entreprise non sélectionnée";
-  const marginEbe = percent(ebe, revenue);
-  const marginNet = percent(net, revenue);
-  const isPreview = latest !== null && latest.status !== "valide";
-  const chartPoints = summary.evolution.slice(-12);
-  const validChartPoints = chartPoints.filter((point) => typeof point.revenue === "number" && Number.isFinite(point.revenue));
-  const chartMax = Math.max(0, ...validChartPoints.map((point) => point.revenue ?? 0)) * 1.12;
-
-  const kpis = [
-    { label: "Chiffre d'affaires", value: revenue, note: periodDate ? `Période arrêtée au ${periodLabel}` : "Période non disponible", status: revenue === null ? "Non disponible" : "Calculé", tone: revenue === null ? "gray" as const : "blue" as const },
-    { label: "EBE", value: ebe, note: marginEbe === null ? "Marge EBE : Non disponible" : `Marge EBE : ${marginEbe}% du CA`, status: ebe === null ? "Non disponible" : "Calculé", tone: ebe === null ? "gray" as const : "blue" as const },
-    { label: "Résultat net", value: net, note: marginNet === null ? "Marge nette : Non disponible" : `Marge nette : ${marginNet}% du CA`, status: net === null ? "Non disponible" : "Calculé", tone: net === null ? "gray" as const : "blue" as const },
-    { label: "Trésorerie nette", value: netCash, note: netCash === null ? "Non disponible" : "À confirmer avec les relevés bancaires", status: netCash === null ? "Non disponible" : "À vérifier", tone: netCash === null ? "gray" as const : "orange" as const },
+  const latestValidated = summary.latestValidated;
+  const period = latest?.period_end ?? null;
+  const periodText = shortMonth(period);
+  const company = ws.activeCompany?.name ?? "Entreprise";
+  const profileName = ws.profile?.full_name || ws.user.email?.split("@")[0] || "Administrateur";
+  const points = summary.evolution.slice(-6);
+  const previous = points.length > 1 ? points[points.length - 2] : null;
+  const revenueTrend = change(revenue, previous?.revenue ?? null);
+  const netTrend = change(net, previous?.netIncome ?? null);
+  const marginPrevious = previous?.revenue && previous.netIncome !== null ? previous.netIncome / previous.revenue * 100 : null;
+  const marginTrend = marginNet !== null && marginPrevious !== null ? marginNet - marginPrevious : null;
+  const cashTrend = change(treasury, previous?.netCash ?? null);
+  const frngTrend = change(frng, previous?.frng ?? null);
+  const bfrTrend = change(bfr, previous?.bfr ?? null);
+  const liquidityTrend = liquidity !== null && previous?.netCash !== null && previous?.netCash !== undefined ? null : null;
+  const debtTrend = null;
+  const isHealthy = net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
+  const lastUpdated = latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : dateLabel(latest?.period_end);
+  const cards = [
+    { label: "CA", sub: "Chiffre d'affaires", value: money(revenue), icon: BriefcaseBusiness, trend: revenueTrend, spark: points.map(p => p.revenue), inverse: false },
+    { label: "Résultat net", sub: "Résultat de l'exercice", value: money(net), icon: Percent, trend: netTrend, spark: points.map(p => p.netIncome), inverse: false },
+    { label: "Marge nette", sub: "Résultat net / CA", value: marginNet === null ? "Non disponible" : `${fmt(marginNet, 1)} %`, icon: Activity, trend: marginTrend, spark: points.map(p => p.revenue && p.netIncome !== null ? p.netIncome / p.revenue * 100 : null), inverse: false, points: true },
+    { label: "Trésorerie", sub: "Trésorerie nette", value: money(treasury), icon: Wallet, trend: cashTrend, spark: points.map(p => p.netCash), inverse: false },
+    { label: "FRNG", sub: "Fonds de roulement net global", value: money(frng), icon: Layers3, trend: frngTrend, spark: points.map(p => p.frng), inverse: false },
+    { label: "BFR", sub: "Besoin en fonds de roulement", value: money(bfr), icon: Activity, trend: bfrTrend, spark: points.map(p => p.bfr), inverse: true },
+    { label: "Liquidité", sub: "Ratio de liquidité générale", value: liquidity === null ? "Non disponible" : fmt(liquidity, 2), icon: Droplets, trend: null, spark: [], inverse: false },
+    { label: "Endettement", sub: "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
   ];
+  const alertItems = (snapshot?.alerts ?? []).slice(0, 3).map(a => ({ title: a.name, detail: a.message, severity: a.severity }));
+  const diagnostics = (snapshot?.diagnostics ?? []).filter(d => d.severity !== "info").slice(0, 3);
+  const attention = alertItems.length ? alertItems : diagnostics.map(d => ({ title: d.name, detail: d.message, severity: d.severity }));
+  const customerDelay = n(ind?.IND024?.value);
+  if (attention.length < 3 && customerDelay !== null && customerDelay > 45) attention.push({ title: "Créances clients", detail: `Délai moyen de recouvrement : ${fmt(customerDelay, 0)} jours.`, severity: "attention" });
+  const operating = revenue !== null && n(vars.V327) !== null ? revenue - (n(vars.V327) as number) : null;
+  const financial = n(vars.V331) !== null && n(vars.V332) !== null && n(vars.V328) !== null ? (n(vars.V331) as number) + (n(vars.V332) as number) - (n(vars.V328) as number) : null;
+  const tax = n(vars.V341), distribution = [operating, financial, tax, net];
+  const distTotal = distribution.every(v => v !== null) ? (distribution as number[]).reduce((a, b) => a + b, 0) : null;
+  const distributionValid = revenue !== null && revenue > 0 && distTotal !== null && distribution.every(v => v >= 0) && Math.abs(distTotal - revenue) / revenue < 0.05;
+  const distributionParts = distributionValid ? (distribution as number[]).map((v, i) => ({ label: ["Charges d'exploitation", "Charges financières nettes", "Impôts", "Résultat net"][i], value: v / (distTotal as number) * 100 })) : [];
+  const donut = distributionParts.length ? `conic-gradient(#102D66 0% ${distributionParts[0]!.value}%, #174B9B ${distributionParts[0]!.value}% ${distributionParts[0]!.value + distributionParts[1]!.value}%, #8BB0E2 ${distributionParts[0]!.value + distributionParts[1]!.value}% ${distributionParts[0]!.value + distributionParts[1]!.value + distributionParts[2]!.value}%, #C8D9F0 ${distributionParts[0]!.value + distributionParts[1]!.value + distributionParts[2]!.value}% 100%)` : "conic-gradient(#E8EDF5 0% 100%)";
+  const chartValues = points.map(p => p.revenue);
+  const chartMax = Math.max(0, ...chartValues.filter((v): v is number => v !== null)) * 1.12;
+  const initials = profileName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
 
-  const narrative = [
-    { title: "Activité", text: revenue === null ? "chiffre d'affaires non disponible sur la période." : `chiffre d'affaires de ${amount(revenue)} FCFA sur la période.` },
-    { title: "Rentabilité", text: ebe === null || net === null ? "EBE ou résultat net non disponible pour conclure." : ebe > 0 && net > 0 ? `EBE et résultat net positifs, marges de ${marginEbe ?? "Non disponible"}% et ${marginNet ?? "Non disponible"}%.` : "L'EBE ou le résultat net n'est pas positif sur la période." },
-    { title: "Liquidité", text: liquidity === null ? "ratio de liquidité générale non disponible." : liquidity >= 1 ? `ratio de ${liquidity.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x, les actifs courants couvrent les dettes à court terme.` : `ratio de ${liquidity.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x, couverture des dettes à court terme insuffisante.` },
-    { title: "Équilibre", text: frng === null ? "conclusion impossible sans le FRNG." : bfr === null || netCash === null ? "lecture partielle : un indicateur d'équilibre est indisponible." : "FRNG, BFR et trésorerie nette sont disponibles pour lecture." },
-  ];
+  if (ws.loading) return <div className="p-8 text-sm text-[#718096]">Préparation de votre espace financier…</div>;
+  if (!ws.activeCompany) return <div className="p-8"><h1 className="text-2xl font-bold text-[#102B5A]">Bienvenue dans FISFIN</h1><p className="mt-2 text-sm text-[#718096]">Sélectionnez une entreprise pour consulter son tableau de bord.</p><Button asChild className="mt-4"><Link to="/imports">Importer une balance</Link></Button></div>;
 
-  const attentionItems = [
-    ...(bfr !== null || netCash !== null ? ["BFR et trésorerie marqués « À vérifier » : à confirmer avant validation."] : []),
-    ...(frng === null ? ["FRNG non disponible : compléter les capitaux permanents et immobilisations."] : []),
-    ...(isPreview ? ["Prévisualisation non validée : ce dashboard n'est pas un document officiel."] : []),
-  ];
+  return <div className="fisfin-reference-dashboard min-h-screen bg-[#F1F4FA] text-[#102044]">
+    <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+      <SheetContent side="left" className="w-[260px] border-0 bg-[#071D49] p-0 text-white" aria-describedby={undefined}>
+        <SheetTitle className="sr-only">Navigation FISFIN</SheetTitle>
+        <div className="flex h-full flex-col p-4">
+          <Brand />
+          <nav className="mt-8 flex-1 space-y-2">
+            <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/analyse-financiere" label="Comptabilité" icon={BriefcaseBusiness} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/analyse-financiere" label="Trésorerie" icon={Wallet} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/analyse-financiere" label="Prévisions" icon={ChartNoAxesColumnIncreasing} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/imports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/profil" label="Paramètres" icon={Settings} onClick={() => setMobileMenuOpen(false)} />
+          </nav>
+        </div>
+      </SheetContent>
+    </Sheet>
+    <aside className="fisfin-reference-sidebar fixed inset-y-0 left-0 z-30 hidden w-[208px] flex-col bg-[#071D49] px-[13px] pb-4 pt-[20px] text-white lg:flex">
+      <Brand />
+      <nav className="mt-[31px] space-y-[7px]">
+        <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active />
+        <NavLink to="/analyse-financiere" label="Comptabilité" icon={BriefcaseBusiness} />
+        <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} />
+        <NavLink to="/analyse-financiere" label="Trésorerie" icon={Wallet} />
+        <NavLink to="/analyse-financiere" label="Prévisions" icon={ChartNoAxesColumnIncreasing} />
+        <NavLink to="/imports" label="Rapports" icon={Folder} />
+        <NavLink to="/profil" label="Paramètres" icon={Settings} />
+      </nav>
+      <div className="mt-auto rounded-[12px] border border-[#34558A] bg-[#102B60] px-[12px] py-[13px]">
+        <div className="flex items-center gap-2"><span className="flex h-[27px] w-[27px] items-center justify-center rounded-full bg-[#E6F0FF] text-[#16458D]"><Activity className="h-4 w-4" /></span><div><p className="text-[11px] font-bold">Période de clôture</p><p className="text-[10px] text-[#AFC2E1]">{periodText}</p></div></div>
+        <p className="mt-3 text-[10px] leading-4 text-[#AFC2E1]">Balance importée le {latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR") : "Non disponible"}</p>
+        <Link to="/imports" className="mt-3 flex h-[30px] items-center justify-center rounded-[7px] border border-[#5B79A8] text-[10px] font-semibold hover:bg-white/10">Voir l'historique</Link>
+      </div>
+      <div className="mt-[27px] flex items-center gap-2 border-t border-white/10 pt-3">
+        <span className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-[#5274A9] bg-[#12356E] text-[12px] font-bold">{initials}</span>
+        <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">{company}</p><p className="text-[10px] text-[#AFC2E1]">{profileName}</p></div>
+        <button type="button" aria-label="Se déconnecter" onClick={() => void supabase.auth.signOut()} className="text-[#AFC2E1] hover:text-white"><LogOut className="h-4 w-4" /></button>
+      </div>
+    </aside>
 
-  if (ws.loading) return <div className="p-7 text-sm text-[#6B778C]">Préparation de votre espace financier…</div>;
-  if (!ws.activeCompany) return <div className="p-7"><div className="rounded-2xl border border-[#E6EAF0] bg-white p-7"><h1 className="text-2xl font-bold text-[#0A1628]">Bienvenue dans FISFIN</h1><p className="mt-2 text-sm text-[#6B778C]">Sélectionnez ou créez une entreprise pour consulter son tableau de bord.</p><Button asChild className="mt-5 bg-[#0F2A52]"><Link to="/entreprises">Mes entreprises</Link></Button></div></div>;
-
-  return (
-    <div className="fisfin-executive-dashboard min-h-screen bg-[#F4F6F9] p-5 sm:p-7">
-      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="left" className="border-0 p-0" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-full flex-col bg-[#0A1628] p-5 text-white">
-            <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#1E5AA8] text-xl font-extrabold">F</span><b className="text-xl tracking-[1px]">FISFIN</b></div>
-            <nav className="mt-8 flex-1 space-y-1">
-              <Link onClick={() => setMobileMenuOpen(false)} to="/tableau-de-bord" className="block rounded-[10px] bg-[#14315E] px-4 py-3 text-sm font-bold">Tableau de bord</Link>
-              <Link onClick={() => setMobileMenuOpen(false)} to="/analyse-financiere" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Analyse</Link>
-              <Link onClick={() => setMobileMenuOpen(false)} to="/analyse-financiere" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Rapports</Link>
-              <Link onClick={() => setMobileMenuOpen(false)} to="/imports" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Import</Link>
-              <Link onClick={() => setMobileMenuOpen(false)} to="/profil" className="block rounded-[10px] px-4 py-3 text-sm text-[#A8B3C5]">Paramètres</Link>
-            </nav>
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-5">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="min-h-screen min-w-0 lg:ml-[208px]">
+      <div className="mx-auto max-w-[1600px] px-[18px] pb-5 pt-[11px] sm:px-5 xl:px-[18px]">
+        <header className="flex min-h-[82px] items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
-            <button type="button" onClick={() => setMobileMenuOpen(true)} className="mt-1 rounded-lg border border-[#D9E0EA] bg-white p-2 text-[#0F2A52] lg:hidden" aria-label="Ouvrir le menu"><Menu className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setMobileMenuOpen(true)} className="mt-2 rounded-lg border border-[#D9E1EE] bg-white p-2 text-[#12366F] lg:hidden" aria-label="Ouvrir le menu"><Menu className="h-4 w-4" /></button>
             <div className="min-w-0">
-              <h1 className="text-[26px] font-bold leading-tight text-[#0A1628]">Tableau de bord</h1>
-              <p className="mt-1 text-[13px] text-[#6B778C]">{companyName} · Situation au {periodLabel}</p>
+              <p className="text-[10px] text-[#75839A]">Accueil&nbsp; / &nbsp;<span className="font-semibold text-[#263957]">Tableau de bord</span></p>
+              <h1 className="mt-[5px] truncate text-[24px] font-bold leading-[1.12] tracking-[-.5px] text-[#10244C]">Bonjour, {company}</h1>
+              <p className="mt-[6px] text-[11px] text-[#64748B]">Vue d'ensemble&nbsp; • &nbsp;<span className="capitalize">{periodText}</span></p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3 pl-11 sm:pl-0">
-            <Button type="button" onClick={() => window.print()} variant="outline" className="h-[42px] rounded-[10px] border-[#D9E0EA] bg-white px-[18px] text-sm font-bold text-[#0F2A52] hover:bg-[#F4F6F9]"><Download className="mr-2 h-4 w-4" />Exporter PDF</Button>
-            <Button asChild className="h-[42px] rounded-[10px] bg-[#0F2A52] px-[18px] text-sm font-bold text-white hover:bg-[#14315E]"><Link to="/imports"><Plus className="mr-2 h-4 w-4" />Importer un fichier</Link></Button>
+          <div className="flex shrink-0 flex-col items-end gap-[10px]">
+            <div className="hidden items-center gap-3 sm:flex">
+              <label className="flex h-[32px] w-[200px] items-center gap-2 rounded-[8px] border border-[#D6DEEA] bg-white px-2.5 text-[#7A8799] shadow-[0_1px_2px_rgba(16,36,76,.03)]">
+                <Search className="h-4 w-4" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher..." className="w-full bg-transparent text-[11px] text-[#1A2D4E] outline-none placeholder:text-[#8792A3]" />
+              </label>
+              <button type="button" aria-label="Notifications" className="relative flex h-[32px] w-[36px] items-center justify-center rounded-[8px] border border-[#D6DEEA] bg-white text-[#1B3159]"><Bell className="h-4 w-4" /><i className="absolute right-[7px] top-[5px] h-[6px] w-[6px] rounded-full bg-[#D94C54]" /></button>
+              <button type="button" aria-label="Alertes" className="relative flex h-[32px] w-[36px] items-center justify-center rounded-[8px] border border-[#D6DEEA] bg-white text-[#1B3159]"><Bell className="h-4 w-4" /><i className="absolute right-[7px] top-[5px] h-[6px] w-[6px] rounded-full bg-[#D94C54]" /></button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button asChild className="h-[34px] rounded-[8px] bg-[#09285E] px-[13px] text-[11px] font-semibold text-white shadow-sm hover:bg-[#123B7D]"><Link to="/imports"><span className="mr-2 inline-block">↥</span>Importer une balance</Link></Button>
+              <Button type="button" variant="outline" onClick={() => window.print()} className="h-[34px] rounded-[8px] border-[#AAB8CD] bg-white px-[13px] text-[11px] font-semibold text-[#17335F] hover:bg-[#F7F9FC]"><FileText className="mr-2 h-[14px] w-[14px]" />Exporter PDF</Button>
+            </div>
           </div>
         </header>
 
-        <section className="flex flex-col gap-7 rounded-2xl bg-[#0F2A52] px-6 py-7 text-white lg:flex-row lg:items-center lg:px-7">
-          <div className="min-w-0 lg:w-[55%]">
-            <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-[#8FB3DE]">SITUATION FINANCIÈRE</p>
-            <h2 className="mt-2 text-[26px] font-bold leading-tight">{net !== null && net > 0 ? "Situation bénéficiaire" : net === null ? "Situation financière" : "Situation déficitaire"}</h2>
-            <p className="mt-1 max-w-[600px] text-sm leading-6 text-[#C7D2E4]">
-              {net === null || netCash === null
-                ? "Les données disponibles ne permettent pas encore de conclure sur la situation financière."
-                : net > 0 && netCash > 0
-                  ? `L'activité dégage un résultat positif et la trésorerie nette est positive au ${periodLabel}.`
-                  : "La situation financière nécessite une lecture complémentaire des indicateurs disponibles."}
-            </p>
+        <section className="relative mt-[10px] flex min-h-[95px] flex-col justify-between gap-4 overflow-hidden rounded-[11px] bg-gradient-to-r from-[#09265B] via-[#071F51] to-[#0D3478] px-[22px] py-[15px] text-white shadow-[0_2px_5px_rgba(8,31,78,.12)] sm:flex-row sm:items-center">
+          <div className="pointer-events-none absolute -right-8 -top-14 h-48 w-64 rotate-[-24deg] border-l border-white/10 opacity-60" />
+          <div className="relative flex min-w-0 items-center gap-4">
+            <ShieldCheck className="h-[42px] w-[42px] shrink-0 text-white" strokeWidth={1.8} />
+            <div><h2 className="text-[19px] font-bold leading-tight">{loading ? "Analyse en cours" : isHealthy ? "Situation saine" : net === null || treasury === null ? "Situation à compléter" : "Situation à surveiller"}</h2>
+              <p className="mt-1 max-w-[420px] text-[12px] leading-[18px] text-[#D1DDF1]">{net === null || treasury === null ? "Les indicateurs disponibles ne permettent pas encore de confirmer la situation financière." : isHealthy ? `Votre entreprise présente des indicateurs financiers équilibrés en ${periodText}.` : "Certains indicateurs nécessitent une attention particulière pour sécuriser l'équilibre financier."}</p>
+            </div>
           </div>
-          <div className="grid flex-1 grid-cols-1 divide-y divide-white/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {[
-              { label: "Trésorerie nette", value: money(netCash) },
-              { label: "Liquidité générale", value: liquidity === null ? "Non disponible" : `${liquidity.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x` },
-              { label: "Résultat net", value: money(net) },
-            ].map((item) => <div key={item.label} className="px-0 py-4 first:pt-0 sm:px-5 sm:py-2 sm:first:pl-5">
-              <p className="text-xs text-[#8FB3DE]">{item.label}</p><p className="mt-2 break-words text-xl font-bold text-white">{item.value}</p>
-            </div>)}
+          <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
+            <div className="min-w-[100px]"><p className="text-[10px] text-[#B5C7E5]">Liquidité générale</p><p className="mt-1 text-[16px] font-bold">{liquidity === null ? "Non disponible" : `${fmt(liquidity, 2)} x`}</p></div>
+            <span className="hidden h-8 w-px bg-white/25 sm:block" />
+            <div className="min-w-[112px]"><p className="text-[10px] text-[#B5C7E5]">Dernière mise à jour</p><p className="mt-1 text-[14px] font-bold">{lastUpdated}</p></div>
+            <Button asChild variant="secondary" className="h-[34px] rounded-[8px] bg-white px-4 text-[11px] font-bold text-[#102B5A] hover:bg-[#EAF1FC]"><Link to="/analyse-financiere">Voir le diagnostic <ArrowRight className="ml-2 h-3.5 w-3.5" /></Link></Button>
           </div>
         </section>
 
-        {loading ? <div className="rounded-2xl border border-[#E6EAF0] bg-white p-6 text-sm text-[#6B778C]">Lecture des données financières…</div>
-          : loadError ? <div role="alert" className="rounded-2xl border border-[#E6EAF0] bg-white p-6 text-sm text-[#6B778C]">{loadError}</div>
-          : <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
-            {kpis.map((kpi) => <article key={kpi.label} className="min-h-[150px] rounded-2xl border border-[#E6EAF0] bg-white p-5 shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] text-[#6B778C]">{kpi.label}</span><Badge tone={kpi.tone}>{kpi.status}</Badge>
+        {loadError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{loadError}</p>}
+        <section aria-label="Indicateurs financiers clés" className="mt-[14px] grid grid-cols-1 gap-[10px] sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map((card, index) => <article key={card.label} className="group relative min-h-[140px] rounded-[11px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[11px] shadow-[0_2px_7px_rgba(22,47,87,.045)]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-[10px]">
+                <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EDF3FC] text-[#174B9B]"><card.icon className="h-[19px] w-[19px]" strokeWidth={2} /></span>
+                <div className="min-w-0"><p className="text-[12px] font-bold text-[#172849]">{card.label}</p><p className="truncate text-[10px] text-[#65748B]">{card.sub}</p></div>
               </div>
-              <p className="mt-[14px] flex flex-wrap items-baseline gap-x-1.5 text-[27px] font-bold leading-tight tabular-nums text-[#0A1628]">
-                {kpi.value === null ? <span className="text-base font-normal text-[#6B778C]">Non disponible</span> : <><span>{amount(kpi.value)}</span><span className="text-sm font-normal text-[#6B778C]">FCFA</span></>}
-              </p>
-              <p className="mt-2 text-xs leading-5 text-[#6B778C]">{kpi.note}</p>
-            </article>)}
-          </section>}
+              <span className="text-[16px] leading-none tracking-[2px] text-[#50617C]">···</span>
+            </div>
+            <p className="mt-[10px] truncate text-[clamp(18px,2vw,27px)] font-bold leading-[1.1] tracking-[-.6px] text-[#0C2048] tabular-nums">{card.value}</p>
+            <div className="mt-[9px] flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2"><Trend value={card.trend} inverse={card.inverse} /><span className="truncate text-[10px] text-[#6D7889]">vs mois précédent</span></div>
+              <Sparkline values={card.spark} positive={!card.inverse} />
+            </div>
+          </article>)}
+        </section>
 
-        <section className="fisfin-chart-row grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <article className="min-h-[360px] rounded-2xl border border-[#E6EAF0] bg-white p-[22px] shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
-            <h2 className="text-base font-bold text-[#0A1628]">Évolution du chiffre d'affaires</h2>
-            <p className="mt-1 text-xs text-[#6B778C]">Historique mensuel disponible</p>
-            <div className="mt-5 flex h-[240px] flex-col">
-              {validChartPoints.length < 2 ? <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <ChartNoAxesColumnIncreasing className="mb-3 h-7 w-7 text-[#A8B3C5]" strokeWidth={1.5} />
-                <p className="text-sm text-[#6B778C]">Historique insuffisant pour afficher une évolution</p>
-              </div> : <div className="relative flex min-h-0 flex-1 flex-col">
-                <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
-                  {[0, 1, 2, 3].map((line) => <div key={line} className="border-t border-[#EEF1F6]" />)}
-                </div>
+        <section className="mt-[13px] grid grid-cols-1 items-stretch gap-[11px] xl:grid-cols-[1.45fr_1.02fr_.88fr]">
+          <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+            <div className="flex items-start justify-between gap-3"><div><h2 className="text-[12px] font-bold text-[#172849]">Évolution du chiffre d'affaires</h2><p className="mt-1 text-[10px] text-[#6D7889]">En FCFA • 6 derniers mois</p></div><button type="button" className="flex h-[27px] items-center gap-2 rounded-[7px] border border-[#D6DEEA] px-2 text-[10px] text-[#263957]">6 derniers mois <ChevronDown className="h-3 w-3" /></button></div>
+            <div className="mt-[10px] flex h-[119px]">
+              <div className="flex w-[29px] flex-col justify-between pb-[18px] text-[9px] text-[#6D7889]"><span>{fmt(chartMax * .8 / 1_000_000, 0)}M</span><span>{fmt(chartMax * .6 / 1_000_000, 0)}M</span><span>{fmt(chartMax * .4 / 1_000_000, 0)}M</span><span>0</span></div>
+              <div className="relative flex min-w-0 flex-1 flex-col">
+                <div className="absolute inset-x-0 top-0 bottom-[18px] flex flex-col justify-between"><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#D8E0EB]" /></div>
                 <div className="relative z-[1] flex min-h-0 flex-1 items-end justify-around gap-2 px-2">
-                  {chartPoints.map((point, index) => {
-                    const value = point.revenue;
-                    const height = value === null || chartMax <= 0 ? 0 : Math.max(2, value / chartMax * 100);
-                    return <div key={point.periodEnd + "-" + index} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-                      <div className="flex h-full w-full items-end justify-center">
-                        {value !== null && <div title={`${point.label} : ${amount(value)} FCFA`} className={`w-full max-w-[36px] rounded-t-[6px] ${index === chartPoints.length - 1 ? "bg-[#0F2A52]" : "bg-[#5B9BD5]"}`} style={{ height: `${height}%` }} />}
-                      </div>
-                      <span className="mt-2 whitespace-nowrap text-[11px] text-[#6B778C]">{point.label}</span>
-                    </div>;
-                  })}
+                  {points.map((p, i) => <div key={p.periodEnd} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                    <div className="flex h-full w-full items-end justify-center">{p.revenue !== null && chartMax > 0 && <div title={money(p.revenue)} className={`w-full max-w-[32px] rounded-t-[3px] ${i === points.length - 1 ? "bg-[#08265F]" : "bg-[#315EA8]"}`} style={{ height: `${Math.max(2, p.revenue / chartMax * 100)}%` }} />}</div>
+                    <span className="mt-[4px] whitespace-nowrap text-[9px] capitalize text-[#6D7889]">{p.label.replace(" ", ".")}</span>
+                  </div>)}
+                  {points.length === 0 && <p className="mb-8 text-[11px] text-[#8994A5]">Aucune donnée mensuelle disponible</p>}
                 </div>
-              </div>}
+              </div>
             </div>
           </article>
 
-          <article className="min-h-[360px] rounded-2xl border border-[#E6EAF0] bg-white p-[22px] shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
-            <h2 className="text-base font-bold text-[#0A1628]">Équilibre financier</h2>
-            <p className="mt-1 text-xs text-[#6B778C]">FRNG, BFR et trésorerie</p>
-            <div className="mt-3 divide-y divide-[#EEF1F6]">
-              <div className="flex min-h-[64px] items-center justify-between gap-3 py-4">
-                <span className="text-sm text-[#4A5568]">FRNG</span><span className="text-sm text-[#6B778C]">{money(frng)}</span>
+          <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+            <h2 className="text-[12px] font-bold text-[#172849]">Répartition du résultat</h2><p className="mt-1 text-[10px] text-[#6D7889]">En % du CA • {periodText}</p>
+            <div className="mt-[9px] flex items-center gap-3">
+              <div className="relative flex h-[116px] w-[116px] shrink-0 items-center justify-center rounded-full" style={{ background: donut }}>
+                <div className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full bg-white text-center"><strong className="text-[17px] leading-tight text-[#132B5B]">{marginNet === null ? "—" : `${fmt(marginNet, 1)} %`}</strong><span className="mt-0.5 text-[8px] text-[#53627A]">Marge nette</span></div>
               </div>
-              <div className="flex min-h-[64px] items-center justify-between gap-3 py-4">
-                <span className="text-sm text-[#4A5568]">BFR</span>
-                <div className="flex flex-wrap items-center justify-end gap-2"><span className="text-base font-bold tabular-nums text-[#0A1628]">{money(bfr)}</span>{bfr !== null && <Badge tone="orange">À vérifier</Badge>}</div>
-              </div>
-              <div className="flex min-h-[64px] items-center justify-between gap-3 py-4">
-                <span className="text-sm text-[#4A5568]">Trésorerie nette</span>
-                <div className="flex flex-wrap items-center justify-end gap-2"><span className="text-base font-bold tabular-nums text-[#0A1628]">{money(netCash)}</span>{netCash !== null && <Badge tone="orange">À vérifier</Badge>}</div>
+              <div className="min-w-0 flex-1 space-y-[8px]">
+                {distributionValid ? distributionParts.map((part, i) => <div key={part.label} className="flex items-center gap-1.5 text-[9px]"><i className={`h-[8px] w-[8px] shrink-0 rounded-full ${["bg-[#102D66]","bg-[#174B9B]","bg-[#8BB0E2]","bg-[#C8D9F0]"][i]}`} /><span className="min-w-0 flex-1 truncate text-[#53627A]">{part.label}</span><b className="text-[#263957]">{fmt(part.value, 1)} %</b></div>) : <p className="text-[10px] leading-4 text-[#8793A5]">Répartition détaillée indisponible avec les données importées.</p>}
               </div>
             </div>
-            <div className="mt-3 rounded-[10px] bg-[#F4F6F9] p-3 text-center text-[13px] text-[#6B778C]">FRNG - BFR = Trésorerie nette</div>
-            {frng === null && <p className="mt-2 text-xs text-[#B45309]">Équilibre non concluant sans le FRNG.</p>}
           </article>
-        </section>
 
-        <section className="fisfin-bottom-row grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-          <article className="rounded-2xl border border-[#E6EAF0] bg-white p-[22px] shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
-            <h2 className="text-base font-bold text-[#0A1628]">Lecture du dirigeant</h2>
-            <div className="mt-[18px] flex flex-col gap-4">
-              {narrative.map((item) => <div key={item.title} className="flex items-start gap-3">
-                <span className="mt-[5px] h-2 w-2 shrink-0 rounded-full bg-[#1E5AA8]" />
-                <p className="text-[13px] leading-5 text-[#4A5568]"><strong className="text-sm font-bold text-[#0A1628]">{item.title} :</strong> {item.text}</p>
+          <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+            <div className="flex items-center justify-between gap-2"><div><h2 className="text-[12px] font-bold text-[#172849]">Points d'attention</h2><p className="mt-1 text-[10px] text-[#6D7889]">À surveiller</p></div><span className="rounded-[6px] bg-[#0D3478] px-2 py-1 text-[9px] font-semibold text-white">{attention.length} alerte{attention.length > 1 ? "s" : ""}</span></div>
+            <div className="mt-[8px] space-y-[6px]">
+              {attention.slice(0, 2).map((item, i) => <div key={item.title + i} className="flex items-center gap-2 rounded-[7px] border border-[#E9EDF4] bg-[#FBFCFE] px-2 py-[7px]">
+                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#EAF1FC] text-[#28599B]"><CircleAlert className="h-[13px] w-[13px]" /></span>
+                <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-[#263957]">{item.title}</p><p className="truncate text-[9px] text-[#758196]">{item.detail}</p></div>
+                <span className={`shrink-0 rounded px-1.5 py-1 text-[9px] font-semibold ${item.severity === "critique" ? "bg-[#FCEBEC] text-[#B74750]" : "bg-[#E7F5EF] text-[#2A9671]"}`}>{item.severity === "critique" ? "Critique" : "À suivre"}</span>
               </div>)}
+              {attention.length === 0 && <div className="flex items-center gap-2 rounded-[7px] bg-[#F5F8FC] px-2 py-3 text-[10px] text-[#53627A]"><CircleCheck className="h-4 w-4 text-[#26956D]" />Aucune alerte prioritaire détectée.</div>}
             </div>
-          </article>
-
-          <article className="rounded-2xl border border-[#E6EAF0] bg-white p-[22px] shadow-[0_1px_3px_rgba(10,22,40,0.06)]">
-            <h2 className="text-base font-bold text-[#0A1628]">Points d'attention</h2>
-            {attentionItems.length > 0 ? <div className="mt-[18px] flex flex-col gap-4">
-              {attentionItems.map((item) => <div key={item} className="flex items-start gap-3">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" strokeWidth={1.8} />
-                <p className="text-[13px] leading-5 text-[#4A5568]">{item}</p>
-              </div>)}
-            </div> : <div className="mt-[18px] flex items-center gap-3"><CircleCheck className="h-4 w-4 text-[#16A34A]" /><p className="text-[13px] text-[#4A5568]">Aucun signal prioritaire détecté.</p></div>}
+            <Link to="/analyse-financiere" className="mt-[7px] flex h-[28px] items-center justify-between rounded-[7px] border border-[#DCE4F0] bg-[#F2F6FC] px-2.5 text-[10px] font-semibold text-[#193A70] hover:bg-[#E8F0FB]">Voir le rapport complet <ArrowRight className="h-3.5 w-3.5" /></Link>
           </article>
         </section>
       </div>
-      <style>{`
-        .fisfin-executive-dashboard { color: #0A1628; font-family: Inter, system-ui, sans-serif; }
-        @media (max-width: 1099px) {
-          .fisfin-chart-row, .fisfin-bottom-row { grid-template-columns: minmax(0, 1fr) !important; }
-        }
-        @media print {
-          @page { size: A4 landscape; margin: 12mm; }
-          body { background: #F4F6F9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .fisfin-sidebar-rail, .fisfin-topbar, button, a[href="/imports"] { display: none !important; }
-          .fisfin-executive-dashboard { min-height: 0 !important; padding: 0 !important; }
-          .fisfin-executive-dashboard > div { max-width: none !important; }
-          article { break-inside: avoid; }
-        }
-      `}</style>
-    </div>
-  );
+    </main>
+    <style>{`
+      .fisfin-reference-dashboard { font-family: Inter, system-ui, sans-serif; }
+      .fisfin-reference-sidebar { box-shadow: 2px 0 12px rgba(4,20,52,.08); }
+      @media (max-width: 1279px) {
+        .fisfin-reference-dashboard main > div { padding-left: 14px; padding-right: 14px; }
+      }
+      @media print {
+        @page { size: A4 landscape; margin: 8mm; }
+        html, body { background: #F1F4FA !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .fisfin-reference-sidebar, header button, header a, [data-radix-collection-item] { display: none !important; }
+        .fisfin-reference-dashboard main { margin-left: 0 !important; }
+        .fisfin-reference-dashboard main > div { max-width: none !important; padding: 0 !important; }
+        article, section { break-inside: avoid; }
+      }
+      @media (max-width: 639px) {
+        .fisfin-reference-dashboard main > div > header { min-height: auto; padding-bottom: 12px; }
+        .fisfin-reference-dashboard main > div > header > div:last-child { align-items: flex-start; }
+      }
+    `}</style>
+  </div>;
+}
+
+function Brand() {
+  return <div className="flex h-[47px] items-center gap-[8px] px-[4px] text-white">
+    <svg viewBox="0 0 42 42" className="h-[43px] w-[43px] shrink-0" fill="none" aria-hidden="true">
+      <path d="M4 28V19M12 27V11M20 27V5M28 26V1M36 22V8" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M3 32C12 38 27 35 37 26" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+    <div className="leading-none"><p className="text-[26px] font-extrabold tracking-[-1.4px]">FISFIN</p><p className="mt-[4px] text-[6px] tracking-[2.6px] text-[#AFC2E1]">FINANCE PILOTÉE</p></div>
+  </div>;
 }
