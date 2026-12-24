@@ -586,7 +586,8 @@ function FinancialAnalysisPage() {
         .fa-profit-rows { display:grid; gap:0; }
         .fa-profit-row { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #edf1f7; padding:7px 0; font-size:11px; }
         .fa-appreciation { grid-column:1/-1; align-self:stretch; display:flex; flex-direction:column; justify-content:center; border-radius:9px; padding:12px; background:#e1f8ee; color:#126747; font-size:11px; line-height:1.5; }
-        .fa-balance-content { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; padding:8px; }\n        .fa-balance-aside { grid-column:1/-1; margin-top:7px; }
+        .fa-balance-content { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; padding:8px; }
+        .fa-balance-aside { grid-column:1/-1; margin-top:7px; }
         .fa-balance-item { min-width:0; padding:4px 12px; border-right:1px solid #e5ebf4; }
         .fa-balance-value { margin:7px 0; font-size:17px; font-weight:850; color:#102746; }
         .fa-balance-track { height:9px; margin-top:9px; overflow:hidden; border-radius:99px; background:#e6edf7; }
