@@ -824,22 +824,6 @@ function FinancialAnalysisPage() {
         </section>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-navy">{item.name}</p>
-                  <span className="text-xs font-medium text-muted-foreground">{severityLabel(item.severity)}</span>
-                </div>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.message}</p>
-                {"recommendation" in item && item.recommendation && (
-                  <p className="mt-2 text-sm"><span className="font-semibold">À envisager :</span> {item.recommendation}</p>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-4 text-sm text-muted-foreground">Aucun point d’attention prioritaire n’a été remonté par les règles disponibles sur cette période.</p>
-        )}
-      </section>
-
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-4">
         <p className="max-w-2xl text-xs leading-5 text-muted-foreground">
           Les résultats dépendent des postes présents et confirmés dans la balance. Les données absentes, les comparaisons indisponibles et les flux non fournis ne sont jamais reconstitués artificiellement.
