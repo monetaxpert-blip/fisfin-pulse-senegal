@@ -529,6 +529,7 @@ function FinancialAnalysisPage() {
       ? "bg-amber-100 text-amber-900"
       : "bg-slate-100 text-slate-600";
   const statusText = (status: string) => status === "calcule" ? "Calculé" : status === "a_verifier" ? "À vérifier" : status === "non_calculable" ? "Non disponible" : statusLabel(status);
+  const financialStatus = (id: string, value: number | null) => value === null ? "Non disponible" : id === "IND016" ? (value > 0 ? "À surveiller" : "Favorable") : id === "IND013" ? (value > 0 ? "Équilibré" : "À surveiller") : id === "IND017" ? (value > 0 ? "Confortable" : "À surveiller") : value >= 0 ? "Favorable" : "À surveiller";
   const priorityItems = [
     ...analysis.diagnostics.map((item) => ({ ...item, kind: "Diagnostic" })),
     ...analysis.alerts.map((item) => ({ ...item, kind: "Alerte", recommendation: "" })),
@@ -562,7 +563,7 @@ function FinancialAnalysisPage() {
         .fa-section-head { min-height:42px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; background:linear-gradient(105deg,#0b3479 0%,#2863b8 62%,#dceaff 100%); }
         .fa-section-title { color:#fff; font-size:15px; font-weight:750; display:flex; align-items:center; gap:9px; }
         .fa-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:4px 6px; }
-        .fa-kpi { min-width:0; min-height:154px; padding:10px 11px 9px; border-right:1px solid #e5ebf4; }
+        .fa-kpi { min-width:0; min-height:194px; padding:10px 11px 9px; border-right:1px solid #e5ebf4; }
         .fa-kpi:nth-child(4n) { border-right:0; }
         .fa-kpi-icon { width:29px; height:29px; color:#1761c2; margin-bottom:4px; }
         .fa-kpi-label { min-height:30px; font-size:12px; line-height:1.25; font-weight:700; color:#102746; }
@@ -614,7 +615,7 @@ function FinancialAnalysisPage() {
             const Icon = card.icon;
             const previous = previousValue(card.id);
             const change = previous !== null && previous !== 0 && card.value !== null ? ((card.value - previous) / Math.abs(previous)) * 100 : null;
-            const status = card.value === null ? "Non disponible" : card.id === "IND016" && card.value > 0 ? "À surveiller" : card.id === "IND013" ? "Équilibré" : card.id === "IND017" && card.value > 0 ? "Confortable" : card.value >= 0 ? "Favorable" : "À surveiller";
+            const status = financialStatus(card.id, card.value);
             return <article key={card.id} className="fa-kpi">
               <Icon className="fa-kpi-icon"/>
               <p className="fa-kpi-label">{card.label}</p>
@@ -649,7 +650,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale className="h-5 w-5"/>Équilibre financier</h2><span className="text-[10px] font-semibold text-[#102746]">Vue d’ensemble</span></div>
           <div className="fa-balance-content">
-            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value">{formatFinancialValue(item.value,item.unit,currencyLabel)}</p><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+statusTone(item.status)}>{statusText(item.status)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
+            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value">{formatFinancialValue(item.value,item.unit,currencyLabel)}</p><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+(financialStatus(id,value)==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800")}>{financialStatus(id,value)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
             <aside className="fa-insight fa-balance-aside"><p className="flex items-center gap-2 text-[12px] font-bold"><Info className="h-4 w-4"/>À retenir</p><p className="mt-2">Le FRNG, le BFR et la trésorerie nette doivent être interprétés ensemble.</p></aside>
           </div>
         </section>
