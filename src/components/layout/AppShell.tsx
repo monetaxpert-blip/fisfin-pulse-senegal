@@ -36,14 +36,14 @@ function SidebarContentBlock({ onNavigate, analysisMode = false }: { onNavigate?
   const analysisNav = [
     { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
     { to: "/analyse-financiere", label: "Analyses", icon: ChartNoAxesCombined },
-    { to: "/imports", label: "Rapports", icon: FileText },
+    { to: "/rapports", label: "Rapports", icon: FileText },
     { to: "/profil", label: "Paramètres", icon: Settings },
   ] as const;
   const navItems = analysisMode ? analysisNav : nav;
   return (
     <>
       <div className={cn("fisfin-sidebar flex h-full flex-col bg-[#0A1628] px-4 py-6 text-white", analysisMode && "fisfin-analysis-sidebar")}>
-        <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>
+        <Link to="/" aria-label="Retour à l’accueil FISFIN" title="Accueil FISFIN" onClick={onNavigate} className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9BD5]"><Logo className="h-[104px] w-[112px] object-contain" /></Link>
         <nav className={cn("mt-8 flex-1 space-y-1", analysisMode && "mt-7")}>
           {navItems.map((item) => {
             const active = path === item.to;
