@@ -608,8 +608,9 @@ function FinancialAnalysisPage() {
         .fa-status-preview { background:#FFF4D6; color:#8A5A00; }
         .fa-status-valid { background:#E5F5EF; color:#176B4B; }
         .fa-animate-in { opacity:0; animation:fa-enter .55s cubic-bezier(.2,.7,.2,1) forwards; }\n        .fa-kpi { transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease; }\n        .fa-kpi:hover { transform:translateY(-3px); border-color:#b9cce6; box-shadow:0 8px 20px rgba(16,43,96,.09); }\n        @keyframes fa-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }\n        .fa-section { overflow:hidden; border:1px solid #dce6f3; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(16,39,70,.045); }
-        .fa-section-head { min-height:42px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; background:linear-gradient(105deg,#102B60 0%,#174b9b 64%,#8bb0e2 100%); }
-        .fa-section-title { color:#fff; font-size:15px; font-weight:750; display:flex; align-items:center; gap:9px; }
+        .fa-section-head { min-height:42px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:9px 14px; background:linear-gradient(105deg,#102B60 0%,#174b9b 64%,#8bb0e2 100%); }
+        .fa-section-title { min-width:0; color:#fff; font-size:15px; font-weight:750; display:flex; align-items:center; gap:9px; }
+        .fa-section-head > span { max-width:100%; color:#fff!important; font-size:10px; line-height:1.35; font-weight:600; text-align:right; opacity:.92; }
         .fa-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:4px 6px; }
         .fa-kpi { min-width:0; min-height:144px; padding:8px 10px 7px; border-right:1px solid #e5ebf4; }
         .fa-kpi:nth-child(4n) { border-right:0; }
@@ -622,6 +623,10 @@ function FinancialAnalysisPage() {
         .fa-activity-content { display:grid; grid-template-columns:minmax(0,1fr) 138px; gap:8px; padding:9px; }
         .fa-insight { display:flex; flex-direction:column; justify-content:center; border-radius:9px; padding:12px; background:#e8f2ff; color:#123d7a; font-size:11px; line-height:1.5; }
         .fa-profit-content { display:grid; grid-template-columns:104px minmax(0,1fr); align-items:center; gap:9px; padding:9px; }
+        .fa-profit-donut { transform:scale(.82) rotate(-18deg); opacity:.65; transform-origin:center; animation:fa-donut-reveal .95s cubic-bezier(.2,.7,.2,1) .12s forwards; }
+        @keyframes fa-donut-reveal { to { transform:scale(1) rotate(0); opacity:1; } }
+        .fa-activity-content .recharts-line path { transition:filter .2s ease; }
+        .fa-activity-content .recharts-line:hover path { filter:drop-shadow(0 2px 3px rgba(23,75,155,.22)); }
         .fa-profit-rows { display:grid; gap:0; }
         .fa-profit-row { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #edf1f7; padding:7px 0; font-size:11px; }
         .fa-appreciation { grid-column:1/-1; align-self:stretch; display:flex; flex-direction:column; justify-content:center; border-radius:9px; padding:12px; background:#e1f8ee; color:#126747; font-size:11px; line-height:1.5; }
@@ -640,6 +645,19 @@ function FinancialAnalysisPage() {
         @media(max-width:1439px){.fa-profit-content{grid-template-columns:112px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:repeat(3,minmax(0,1fr))}.fa-balance-aside{grid-column:1/-1;margin-top:10px}}
         @media(max-width:1100px){.fa-top-header{align-items:stretch;flex-direction:column}.fa-header-actions{align-items:stretch}.fa-meta{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}.fa-header-buttons{justify-content:flex-end}.fa-analysis-grid{grid-template-columns:1fr}.fa-bottom-grid{grid-template-columns:1fr}.fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
         @media(max-width:640px){.fa-top-header{padding:4px 0 8px}.fa-meta{grid-template-columns:1fr}.fa-header-buttons{justify-content:space-between;flex-wrap:wrap}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-kpi:nth-child(2n){border-right:0}.fa-activity-content{grid-template-columns:1fr}.fa-insight{min-height:90px}.fa-profit-content{grid-template-columns:96px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:1fr}.fa-balance-item{border-right:0;border-bottom:1px solid #e5ebf4;padding:10px 4px}.fa-balance-aside{grid-column:auto}.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr)}.fa-diagnostic-row p{grid-column:2}.fa-reliability-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell{border-bottom:1px solid #e5ebf4}.fa-bottom-grid{gap:10px}}
+        @media (max-width: 720px) {
+          .fa-section-head { align-items:flex-start; flex-direction:column; }
+          .fa-section-head > span { text-align:left; }
+          .fa-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+          .fa-kpi:nth-child(2n) { border-right:0; }
+          .fa-kpi:nth-child(4n) { border-right:0; }
+          .fa-analysis-grid { grid-template-columns:minmax(0,1fr); }
+          .fa-activity-content { grid-template-columns:minmax(0,1fr); }
+          .fa-insight { min-height:72px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .fa-animate-in,.fa-profit-donut { animation:none!important; opacity:1!important; transform:none!important; }
+        }
         @media print{
           @page{size:A4 landscape;margin:9mm}
           html,body,#root{background:#fff!important}
@@ -720,7 +738,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><CircleDollarSign className="h-5 w-5"/>Analyse de la rentabilité</h2><span className="text-[10px] font-semibold text-[#102746]">Détails</span></div>
           <div className="fa-profit-content">
-            <div className="grid h-[116px] w-[116px] place-items-center rounded-full" style={donutStyle}><div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center"><strong className="text-[19px] font-extrabold text-[#102746] tabular-nums"><AnimatedFinancialValue value={marginNetValue} unit={marginNet.unit} currencyLabel={currencyLabel}/></strong><span className="text-[10px] text-slate-500">Marge nette</span></div></div>
+            <div className="fa-profit-donut grid h-[116px] w-[116px] place-items-center rounded-full" style={donutStyle}><div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center"><strong className="text-[19px] font-extrabold text-[#102746] tabular-nums"><AnimatedFinancialValue value={marginNetValue} unit={marginNet.unit} currencyLabel={currencyLabel}/></strong><span className="text-[10px] text-slate-500">Marge nette</span></div></div>
             <div className="fa-profit-rows">{profitabilityRows.map((id)=>{const item=analysis.indicators[id];return <div key={id} className="fa-profit-row"><span className="text-slate-600">{id==="IND011"?"ROA":id==="IND010"?"ROE":id==="IND005"?"Marge d’EBE":id==="IND008"?"Marge nette":"Marge commerciale"}</span><div className="flex flex-col items-end gap-1"><strong className="text-[#102746] tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></strong>{comparisonMarkup(id, item.value, item.unit)}</div></div>})}</div>
             <aside className="fa-appreciation"><p className="flex items-center gap-2 text-[13px] font-bold"><CheckCircle2 className="h-4 w-4"/>Appréciation</p><p className="mt-2">{marginNet.value===null?"La marge nette n’est pas calculable avec les données disponibles.":"La marge nette calculée est de "+formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)+". Son appréciation dépend du secteur et des périodes comparables."}</p></aside>
           </div>
