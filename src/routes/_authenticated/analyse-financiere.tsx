@@ -1018,6 +1018,43 @@ function FinancialAnalysisPage() {
         @media(max-width:540px){.fa-meta{grid-template-columns:1fr;gap:7px}.fa-meta-item{padding:0!important;border:0!important}.fa-comparison-banner{align-items:flex-start}.fa-pbi-balance{grid-template-columns:1fr}.fa-diagnostic-row{grid-template-columns:23px minmax(0,1fr)}.fa-diagnostic-row p{grid-column:2}.fa-reliability-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:nth-child(odd){border-right:1px solid #edf1f5}.fa-reliability-cell:nth-child(even){border-right:0}}
         @media(prefers-reduced-motion:reduce){.fa-animate-in{animation:none!important;opacity:1!important}}
 
+
+        .fa-executive-panel{overflow:hidden;background:#fff}
+        .fa-executive-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;padding:12px 18px;background:#fff!important;border-bottom:1px solid #e8edf4}
+        .fa-executive-head .fa-section-title{color:#102b60;font-size:14px}
+        .fa-executive-head .fa-section-title svg{color:#174b9b}
+        .fa-executive-caption{margin:4px 0 0 24px;color:#748197;font-size:10px;line-height:1.4}
+        .fa-executive-count{padding:5px 9px;border:1px solid #dce5f1;border-radius:5px;background:#f7f9fc;color:#31527e;font-size:9px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+        .fa-executive-group{padding:13px 15px 15px}
+        .fa-executive-group-title{display:flex;align-items:center;gap:10px;margin:0 0 11px}
+        .fa-executive-group-title>span{display:grid;place-items:center;width:25px;height:25px;border-radius:6px;background:#edf3fb;color:#174b9b;font-size:10px;font-weight:850}
+        .fa-executive-group-title strong{display:block;color:#20344f;font-size:11px;font-weight:800}
+        .fa-executive-group-title small{display:block;margin-top:2px;color:#8995a6;font-size:9px;line-height:1.4}
+        .fa-executive-grid{display:grid;gap:9px}
+        .fa-executive-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+        .fa-executive-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .fa-executive-card{position:relative;display:flex;min-width:0;min-height:142px;flex-direction:column;padding:11px 12px 9px;border:1px solid #e4eaf2;border-radius:7px;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%);transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+        .fa-executive-card:hover{transform:translateY(-2px);border-color:#b9cbe3;box-shadow:0 7px 18px rgba(16,43,96,.07)}
+        .fa-executive-card-top{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:24px}
+        .fa-executive-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:6px;background:#edf3fb;color:#174b9b}
+        .fa-executive-icon svg{width:14px;height:14px;stroke-width:2}
+        .fa-executive-status{display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 31px);padding:3px 6px;border-radius:4px;font-size:8px;font-weight:750;line-height:1.2;white-space:nowrap}
+        .fa-executive-status i{width:5px;height:5px;border-radius:50%;background:currentColor}
+        .fa-executive-status.is-positive{background:#edf7f1;color:#28734d}
+        .fa-executive-status.is-warning{background:#fff5e7;color:#9a6418}
+        .fa-executive-status.is-muted{background:#f0f2f5;color:#687588}
+        .fa-executive-label{margin-top:11px;color:#65748a;font-size:10px;font-weight:750;line-height:1.3}
+        .fa-executive-value{margin-top:5px;color:#102b60;font-size:clamp(15px,1.3vw,19px);font-weight:850;line-height:1.2;letter-spacing:-.035em;overflow-wrap:anywhere}
+        .fa-executive-description{margin-top:5px;color:#8995a6;font-size:9px;line-height:1.35}
+        .fa-executive-card-foot{margin-top:auto;padding-top:9px}
+        .fa-executive-change{display:inline-flex;align-items:baseline;gap:4px;color:#315b91;font-size:9px;font-weight:800}
+        .fa-executive-change small{color:#8a96a7;font-size:8px;font-weight:500}
+        .fa-executive-change-empty{color:#9aa4b2;font-size:8px}
+        .fa-executive-divider{height:1px;margin:0 15px;background:#edf1f6}
+        @media(max-width:1100px){.fa-executive-grid-5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+        @media(max-width:720px){.fa-executive-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-executive-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-executive-head{padding:11px 13px}}
+        @media(max-width:480px){.fa-executive-grid-5,.fa-executive-grid-3{grid-template-columns:1fr 1fr;gap:7px}.fa-executive-group{padding:11px 9px}.fa-executive-card{min-height:140px;padding:9px}.fa-executive-value{font-size:15px}.fa-executive-status{font-size:7px;padding:3px 4px}.fa-executive-caption{margin-left:0}}
+
       `}</style>
 
       <header className="fa-top-header">
@@ -1033,9 +1070,20 @@ function FinancialAnalysisPage() {
         </div>
       </header>
 
-      <section className="fa-section">
-        <div className="fa-section-head"><h2 className="fa-section-title"><Gauge className="h-4 w-4"/>Indicateurs de pilotage</h2><span>Valeurs issues de la balance analysée</span></div>
-        <div className="fa-kpi-grid">{executiveCards.map((card,index)=>{const Icon=card.icon;const previous=previousValue(card.id);const change=previous!==null&&previous!==0&&card.value!==null?((card.value-previous)/Math.abs(previous))*100:null;const status=financialStatus(card.id,card.value);return <article key={card.id} className="fa-kpi fa-animate-in" style={{animationDelay:index*45+"ms"}}><Icon className="fa-kpi-icon"/><p className="fa-kpi-label">{card.label}</p><p className="fa-kpi-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p>{change!==null&&<p className={change>=0?"mt-1 text-[10px] font-bold text-emerald-700":"mt-1 text-[10px] font-bold text-red-700"}>{change>=0?"↑ +":"↓ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} % <span className="font-medium text-slate-500">vs période comparable</span></p>}<span className={"fa-kpi-status "+(status==="À surveiller"?"bg-amber-100 text-amber-900":status==="Non disponible"?"bg-slate-100 text-slate-600":"bg-emerald-100 text-emerald-800")}>{status}</span></article>})}</div>
+      <section className="fa-section fa-executive-panel">
+        <div className="fa-section-head fa-executive-head">
+          <div><h2 className="fa-section-title"><Gauge className="h-4 w-4"/>Synthèse des indicateurs clés</h2><p className="fa-executive-caption">Lecture dirigeant · activité, création de valeur et situation financière</p></div>
+          <span className="fa-executive-count">08 INDICATEURS</span>
+        </div>
+        <div className="fa-executive-group">
+          <div className="fa-executive-group-title"><span>01</span><div><strong>Performance de l’activité</strong><small>Mesure du volume d’affaires et de la rentabilité opérationnelle</small></div></div>
+          <div className="fa-executive-grid fa-executive-grid-5">{executiveCards.slice(0,5).map((card,index)=>{const Icon=card.icon;const previous=previousValue(card.id);const change=previous!==null&&previous!==0&&card.value!==null?((card.value-previous)/Math.abs(previous))*100:null;const status=financialStatus(card.id,card.value);return <article key={card.id} className="fa-executive-card fa-animate-in" style={{animationDelay:index*45+"ms"}}><div className="fa-executive-card-top"><span className="fa-executive-icon"><Icon/></span><span className={"fa-executive-status "+(status==="À surveiller"?"is-warning":status==="Non disponible"?"is-muted":"is-positive")}><i/>{status}</span></div><p className="fa-executive-label">{card.label}</p><p className="fa-executive-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p><p className="fa-executive-description">{card.description}</p><div className="fa-executive-card-foot">{change!==null?<span className="fa-executive-change">{change>0?"↑":change<0?"↓":"→"} {change>0?"+":""}{change.toLocaleString("fr-FR",{maximumFractionDigits:1})} % <small>vs période précédente</small></span>:<span className="fa-executive-change-empty">Comparaison non disponible</span>}</div></article>})}</div>
+        </div>
+        <div className="fa-executive-divider"/>
+        <div className="fa-executive-group">
+          <div className="fa-executive-group-title"><span>02</span><div><strong>Structure financière</strong><small>Capacité à financer le cycle d’exploitation et à préserver la trésorerie</small></div></div>
+          <div className="fa-executive-grid fa-executive-grid-3">{executiveCards.slice(5).map((card,index)=>{const Icon=card.icon;const previous=previousValue(card.id);const change=previous!==null&&previous!==0&&card.value!==null?((card.value-previous)/Math.abs(previous))*100:null;const status=financialStatus(card.id,card.value);return <article key={card.id} className="fa-executive-card fa-animate-in" style={{animationDelay:(index+5)*45+"ms"}}><div className="fa-executive-card-top"><span className="fa-executive-icon"><Icon/></span><span className={"fa-executive-status "+(status==="À surveiller"?"is-warning":status==="Non disponible"?"is-muted":"is-positive")}><i/>{status}</span></div><p className="fa-executive-label">{card.label}</p><p className="fa-executive-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p><p className="fa-executive-description">{card.description}</p><div className="fa-executive-card-foot">{change!==null?<span className="fa-executive-change">{change>0?"↑":change<0?"↓":"→"} {change>0?"+":""}{change.toLocaleString("fr-FR",{maximumFractionDigits:1})} % <small>vs période précédente</small></span>:<span className="fa-executive-change-empty">Comparaison non disponible</span>}</div></article>})}</div>
+        </div>
       </section>
 
       <div className="fa-pbi-grid">
