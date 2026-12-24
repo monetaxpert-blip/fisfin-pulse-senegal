@@ -679,3 +679,4 @@ function FinancialAnalysisPage() {
       </div>
     </div>
   );
+}
