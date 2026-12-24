@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, ChartNoAxesColumnIncreasing,
   ChevronDown, CircleAlert, CircleCheck, Droplets, FileText, Folder, Landmark, Layers3, LogOut,
-  Menu, Percent, Search, Settings, ShieldCheck, Wallet, X,
+  Menu, Percent, Search, Settings, ShieldCheck, Wallet,
 } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +21,6 @@ export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
 
 const NAVY = "#071D49";
 const BLUE = "#174B9B";
-const MUTED = "#718096";
 function n(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
@@ -131,7 +130,6 @@ function Dashboard() {
   const cashTrend = change(treasury, previous?.netCash ?? null);
   const frngTrend = change(frng, previous?.frng ?? null);
   const bfrTrend = change(bfr, previous?.bfr ?? null);
-  const liquidityTrend = liquidity !== null && previous?.netCash !== null && previous?.netCash !== undefined ? null : null;
   const debtTrend = null;
   const isHealthy = net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
   const lastUpdated = latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : dateLabel(latest?.period_end);
