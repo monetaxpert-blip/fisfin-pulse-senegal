@@ -165,6 +165,27 @@ async function loadAllBalanceLines(importId: string): Promise<BalanceLineDraft[]
   return allLines;
 }
 
+
+function AnimatedFinancialValue({ value, unit, currencyLabel }: { value: number | null; unit: string; currencyLabel: string }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    if (value === null || !Number.isFinite(value)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setDisplay(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const duration = 850;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(value * eased);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{value === null ? "Non disponible" : formatFinancialValue(display, unit, currencyLabel)}</>;
+}
+
 function FinancialAnalysisPage() {
   const ws = useWorkspace();
   const [analysis, setAnalysis] = useState<SavedAnalysis | null>(null);
@@ -568,7 +589,7 @@ function FinancialAnalysisPage() {
         .fa-status { border-radius:7px; padding:7px 10px; font-size:10px; font-weight:750; }
         .fa-status-preview { background:#FFF4D6; color:#8A5A00; }
         .fa-status-valid { background:#E5F5EF; color:#176B4B; }
-        .fa-section { overflow:hidden; border:1px solid #dce6f3; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(16,39,70,.045); }
+        .fa-animate-in { opacity:0; animation:fa-enter .55s cubic-bezier(.2,.7,.2,1) forwards; }\n        .fa-kpi { transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease; }\n        .fa-kpi:hover { transform:translateY(-3px); border-color:#b9cce6; box-shadow:0 8px 20px rgba(16,43,96,.09); }\n        @keyframes fa-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }\n        .fa-section { overflow:hidden; border:1px solid #dce6f3; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(16,39,70,.045); }
         .fa-section-head { min-height:42px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; background:linear-gradient(105deg,#102B60 0%,#174b9b 64%,#8bb0e2 100%); }
         .fa-section-title { color:#fff; font-size:15px; font-weight:750; display:flex; align-items:center; gap:9px; }
         .fa-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:4px 6px; }
@@ -657,10 +678,10 @@ function FinancialAnalysisPage() {
             const previous = previousValue(card.id);
             const change = previous !== null && previous !== 0 && card.value !== null ? ((card.value - previous) / Math.abs(previous)) * 100 : null;
             const status = financialStatus(card.id, card.value);
-            return <article key={card.id} className="fa-kpi">
+            return <article key={card.id} className="fa-kpi fa-animate-in" style={{ animationDelay: (executiveCards.indexOf(card) * 55) + "ms" }}>
               <Icon className="fa-kpi-icon"/>
               <p className="fa-kpi-label">{card.label}</p>
-              <p className="fa-kpi-value">{formatFinancialValue(card.value,card.unit,currencyLabel)}</p>
+              <p className="fa-kpi-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p>
               {change !== null && <p className={change >= 0 ? "mt-1 text-[11px] font-bold text-emerald-700" : "mt-1 text-[11px] font-bold text-red-700"}>{change >= 0 ? "↑ +" : "↓ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} %</p>}
               <span className={"fa-kpi-status "+(status==="À surveiller"?"bg-amber-100 text-amber-900":status==="Non disponible"?"bg-slate-100 text-slate-600":"bg-emerald-100 text-emerald-800")}>{status}</span>
               <p className="fa-kpi-description">{card.description}</p>
@@ -673,7 +694,7 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head"><h2 className="fa-section-title"><TrendingUp className="h-5 w-5"/>Analyse de l’activité</h2><span className="text-[10px] font-semibold text-[#102746]">12 derniers mois</span></div>
           <div className="fa-activity-content">
             <div className="h-[205px] min-w-0">
-              {activityHistory.length > 1 ? <ResponsiveContainer width="100%" height="100%"><LineChart data={activityHistory} margin={{top:8,right:8,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e5edf8"/><XAxis dataKey="period" tick={{fontSize:10}} tickLine={false} axisLine={false}/><YAxis tick={{fontSize:10}} tickLine={false} axisLine={false} tickFormatter={(value:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(value)} width={38}/><Tooltip formatter={(value)=>typeof value==="number"?formatFinancialValue(value,"FCFA",currencyLabel):"Non disponible"}/><Legend/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#174B9B" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#15966c" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#163d91" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/></LineChart></ResponsiveContainer> : <div className="flex h-full flex-col items-center justify-center rounded-lg bg-[#f1f7ff] text-center"><BarChart3 className="h-8 w-8 text-[#174B9B]"/><p className="mt-2 text-sm font-bold text-[#102746]">Historique insuffisant</p><p className="mt-1 max-w-xs px-3 text-[10px] leading-4 text-slate-600">Deux périodes mensuelles comparables sont nécessaires pour afficher une évolution.</p></div>}
+              {activityHistory.length > 1 ? <ResponsiveContainer width="100%" height="100%"><LineChart data={activityHistory} margin={{top:8,right:8,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e5edf8"/><XAxis dataKey="period" tick={{fontSize:10}} tickLine={false} axisLine={false}/><YAxis tick={{fontSize:10}} tickLine={false} axisLine={false} tickFormatter={(value:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(value)} width={38}/><Tooltip formatter={(value)=>typeof value==="number"?formatFinancialValue(value,"FCFA",currencyLabel):"Non disponible"}/><Legend/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#174B9B" strokeWidth={2.5} dot={{r:3}} connectNulls={false} isAnimationActive animationDuration={1100} animationEasing="ease-out"/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#15966c" strokeWidth={2.5} dot={{r:3}} connectNulls={false} isAnimationActive animationDuration={1250} animationEasing="ease-out"/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#163d91" strokeWidth={2.5} dot={{r:3}} connectNulls={false} isAnimationActive animationDuration={1400} animationEasing="ease-out"/></LineChart></ResponsiveContainer> : <div className="flex h-full flex-col items-center justify-center rounded-lg bg-[#f1f7ff] text-center"><BarChart3 className="h-8 w-8 text-[#174B9B]"/><p className="mt-2 text-sm font-bold text-[#102746]">Historique insuffisant</p><p className="mt-1 max-w-xs px-3 text-[10px] leading-4 text-slate-600">Deux périodes mensuelles comparables sont nécessaires pour afficher une évolution.</p></div>}
             </div>
             <aside className="fa-insight"><p className="flex items-center gap-2 text-[13px] font-bold"><Lightbulb className="h-4 w-4"/>À retenir</p><p className="mt-2">{activityHistory.length > 1 ? "L’activité évolue selon les périodes mensuelles disponibles." : "Une deuxième période mensuelle comparable permettra de mesurer l’évolution de l’activité."}</p></aside>
           </div>
@@ -681,8 +702,8 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><CircleDollarSign className="h-5 w-5"/>Analyse de la rentabilité</h2><span className="text-[10px] font-semibold text-[#102746]">Détails</span></div>
           <div className="fa-profit-content">
-            <div className="grid h-[116px] w-[116px] place-items-center rounded-full" style={donutStyle}><div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center"><strong className="text-[19px] font-extrabold text-[#102746]">{marginNetValue===null?"Non disponible":formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)}</strong><span className="text-[10px] text-slate-500">Marge nette</span></div></div>
-            <div className="fa-profit-rows">{profitabilityRows.map((id)=>{const item=analysis.indicators[id];return <div key={id} className="fa-profit-row"><span className="text-slate-600">{id==="IND011"?"ROA":id==="IND010"?"ROE":id==="IND005"?"Marge d’EBE":id==="IND008"?"Marge nette":"Marge commerciale"}</span><strong className="text-[#102746]">{formatFinancialValue(item.value,item.unit,currencyLabel)}</strong></div>})}</div>
+            <div className="grid h-[116px] w-[116px] place-items-center rounded-full" style={donutStyle}><div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center"><strong className="text-[19px] font-extrabold text-[#102746] tabular-nums"><AnimatedFinancialValue value={marginNetValue} unit={marginNet.unit} currencyLabel={currencyLabel}/></strong><span className="text-[10px] text-slate-500">Marge nette</span></div></div>
+            <div className="fa-profit-rows">{profitabilityRows.map((id)=>{const item=analysis.indicators[id];return <div key={id} className="fa-profit-row"><span className="text-slate-600">{id==="IND011"?"ROA":id==="IND010"?"ROE":id==="IND005"?"Marge d’EBE":id==="IND008"?"Marge nette":"Marge commerciale"}</span><strong className="text-[#102746] tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></strong></div>})}</div>
             <aside className="fa-appreciation"><p className="flex items-center gap-2 text-[13px] font-bold"><CheckCircle2 className="h-4 w-4"/>Appréciation</p><p className="mt-2">{marginNet.value===null?"La marge nette n’est pas calculable avec les données disponibles.":"La marge nette calculée est de "+formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)+". Son appréciation dépend du secteur et des périodes comparables."}</p></aside>
           </div>
         </section>
@@ -691,7 +712,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale className="h-5 w-5"/>Équilibre financier</h2><span className="text-[10px] font-semibold text-[#102746]">Vue d’ensemble</span></div>
           <div className="fa-balance-content">
-            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value">{formatFinancialValue(item.value,item.unit,currencyLabel)}</p><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+(financialStatus(id,value)==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800")}>{financialStatus(id,value)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
+            {balanceIds.map((id)=>{const item=analysis.indicators[id];const value=typeof item.value==="number"?item.value:null;const width=value===null?0:Math.max(4,Math.round(Math.abs(value)/balanceMax*100));return <article key={id} className="fa-balance-item"><p className="text-[12px] font-bold text-[#102746]">{id==="IND013"?"FRNG":id==="IND016"?"BFR":"Trésorerie nette"}</p><p className="fa-balance-value tabular-nums"><AnimatedFinancialValue value={item.value} unit={item.unit} currencyLabel={currencyLabel}/></p><span className={"inline-flex rounded-full px-2 py-1 text-[10px] font-bold "+(financialStatus(id,value)==="À surveiller"?"bg-amber-100 text-amber-900":"bg-emerald-100 text-emerald-800")}>{financialStatus(id,value)}</span><div className="fa-balance-track"><div className="fa-balance-fill" style={{width:width+"%"}}/></div></article>})}
             <aside className="fa-insight fa-balance-aside"><p className="flex items-center gap-2 text-[12px] font-bold"><Info className="h-4 w-4"/>À retenir</p><p className="mt-2">Le FRNG, le BFR et la trésorerie nette doivent être interprétés ensemble.</p></aside>
           </div>
         </section>
