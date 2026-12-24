@@ -39,17 +39,6 @@ interface ReportImport {
   excluded_rows: unknown;
 }
 
-function readReportSnapshot(summary: unknown): ReportSnapshot | null {
-  if (!summary || typeof summary !== "object") return null;
-  const value = (summary as Record<string, unknown>).financialSnapshot;
-  if (!value || typeof value !== "object") return null;
-  const snapshot = value as ReportSnapshot;
-  if (snapshot.engineVersion !== FINANCIAL_ENGINE_VERSION || !snapshot.variables || !snapshot.indicators ||
-      !Array.isArray(snapshot.alerts) || !Array.isArray(snapshot.diagnostics) || !Array.isArray(snapshot.controls) ||
-      !Array.isArray(snapshot.issues) || typeof snapshot.ready !== "boolean") return null;
-  return snapshot;
-}
-
 function money(value: number | null | undefined, currency: string) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "Non disponible";
   return value.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) + " " + currency;
