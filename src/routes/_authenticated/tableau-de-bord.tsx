@@ -1,1019 +1,336 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity,
-  AlertTriangle,
-  ArrowUpRight,
-  BarChart3,
-  Building2,
-  CalendarRange,
-  CheckCircle2,
-  Clock,
-  History,
-  Landmark,
-  LineChart as LineChartIcon,
-  ShieldAlert,
-  ShieldCheck,
-  TrendingDown,
-  TrendingUp,
-  Upload,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, ChartNoAxesColumnIncreasing,
+  CircleAlert, CircleCheck, Droplets, FileText, Folder, Landmark, Layers3, LogOut,
+  Menu, Percent, Search, Settings, ShieldCheck, Wallet,
 } from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  buildDashboardSummary,
-  financialStatusLabel,
-  formatCompactCurrency,
-  formatDashboardMetric,
-  severityLabel,
-  type DashboardImportRow,
-} from "@/lib/accounting/dashboard-metrics";
+import { buildDashboardSummary, type DashboardImportRow } from "@/lib/accounting/dashboard-metrics";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Panel } from "@/components/layout/PageHeader";
-import { ActivityList } from "@/components/ActivityList";
-import { formatDate } from "@/lib/format";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Logo } from "@/components/brand/Logo";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
-  head: () => ({
-    meta: [
-      { title: "Tableau de bord | FISFIN" },
-      { name: "description", content: "Cockpit de pilotage financier SYSCOHADA de votre entreprise." },
-      { property: "og:title", content: "Tableau de bord | FISFIN" },
-      { property: "og:description", content: "Vue d'ensemble financière." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Tableau de bord | FISFIN" },
+    { name: "description", content: "Tableau de bord financier de votre entreprise." },
+  ] }),
   component: Dashboard,
 });
 
-type EvolutionSeriesMode = "ca_tresorerie" | "ebe_resultat" | "equilibre";
-type SignalFilterTab = "tous" | "critique" | "attention" | "info";
-
-function statusTextClass(status: string): string {
-  if (status === "calcule") return "text-success";
-  if (status === "a_verifier") return "text-warning";
-  return "text-muted-foreground";
+function n(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
-
-function severityTextClass(severity: string): string {
-  if (severity === "critique") return "text-destructive";
-  if (severity === "attention") return "text-warning";
-  return "text-primary";
+function fmt(value: number | null, decimals = 0): string {
+  return value === null ? "Non disponible" : value.toLocaleString("fr-FR", { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
+}
+function money(value: number | null): string {
+  return value === null ? "Non disponible" : `${fmt(value)} FCFA`;
+}
+function shortMonth(value?: string | null): string {
+  if (!value) return "Période non définie";
+  return new Date(value + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+function dateLabel(value?: string | null): string {
+  if (!value) return "Non disponible";
+  return new Date(value + "T00:00:00Z").toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+}
+function change(now: number | null, before: number | null): number | null {
+  return now === null || before === null || before === 0 ? null : (now - before) / Math.abs(before) * 100;
+}
+function Sparkline({ values, positive = true }: { values: Array<number | null>; positive?: boolean }) {
+  const usable = values.filter((v): v is number => v !== null && Number.isFinite(v));
+  if (usable.length < 2) return <span className="block h-7 w-[54px]" />;
+  const min = Math.min(...usable), max = Math.max(...usable), range = max - min || 1;
+  const points = values.map((v, i) => v === null ? null : `${(i / Math.max(1, values.length - 1)) * 100},${25 - ((v - min) / range) * 21}`).filter(Boolean).join(" ");
+  return <svg viewBox="0 0 100 30" className="h-7 w-[58px] shrink-0 overflow-visible" aria-hidden="true">
+    <polyline points={points} fill="none" stroke={positive ? "#174B9B" : "#A8B6C9"} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+function Trend({ value, inverse = false }: { value: number | null; inverse?: boolean }) {
+  if (value === null) return <span className="rounded-md bg-[#F1F4F8] px-2 py-1 text-[11px] text-[#7C8798]">Comparaison indisponible</span>;
+  const up = value >= 0;
+  const good = inverse ? !up : up;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return <span className={`inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold ${good ? "bg-[#E5F5EF] text-[#27956E]" : "bg-[#FCEBEC] text-[#C6535B]"}`}>
+    <Icon className="h-3 w-3" />{fmt(Math.abs(value), 1)} %
+  </span>;
+}
+function NavLink({ to, label, icon: Icon, active = false, onClick }: {
+  to: "/tableau-de-bord" | "/analyse-financiere" | "/imports" | "/profil";
+  label: string; icon: typeof Activity; active?: boolean; onClick?: () => void;
+}) {
+  return <Link to={to} onClick={onClick} className={`flex h-[36px] items-center gap-3 rounded-[9px] px-3 text-[12px] transition-colors ${active ? "bg-white text-[#102B5A] font-bold shadow-sm" : "text-[#B9C7E0] hover:bg-white/10 hover:text-white"}`}>
+    <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? "text-[#174B9B]" : "text-[#A9B9D4]"}`} strokeWidth={1.8} />
+    <span>{label}</span>
+  </Link>;
 }
 
 function Dashboard() {
   const ws = useWorkspace();
-  const first = (ws.profile?.full_name || "").split(" ")[0];
-  const [importRows, setImportRows] = useState<DashboardImportRow[]>([]);
+  const [imports, setImports] = useState<DashboardImportRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  const [evolutionMode, setEvolutionMode] = useState<EvolutionSeriesMode>("ca_tresorerie");
-  const [signalTab, setSignalTab] = useState<SignalFilterTab>("tous");
-  const [showAllSignals, setShowAllSignals] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [periodRange, setPeriodRange] = useState("6");
 
   useEffect(() => {
     let active = true;
-    setShowAllSignals(false);
-    setSignalTab("tous");
-    async function loadDashboardData() {
-      const companyId = ws.activeCompany?.id;
-      const fiscalYearId = ws.activeFiscalYear?.id;
-      if (!companyId || !fiscalYearId) {
-        setImportRows([]);
-        setLoadError(null);
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      setLoadError(null);
-      const pageSize = 500;
-      const allRows: DashboardImportRow[] = [];
+    const companyId = ws.activeCompany?.id;
+    const fiscalYearId = ws.activeFiscalYear?.id;
+    async function load() {
+      if (!companyId || !fiscalYearId) { setImports([]); setLoadError(null); setLoading(false); return; }
+      setLoading(true); setLoadError(null);
+      const all: DashboardImportRow[] = [];
       let offset = 0;
       while (active) {
-        const { data, error } = await supabase
-          .from("balance_imports")
+        const { data, error } = await supabase.from("balance_imports")
           .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary")
-          .eq("company_id", companyId)
-          .eq("fiscal_year_id", fiscalYearId)
-          .eq("balance_type", "mensuelle")
-          .eq("amount_basis", "periodique")
+          .eq("company_id", companyId).eq("fiscal_year_id", fiscalYearId)
+          .eq("balance_type", "mensuelle").eq("amount_basis", "periodique")
           .in("status", ["brouillon", "analyse", "valide"])
-          .order("period_end", { ascending: false })
-          .range(offset, offset + pageSize - 1);
+          .order("period_end", { ascending: false }).range(offset, offset + 499);
         if (!active) return;
-        if (error) {
-          setImportRows([]);
-          setLoadError("La synthèse financière n’a pas pu être chargée.");
-          setLoading(false);
-          return;
-        }
+        if (error) { setImports([]); setLoadError("Les données financières n'ont pas pu être chargées."); setLoading(false); return; }
         const page = (data ?? []) as DashboardImportRow[];
-        allRows.push(...page);
-        if (page.length < pageSize) break;
-        offset += pageSize;
+        all.push(...page);
+        if (page.length < 500) break;
+        offset += 500;
       }
-      if (!active) return;
-      setImportRows(allRows);
-      setLoading(false);
+      if (active) { setImports(all); setLoading(false); }
     }
-    void loadDashboardData();
-    return () => {
-      active = false;
-    };
+    void load();
+    const channel = companyId
+      ? supabase.channel(`dashboard-balance-${companyId}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "balance_imports", filter: `company_id=eq.${companyId}` }, () => { void load(); })
+          .subscribe()
+      : null;
+    return () => { active = false; if (channel) void supabase.removeChannel(channel); };
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
-  const summary = useMemo(() => buildDashboardSummary(importRows), [importRows]);
-  // A partial snapshot still drives a useful cockpit; unavailable metrics are omitted individually.
-  const readySnapshot = summary.latestSnapshot;
-  const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
+  const summary = useMemo(() => buildDashboardSummary(imports), [imports]);
+  const snapshot = summary.latestSnapshot;
+  const vars = snapshot?.variables ?? {};
+  const ind = snapshot?.indicators;
+  const revenue = n(vars.V310), net = n(vars.V342);
+  const marginNet = n(ind?.IND008?.value);
+  const treasury = n(ind?.IND017?.value);
+  const frng = n(ind?.IND013?.value), bfr = n(ind?.IND016?.value);
+  const liquidity = n(ind?.IND018?.value), debt = n(ind?.IND021?.value);
+  const latest = summary.latestFinancialImport;
+  const latestValidated = summary.latestValidated;
+  const period = latest?.period_end ?? null;
+  const periodText = shortMonth(period);
+  const company = ws.activeCompany?.name ?? "Entreprise";
+  const profileName = ws.profile?.full_name || ws.user.email?.split("@")[0] || "Administrateur";
+  const points = summary.evolution.slice(-Number(periodRange));
+  const previous = points.length > 1 ? points[points.length - 2] : null;
+  const revenueTrend = change(revenue, previous?.revenue ?? null);
+  const netTrend = change(net, previous?.netIncome ?? null);
+  const marginPrevious = previous?.revenue && previous.netIncome !== null ? previous.netIncome / previous.revenue * 100 : null;
+  const marginTrend = marginNet !== null && marginPrevious !== null ? marginNet - marginPrevious : null;
+  const cashTrend = change(treasury, previous?.netCash ?? null);
+  const frngTrend = change(frng, previous?.frng ?? null);
+  const bfrTrend = change(bfr, previous?.bfr ?? null);
+  const debtTrend = null;
+  const isHealthy = net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
+  const lastUpdated = latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : dateLabel(latest?.period_end);
+  const cards = [
+    { label: "CA", sub: "Chiffre d'affaires", value: money(revenue), icon: BriefcaseBusiness, trend: revenueTrend, spark: points.map(p => p.revenue), inverse: false },
+    { label: "Résultat net", sub: "Résultat de l'exercice", value: money(net), icon: Percent, trend: netTrend, spark: points.map(p => p.netIncome), inverse: false },
+    { label: "Marge nette", sub: "Résultat net / CA", value: marginNet === null ? "Non disponible" : `${fmt(marginNet, 1)} %`, icon: Activity, trend: marginTrend, spark: points.map(p => p.revenue && p.netIncome !== null ? p.netIncome / p.revenue * 100 : null), inverse: false, points: true },
+    { label: "Trésorerie", sub: "Trésorerie nette", value: money(treasury), icon: Wallet, trend: cashTrend, spark: points.map(p => p.netCash), inverse: false },
+    { label: "FRNG", sub: "Fonds de roulement net global", value: money(frng), icon: Layers3, trend: frngTrend, spark: points.map(p => p.frng), inverse: false },
+    { label: "BFR", sub: "Besoin en fonds de roulement", value: money(bfr), icon: Activity, trend: bfrTrend, spark: points.map(p => p.bfr), inverse: true },
+    { label: "Liquidité", sub: "Ratio de liquidité générale", value: liquidity === null ? "Non disponible" : fmt(liquidity, 2), icon: Droplets, trend: null, spark: [], inverse: false },
+    { label: "Endettement", sub: "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
+  ];
+  const alertItems = (snapshot?.alerts ?? []).slice(0, 3).map(a => ({ title: a.name, detail: a.message, severity: a.severity }));
+  const diagnostics = (snapshot?.diagnostics ?? []).filter(d => d.severity !== "info").slice(0, 3);
+  const attention = alertItems.length ? alertItems : diagnostics.map(d => ({ title: d.name, detail: d.message, severity: d.severity }));
+  const customerDelay = n(ind?.IND024?.value);
+  if (attention.length < 3 && customerDelay !== null && customerDelay > 45) attention.push({ title: "Créances clients", detail: `Délai moyen de recouvrement : ${fmt(customerDelay, 0)} jours.`, severity: "attention" });
+  const operating = revenue !== null && n(vars.V327) !== null ? revenue - (n(vars.V327) as number) : null;
+  const financial = n(vars.V331) !== null && n(vars.V332) !== null && n(vars.V328) !== null ? (n(vars.V331) as number) + (n(vars.V332) as number) - (n(vars.V328) as number) : null;
+  const tax = n(vars.V341), distribution = [operating, financial, tax, net];
+  const distTotal = distribution.every(v => v !== null) ? (distribution as number[]).reduce((a, b) => a + b, 0) : null;
+  const distributionValid = revenue !== null && revenue > 0 && distTotal !== null && distribution.every(v => v >= 0) && Math.abs(distTotal - revenue) / revenue < 0.05;
+  const distributionParts = distributionValid ? (distribution as number[]).map((v, i) => ({ label: ["Charges d'exploitation", "Charges financières nettes", "Impôts", "Résultat net"][i], value: v / (distTotal as number) * 100 })) : [];
+  const donut = distributionParts.length ? `conic-gradient(#102D66 0% ${distributionParts[0]!.value}%, #174B9B ${distributionParts[0]!.value}% ${distributionParts[0]!.value + distributionParts[1]!.value}%, #8BB0E2 ${distributionParts[0]!.value + distributionParts[1]!.value}% ${distributionParts[0]!.value + distributionParts[1]!.value + distributionParts[2]!.value}%, #C8D9F0 ${distributionParts[0]!.value + distributionParts[1]!.value + distributionParts[2]!.value}% 100%)` : "conic-gradient(#E8EDF5 0% 100%)";
+  const chartValues = points.map(p => p.revenue);
+  const chartMax = Math.max(0, ...chartValues.filter((v): v is number => v !== null)) * 1.12;
+  const initials = profileName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+  const visibleCards = cards.filter(card => !search.trim() || `${card.label} ${card.sub}`.toLocaleLowerCase("fr-FR").includes(search.trim().toLocaleLowerCase("fr-FR")));
 
-  const filteredSignals = useMemo(() => {
-    if (signalTab === "tous") return summary.signals;
-    return summary.signals.filter((s) => s.severity === signalTab);
-  }, [summary.signals, signalTab]);
+  if (ws.loading) return <div className="p-8 text-sm text-[#718096]">Préparation de votre espace financier…</div>;
+  if (!ws.activeCompany) return <div className="p-8"><h1 className="text-2xl font-bold text-[#102B5A]">Bienvenue dans FISFIN</h1><p className="mt-2 text-sm text-[#718096]">Sélectionnez une entreprise pour consulter son tableau de bord.</p><Button asChild className="mt-4"><Link to="/imports">Importer une balance</Link></Button></div>;
 
-  const visibleSignals = showAllSignals ? filteredSignals : filteredSignals.slice(0, 8);
-
-  if (ws.loading) {
-    return (
-      <div className="mx-auto max-w-6xl py-16">
-        <div className="h-2 w-20 animate-pulse rounded bg-primary/20" />
-        <p className="mt-4 text-sm text-muted-foreground">Préparation de votre espace financier…</p>
+  return <div className="fisfin-reference-dashboard min-h-screen bg-[#F1F4FA] text-[#102044]">
+    <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+      <SheetContent side="left" className="w-[260px] border-0 bg-[#071D49] p-0 text-white" aria-describedby={undefined}>
+        <SheetTitle className="sr-only">Navigation FISFIN</SheetTitle>
+        <div className="flex h-full flex-col p-4">
+          <Brand />
+          <nav className="mt-8 flex-1 space-y-2">
+            <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/imports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/profil" label="Paramètres" icon={Settings} onClick={() => setMobileMenuOpen(false)} />
+          </nav>
+        </div>
+      </SheetContent>
+    </Sheet>
+    <aside className="fisfin-reference-sidebar fixed inset-y-0 left-0 z-30 hidden w-[208px] flex-col bg-[#071D49] px-[13px] pb-4 pt-[20px] text-white lg:flex">
+      <Brand />
+      <nav className="mt-[31px] space-y-[7px]">
+        <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active />
+        <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} />
+        <NavLink to="/imports" label="Rapports" icon={Folder} />
+        <NavLink to="/profil" label="Paramètres" icon={Settings} />
+      </nav>
+      <div className="mt-auto rounded-[12px] border border-[#34558A] bg-[#102B60] px-[12px] py-[13px]">
+        <div className="flex items-center gap-2"><span className="flex h-[27px] w-[27px] items-center justify-center rounded-full bg-[#E6F0FF] text-[#16458D]"><Activity className="h-4 w-4" /></span><div><p className="text-[11px] font-bold">Période de clôture</p><p className="text-[10px] text-[#AFC2E1]">{periodText}</p></div></div>
+        <p className="mt-3 text-[10px] leading-4 text-[#AFC2E1]">Balance importée le {latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR") : "Non disponible"}</p>
+        <Link to="/imports" className="mt-3 flex h-[30px] items-center justify-center rounded-[7px] border border-[#5B79A8] text-[10px] font-semibold hover:bg-white/10">Voir l'historique</Link>
       </div>
-    );
-  }
+      <div className="mt-[27px] flex items-center gap-2 border-t border-white/10 pt-3">
+        <span className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-[#5274A9] bg-[#12356E] text-[12px] font-bold">{initials}</span>
+        <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">{company}</p><p className="text-[10px] text-[#AFC2E1]">{profileName}</p></div>
+        <button type="button" aria-label="Se déconnecter" onClick={() => void supabase.auth.signOut()} className="text-[#AFC2E1] hover:text-white"><LogOut className="h-4 w-4" /></button>
+      </div>
+    </aside>
 
-  if (!ws.activeCompany) {
-    return (
-      <div className="mx-auto max-w-5xl">
-        <PageHeader
-          eyebrow="FISFIN / CONFIGURATION"
-          title={`Bienvenue${first ? `, ${first}` : ""}.`}
-          subtitle="Votre espace de pilotage financier est prêt. Commencez par enregistrer une entreprise pour organiser ses exercices et ses données comptables."
-        />
-        <section data-scroll-reveal className="relative overflow-hidden rounded-xl bg-[#0b2041] p-7 text-white md:p-10">
-          <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute -right-8 -top-12 h-48 w-48 rounded-full border border-white/10" />
-          <div className="relative max-w-2xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-white/55">Première étape</p>
-            <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight md:text-3xl">
-              Centralisez le suivi de votre entreprise.
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-white/70">
-              Créez votre fiche entreprise, définissez son exercice comptable, puis importez vos balances mensuelles pour commencer l’analyse.
-            </p>
-            <Button asChild variant="brand" className="mt-7">
-              <Link to="/entreprises">
-                Créer mon entreprise <ArrowUpRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
+    <main className="min-h-screen min-w-0 lg:ml-[208px]">
+      <div className="mx-auto max-w-[1600px] px-[18px] pb-5 pt-[11px] sm:px-5 xl:px-[18px]">
+        <header className="flex min-h-[82px] items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <button type="button" onClick={() => setMobileMenuOpen(true)} className="mt-2 rounded-lg border border-[#D9E1EE] bg-white p-2 text-[#12366F] lg:hidden" aria-label="Ouvrir le menu"><Menu className="h-4 w-4" /></button>
+            <div className="min-w-0">
+              <p className="text-[10px] text-[#75839A]">Accueil&nbsp; / &nbsp;<span className="font-semibold text-[#263957]">Tableau de bord</span></p>
+              <h1 className="mt-[5px] truncate text-[24px] font-bold leading-[1.12] tracking-[-.5px] text-[#10244C]">Bonjour, {company}</h1>
+              <p className="mt-[6px] text-[11px] text-[#64748B]">Vue d'ensemble&nbsp; • &nbsp;<span className="capitalize">{periodText}</span></p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-[10px]">
+            <div className="hidden items-center gap-3 sm:flex">
+              <label className="flex h-[32px] w-[200px] items-center gap-2 rounded-[8px] border border-[#D6DEEA] bg-white px-2.5 text-[#7A8799] shadow-[0_1px_2px_rgba(16,36,76,.03)]">
+                <Search className="h-4 w-4" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher..." className="w-full bg-transparent text-[11px] text-[#1A2D4E] outline-none placeholder:text-[#8792A3]" />
+              </label>
+              <button type="button" aria-label="Voir les points d’attention" onClick={() => document.getElementById("fisfin-attention")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="relative flex h-[32px] w-[36px] items-center justify-center rounded-[8px] border border-[#D6DEEA] bg-white text-[#1B3159]"><Bell className="h-4 w-4" />{attention.length > 0 && <i className="absolute right-[7px] top-[5px] h-[6px] w-[6px] rounded-full bg-[#D94C54]" />}</button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button asChild className="h-[34px] rounded-[8px] bg-[#09285E] px-[13px] text-[11px] font-semibold text-white shadow-sm hover:bg-[#123B7D]"><Link to="/imports"><span className="mr-2 inline-block">↥</span>Importer une balance</Link></Button>
+              <Button type="button" variant="outline" onClick={() => window.print()} className="h-[34px] rounded-[8px] border-[#AAB8CD] bg-white px-[13px] text-[11px] font-semibold text-[#17335F] hover:bg-[#F7F9FC]"><FileText className="mr-2 h-[14px] w-[14px]" />Exporter PDF</Button>
+            </div>
+          </div>
+        </header>
+
+        <section className="relative mt-[10px] flex min-h-[95px] flex-col justify-between gap-4 overflow-hidden rounded-[11px] bg-gradient-to-r from-[#09265B] via-[#071F51] to-[#0D3478] px-[22px] py-[15px] text-white shadow-[0_2px_5px_rgba(8,31,78,.12)] sm:flex-row sm:items-center">
+          <div className="pointer-events-none absolute -right-8 -top-14 h-48 w-64 rotate-[-24deg] border-l border-white/10 opacity-60" />
+          <div className="relative flex min-w-0 items-center gap-4">
+            <ShieldCheck className="h-[42px] w-[42px] shrink-0 text-white" strokeWidth={1.8} />
+            <div><h2 className="text-[19px] font-bold leading-tight">{loading ? "Analyse en cours" : isHealthy ? "Situation saine" : net === null || treasury === null ? "Situation à compléter" : "Situation à surveiller"}</h2>
+              <p className="mt-1 max-w-[420px] text-[12px] leading-[18px] text-[#D1DDF1]">{net === null || treasury === null ? "Les indicateurs disponibles ne permettent pas encore de confirmer la situation financière." : isHealthy ? `Votre entreprise présente des indicateurs financiers équilibrés en ${periodText}.` : "Certains indicateurs nécessitent une attention particulière pour sécuriser l'équilibre financier."}</p>
+            </div>
+          </div>
+          <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
+            <div className="min-w-[100px]"><p className="text-[10px] text-[#B5C7E5]">Liquidité générale</p><p className="mt-1 text-[16px] font-bold">{liquidity === null ? "Non disponible" : `${fmt(liquidity, 2)} x`}</p></div>
+            <span className="hidden h-8 w-px bg-white/25 sm:block" />
+            <div className="min-w-[112px]"><p className="text-[10px] text-[#B5C7E5]">Dernière mise à jour</p><p className="mt-1 text-[14px] font-bold">{lastUpdated}</p></div>
+            <Button asChild variant="secondary" className="h-[34px] rounded-[8px] bg-white px-4 text-[11px] font-bold text-[#102B5A] hover:bg-[#EAF1FC]"><Link to="/analyse-financiere">Voir le diagnostic <ArrowRight className="ml-2 h-3.5 w-3.5" /></Link></Button>
           </div>
         </section>
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border bg-card p-5">
-            <Building2 className="h-5 w-5 text-primary" />
-            <h3 className="mt-4 font-semibold text-navy">Une entreprise, un espace dédié</h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Retrouvez les informations et les périodes comptables dans un environnement organisé.
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-5">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            <h3 className="mt-4 font-semibold text-navy">Des données maîtrisées</h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Les données importées sont contrôlées avant validation et restent rattachées à leur période.
-            </p>
-          </div>
-        </div>
+
+        {loadError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{loadError}</p>}
+        <section aria-label="Indicateurs financiers clés" className="mt-[14px] grid grid-cols-1 gap-[10px] sm:grid-cols-2 xl:grid-cols-4">
+          {visibleCards.map((card, index) => <article key={card.label} className="group relative min-h-[140px] rounded-[11px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[11px] shadow-[0_2px_7px_rgba(22,47,87,.045)]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-[10px]">
+                <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EDF3FC] text-[#174B9B]"><card.icon className="h-[19px] w-[19px]" strokeWidth={2} /></span>
+                <div className="min-w-0"><p className="text-[12px] font-bold text-[#172849]">{card.label}</p><p className="truncate text-[10px] text-[#65748B]">{card.sub}</p></div>
+              </div>
+              <Link to="/analyse-financiere" aria-label="Voir le détail de l’indicateur" className="rounded p-1 text-[#50617C] hover:bg-[#EDF3FC]"><ArrowRight className="h-4 w-4" /></Link>
+            </div>
+            <p className="mt-[10px] truncate text-[clamp(18px,2vw,27px)] font-bold leading-[1.1] tracking-[-.6px] text-[#0C2048] tabular-nums">{card.value}</p>
+            <div className="mt-[9px] flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2"><Trend value={card.trend} inverse={card.inverse} /><span className="truncate text-[10px] text-[#6D7889]">vs mois précédent</span></div>
+              <Sparkline values={card.spark} positive={!card.inverse} />
+            </div>
+          </article>)}
+          {visibleCards.length === 0 && <p className="col-span-full rounded-[10px] border border-dashed border-[#CCD6E5] bg-white p-5 text-center text-xs text-[#75839A]">Aucun indicateur ne correspond à cette recherche.</p>}
+        </section>
+
+        <section className="mt-[13px] grid grid-cols-1 items-stretch gap-[11px] xl:grid-cols-[1.45fr_1.02fr_.88fr]">
+          <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+            <div className="flex items-start justify-between gap-3"><div><h2 className="text-[12px] font-bold text-[#172849]">Évolution du chiffre d'affaires</h2><p className="mt-1 text-[10px] text-[#6D7889]">En FCFA • {periodRange} derniers mois</p></div><Select value={periodRange} onValueChange={setPeriodRange}><SelectTrigger className="h-[27px] w-[132px] rounded-[7px] border-[#D6DEEA] px-2 text-[10px] text-[#263957]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="3">3 derniers mois</SelectItem><SelectItem value="6">6 derniers mois</SelectItem><SelectItem value="12">12 derniers mois</SelectItem></SelectContent></Select></div>
+            <div className="mt-[10px] flex h-[119px]">
+              <div className="flex w-[29px] flex-col justify-between pb-[18px] text-[9px] text-[#6D7889]"><span>{fmt(chartMax * .8 / 1_000_000, 0)}M</span><span>{fmt(chartMax * .6 / 1_000_000, 0)}M</span><span>{fmt(chartMax * .4 / 1_000_000, 0)}M</span><span>0</span></div>
+              <div className="relative flex min-w-0 flex-1 flex-col">
+                <div className="absolute inset-x-0 top-0 bottom-[18px] flex flex-col justify-between"><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#D8E0EB]" /></div>
+                <div className="relative z-[1] flex min-h-0 flex-1 items-end justify-around gap-2 px-2">
+                  {points.map((p, i) => <div key={p.periodEnd} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                    <div className="flex h-full w-full items-end justify-center">{p.revenue !== null && chartMax > 0 && <div title={money(p.revenue)} className={`w-full max-w-[32px] rounded-t-[3px] ${i === points.length - 1 ? "bg-[#08265F]" : "bg-[#315EA8]"}`} style={{ height: `${Math.max(2, p.revenue / chartMax * 100)}%` }} />}</div>
+                    <span className="mt-[4px] whitespace-nowrap text-[9px] capitalize text-[#6D7889]">{p.label.replace(" ", ".")}</span>
+                  </div>)}
+                  {points.length === 0 && <p className="mb-8 text-[11px] text-[#8994A5]">Aucune donnée mensuelle disponible</p>}
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+            <h2 className="text-[12px] font-bold text-[#172849]">Répartition du résultat</h2><p className="mt-1 text-[10px] text-[#6D7889]">En % du CA • {periodText}</p>
+            <div className="mt-[9px] flex items-center gap-3">
+              <div className="relative flex h-[116px] w-[116px] shrink-0 items-center justify-center rounded-full" style={{ background: donut }}>
+                <div className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full bg-white text-center"><strong className="text-[17px] leading-tight text-[#132B5B]">{marginNet === null ? "—" : `${fmt(marginNet, 1)} %`}</strong><span className="mt-0.5 text-[8px] text-[#53627A]">Marge nette</span></div>
+              </div>
+              <div className="min-w-0 flex-1 space-y-[8px]">
+                {distributionValid ? distributionParts.map((part, i) => <div key={part.label} className="flex items-center gap-1.5 text-[9px]"><i className={`h-[8px] w-[8px] shrink-0 rounded-full ${["bg-[#102D66]","bg-[#174B9B]","bg-[#8BB0E2]","bg-[#C8D9F0]"][i]}`} /><span className="min-w-0 flex-1 truncate text-[#53627A]">{part.label}</span><b className="text-[#263957]">{fmt(part.value, 1)} %</b></div>) : <p className="text-[10px] leading-4 text-[#8793A5]">Répartition détaillée indisponible avec les données importées.</p>}
+              </div>
+            </div>
+          </article>
+
+          <article id="fisfin-attention" className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
+            <div className="flex items-center justify-between gap-2"><div><h2 className="text-[12px] font-bold text-[#172849]">Points d'attention</h2><p className="mt-1 text-[10px] text-[#6D7889]">À surveiller</p></div><span className="rounded-[6px] bg-[#0D3478] px-2 py-1 text-[9px] font-semibold text-white">{attention.length} alerte{attention.length > 1 ? "s" : ""}</span></div>
+            <div className="mt-[8px] space-y-[6px]">
+              {attention.slice(0, 2).map((item, i) => <div key={item.title + i} className="flex items-center gap-2 rounded-[7px] border border-[#E9EDF4] bg-[#FBFCFE] px-2 py-[7px]">
+                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#EAF1FC] text-[#28599B]"><CircleAlert className="h-[13px] w-[13px]" /></span>
+                <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-[#263957]">{item.title}</p><p className="truncate text-[9px] text-[#758196]">{item.detail}</p></div>
+                <span className={`shrink-0 rounded px-1.5 py-1 text-[9px] font-semibold ${item.severity === "critique" ? "bg-[#FCEBEC] text-[#B74750]" : "bg-[#E7F5EF] text-[#2A9671]"}`}>{item.severity === "critique" ? "Critique" : "À suivre"}</span>
+              </div>)}
+              {attention.length === 0 && <div className="flex items-center gap-2 rounded-[7px] bg-[#F5F8FC] px-2 py-3 text-[10px] text-[#53627A]"><CircleCheck className="h-4 w-4 text-[#26956D]" />Aucune alerte prioritaire détectée.</div>}
+            </div>
+            <Link to="/analyse-financiere" className="mt-[7px] flex h-[28px] items-center justify-between rounded-[7px] border border-[#DCE4F0] bg-[#F2F6FC] px-2.5 text-[10px] font-semibold text-[#193A70] hover:bg-[#E8F0FB]">Voir le rapport complet <ArrowRight className="h-3.5 w-3.5" /></Link>
+          </article>
+        </section>
       </div>
-    );
-  }
+    </main>
+    <style>{`
+      .fisfin-reference-dashboard { font-family: Inter, system-ui, sans-serif; }
+      .fisfin-reference-sidebar { box-shadow: 2px 0 12px rgba(4,20,52,.08); }
+      @media (max-width: 1279px) {
+        .fisfin-reference-dashboard main > div { padding-left: 14px; padding-right: 14px; }
+      }
+      @media print {
+        @page { size: A4 landscape; margin: 8mm; }
+        html, body { background: #F1F4FA !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .fisfin-reference-sidebar, header button, header a, [data-radix-collection-item] { display: none !important; }
+        .fisfin-reference-dashboard main { margin-left: 0 !important; }
+        .fisfin-reference-dashboard main > div { max-width: none !important; padding: 0 !important; }
+        article, section { break-inside: avoid; }
+      }
+      @media (max-width: 639px) {
+        .fisfin-reference-dashboard main > div > header { min-height: auto; padding-bottom: 12px; }
+        .fisfin-reference-dashboard main > div > header > div:last-child { align-items: flex-start; }
+      }
+    `}</style>
+  </div>;
+}
 
-  return (
-    <div className="mx-auto max-w-[1360px] space-y-5">
-      <PageHeader
-        eyebrow="FISFIN / PILOTAGE"
-        title="Tableau de bord"
-        subtitle={`Bonjour${first ? `, ${first}` : ""}. Cockpit de pilotage de ${ws.activeCompany.name}${ws.activeFiscalYear ? ` · Exercice ${ws.activeFiscalYear.label}` : ""}.`}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            {readySnapshot && (
-              <Button asChild variant="outline">
-                <Link to="/analyse-financiere">
-                  Analyse & exports <ArrowUpRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
-            )}
-            <Button asChild variant="brand">
-              <Link to="/imports">
-                <Upload className="mr-2 h-4 w-4" />
-                Importer une balance
-              </Link>
-            </Button>
-          </div>
-        }
-      />
-
-      {/* Executive Navy Hero */}
-      <section className="fisfin-dashboard-hero relative overflow-hidden rounded-2xl bg-[#0b2041] px-6 py-7 text-white md:px-8 md:py-8">
-        <div
-          className="pointer-events-none absolute right-0 top-0 h-full w-[42%] opacity-30"
-          style={{
-            backgroundImage:
-              "linear-gradient(135deg, transparent 45%, rgba(255,255,255,.12) 45.2%, transparent 45.6%), linear-gradient(45deg, transparent 60%, rgba(255,255,255,.1) 60.2%, transparent 60.6%)",
-          }}
-        />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-white/55">Entreprise sélectionnée</p>
-            <h2 className="mt-2.5 break-words font-display text-2xl font-semibold tracking-tight md:text-[2rem]">
-              {ws.activeCompany.name}
-            </h2>
-            <p className="mt-1.5 text-sm text-white/70">
-              {ws.activeFiscalYear
-                ? `Exercice ${ws.activeFiscalYear.label} · Du ${formatDate(ws.activeFiscalYear.start_date)} au ${formatDate(ws.activeFiscalYear.end_date)}`
-                : "Aucun exercice comptable actif"}
-            </p>
-            {ws.activeFiscalYear && !loading && !loadError && (
-              <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-white/10 pt-4 sm:flex sm:flex-wrap sm:items-center">
-                <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[.14em] text-white/50">Balances validées</p>
-                  <p className="mt-0.5 text-base font-semibold tabular-nums text-white">{summary.validatedCount}</p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[.14em] text-white/50">Imports en cours</p>
-                  <p className="mt-0.5 text-base font-semibold tabular-nums text-white">{summary.pendingCount}</p>
-                </div>
-                {readySnapshot && (
-                  <>
-                    <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-[.14em] text-white/50">
-                        {summary.latestFinancialImport?.status === "analyse" ? "Prévisualisation" : "Arrêté de référence"}
-                      </p>
-                      <p className="mt-0.5 break-words text-base font-semibold tabular-nums text-white">
-                        {summary.latestFinancialImport ? formatDate(summary.latestFinancialImport.period_end) : "—"}
-                      </p>
-                    </div>
-                    {summary.signalCounts.critique > 0 && (
-                      <div className="min-w-0">
-                        <p className="text-[10px] uppercase tracking-[.14em] text-rose-300/90">Signaux critiques</p>
-                        <p className="mt-0.5 text-base font-semibold tabular-nums text-rose-200">
-                          {summary.signalCounts.critique}
-                        </p>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button asChild variant="nav" className="border-white/20 bg-white/10 text-white hover:bg-white/15">
-              <Link to="/entreprises">
-                Gérer l’entreprise <ArrowUpRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
-            {ws.activeFiscalYear ? (
-              <Button asChild variant="brand">
-                <Link to="/imports">
-                  <Upload className="mr-2 h-4 w-4" />
-                  Nouvel import
-                </Link>
-              </Button>
-            ) : (
-              <Button asChild variant="brand">
-                <Link to="/exercices">
-                  <CalendarRange className="mr-2 h-4 w-4" />
-                  Créer un exercice
-                </Link>
-              </Button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {ws.activeFiscalYear && (
-        <>
-          {/* 12 Headline KPIs */}
-          <Panel
-            title="Synthèse financière"
-            icon={<Activity className="h-[18px] w-[18px]" />}
-          >
-            {loading ? (
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                Lecture des balances validées de l’exercice…
-              </p>
-            ) : loadError ? (
-              <p className="text-sm text-destructive" role="status">
-                {loadError}
-              </p>
-            ) : readySnapshot ? (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3 text-xs text-muted-foreground">
-                  <p>
-                    {summary.latestFinancialImport?.status === "analyse" ? "Prévisualisation de l’analyse" : "Dernière période validée"}
-                    {summary.latestFinancialImport ? ` · période arrêtée au ${formatDate(summary.latestFinancialImport.period_end)}` : ""}
-                    {summary.latestFinancialImport ? ` · ${summary.latestFinancialImport.file_name} (v${summary.latestFinancialImport.version})` : ""}
-                  </p>
-                  <p>{summary.comparisonSummary}</p>
-                </div>
-                {summary.latestFinancialImport?.status === "analyse" && (
-                  <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-5 text-navy">
-                    Prévisualisation financière issue d’une balance analysée, non encore validée. Les montants sont informatifs et ne remplacent pas l’arrêté comptable officiel.
-                  </div>
-                )}
-                {summary.latestSnapshot && !summary.latestSnapshot.ready && (
-                  <div className="rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                    Les indicateurs de performance et les données de trésorerie disponibles sont affichés. Les ratios dépendant du résultat cumulé de l’exercice et les délais d’activité restent masqués jusqu’à ce que les données comptables nécessaires soient reconstituées.
-                  </div>
-                )}
-                <div className="fisfin-kpi-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {summary.highlights.filter((metric) => metric.value !== null && Number.isFinite(metric.value)).map((metric) => {
-                    const calculable = metric.value !== null && Number.isFinite(metric.value);
-                    const hasVariation = metric.variation !== null && Number.isFinite(metric.variation);
-                    return (
-                      <article
-                        key={metric.key}
-                        className="min-w-0 rounded-xl border border-border/80 bg-background/70 p-4 transition-colors hover:border-primary/25"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs font-semibold text-muted-foreground">{metric.label}</p>
-                          {hasVariation && (
-                            <span
-                              className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
-                                metric.variation! >= 0 ? "text-success" : "text-destructive"
-                              }`}
-                            >
-                              {metric.variation! >= 0 ? (
-                                <TrendingUp className="h-3 w-3" />
-                              ) : (
-                                <TrendingDown className="h-3 w-3" />
-                              )}
-                              {metric.variation! > 0 ? "+" : ""}
-                              {metric.variation!.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-2.5 break-words font-display text-xl font-bold tracking-tight text-navy tabular-nums">
-                          {calculable ? formatDashboardMetric(metric.value, metric.unit, currencyLabel) : "—"}
-                        </p>
-                        <p className="mt-2 text-xs leading-5 text-muted-foreground">{metric.explanation}</p>
-                        <div className="mt-3 flex items-center gap-1.5">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              metric.status === "calcule"
-                                ? "bg-success"
-                                : metric.status === "a_verifier"
-                                  ? "bg-warning"
-                                  : "bg-muted-foreground/50"
-                            }`}
-                          />
-                          <span className={`text-[10px] font-semibold uppercase tracking-wide ${statusTextClass(metric.status)}`}>
-                            {financialStatusLabel(metric.status)}
-                          </span>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-navy">
-                    {summary.latestFinancialImport ? "Synthèse à actualiser" : "Aucune balance validée pour cet exercice"}
-                  </p>
-                  <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                    {summary.latestFinancialImport
-                      ? "La dernière balance analysée ne contient pas encore une synthèse exploitable. Consultez l’analyse pour connaître les contrôles à effectuer."
-                      : "Importez une balance mensuelle, vérifiez les contrôles puis lancez son analyse. Les montants disponibles apparaîtront dans le cockpit, avec un statut clair tant que la balance n’est pas validée."}
-                  </p>
-                </div>
-                <Button asChild variant="outline" className="shrink-0">
-                  <Link to={summary.latestFinancialImport ? "/analyse-financiere" : "/imports"}>
-                    {summary.latestFinancialImport ? "Consulter l’analyse" : "Importer une balance"}
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </Panel>
-
-          {/* Row 1: Evolution (interactive toggle) + SIG balances */}
-          {readySnapshot && (
-            <div className="grid gap-5 xl:grid-cols-2">
-              <Panel
-                title="Évolution multi-périodes"
-                icon={<LineChartIcon className="h-[18px] w-[18px]" />}
-                action={
-                  summary.evolution.length >= 2 ? (
-                    <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-                      {summary.evolution.filter((point) => !point.isMissingPeriod).length} périodes observées
-                    </span>
-                  ) : undefined
-                }
-              >
-                {summary.evolution.length >= 2 ? (
-                  <div className="space-y-4">
-                    {summary.evolution.some((point) => point.isMissingPeriod) && (
-                      <p className="text-xs leading-5 text-warning">
-                        Certains mois ne disposent pas de balance validée. Les interruptions du graphique signalent ces périodes sans inventer de valeurs.
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-1.5 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="Séries d’évolution">
-                      {(
-                        [
-                          { id: "ca_tresorerie", label: "CA & Trésorerie" },
-                          { id: "ebe_resultat", label: "EBE & Résultat net" },
-                          { id: "equilibre", label: "FRNG / BFR / TN" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={evolutionMode === opt.id}
-                          onClick={() => setEvolutionMode(opt.id)}
-                          className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                            evolutionMode === opt.id
-                              ? "bg-card text-navy shadow-xs"
-                              : "text-muted-foreground hover:text-navy"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="h-64 w-full min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={summary.evolution} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
-                          <defs>
-                            <linearGradient id="fisfinPrimaryFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#123fc4" stopOpacity={0.2} />
-                              <stop offset="95%" stopColor="#123fc4" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="fisfinSuccessFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#16a765" stopOpacity={0.18} />
-                              <stop offset="95%" stopColor="#16a765" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="fisfinIndigoFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#3023c8" stopOpacity={0.15} />
-                              <stop offset="95%" stopColor="#3023c8" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                          <XAxis dataKey="label" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis
-                            tickFormatter={formatCompactCurrency}
-                            tick={{ fill: "#657796", fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={64}
-                          />
-                          <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="2 2" />
-                          <Tooltip
-                            formatter={(val: number, name: string) => [
-                              formatDashboardMetric(val, "FCFA", currencyLabel),
-                              name,
-                            ]}
-                            contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
-                          />
-                          {evolutionMode === "ca_tresorerie" && (
-                            <>
-                              <Area
-                                type="monotone"
-                                dataKey="revenue"
-                                name="Chiffre d'affaires"
-                                stroke="#123fc4"
-                                strokeWidth={2}
-                                fill="url(#fisfinPrimaryFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="netCash"
-                                name="Trésorerie nette"
-                                stroke="#16a765"
-                                strokeWidth={2}
-                                fill="url(#fisfinSuccessFill)"
-                                connectNulls={false}
-                              />
-                            </>
-                          )}
-                          {evolutionMode === "ebe_resultat" && (
-                            <>
-                              <Area
-                                type="monotone"
-                                dataKey="ebitda"
-                                name="EBE"
-                                stroke="#123fc4"
-                                strokeWidth={2}
-                                fill="url(#fisfinPrimaryFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="netIncome"
-                                name="Résultat net"
-                                stroke="#16a765"
-                                strokeWidth={2}
-                                fill="url(#fisfinSuccessFill)"
-                                connectNulls={false}
-                              />
-                            </>
-                          )}
-                          {evolutionMode === "equilibre" && (
-                            <>
-                              <Area
-                                type="monotone"
-                                dataKey="frng"
-                                name="FRNG"
-                                stroke="#123fc4"
-                                strokeWidth={2}
-                                fill="url(#fisfinPrimaryFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="bfr"
-                                name="BFR global"
-                                stroke="#3023c8"
-                                strokeWidth={2}
-                                fill="url(#fisfinIndigoFill)"
-                                connectNulls={false}
-                              />
-                              <Area
-                                type="monotone"
-                                dataKey="netCash"
-                                name="Trésorerie nette"
-                                stroke="#16a765"
-                                strokeWidth={2}
-                                fill="url(#fisfinSuccessFill)"
-                                connectNulls={false}
-                              />
-                            </>
-                          )}
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      Les flux de résultat représentent les mouvements du mois validé. Les soldes de bilan (FRNG, BFR, trésorerie) correspondent à la position de clôture de chaque mois.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex h-64 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/25 px-6 text-center">
-                    <LineChartIcon className="h-8 w-8 text-primary/70" />
-                    <p className="mt-3 text-sm font-semibold text-navy">Courbe d’évolution en attente</p>
-                    <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">
-                      Une seule période validée est disponible pour cet exercice. Importez et validez une deuxième période mensuelle pour visualiser la tendance réelle.
-                    </p>
-                    {summary.incompatibleHistoryCount > 0 && (
-                      <p className="mt-2 text-[11px] text-warning">
-                        {summary.incompatibleHistoryCount} période(s) antérieure(s) utilisent une version antérieure du moteur.
-                      </p>
-                    )}
-                    <Button asChild size="sm" variant="outline" className="mt-4">
-                      <Link to="/imports">Importer une nouvelle période</Link>
-                    </Button>
-                  </div>
-                )}
-              </Panel>
-
-              <Panel
-                title="Soldes intermédiaires de gestion (SIG)"
-                icon={<BarChart3 className="h-[18px] w-[18px]" />}
-                action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">{currencyLabel}</span>}
-              >
-                {summary.sigBars.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-muted-foreground">
-                    Les soldes intermédiaires de gestion ne sont pas calculables sur cette période.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      Chaque barre présente un solde distinct du compte de résultat. Les soldes ne sont pas additionnés entre eux.
-                    </p>
-                    <div className="h-64 w-full min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={summary.sigBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                          <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis
-                            tickFormatter={formatCompactCurrency}
-                            tick={{ fill: "#657796", fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={64}
-                          />
-                          <ReferenceLine y={0} stroke="#94a3b8" strokeWidth={1} />
-                          <Tooltip
-                            formatter={(val: number) => [formatDashboardMetric(val, "FCFA", currencyLabel), "Solde"]}
-                            contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
-                          />
-                          <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
-                            {summary.sigBars.map((entry) => (
-                              <Cell
-                                key={entry.key}
-                                fill={
-                                  entry.value < 0
-                                    ? "#d64545"
-                                    : entry.key === "V310"
-                                      ? "#102746"
-                                      : entry.key === "V342"
-                                        ? "#16a765"
-                                        : entry.key === "V323"
-                                          ? "#123fc4"
-                                          : "#3023c8"
-                                }
-                              />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 pt-3 sm:grid-cols-5">
-                      {summary.sigBars.map((bar) => (
-                        <div key={bar.key} className="min-w-0">
-                          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{bar.name}</p>
-                          <p
-                            className={`mt-0.5 text-xs font-semibold tabular-nums ${
-                              bar.value < 0 ? "text-destructive" : "text-navy"
-                            }`}
-                          >
-                            {formatCompactCurrency(bar.value)}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </Panel>
-            </div>
-          )}
-
-          {/* Row 2: Equilibrium + Liquidity & Cash Conversion Cycle & Controls */}
-          {readySnapshot && (
-            <div className="grid gap-5 xl:grid-cols-2">
-              <Panel
-                title="Équilibre fonctionnel (FRNG, BFR, Trésorerie)"
-                icon={<Landmark className="h-[18px] w-[18px]" />}
-                action={<span className="shrink-0 text-[11px] font-medium text-muted-foreground">{currencyLabel}</span>}
-              >
-                {summary.equilibriumBars.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    Les composantes de l’équilibre fonctionnel ne sont pas calculables sur cette période.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="h-60 w-full min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={summary.equilibriumBars} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" vertical={false} />
-                          <XAxis dataKey="name" tick={{ fill: "#52647f", fontSize: 12 }} axisLine={false} tickLine={false} />
-                          <YAxis
-                            tickFormatter={formatCompactCurrency}
-                            tick={{ fill: "#657796", fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={64}
-                          />
-                          <ReferenceLine y={0} stroke="#94a3b8" strokeWidth={1} />
-                          <Tooltip
-                            formatter={(val: number) => [formatDashboardMetric(val, "FCFA", currencyLabel), "Montant"]}
-                            contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
-                          />
-                          <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={72}>
-                            {summary.equilibriumBars.map((entry) => (
-                              <Cell
-                                key={entry.name}
-                                fill={
-                                  entry.name === "Trésorerie nette"
-                                    ? entry.value >= 0
-                                      ? "#16a765"
-                                      : "#d64545"
-                                    : entry.name === "FRNG"
-                                      ? "#123fc4"
-                                      : "#3023c8"
-                                }
-                              />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      {summary.equilibriumBars.some((item) => item.name === "FRNG")
-                        ? "Règle d’équilibre SYSCOHADA : Trésorerie nette = FRNG − BFR global. Une trésorerie négative traduit un besoin de financement à court terme."
-                        : "Le FRNG sera présenté lorsque le résultat cumulé de l’exercice pourra être reconstitué à partir des données comptables."}
-                    </p>
-                  </div>
-                )}
-              </Panel>
-
-              <Panel title="Liquidité, cycle et contrôles" icon={<ShieldCheck className="h-[18px] w-[18px]" />}>
-                <div className="space-y-5">
-                  {summary.liquidityBars.length > 0 ? (
-                    <div className="space-y-2">
-                      <p className="text-xs font-semibold text-navy">Ratios de liquidité (seuil indicatif : 1,00 x)</p>
-                      <div className="h-36 w-full min-w-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={summary.liquidityBars}
-                            layout="vertical"
-                            margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e5ebf3" horizontal={false} />
-                            <XAxis type="number" tick={{ fill: "#657796", fontSize: 11 }} axisLine={false} tickLine={false} />
-                            <YAxis
-                              type="category"
-                              dataKey="name"
-                              width={74}
-                              tick={{ fill: "#52647f", fontSize: 12 }}
-                              axisLine={false}
-                              tickLine={false}
-                            />
-                            <ReferenceLine x={1} stroke="#e99a26" strokeDasharray="4 4" />
-                            <Tooltip
-                              formatter={(val: number) => [
-                                `${val.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} x`,
-                                "Ratio",
-                              ]}
-                              contentStyle={{ borderRadius: "10px", border: "1px solid #e1e8f2", fontSize: "12px" }}
-                            />
-                            <Bar dataKey="value" fill="#123fc4" radius={[0, 6, 6, 0]} maxBarSize={20} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Les ratios de liquidité ne sont pas calculables sur cette balance.
-                    </p>
-                  )}
-
-                  {summary.cycleBars.length > 0 && (
-                    <div className="border-t border-border/60 pt-4">
-                      <div className="mb-2.5 flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-primary" />
-                        <p className="text-xs font-semibold text-navy">Cycle de conversion de trésorerie (en jours)</p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {summary.cycleBars.map((item) => (
-                          <div key={item.key} className="min-w-0">
-                            <p className="text-[11px] text-muted-foreground">{item.name}</p>
-                            <p
-                              className={`mt-0.5 text-sm font-bold tabular-nums ${
-                                item.kind === "fournisseurs"
-                                  ? "text-success"
-                                  : item.kind === "net"
-                                    ? item.days > 60
-                                      ? "text-warning"
-                                      : "text-navy"
-                                    : "text-navy"
-                              }`}
-                            >
-                              {item.kind === "fournisseurs"
-                                ? item.days >= 0
-                                  ? `−${item.days.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`
-                                  : `+${Math.abs(item.days).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`
-                                : item.days.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}{" "}
-                              j
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-3 gap-3 border-t border-border/60 pt-4">
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold tabular-nums text-success">{summary.controlsSummary.ok}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">Contrôles conformes</p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold tabular-nums text-destructive">{summary.controlsSummary.ecart}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">Écarts détectés</p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold tabular-nums text-navy">{summary.controlsSummary.nonCalculable}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground">Indisponibles</p>
-                    </div>
-                  </div>
-                </div>
-              </Panel>
-            </div>
-          )}
-
-          {/* Row 4: Alerts, Risks & Financial Diagnostics */}
-          {readySnapshot && (
-            <Panel
-              title="Alertes, risques et diagnostics financiers"
-              icon={<ShieldAlert className="h-[18px] w-[18px]" />}
-              action={
-                <Link to="/analyse-financiere" className="shrink-0 text-xs font-semibold text-primary hover:underline">
-                  Rapport détaillé
-                </Link>
-              }
-            >
-              {summary.signals.length === 0 ? (
-                <div className="flex items-start gap-3 py-2">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-navy">Aucun signal critique détecté</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{summary.comparisonSummary}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtrer par sévérité">
-                    {(
-                      [
-                        { id: "tous", label: `Tous (${summary.signalCounts.total})` },
-                        { id: "critique", label: `Critiques (${summary.signalCounts.critique})` },
-                        { id: "attention", label: `À surveiller (${summary.signalCounts.attention})` },
-                        { id: "info", label: `Information (${summary.signalCounts.info})` },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={signalTab === opt.id}
-                        onClick={() => {
-                          setSignalTab(opt.id);
-                          setShowAllSignals(false);
-                        }}
-                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                          signalTab === opt.id
-                            ? "border-primary/40 bg-accent text-primary"
-                            : "border-border/80 bg-background text-muted-foreground hover:text-navy"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {filteredSignals.length === 0 ? (
-                    <p className="py-4 text-xs text-muted-foreground">Aucun signal pour ce niveau de sévérité.</p>
-                  ) : (
-                    <ul className="divide-y divide-border/70">
-                      {visibleSignals.map((item) => (
-                        <li key={`${item.kind}-${item.id}`} className="py-3.5 first:pt-1 last:pb-1">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                {item.kind === "diagnostic" ? "Diagnostic" : "Alerte"}
-                              </p>
-                              <p className="mt-0.5 text-sm font-semibold text-navy">{item.name}</p>
-                            </div>
-                            <span
-                              className={`shrink-0 text-[11px] font-semibold uppercase tracking-wide ${severityTextClass(item.severity)}`}
-                            >
-                              {severityLabel(item.severity)}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{item.message}</p>
-                          {item.recommendation && (
-                            <p className="mt-1.5 text-xs leading-5 text-navy/85">
-                              <span className="font-semibold">Action recommandée :</span> {item.recommendation}
-                            </p>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {filteredSignals.length > 8 && (
-                    <div className="pt-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowAllSignals((prev) => !prev)}
-                      >
-                        {showAllSignals
-                          ? "Réduire la liste"
-                          : `Afficher les ${filteredSignals.length - 8} autre(s) signal(aux)`}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </Panel>
-          )}
-        </>
-      )}
-
-      {/* Row 5: Imports tracking & Recent activity */}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,.85fr)]">
-        <Panel title="Suivi des imports comptables" icon={<Upload className="h-[18px] w-[18px]" />}>
-          {ws.activeFiscalYear ? (
-            <div className="space-y-4">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="max-w-xl">
-                  <p className="text-sm font-semibold text-navy">Alimentez votre suivi financier</p>
-                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                    Importez la balance mensuelle. FISFIN contrôle les équilibres, applique le référentiel SYSCOHADA et actualise automatiquement ce tableau de bord après validation.
-                  </p>
-                </div>
-                <Button asChild variant="brand" className="shrink-0">
-                  <Link to="/imports">
-                    Accéder aux imports <ArrowUpRight className="ml-1 h-4 w-4" />
-                  </Link>
-                </Button>
-              </div>
-              {summary.pendingCount > 0 && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-navy">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                  <p>
-                    <strong>{summary.pendingCount} import(s) en attente</strong> ({summary.pendingDraftCount} brouillon(s), {summary.pendingAnalysisCount} analysé(s)). Finalisez leur validation pour les intégrer au pilotage.
-                  </p>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-4 sm:grid-cols-3">
-                <div>
-                  <p className="text-[11px] text-muted-foreground">Total suivis</p>
-                  <p className="mt-0.5 text-lg font-bold tabular-nums text-navy">{summary.totalImports}</p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-muted-foreground">Validées</p>
-                  <p className="mt-0.5 text-lg font-bold tabular-nums text-success">{summary.validatedCount}</p>
-                </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <p className="text-[11px] text-muted-foreground">En attente</p>
-                  <p className="mt-0.5 text-lg font-bold tabular-nums text-primary">{summary.pendingCount}</p>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-sm leading-6 text-muted-foreground">
-                Définissez un exercice comptable pour cette entreprise avant d’enregistrer une balance mensuelle.
-              </p>
-              <Button asChild variant="brand">
-                <Link to="/exercices">
-                  <CalendarRange className="mr-2 h-4 w-4" />
-                  Créer un exercice
-                </Link>
-              </Button>
-            </div>
-          )}
-        </Panel>
-        <Panel title="Activité récente" icon={<History className="h-[18px] w-[18px]" />}>
-          <ActivityList companyId={ws.activeCompany.id} limit={6} />
-        </Panel>
-      </div>
-
-      {/* Quick links */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link
-          data-scroll-reveal
-          to="/analyse-financiere"
-          className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-            <LineChartIcon className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-navy">Analyse financière</span>
-            <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-              Consultez les indicateurs complets, l’historique, les exports Excel et la version imprimable PDF.
-            </span>
-          </span>
-          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-        </Link>
-        <Link
-          to="/exercices"
-          className="group flex min-w-0 items-start gap-4 rounded-xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/35"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-            <CalendarRange className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-navy">Exercices et clôtures</span>
-            <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-              Gérez vos exercices ouverts, clôturez les périodes arrêtées et tracez toute réouverture justifiée.
-            </span>
-          </span>
-          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-        </Link>
-      </div>
-    </div>
-  );
+function Brand() {
+  return <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>;
 }

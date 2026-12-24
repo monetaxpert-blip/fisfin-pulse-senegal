@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { processBalanceImport } from "@/lib/accounting/balance-import.functions";
@@ -76,6 +76,7 @@ function guessMapping(headers: string[]): BalanceColumnMapping {
 
 function BalanceImportPage() {
   const ws = useWorkspace();
+  const navigate = useNavigate();
   const [fileName, setFileName] = useState("");
   const [fileType, setFileType] = useState<"xlsx" | "csv">("xlsx");
   const [fileBuffer, setFileBuffer] = useState<ArrayBuffer | null>(null);
@@ -440,6 +441,10 @@ function BalanceImportPage() {
       setPersistedIssues(processed.issues);
       setHistoryReload((value) => value + 1);
       toast.success(`Balance enregistrée et relue côté serveur : ${processed.summary.includedLines} ligne(s) incluses, ${processed.summary.blockingIssues} anomalie(s) bloquante(s).`);
+      if (processed.status === "analyse" && processed.summary.blockingIssues === 0) {
+        toast.success("Votre tableau de bord est prêt avec la prévisualisation de cette analyse.");
+        await navigate({ to: "/tableau-de-bord" });
+      }
     } catch (error) {
       const message = (error as Error).message || "L'enregistrement sécurisé a échoué. Vous pouvez réessayer sans retéléverser le fichier.";
       setPersistError(message);

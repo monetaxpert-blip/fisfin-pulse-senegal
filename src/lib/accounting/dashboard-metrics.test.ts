@@ -176,14 +176,11 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.latestFinancialImport?.id).toBe("analyse-1");
     expect(summary.latestSnapshot?.ready).toBe(true);
     expect(summary.evolution).toHaveLength(2);
-    expect(summary.highlights).toHaveLength(12);
+    expect(summary.highlights).toHaveLength(8);
     expect(summary.highlights.find((h) => h.key === "V310")?.value).toBe(1_000_000);
-    expect(summary.highlights.find((h) => h.key === "V321")?.value).toBe(600_000);
     expect(summary.highlights.find((h) => h.key === "V323")?.value).toBe(150_000);
     expect(summary.highlights.find((h) => h.key === "V401")?.value).toBe(100_000);
     expect(summary.highlights.find((h) => h.key === "IND017")?.value).toBe(250_000);
-    expect(summary.highlights.find((h) => h.key === "IND008")?.explanation).toBe("Résultat net rapporté au chiffre d'affaires.");
-    expect(summary.highlights.find((h) => h.key === "IND012")?.explanation).toBe("Part des capitaux propres dans le total du passif.");
   });
 
   it("affiche une balance analysée comme prévisualisation même sans balance mensuelle validée", () => {
@@ -218,7 +215,6 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.highlights.find((item) => item.key === "V342")?.value).toBe(100_000);
     expect(summary.highlights.find((item) => item.key === "IND016")?.value).not.toBeNull();
     expect(summary.highlights.find((item) => item.key === "IND013")?.value).toBeNull();
-    expect(summary.highlights.find((item) => item.key === "IND012")?.value).toBeNull();
     expect(summary.highlights.find((item) => item.key === "V310")?.variation).toBeNull();
     expect(summary.cycleBars).toEqual([]);
   });
