@@ -79,12 +79,12 @@ function ShellInner() {
   }
   return (
     <div className="fisfin-app flex min-h-screen w-full bg-[#F4F6F9]">
-      <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[240px] shrink-0 lg:block"><SidebarContentBlock /></aside>
-      <Sheet open={open} onOpenChange={setOpen}>
+      {!isDashboard && <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[240px] shrink-0 lg:block"><SidebarContentBlock /></aside>}
+      {!isDashboard && <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="fisfin-mobile-sheet border-0 p-0" aria-describedby={undefined}>
           <SheetTitle className="sr-only">Navigation</SheetTitle><SidebarContentBlock onNavigate={() => setOpen(false)} />
         </SheetContent>
-      </Sheet>
+      </Sheet>}
       <div className="flex min-w-0 flex-1 flex-col">
         {!isDashboard && <header className="fisfin-topbar sticky top-0 z-20 flex min-h-[76px] items-center gap-3 border-b bg-white px-3 sm:px-5 md:px-8">
           <Button variant="ghost" size="icon" className="fisfin-menu-trigger shrink-0 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>
