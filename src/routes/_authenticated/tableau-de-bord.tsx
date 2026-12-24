@@ -60,7 +60,7 @@ function Trend({ value, inverse = false }: { value: number | null; inverse?: boo
   </span>;
 }
 function NavLink({ to, label, icon: Icon, active = false, onClick }: {
-  to: "/tableau-de-bord" | "/analyse-financiere" | "/imports" | "/profil";
+  to: "/tableau-de-bord" | "/analyse-financiere" | "/imports" | "/rapports" | "/profil";
   label: string; icon: typeof Activity; active?: boolean; onClick?: () => void;
 }) {
   return <Link to={to} onClick={onClick} className={`flex h-[36px] items-center gap-3 rounded-[9px] px-3 text-[12px] transition-colors ${active ? "bg-white text-[#102B5A] font-bold shadow-sm" : "text-[#B9C7E0] hover:bg-white/10 hover:text-white"}`}>
@@ -198,7 +198,7 @@ function Dashboard() {
           <nav className="mt-8 flex-1 space-y-2">
             <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} onClick={() => setMobileMenuOpen(false)} />
-            <NavLink to="/imports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/rapports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/profil" label="Paramètres" icon={Settings} onClick={() => setMobileMenuOpen(false)} />
           </nav>
         </div>
@@ -209,7 +209,7 @@ function Dashboard() {
       <nav className="mt-[31px] space-y-[7px]">
         <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active />
         <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} />
-        <NavLink to="/imports" label="Rapports" icon={Folder} />
+        <NavLink to="/rapports" label="Rapports" icon={Folder} />
         <NavLink to="/profil" label="Paramètres" icon={Settings} />
       </nav>
       <div className="mt-auto rounded-[12px] border border-[#34558A] bg-[#102B60] px-[12px] py-[13px]">
@@ -352,5 +352,5 @@ function Dashboard() {
 }
 
 function Brand() {
-  return <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>;
+  return <Link to="/" aria-label="Retour à l’accueil FISFIN" title="Accueil FISFIN" className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9BD5]"><Logo className="h-[104px] w-[112px] object-contain" /></Link>;
 }
