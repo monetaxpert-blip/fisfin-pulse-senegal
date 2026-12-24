@@ -174,9 +174,9 @@ function FinancialAnalysisPage() {
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
-  async function exportFinancialWorkbook() {
+  function exportFinancialPdf() {
     if (!analysis || !ws.activeCompany) return;
-    const XLSX = await import("xlsx");
+    window.print(); return; /* PDF via browser print dialog */ const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
     const generatedAt = new Date().toLocaleString("fr-FR");
     const safeRows = (rows: unknown[][]) => rows.map((row) => row.map(sanitizeSpreadsheetCell));
@@ -638,7 +638,7 @@ function FinancialAnalysisPage() {
           <p className="mt-1 text-xs text-muted-foreground">Source : {analysis.importName} · Version {analysis.version}</p>
         </div>
         <div className="print-hidden flex shrink-0 flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={exportFinancialWorkbook}><Download className="mr-2 h-4 w-4" />Exporter Excel</Button>
+          <Button type="button" variant="outline" onClick={exportFinancialPdf}><Download className="mr-2 h-4 w-4" />Exporter en PDF</Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
         </div>
       </section>
