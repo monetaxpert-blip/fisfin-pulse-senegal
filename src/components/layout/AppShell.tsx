@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { LayoutDashboard, ChartNoAxesCombined, FileText, Upload, Settings, LogOut, Menu, CircleHelp } from "lucide-react";
+import { LayoutDashboard, ChartNoAxesCombined, FileText, Upload, Settings, LogOut, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
