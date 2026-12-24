@@ -613,7 +613,7 @@ function FinancialAnalysisPage() {
 
   return (
     <main className="fisfin-analysis">
-      <style>{String.raw\`
+      <style>{String.raw`
         .fisfin-analysis{display:flex;flex-direction:column;gap:18px;width:100%;max-width:none;padding:2px 0 28px;color:#172b4d;background:#f5f7fa;font-family:inherit}
         .fisfin-analysis *{box-sizing:border-box}
         .fa-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:4px 2px 14px;border-bottom:1px solid #dce3ec}
@@ -702,7 +702,7 @@ function FinancialAnalysisPage() {
         @media(max-width:480px){.fisfin-analysis{gap:12px}.fa-page-title{font-size:21px}.fa-period-cell{padding:10px}.fa-kpi-group{padding:11px 9px}.fa-kpi-grid{gap:7px}.fa-kpi-card{min-height:116px;padding:9px}.fa-kpi-card-value{font-size:15px}.fa-section-head{align-items:flex-start;flex-direction:column}.fa-section-head>span{text-align:left}.fa-chart-area{height:205px}.fa-balance-grid{grid-template-columns:1fr;padding:10px}.fa-diagnostic-row{grid-template-columns:20px minmax(0,1fr);gap:7px}.fa-diagnostic-row p{grid-column:2}.fa-reliability-cell{padding:9px}.fa-reliability-cell strong{font-size:13px}}
         @media(prefers-reduced-motion:reduce){.fisfin-analysis *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
         @media print{.fisfin-analysis{background:#fff!important;gap:9px;padding:0}.fa-page-actions{display:none!important}.fa-page-head{padding-bottom:8px}.fa-section,.fa-period-strip{break-inside:avoid;box-shadow:none}.fa-analysis-columns{grid-template-columns:1.3fr 1fr}.fa-chart-area{height:175px}.fa-kpi-card{min-height:95px}}
-      \`}</style>
+      `}</style>
 
       <header className="fa-page-head">
         <div>
