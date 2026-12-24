@@ -332,5 +332,5 @@ function Dashboard() {
 }
 
 function Brand() {
-  return <div className="flex h-[58px] items-center px-[2px]"><Logo className="h-[54px] w-auto max-w-[176px] object-contain object-left brightness-0 invert" /></div>;
+  return <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>;
 }
