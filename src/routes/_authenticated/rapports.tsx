@@ -31,6 +31,8 @@ interface ReportImport {
   period_start: string;
   period_end: string;
   validated_at: string | null;
+  status: "valide" | "analyse";
+  is_reference: boolean;
   summary: Record<string, unknown> | null;
 }
 
@@ -90,12 +92,11 @@ function FinancialReportsPage() {
       }
       const { data, error: queryError } = await supabase
         .from("balance_imports")
-        .select("id, file_name, version, period_start, period_end, validated_at, summary")
+        .select("id, file_name, version, period_start, period_end, validated_at, status, is_reference, summary")
         .eq("company_id", ws.activeCompany.id)
         .eq("balance_type", "mensuelle")
         .eq("amount_basis", "periodique")
-        .eq("status", "valide")
-        .eq("is_reference", true)
+        .in("status", ["valide", "analyse"])
         .gte("period_start", ws.activeFiscalYear.start_date)
         .lte("period_end", ws.activeFiscalYear.end_date)
         .order("period_end", { ascending: false })
@@ -106,7 +107,10 @@ function FinancialReportsPage() {
         setLoading(false);
         return;
       }
-      const rows = (data ?? []) as unknown as ReportImport[];
+      // Les versions en analyse sont proposées uniquement comme prévisualisations.
+      const rows = ((data ?? []) as unknown as ReportImport[])
+        .filter((item) => item.status === "analyse" || item.is_reference)
+        .sort((a, b) => b.period_end.localeCompare(a.period_end));
       setImports(rows);
       setSelectedId(rows[0]?.id ?? "");
       setLoading(false);
@@ -145,9 +149,9 @@ function FinancialReportsPage() {
         <div className="min-w-0 flex-1">
           <label htmlFor="report-period" className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy"><CalendarDays className="h-4 w-4" />Période du rapport</label>
           <select id="report-period" value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:max-w-xl" disabled={imports.length === 0}>
-            {imports.map((item) => <option key={item.id} value={item.id}>{dateLabel(item.period_start)} au {dateLabel(item.period_end)} · {item.file_name} · V{item.version}</option>)}
+            {imports.map((item) => <option key={item.id} value={item.id}>{dateLabel(item.period_start)} au {dateLabel(item.period_end)} · {item.file_name} · V{item.version}{item.status === "analyse" ? " · Prévisualisation" : ""}</option>)}
           </select>
-          <p className="mt-2 text-xs text-muted-foreground">Seules les balances mensuelles de référence validées sont proposées.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Les versions validées sont officielles. Les balances au statut « analyse » sont affichées uniquement comme prévisualisations non définitives.</p>
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
@@ -161,8 +165,8 @@ function FinancialReportsPage() {
         <Panel>
           <div className="mx-auto max-w-xl py-8 text-center">
             <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
-            <h2 className="mt-4 text-lg font-semibold text-navy">Aucune balance validée pour cet exercice</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">Pour produire un rapport fiable, importez une balance mensuelle, contrôlez-la puis validez-la. Les rapports ne sont jamais générés à partir de chiffres fictifs ou d’une balance non validée.</p>
+            <h2 className="mt-4 text-lg font-semibold text-navy">Aucune balance mensuelle disponible</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">Aucune balance mensuelle n’a été trouvée pour cet exercice. Importez une balance, contrôlez-la puis validez-la. Une balance au statut « analyse » apparaîtra ici comme prévisualisation, sans être présentée comme une référence officielle.</p>
             <Button asChild variant="brand" className="mt-5"><Link to="/imports"><Upload className="mr-2 h-4 w-4" />Importer une balance</Link></Button>
           </div>
         </Panel>
