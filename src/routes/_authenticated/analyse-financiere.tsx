@@ -549,7 +549,12 @@ function FinancialAnalysisPage() {
         setLoading(false);
       }
     }
-    void loadAnalysis();
+    void loadAnalysis().catch((analysisError: unknown) => {
+      if (!active) return;
+      const message = analysisError instanceof Error ? analysisError.message : "Une erreur inattendue a interrompu le calcul financier.";
+      setError(message);
+      setLoading(false);
+    });
     return () => { active = false; };
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id, reload]);
 
