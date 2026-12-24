@@ -589,6 +589,14 @@ function FinancialAnalysisPage() {
     { id: "IND018", label: "Liquidité générale", description: "Capacité à couvrir les dettes à court terme avec les actifs circulants." },
   ] as const;
 
+  const indicatorGroups: Array<{ title: string; description: string; ids: IndicatorId[] }> = [
+    { title: "Croissance", description: "Évolution de l’activité par rapport à une période comparable.", ids: ["IND001", "IND002"] },
+    { title: "Rentabilité et marges", description: "Création de valeur, rentabilité opérationnelle et résultat.", ids: ["IND003", "IND004", "IND005", "IND006", "IND007", "IND008", "IND009", "IND010", "IND011", "IND030"] },
+    { title: "Structure et liquidité", description: "Financement durable, endettement et capacité à honorer les échéances.", ids: ["IND012", "IND013", "IND014", "IND015", "IND016", "IND017", "IND018", "IND019", "IND020", "IND021", "IND022"] },
+    { title: "Cycle d’exploitation", description: "Stocks, créances clients, dettes fournisseurs et conversion en trésorerie.", ids: ["IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029"] },
+  ];
+  const validatedHistory = analysis.history.filter((point) => point.status === "valide").slice(-6).reverse();
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -674,6 +682,49 @@ function FinancialAnalysisPage() {
           })}
         </div>
       </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-base font-semibold text-navy">Indicateurs détaillés</h2>
+          <p className="text-sm text-muted-foreground">Les 30 indicateurs du moteur FISFIN, regroupés par thème. Ouvrez un groupe pour consulter les valeurs, leur statut et leur explication.</p>
+        </div>
+        <div className="space-y-2">
+          {indicatorGroups.map((group, groupIndex) => {
+            const availableCount = group.ids.filter((id) => analysis.indicators[id]?.status === "calcule").length;
+            return (
+              <details key={group.title} className="rounded-xl border bg-card">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 p-4">
+                  <div><p className="text-sm font-semibold text-navy">{group.title}</p><p className="mt-1 text-xs text-muted-foreground">{group.description}</p></div>
+                  <span className="text-xs text-muted-foreground">{availableCount}/{group.ids.length} calculés</span>
+                </summary>
+                <div className="overflow-x-auto border-t">
+                  <table className="w-full min-w-[620px] text-left text-sm">
+                    <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Indicateur</th><th className="px-4 py-3 font-medium">Valeur</th><th className="px-4 py-3 font-medium">Statut</th><th className="px-4 py-3 font-medium">Lecture</th></tr></thead>
+                    <tbody>
+                      {group.ids.map((id) => {
+                        const item = analysis.indicators[id];
+                        return <tr key={id} className="border-t border-border/60 align-top"><td className="px-4 py-3 font-medium text-navy">{getFinancialIndicatorName(id)}</td><td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{formatFinancialValue(item?.value ?? null, item?.unit ?? "FCFA", currencyLabel)}</td><td className="px-4 py-3 text-xs text-muted-foreground">{statusLabel(item?.status ?? "non_calculable")}</td><td className="max-w-sm px-4 py-3 text-xs leading-5 text-muted-foreground">{item?.explanation ?? "Donnée indisponible."}</td></tr>;
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </section>
+
+      {validatedHistory.length > 1 && (
+        <section className="space-y-3">
+          <div><h2 className="text-base font-semibold text-navy">Évolution des dernières périodes validées</h2><p className="text-sm text-muted-foreground">Comparaison des six dernières balances mensuelles disponibles dans l’exercice.</p></div>
+          <div className="overflow-x-auto rounded-xl border bg-card">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Période</th><th className="px-4 py-3 font-medium">Chiffre d’affaires</th><th className="px-4 py-3 font-medium">Résultat net</th><th className="px-4 py-3 font-medium">FRNG</th><th className="px-4 py-3 font-medium">BFR</th><th className="px-4 py-3 font-medium">Trésorerie nette</th></tr></thead>
+              <tbody>{validatedHistory.map((point) => <tr key={point.periodEnd} className="border-t border-border/60"><td className="whitespace-nowrap px-4 py-3 font-medium">{formatDate(point.periodEnd)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.variables.V310 ?? null, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.variables.V342 ?? null, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.indicators.IND013.value, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.indicators.IND016.value, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.indicators.IND017.value, "FCFA", currencyLabel)}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section className="rounded-xl border bg-card p-4 sm:p-5">
         <div>
