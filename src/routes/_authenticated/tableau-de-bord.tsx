@@ -9,6 +9,8 @@ import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
 import { buildDashboardSummary, type DashboardImportRow } from "@/lib/accounting/dashboard-metrics";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Logo } from "@/components/brand/Logo";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated/tableau-de-bord")({
@@ -76,6 +78,7 @@ function Dashboard() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [periodRange, setPeriodRange] = useState("6");
 
   useEffect(() => {
     let active = true;
@@ -103,7 +106,8 @@ function Dashboard() {
       if (active) { setImports(all); setLoading(false); }
     }
     void load();
-    return () => { active = false; };
+    const channel = supabase.channel(`dashboard-balance-${companyId}`).on("postgres_changes", { event: "*", schema: "public", table: "balance_imports", filter: `company_id=eq.${companyId}` }, () => { void load(); }).subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
   const summary = useMemo(() => buildDashboardSummary(imports), [imports]);
@@ -121,7 +125,7 @@ function Dashboard() {
   const periodText = shortMonth(period);
   const company = ws.activeCompany?.name ?? "Entreprise";
   const profileName = ws.profile?.full_name || ws.user.email?.split("@")[0] || "Administrateur";
-  const points = summary.evolution.slice(-6);
+  const points = summary.evolution.slice(-Number(periodRange));
   const previous = points.length > 1 ? points[points.length - 2] : null;
   const revenueTrend = change(revenue, previous?.revenue ?? null);
   const netTrend = change(net, previous?.netIncome ?? null);
@@ -158,6 +162,7 @@ function Dashboard() {
   const chartValues = points.map(p => p.revenue);
   const chartMax = Math.max(0, ...chartValues.filter((v): v is number => v !== null)) * 1.12;
   const initials = profileName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+  const visibleCards = cards.filter(card => !search.trim() || `${card.label} ${card.sub}`.toLocaleLowerCase("fr-FR").includes(search.trim().toLocaleLowerCase("fr-FR")));
 
   if (ws.loading) return <div className="p-8 text-sm text-[#718096]">Préparation de votre espace financier…</div>;
   if (!ws.activeCompany) return <div className="p-8"><h1 className="text-2xl font-bold text-[#102B5A]">Bienvenue dans FISFIN</h1><p className="mt-2 text-sm text-[#718096]">Sélectionnez une entreprise pour consulter son tableau de bord.</p><Button asChild className="mt-4"><Link to="/imports">Importer une balance</Link></Button></div>;
@@ -184,10 +189,7 @@ function Dashboard() {
       <Brand />
       <nav className="mt-[31px] space-y-[7px]">
         <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active />
-        <NavLink to="/analyse-financiere" label="Comptabilité" icon={BriefcaseBusiness} />
         <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} />
-        <NavLink to="/analyse-financiere" label="Trésorerie" icon={Wallet} />
-        <NavLink to="/analyse-financiere" label="Prévisions" icon={ChartNoAxesColumnIncreasing} />
         <NavLink to="/imports" label="Rapports" icon={Folder} />
         <NavLink to="/profil" label="Paramètres" icon={Settings} />
       </nav>
@@ -247,13 +249,13 @@ function Dashboard() {
 
         {loadError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{loadError}</p>}
         <section aria-label="Indicateurs financiers clés" className="mt-[14px] grid grid-cols-1 gap-[10px] sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map((card, index) => <article key={card.label} className="group relative min-h-[140px] rounded-[11px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[11px] shadow-[0_2px_7px_rgba(22,47,87,.045)]">
+          {visibleCards.map((card, index) => <article key={card.label} className="group relative min-h-[140px] rounded-[11px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[11px] shadow-[0_2px_7px_rgba(22,47,87,.045)]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-[10px]">
                 <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EDF3FC] text-[#174B9B]"><card.icon className="h-[19px] w-[19px]" strokeWidth={2} /></span>
                 <div className="min-w-0"><p className="text-[12px] font-bold text-[#172849]">{card.label}</p><p className="truncate text-[10px] text-[#65748B]">{card.sub}</p></div>
               </div>
-              <span className="text-[16px] leading-none tracking-[2px] text-[#50617C]">···</span>
+              <Link to="/analyse-financiere" aria-label="Voir le détail de l’indicateur" className="rounded p-1 text-[#50617C] hover:bg-[#EDF3FC]"><ArrowRight className="h-4 w-4" /></Link>
             </div>
             <p className="mt-[10px] truncate text-[clamp(18px,2vw,27px)] font-bold leading-[1.1] tracking-[-.6px] text-[#0C2048] tabular-nums">{card.value}</p>
             <div className="mt-[9px] flex items-center justify-between gap-2">
@@ -331,11 +333,5 @@ function Dashboard() {
 }
 
 function Brand() {
-  return <div className="flex h-[47px] items-center gap-[8px] px-[4px] text-white">
-    <svg viewBox="0 0 42 42" className="h-[43px] w-[43px] shrink-0" fill="none" aria-hidden="true">
-      <path d="M4 28V19M12 27V11M20 27V5M28 26V1M36 22V8" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M3 32C12 38 27 35 37 26" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-    <div className="leading-none"><p className="text-[26px] font-extrabold tracking-[-1.4px]">FISFIN</p><p className="mt-[4px] text-[6px] tracking-[2.6px] text-[#AFC2E1]">FINANCE PILOTÉE</p></div>
-  </div>;
+  return <div className="flex h-[58px] items-center px-[2px]"><Logo className="h-[54px] w-auto max-w-[176px] object-contain object-left brightness-0 invert" /></div>;
 }
