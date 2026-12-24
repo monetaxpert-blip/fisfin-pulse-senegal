@@ -615,16 +615,27 @@ function FinancialAnalysisPage() {
     <div className="fisfin-analysis space-y-3">
       <style>{String.raw`
         .fisfin-analysis { color:#102746; width:100%; max-width:none; }
-        .fa-top-header { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:4px 2px 9px; }
-        .fa-heading { display:flex; min-width:250px; align-items:center; gap:12px; }
-        .fa-header-actions { display:flex; min-width:0; flex-direction:column; align-items:flex-end; gap:7px; }
-        .fa-meta { display:grid; grid-template-columns:repeat(3,minmax(145px,1fr)); gap:7px; }
-        .fa-meta-card { display:flex; min-width:0; flex-direction:column; gap:3px; border:1px solid #DCE5F0; border-radius:9px; background:#fff; padding:7px 10px; color:#102746; box-shadow:0 1px 3px rgba(16,43,96,.04); }
-        .fa-meta-label { color:#64748b; font-size:9px; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
-        .fa-meta-card strong { overflow-wrap:anywhere; color:#102B60; font-size:11px; line-height:1.25; }
-        .fa-meta-card > span:last-child { color:#64748b; font-size:9px; }
-        .fa-header-buttons { display:flex; align-items:center; justify-content:flex-end; gap:7px; }
-        .fa-status { border-radius:7px; padding:7px 10px; font-size:10px; font-weight:750; }
+        .fa-top-header { position:relative; display:flex; flex-direction:column; gap:18px; overflow:hidden; border:1px solid #183d79; border-radius:18px; padding:20px 22px 16px; color:#fff; background:radial-gradient(ellipse at 92% 0%,rgba(105,158,231,.34),transparent 36%),linear-gradient(118deg,#0c2450 0%,#123b7d 55%,#1b56a2 100%); box-shadow:0 12px 30px rgba(16,43,96,.14); }
+        .fa-top-header:after { content:""; position:absolute; width:260px; height:260px; right:-100px; bottom:-190px; border:1px solid rgba(255,255,255,.12); border-radius:50%; box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025); pointer-events:none; }
+        .fa-heading { position:relative; z-index:1; display:flex; min-width:0; align-items:center; gap:14px; }
+        .fa-heading > div:first-child { width:48px;height:48px;border:1px solid rgba(255,255,255,.24);border-radius:14px;background:rgba(255,255,255,.13)!important;backdrop-filter:blur(8px); }
+        .fa-heading h1 { color:#fff!important;font-size:26px!important;letter-spacing:-.045em; }
+        .fa-heading p { color:rgba(255,255,255,.76)!important;font-size:12px!important; }
+        .fa-header-actions { position:relative;z-index:1;display:flex;min-width:0;flex-direction:column;gap:12px; }
+        .fa-meta { display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:9px; }
+        .fa-meta-card { display:flex;min-width:0;min-height:72px;flex-direction:column;justify-content:center;gap:5px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.09);padding:10px 13px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(8px); }
+        .fa-meta-label { color:rgba(255,255,255,.65);font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase; }
+        .fa-meta-card strong { overflow-wrap:anywhere;color:#fff;font-size:13px;line-height:1.25; }
+        .fa-meta-card > span:last-child { color:rgba(255,255,255,.7);font-size:10px; }
+        .fa-header-buttons { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+        .fa-header-buttons > div { display:flex;align-items:center;gap:8px; }
+        .fa-status { border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 11px;font-size:10px;font-weight:800; }
+        .fa-status-preview { background:#fff0c2;color:#805000; }
+        .fa-status-valid { background:#d8f5e7;color:#126747; }
+        .fa-comparison-banner { display:flex;align-items:center;gap:10px;min-width:0;border-top:1px solid rgba(255,255,255,.16);padding-top:12px;color:rgba(255,255,255,.84);font-size:11px; }
+        .fa-comparison-banner strong { color:#fff;font-weight:800; }
+        .fa-comparison-dot { width:7px;height:7px;flex:none;border-radius:50%;background:#75dfb2;box-shadow:0 0 0 4px rgba(117,223,178,.13); }
+        .fa-comparison-empty .fa-comparison-dot { background:#f4c66a;box-shadow:0 0 0 4px rgba(244,198,106,.13); }
         .fa-status-preview { background:#FFF4D6; color:#8A5A00; }
         .fa-status-valid { background:#E5F5EF; color:#176B4B; }
         .fa-animate-in { opacity:0; animation:fa-enter .55s cubic-bezier(.2,.7,.2,1) forwards; }\n        .fa-kpi { transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease; }\n        .fa-kpi:hover { transform:translateY(-3px); border-color:#b9cce6; box-shadow:0 8px 20px rgba(16,43,96,.09); }\n        @keyframes fa-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }\n        .fa-section { overflow:hidden; border:1px solid #dce6f3; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(16,39,70,.045); }
@@ -679,8 +690,8 @@ function FinancialAnalysisPage() {
         .fa-bottom-grid { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:0; }
         @media(min-width:1200px){.fa-kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.fa-kpi:nth-child(4n){border-right:1px solid #e5ebf4}.fa-kpi:nth-child(8n){border-right:0}}
         @media(max-width:1439px){.fa-profit-content{grid-template-columns:112px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:repeat(3,minmax(0,1fr))}.fa-balance-aside{grid-column:1/-1;margin-top:10px}}
-        @media(max-width:1100px){.fa-top-header{align-items:stretch;flex-direction:column}.fa-header-actions{align-items:stretch}.fa-meta{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}.fa-header-buttons{justify-content:flex-end}.fa-analysis-grid{grid-template-columns:1fr}.fa-bottom-grid{grid-template-columns:1fr}.fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-        @media(max-width:640px){.fa-top-header{padding:4px 0 8px}.fa-meta{grid-template-columns:1fr}.fa-header-buttons{justify-content:space-between;flex-wrap:wrap}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-kpi:nth-child(2n){border-right:0}.fa-activity-content{grid-template-columns:1fr}.fa-insight{min-height:90px}.fa-profit-content{grid-template-columns:96px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:1fr}.fa-balance-item{border-right:0;border-bottom:1px solid #e5ebf4;padding:10px 4px}.fa-balance-aside{grid-column:auto}.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr)}.fa-diagnostic-row p{grid-column:2}.fa-reliability-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell{border-bottom:1px solid #e5ebf4}.fa-bottom-grid{gap:10px}}
+        @media(max-width:1100px){.fa-top-header{align-items:stretch;flex-direction:column}.fa-header-actions{align-items:stretch}.fa-meta{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}.fa-header-buttons{justify-content:space-between}.fa-analysis-grid{grid-template-columns:1fr}.fa-bottom-grid{grid-template-columns:1fr}.fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+        @media(max-width:640px){.fa-top-header{padding:17px 14px;border-radius:14px}.fa-meta{grid-template-columns:1fr}.fa-header-buttons{justify-content:space-between;flex-wrap:wrap}.fa-comparison-banner{align-items:flex-start;flex-wrap:wrap;line-height:1.5}.fa-header-buttons>div{width:100%;justify-content:flex-end}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-kpi:nth-child(2n){border-right:0}.fa-activity-content{grid-template-columns:1fr}.fa-insight{min-height:90px}.fa-profit-content{grid-template-columns:96px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:1fr}.fa-balance-item{border-right:0;border-bottom:1px solid #e5ebf4;padding:10px 4px}.fa-balance-aside{grid-column:auto}.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr)}.fa-diagnostic-row p{grid-column:2}.fa-reliability-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell{border-bottom:1px solid #e5ebf4}.fa-bottom-grid{gap:10px}}
         @media (max-width: 720px) {
           .fa-section-head { align-items:flex-start; flex-direction:column; }
           .fa-section-head > span { text-align:left; }
@@ -723,22 +734,29 @@ function FinancialAnalysisPage() {
       `}</style>
       <header className="fa-top-header">
         <div className="fa-heading">
-          <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[10px] bg-[#102B60] text-white"><BarChart3 className="h-6 w-6"/></div>
+          <div className="grid shrink-0 place-items-center text-white"><BarChart3 className="h-6 w-6"/></div>
           <div className="min-w-0">
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-[-.04em] text-[#102746]">Analyse financière</h1>
-            <p className="mt-0.5 text-[11px] text-[#64748b]">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions</p>
+            <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[.18em] text-blue-100">FISFIN / PILOTAGE FINANCIER</p>
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-[-.04em] text-white">Analyse financière</h1>
+            <p className="mt-1 text-[11px] text-blue-100/80">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions</p>
           </div>
         </div>
         <div className="fa-header-actions">
           <div className="fa-meta">
-            <article className="fa-meta-card"><span className="fa-meta-label">Entreprise</span><strong>{ws.activeCompany.name}</strong><span>Exercice {ws.activeFiscalYear.label}</span></article>
-            <article className="fa-meta-card"><span className="fa-meta-label">Période analysée</span><strong>{formatDate(analysis.periodEnd)}</strong><span>Balance mensuelle</span></article>
-            <article className="fa-meta-card"><span className="fa-meta-label">Mise à jour</span><strong>{updatedAt}</strong><span>{analysis.validatedAt ? "Dernière validation" : "Date de la période analysée"}</span></article>
+            <article className="fa-meta-card"><span className="fa-meta-label">Entreprise · Exercice</span><strong>{ws.activeCompany.name}</strong><span>Exercice {ws.activeFiscalYear.label}</span></article>
+            <article className="fa-meta-card"><span className="fa-meta-label">Période analysée</span><strong>{formatDate(analysis.periodEnd)}</strong><span>Balance mensuelle · {analysis.durationMonths ?? 1} mois</span></article>
+            <article className="fa-meta-card"><span className="fa-meta-label">Dernière mise à jour</span><strong>{updatedAt}</strong><span>{analysis.validatedAt ? "Date de validation" : "Date de la période analysée"}</span></article>
+          </div>
+          <div className={"fa-comparison-banner " + (previousPoint ? "" : "fa-comparison-empty")}>
+            <span className="fa-comparison-dot"/>
+            {previousPoint ? <><span>Comparaison active :</span><strong>{formatDate(previousPoint.periodEnd)}</strong><span>→</span><strong>{formatDate(analysis.periodEnd)}</strong><span className="text-blue-100/70">Évolution calculée sur une période mensuelle comparable.</span></> : <><span>Comparaison en attente</span><strong>Pas encore de période mensuelle comparable.</strong><span className="text-blue-100/70">Importez et analysez le mois précédent pour afficher les évolutions.</span></>}
           </div>
           <div className="fa-header-buttons">
             <span className={analysis.isUnvalidatedPreview ? "fa-status fa-status-preview" : "fa-status fa-status-valid"}>{analysis.isUnvalidatedPreview ? "Prévisualisation" : "Analyse validée"}</span>
-            <Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)} className="print-hidden h-[38px] rounded-lg border-[#D7E0EC] bg-white px-3 text-[11px] font-semibold text-[#102B60] hover:bg-[#F1F4FA]"><RefreshCw className="mr-1.5 h-4 w-4"/>Actualiser</Button>
-            <Button type="button" onClick={exportFinancialPdf} className="print-hidden h-[38px] rounded-lg bg-[#174B9B] px-3 text-[11px] font-bold text-white shadow-sm hover:bg-[#102B60]"><Download className="mr-1.5 h-4 w-4"/>Exporter PDF</Button>
+            <div>
+              <Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)} className="print-hidden h-[38px] rounded-lg border-white/25 bg-white/10 px-3 text-[11px] font-semibold text-white hover:bg-white/20"><RefreshCw className="mr-1.5 h-4 w-4"/>Actualiser</Button>
+              <Button type="button" onClick={exportFinancialPdf} className="print-hidden h-[38px] rounded-lg bg-white px-3 text-[11px] font-bold text-[#123b7d] shadow-sm hover:bg-blue-50"><Download className="mr-1.5 h-4 w-4"/>Exporter PDF</Button>
+            </div>
           </div>
         </div>
       </header>
