@@ -133,11 +133,26 @@ function FinancialReportsPage() {
     });
     return () => { active = false; };
   }, [selectedImport]);
-  const alerts = useMemo(() => [
-    ...(snapshot?.diagnostics ?? []).map((item) => ({ ...item, kind: "Diagnostic" })),
-    ...(snapshot?.alerts ?? []).map((item) => ({ ...item, kind: "Alerte" })),
-  ].sort((a, b) => ({ critique: 0, attention: 1, info: 2 }[a.severity as "critique" | "attention" | "info"] ?? 3) -
-    ({ critique: 0, attention: 1, info: 2 }[b.severity as "critique" | "attention" | "info"] ?? 3)), [snapshot]);
+  const alerts = useMemo(() => {
+    const ruleAlerts = [
+      ...(snapshot?.diagnostics ?? []).map((item) => ({ ...item, kind: "Diagnostic" })),
+      ...(snapshot?.alerts ?? []).map((item) => ({ ...item, kind: "Alerte" })),
+    ];
+    const indicatorWarnings = (["IND013", "IND016", "IND017", "IND018"] as const).flatMap((id) => {
+      const indicator = snapshot?.indicators[id];
+      if (!indicator || indicator.status !== "a_verifier") return [];
+      return [{
+        id,
+        name: getFinancialIndicatorName(id),
+        severity: "attention",
+        message: indicator.explanation || "Cet indicateur nécessite une vérification des données comptables.",
+        kind: "Indicateur à vérifier",
+      }];
+    });
+    return [...ruleAlerts, ...indicatorWarnings].sort((a, b) =>
+      ({ critique: 0, attention: 1, info: 2 }[a.severity as "critique" | "attention" | "info"] ?? 3) -
+      ({ critique: 0, attention: 1, info: 2 }[b.severity as "critique" | "attention" | "info"] ?? 3));
+  }, [snapshot]);
 
   const keyMetrics = [
     { label: "Chiffre d’affaires", value: snapshot?.variables.V310, description: "Volume d’activité de la période." },
