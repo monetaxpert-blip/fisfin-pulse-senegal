@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { LayoutDashboard, ChartNoAxesCombined, FileText, Upload, Settings, LogOut, Menu, Building2, CircleHelp } from "lucide-react";
+import { LayoutDashboard, ChartNoAxesCombined, FileText, Upload, Settings, LogOut, Menu, CircleHelp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -30,7 +30,6 @@ export function AppShell({ user }: { user: User }) {
 function SidebarContentBlock({ onNavigate, analysisMode = false }: { onNavigate?: () => void; analysisMode?: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const ws = useWorkspace();
-  const [helpOpen, setHelpOpen] = useState(false);
   const period = ws.activeFiscalYear?.label ? "Exercice " + ws.activeFiscalYear.label : "Exercice non défini";
   const latestDate = ws.activeFiscalYear?.end_date
     ? new Date(ws.activeFiscalYear.end_date + "T00:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
@@ -58,7 +57,7 @@ function SidebarContentBlock({ onNavigate, analysisMode = false }: { onNavigate?
               </Link>
             );
           })}
-          {analysisMode && <button type="button" onClick={() => setHelpOpen(true)} className="fisfin-nav-item flex h-11 w-full items-center gap-3 rounded-[10px] px-[14px] text-left text-sm font-medium text-[#A8B3C5] transition-colors hover:bg-[#111F36] hover:text-white"><CircleHelp className="h-[18px] w-[18px] shrink-0 text-[#7C8AA0]"/><span className="fisfin-sidebar-label">Aide</span></button>}
+
         </nav>
         <div className="mt-auto rounded-xl border border-[#34558A] bg-[#102B60] p-3">
           <p className="truncate text-[11px] font-bold text-white">{ws.activeCompany?.name ?? "Aucune entreprise"}</p>
@@ -67,7 +66,7 @@ function SidebarContentBlock({ onNavigate, analysisMode = false }: { onNavigate?
         </div>
         <p className="mt-4 border-t border-white/10 pt-3 text-center text-[9px] leading-4 text-[#DCE8F8]">© 2026 FISFIN<br/>TOUS DROITS RÉSERVÉS</p>
       </div>
-      {analysisMode && <Dialog open={helpOpen} onOpenChange={setHelpOpen}><DialogContent><DialogHeader><DialogTitle>Aide FISFIN</DialogTitle><DialogDescription>Retrouvez les principales étapes pour utiliser votre espace financier.</DialogDescription></DialogHeader><div className="space-y-3 text-sm text-slate-600"><p><strong className="text-[#102746]">1. Importer une balance</strong><br/>Ajoutez votre balance mensuelle au format Excel depuis la rubrique Import.</p><p><strong className="text-[#102746]">2. Vérifier les données</strong><br/>Contrôlez les correspondances et les anomalies avant validation.</p><p><strong className="text-[#102746]">3. Analyser les résultats</strong><br/>Consultez les indicateurs et les diagnostics calculés à partir de la balance.</p></div><div className="flex justify-end"><Button onClick={() => setHelpOpen(false)}>Fermer</Button></div></DialogContent></Dialog>}
+
     </>
   );
 }
