@@ -58,11 +58,11 @@ function SidebarContentBlock({ onNavigate, analysisMode = false }: { onNavigate?
           })}
 
         </nav>
-        <div className="mt-auto rounded-xl border border-[#34558A] bg-[#102B60] p-3">
+        {!analysisMode && <div className="mt-auto rounded-xl border border-[#34558A] bg-[#102B60] p-3">
           <p className="truncate text-[11px] font-bold text-white">{ws.activeCompany?.name ?? "Aucune entreprise"}</p>
           <p className="mt-1 text-[10px] text-[#AFC2E1]">{period}</p>
           <p className="mt-2 flex items-center gap-2 text-[10px] text-[#AFC2E1]"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"/><span className="truncate">{latestDate ? "Données au " + latestDate : "Données non disponibles"}</span></p>
-        </div>
+        </div>}
         <p className="mt-4 border-t border-white/10 pt-3 text-center text-[9px] leading-4 text-[#DCE8F8]">© 2026 FISFIN<br/>TOUS DROITS RÉSERVÉS</p>
       </div>
 
