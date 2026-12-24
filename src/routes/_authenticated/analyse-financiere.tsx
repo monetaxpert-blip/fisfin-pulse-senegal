@@ -623,10 +623,12 @@ function FinancialAnalysisPage() {
         .fa-heading p { color:rgba(255,255,255,.76)!important;font-size:12px!important; }
         .fa-header-actions { position:relative;z-index:1;display:flex;min-width:0;flex-direction:column;gap:12px; }
         .fa-meta { display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:9px; }
-        .fa-meta-card { display:flex;min-width:0;min-height:72px;flex-direction:column;justify-content:center;gap:5px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.09);padding:10px 13px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(8px); }
-        .fa-meta-label { color:rgba(255,255,255,.65);font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase; }
-        .fa-meta-card strong { overflow-wrap:anywhere;color:#fff;font-size:13px;line-height:1.25; }
-        .fa-meta-card > span:last-child { color:rgba(255,255,255,.7);font-size:10px; }
+        .fa-meta-item { display:flex;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:2px 12px 2px 0;color:#fff; }
+        .fa-meta-item + .fa-meta-item { border-left:1px solid rgba(255,255,255,.22);padding-left:14px; }
+        .fa-meta-label { color:rgba(255,255,255,.68);font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase; }
+        .fa-meta-item strong { overflow-wrap:anywhere;color:#fff;font-size:13px;line-height:1.25; }
+        .fa-meta-item > span:last-child { color:rgba(255,255,255,.72);font-size:10px; }
+        .fa-meta-plain { align-items:stretch;gap:0; }
         .fa-header-buttons { display:flex;align-items:center;justify-content:space-between;gap:10px; }
         .fa-header-buttons > div { display:flex;align-items:center;gap:8px; }
         .fa-status { border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 11px;font-size:10px;font-weight:800; }
@@ -745,7 +747,7 @@ function FinancialAnalysisPage() {
           .fa-heading{min-width:220px!important}
           .fa-header-actions{align-items:flex-end!important}
           .fa-meta{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-          .fa-meta-card{box-shadow:none!important}
+          .fa-meta-item{box-shadow:none!important}
           .fa-section{break-inside:avoid!important;box-shadow:none!important;border-color:#cbd5e1!important}
           .fa-section-head{background:#102B60!important}
           .fa-kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr))!important}
@@ -770,10 +772,10 @@ function FinancialAnalysisPage() {
           </div>
         </div>
         <div className="fa-header-actions">
-          <div className="fa-meta">
-            <article className="fa-meta-card"><span className="fa-meta-label">Entreprise · Exercice</span><strong>{ws.activeCompany.name}</strong><span>Exercice {ws.activeFiscalYear.label}</span></article>
-            <article className="fa-meta-card"><span className="fa-meta-label">Période analysée</span><strong>{formatDate(analysis.periodEnd)}</strong><span>Balance mensuelle · {analysis.durationMonths ?? 1} mois</span></article>
-            <article className="fa-meta-card"><span className="fa-meta-label">Dernière mise à jour</span><strong>{updatedAt}</strong><span>{analysis.validatedAt ? "Date de validation" : "Date de la période analysée"}</span></article>
+          <div className="fa-meta fa-meta-plain">
+            <div className="fa-meta-item"><span className="fa-meta-label">Entreprise · Exercice</span><strong>{ws.activeCompany.name}</strong><span>Exercice {ws.activeFiscalYear.label}</span></div>
+            <div className="fa-meta-item"><span className="fa-meta-label">Période analysée</span><strong>{formatDate(analysis.periodEnd)}</strong><span>Balance mensuelle · {analysis.durationMonths ?? 1} mois</span></div>
+            <div className="fa-meta-item"><span className="fa-meta-label">Dernière mise à jour</span><strong>{updatedAt}</strong><span>{analysis.validatedAt ? "Date de validation" : "Date de la période analysée"}</span></div>
           </div>
           <div className={"fa-comparison-banner " + (previousPoint ? "" : "fa-comparison-empty")}>
             <span className="fa-comparison-dot"/>
