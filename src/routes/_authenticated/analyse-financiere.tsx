@@ -113,16 +113,6 @@ interface SavedAnalysis {
   isUnvalidatedPreview: boolean;
 }
 
-const performanceCards: Array<{ id: "V310" | "V321" | "V323" | "V327" | "V342" | "V401"; label: string; description: string }> = [
-  { id: "V310", label: "Chiffre d’affaires", description: "Activité commerciale et production vendue sur le mois." },
-  { id: "V321", label: "Valeur ajoutée", description: "Richesse créée par l’entreprise." },
-  { id: "V323", label: "Excédent brut d’exploitation", description: "Performance opérationnelle avant amortissements." },
-  { id: "V327", label: "Résultat d’exploitation", description: "Résultat issu de l’activité opérationnelle." },
-  { id: "V342", label: "Résultat net", description: "Résultat de la période après les charges et produits." },
-  { id: "V401", label: "Capacité d’autofinancement", description: "Ressource interne générée par l’activité." },
-];
-
-
 function formatFinancialValue(value: number | string | null, unit: string, currencyLabel = "FCFA"): string {
   if (value === null) return "—";
   if (typeof value === "number") {
