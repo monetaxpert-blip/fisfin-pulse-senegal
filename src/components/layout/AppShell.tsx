@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { Logo } from "@/components/brand/Logo";
 
 const nav = [
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
@@ -34,10 +35,7 @@ function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
     : null;
   return (
     <div className="fisfin-sidebar flex h-full flex-col bg-[#0A1628] px-4 py-6 text-white">
-      <div className="flex items-center gap-3 px-1">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#1E5AA8] text-xl font-extrabold text-white">F</span>
-        <span className="fisfin-sidebar-wordmark text-xl font-bold tracking-[1px] text-white">FISFIN</span>
-      </div>
+      <div className="flex h-[58px] items-center px-1"><Logo className="h-[50px] w-auto max-w-[188px] object-contain object-left brightness-0 invert" /></div>
       <nav className="mt-8 flex-1 space-y-1">
         {nav.map((item, index) => {
           const active = index === 0 ? path === item.to : path === item.to && index === 1;
