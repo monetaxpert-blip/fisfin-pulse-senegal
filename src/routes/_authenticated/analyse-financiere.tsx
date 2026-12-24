@@ -166,6 +166,26 @@ async function loadAllBalanceLines(importId: string): Promise<BalanceLineDraft[]
 }
 
 
+function AnimatedCount({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    if (!Number.isFinite(value)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setDisplay(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const duration = 900;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(value * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{display.toLocaleString("fr-FR")}{suffix}</>;
+}
+
 function AnimatedFinancialValue({ value, unit, currencyLabel }: { value: number | null; unit: string; currencyLabel: string }) {
   const [display, setDisplay] = useState(0);
   useEffect(() => {
@@ -612,7 +632,22 @@ function FinancialAnalysisPage() {
         .fa-section-title { min-width:0; color:#fff; font-size:15px; font-weight:750; display:flex; align-items:center; gap:9px; }
         .fa-section-head > span { max-width:100%; color:#fff!important; font-size:10px; line-height:1.35; font-weight:600; text-align:right; opacity:.92; }
         .fa-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:4px 6px; }
-        .fa-kpi { min-width:0; min-height:144px; padding:8px 10px 7px; border-right:1px solid #e5ebf4; }
+        .fa-kpi { min-width:0; min-height:144px; padding:8px 10px 7px; border-right:1px solid #e5ebf4; background:#fff!important; color:#102746!important; opacity:1!important; }
+        .fa-kpi *, .fa-kpi-label, .fa-kpi-value, .fa-kpi-description { color:#102746!important; }
+        .fa-kpi-status { color:inherit!important; }
+        .fa-kpi-status.bg-amber-100 { color:#854d0e!important; }
+        .fa-kpi-status.bg-slate-100 { color:#475569!important; }
+        .fa-kpi-status.bg-emerald-100 { color:#166534!important; }
+        .fa-reliability-cell { background:#fff!important; color:#102746!important; opacity:1!important; }
+        .fa-reliability-cell p:first-child { color:#52627a!important; }
+        .fa-reliability-cell p:last-child { color:#102746; }
+        .fa-reliability-cell:nth-child(1) p:nth-child(2) { color:#047857!important; }
+        .fa-reliability-cell:nth-child(2) p:nth-child(2) { color:#b45309!important; }
+        .fa-reliability-cell:nth-child(3) p:nth-child(2) { color:#334155!important; }
+        .fa-reliability-cell:nth-child(4) p:nth-child(2) { color:#b91c1c!important; }
+        .fa-reliability-cell:nth-child(5) p:nth-child(2) { color:#102746!important; }
+        .fa-reliability-cell:nth-child(6) p { color:#102746!important; }
+        .fa-reliability-cell.fa-animate-in { animation:fa-enter .55s cubic-bezier(.2,.7,.2,1) forwards; }
         .fa-kpi:nth-child(4n) { border-right:0; }
         .fa-kpi-icon { width:25px; height:25px; color:#174B9B; margin-bottom:4px; }
         .fa-kpi-label { min-height:23px; font-size:12px; line-height:1.25; font-weight:700; color:#102746; }
@@ -639,7 +674,8 @@ function FinancialAnalysisPage() {
         .fa-diagnostic { display:grid; gap:0; padding:7px 14px 12px; }
         .fa-diagnostic-row { display:grid; grid-template-columns:18px 145px minmax(0,1fr); gap:8px; align-items:start; padding:8px 0; border-bottom:1px solid #edf1f7; font-size:11px; line-height:1.4; }
         .fa-reliability-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) minmax(180px,1.25fr); align-items:center; }
-        .fa-reliability-cell { min-height:58px; padding:7px 9px; border-right:1px solid #e5ebf4; }
+        .fa-reliability-cell { min-width:0; min-height:58px; padding:9px 10px; border-right:1px solid #e5ebf4; }
+        .fa-reliability-cell.fa-animate-in { opacity:1; }
         .fa-bottom-grid { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:0; }
         @media(min-width:1200px){.fa-kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.fa-kpi:nth-child(4n){border-right:1px solid #e5ebf4}.fa-kpi:nth-child(8n){border-right:0}}
         @media(max-width:1439px){.fa-profit-content{grid-template-columns:112px minmax(0,1fr)}.fa-appreciation{grid-column:1/-1}.fa-balance-content{grid-template-columns:repeat(3,minmax(0,1fr))}.fa-balance-aside{grid-column:1/-1;margin-top:10px}}
@@ -714,7 +750,7 @@ function FinancialAnalysisPage() {
             const previous = previousValue(card.id);
             const change = previous !== null && previous !== 0 && card.value !== null ? ((card.value - previous) / Math.abs(previous)) * 100 : null;
             const status = financialStatus(card.id, card.value);
-            return <article key={card.id} className="fa-kpi fa-animate-in" style={{ animationDelay: (executiveCards.indexOf(card) * 55) + "ms" }}>
+            return <article key={card.id} className="fa-kpi fa-animate-in" style={{ animationDelay: (executiveCards.indexOf(card) * 55) + "ms", color:"#102746", background:"#fff" }}>
               <Icon className="fa-kpi-icon"/>
               <p className="fa-kpi-label">{card.label}</p>
               <p className="fa-kpi-value tabular-nums"><AnimatedFinancialValue value={card.value} unit={card.unit} currencyLabel={currencyLabel}/></p>
@@ -766,12 +802,12 @@ function FinancialAnalysisPage() {
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><ShieldCheck className="h-5 w-5"/>Fiabilité des données</h2></div>
           <div className="fa-reliability-row">
-            <div className="fa-reliability-cell"><p className="text-[10px] text-slate-500">Indicateurs calculés</p><p className="mt-1 text-[18px] font-extrabold text-emerald-700">{availableCount}<span className="text-[10px] text-slate-500"> / 30</span></p></div>
-            <div className="fa-reliability-cell"><p className="text-[10px] text-slate-500">À vérifier</p><p className="mt-1 text-[18px] font-extrabold text-amber-700">{toVerifyCount}</p></div>
-            <div className="fa-reliability-cell"><p className="text-[10px] text-slate-500">Non calculables</p><p className="mt-1 text-[18px] font-extrabold text-slate-700">{unavailableCount}</p></div>
-            <div className="fa-reliability-cell"><p className="text-[10px] text-slate-500">Anomalies</p><p className="mt-1 text-[18px] font-extrabold text-red-700">{anomalyCount}</p></div>
-            <div className="fa-reliability-cell"><p className="text-[10px] text-slate-500">Statut de la balance</p><p className="mt-1 text-[11px] font-bold text-[#102746]">{analysis.isUnvalidatedPreview?"Analysée":"Validée"}</p></div>
-            <div className="fa-reliability-cell flex items-center gap-2 border-r-0"><CheckCircle2 className={analysis.ready&&anomalyCount===0?"h-6 w-6 shrink-0 text-emerald-600":"h-6 w-6 shrink-0 text-amber-600"}/><p className="text-[11px] font-semibold leading-4 text-[#102746]">{reliabilityText}</p></div>
+            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"0ms"}}><p className="text-[10px] text-slate-500">Indicateurs calculés</p><p className="mt-1 text-[18px] font-extrabold text-emerald-700"><AnimatedCount value={availableCount}/><span className="text-[10px] text-slate-500"> / 30</span></p></div>
+            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"70ms"}}><p className="text-[10px] text-slate-500">À vérifier</p><p className="mt-1 text-[18px] font-extrabold text-amber-700"><AnimatedCount value={toVerifyCount}/></p></div>
+            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"140ms"}}><p className="text-[10px] text-slate-500">Non calculables</p><p className="mt-1 text-[18px] font-extrabold text-slate-700"><AnimatedCount value={unavailableCount}/></p></div>
+            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"210ms"}}><p className="text-[10px] text-slate-500">Anomalies</p><p className="mt-1 text-[18px] font-extrabold text-red-700"><AnimatedCount value={anomalyCount}/></p></div>
+            <div className="fa-reliability-cell fa-animate-in" style={{animationDelay:"280ms"}}><p className="text-[10px] text-slate-500">Statut de la balance</p><p className="mt-1 text-[11px] font-bold text-[#102746]">{analysis.isUnvalidatedPreview?"Analysée":"Validée"}</p></div>
+            <div className="fa-reliability-cell fa-animate-in flex items-center gap-2 border-r-0" style={{animationDelay:"350ms"}}><CheckCircle2 className={analysis.ready&&anomalyCount===0?"h-6 w-6 shrink-0 text-emerald-600":"h-6 w-6 shrink-0 text-amber-600"}/><p className="text-[11px] font-semibold leading-4 text-[#102746]">{reliabilityText}</p></div>
           </div>
         </section>
       </div>
