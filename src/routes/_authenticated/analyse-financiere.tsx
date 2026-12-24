@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, Download, RefreshCw, Upload, TrendingUp, Wallet, ShieldCheck, Gem, Trophy, Database, Scale, Lightbulb, CheckCircle2, Info, CircleDollarSign, Gauge, FileText } from "lucide-react";
+import { AlertTriangle, BarChart3, Download, RefreshCw, Upload, TrendingUp, Wallet, ShieldCheck, Gem, Trophy, Database, Scale, Lightbulb, CheckCircle2, Info, CircleDollarSign, Gauge } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
@@ -595,12 +595,6 @@ function FinancialAnalysisPage() {
   const toVerifyCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier").length;
   const unavailableCount = Object.values(analysis.indicators).filter((item) => item.status === "non_calculable").length;
   const anomalyCount = analysis.controls.filter((item) => item.status === "ecart").length;
-  const statusTone = (status: string) => status === "calcule" || status === "ok"
-    ? "bg-emerald-100 text-emerald-800"
-    : status === "a_verifier" || status === "ecart"
-      ? "bg-amber-100 text-amber-900"
-      : "bg-slate-100 text-slate-600";
-  const statusText = (status: string) => status === "calcule" ? "Calculé" : status === "a_verifier" ? "À vérifier" : status === "non_calculable" ? "Non disponible" : statusLabel(status);
   const financialStatus = (id: string, value: number | null) => value === null ? "Non disponible" : id === "IND016" ? (value > 0 ? "À surveiller" : "Favorable") : id === "IND013" ? (value > 0 ? "Équilibré" : "À surveiller") : id === "IND017" ? (value > 0 ? "Confortable" : "À surveiller") : value >= 0 ? "Favorable" : "À surveiller";
   const priorityItems = [
     ...analysis.diagnostics.map((item) => ({ ...item, kind: "Diagnostic" })),
@@ -610,19 +604,13 @@ function FinancialAnalysisPage() {
   const attentionItems = priorityItems.filter((item) => item.severity === "attention" || item.severity === "critique").slice(0, 2);
   const recommendation = priorityItems.find((item) => item.recommendation)?.recommendation;
   const marginNet = analysis.indicators.IND008;
-  const marginNetValue = typeof marginNet.value === "number" ? Math.max(0, Math.min(100, marginNet.value)) : null;
   const balanceIds: IndicatorId[] = ["IND013", "IND016", "IND017"];
-  const balanceValues = balanceIds.map((id) => analysis.indicators[id].value).filter((value): value is number => typeof value === "number");
-  const balanceMax = Math.max(1, ...balanceValues.map((value) => Math.abs(value)));
   const reliabilityText = anomalyCount === 0 && analysis.ready
     ? "Données globalement fiables pour une analyse pertinente."
     : "Certaines données doivent être vérifiées avant de conclure.";
   const updatedAt = analysis.validatedAt
     ? new Date(analysis.validatedAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
     : formatDate(analysis.periodEnd);
-  const donutStyle = marginNetValue === null
-    ? { background: "conic-gradient(#dbeafe 0 100%)" }
-    : { background: "conic-gradient(#174B9B " + marginNetValue + "%, #dbeafe " + marginNetValue + "% 100%)" };
 
   return (
     <div className="fisfin-analysis space-y-3">
