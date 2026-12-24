@@ -571,7 +571,6 @@ function FinancialAnalysisPage() {
     { id: "IND016", label: "BFR", description: "Besoin de financement du cycle.", value: cardValue("IND016"), unit: "FCFA", icon: Scale },
     { id: "IND017", label: "Trésorerie nette", description: "Position nette de trésorerie.", value: cardValue("IND017"), unit: "FCFA", icon: Wallet },
   ];
-  const profitabilityRows: IndicatorId[] = ["IND003", "IND005", "IND008", "IND011", "IND010"];
   const activityHistory = analysis.history.slice(-12).map((point) => ({
     period: new Date(point.periodEnd + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" }),
     ca: point.variables.V310 ?? null,
