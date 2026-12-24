@@ -595,17 +595,20 @@ function FinancialAnalysisPage() {
       `}</style>
       <header className="fa-top-header">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-[54px] w-[54px] shrink-0 place-items-center rounded-xl bg-[#0b3479] text-white shadow-sm"><BarChart3 className="h-8 w-8"/></div>
+          <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[10px] bg-[#102d66] text-white"><BarChart3 className="h-6 w-6"/></div>
           <div className="min-w-0">
-            <h1 className="text-[25px] font-extrabold leading-tight tracking-[-.04em] text-[#102746]">Analyse financière</h1>
-            <p className="mt-1 text-[12px] text-slate-600">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions</p>
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-[-.04em] text-[#102746]">Analyse financière</h1>
+            <p className="mt-0.5 text-[11px] text-[#64748b]">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions</p>
           </div>
         </div>
-        <div className="fa-meta text-[10px]">
-          <div className="fa-meta-item"><p className="font-bold">{ws.activeCompany.name}</p><p className="mt-0.5 text-slate-500">Exercice {ws.activeFiscalYear.label}</p></div>
-          <div className="fa-meta-item"><p className="font-bold">Période : {formatDate(analysis.periodEnd)}</p><p className="mt-0.5 text-slate-500">Période analysée</p></div>
-          <div className="fa-meta-item"><p className="font-bold flex items-center gap-1"><RefreshCw className="h-3 w-3"/>Dernière mise à jour</p><p className="mt-0.5 text-slate-500">{updatedAt}</p></div>
-          <span className={analysis.isUnvalidatedPreview ? "rounded-lg bg-amber-100 px-3 py-2 font-bold text-amber-900" : "rounded-lg bg-emerald-100 px-3 py-2 font-bold text-emerald-800"}>{analysis.isUnvalidatedPreview ? "Prévisualisation" : "Analyse validée"}</span>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="fa-meta text-[10px]">
+            <div className="fa-meta-item"><p className="font-bold">{ws.activeCompany.name}</p><p className="mt-0.5 text-slate-500">Exercice {ws.activeFiscalYear.label}</p></div>
+            <div className="fa-meta-item"><p className="font-bold">Période : {formatDate(analysis.periodEnd)}</p><p className="mt-0.5 text-slate-500">Période analysée</p></div>
+            <div className="fa-meta-item"><p className="font-bold flex items-center gap-1"><RefreshCw className="h-3 w-3"/>Mise à jour</p><p className="mt-0.5 text-slate-500">{updatedAt}</p></div>
+            <span className={analysis.isUnvalidatedPreview ? "rounded-lg bg-amber-100 px-3 py-2 font-bold text-amber-900" : "rounded-lg bg-emerald-100 px-3 py-2 font-bold text-emerald-800"}>{analysis.isUnvalidatedPreview ? "Prévisualisation" : "Analyse validée"}</span>
+          </div>
+          <Button type="button" onClick={exportFinancialPdf} className="print-hidden h-[38px] rounded-lg bg-[#174B9B] px-3 text-[11px] font-bold text-white shadow-sm hover:bg-[#123d7a]"><Download className="mr-1.5 h-4 w-4"/>Exporter PDF</Button>
         </div>
       </header>
       <section className="fa-section">
@@ -676,7 +679,6 @@ function FinancialAnalysisPage() {
             <div className="fa-reliability-cell flex items-center gap-2 border-r-0"><CheckCircle2 className={analysis.ready&&anomalyCount===0?"h-6 w-6 shrink-0 text-emerald-600":"h-6 w-6 shrink-0 text-amber-600"}/><p className="text-[11px] font-semibold leading-4 text-[#102746]">{reliabilityText}</p></div>
           </div>
         </section>
-        <Button type="button" onClick={exportFinancialPdf} className="print-hidden h-[62px] w-full rounded-xl bg-[#0752c7] text-[14px] font-bold text-white shadow-sm hover:bg-[#0646ad]"><Download className="mr-2 h-5 w-5"/>Exporter l’analyse (PDF)</Button>
       </div>
     </div>
   );
