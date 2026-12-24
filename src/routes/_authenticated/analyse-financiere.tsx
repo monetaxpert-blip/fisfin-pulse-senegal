@@ -689,7 +689,7 @@ function FinancialAnalysisPage() {
           <p className="text-sm text-muted-foreground">Les 30 indicateurs du moteur FISFIN, regroupés par thème. Ouvrez un groupe pour consulter les valeurs, leur statut et leur explication.</p>
         </div>
         <div className="space-y-2">
-          {indicatorGroups.map((group, groupIndex) => {
+          {indicatorGroups.map((group) => {
             const availableCount = group.ids.filter((id) => analysis.indicators[id]?.status === "calcule").length;
             return (
               <details key={group.title} className="rounded-xl border bg-card">
