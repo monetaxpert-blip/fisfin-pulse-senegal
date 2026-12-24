@@ -509,7 +509,7 @@ function FinancialAnalysisPage() {
     result: point.variables.V342 ?? null,
     status: point.status === "analyse" ? "Prévisualisation" : "Validée",
   }));
-  const calculatedCount = Object.values(analysis.indicators).filter((item) => item.status === "calcule").length;
+  const calculatedCount = Object.values(analysis.indicators).filter((item) => item.value !== null && item.status !== "non_calculable").length;
   const toVerifyCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier").length;
   const unavailableCount = Object.values(analysis.indicators).filter((item) => item.status === "non_calculable").length;
   const controlIssues = analysis.controls.filter((item) => item.status !== "ok" && item.status !== "non_applicable");
@@ -534,7 +534,8 @@ function FinancialAnalysisPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="fisfin-analysis space-y-5">
+      <style>{'@media print{@page{size:A4 landscape;margin:10mm}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fisfin-analysis .print-hidden{display:none!important}.fisfin-analysis .rounded-xl,.fisfin-analysis .rounded-lg{break-inside:avoid}.fisfin-analysis details:not([open])>*:not(summary){display:block!important}}'} </style>
       <PageHeader
         title="Analyse financière"
         subtitle="Comprenez les principaux résultats de votre entreprise, sans vous perdre dans les détails comptables."
@@ -682,7 +683,7 @@ function FinancialAnalysisPage() {
       <section className="space-y-3">
         <div><h2 className="text-base font-semibold text-navy">Fiabilité et couverture des données</h2><p className="text-sm text-muted-foreground">Vérifiez le niveau de couverture avant d’utiliser les résultats pour prendre une décision.</p></div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Indicateurs calculés</p><p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">{calculatedCount}<span className="ml-1 text-sm font-medium text-muted-foreground">/ 30</span></p></article>
+          <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Valeurs disponibles</p><p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">{calculatedCount}<span className="ml-1 text-sm font-medium text-muted-foreground">/ 30</span></p></article>
           <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">À vérifier</p><p className="mt-2 text-2xl font-bold tabular-nums text-amber-700">{toVerifyCount}</p></article>
           <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Non calculables</p><p className="mt-2 text-2xl font-bold tabular-nums text-navy">{unavailableCount}</p></article>
         </div>
