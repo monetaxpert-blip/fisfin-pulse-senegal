@@ -174,96 +174,7 @@ function FinancialAnalysisPage() {
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
-  function exportFinancialPdf() {
-    if (!analysis || !ws.activeCompany) return;
-    window.print(); return; /* PDF via browser print dialog */ const XLSX = await import("xlsx");
-    const workbook = XLSX.utils.book_new();
-    const generatedAt = new Date().toLocaleString("fr-FR");
-    const safeRows = (rows: unknown[][]) => rows.map((row) => row.map(sanitizeSpreadsheetCell));
-    const overview = safeRows([
-      ["Rapport financier FISFIN"],
-      ["Entreprise", ws.activeCompany.name],
-      ["Devise", currencyLabel],
-      ["Exercice", ws.activeFiscalYear?.label ?? ""],
-      ["Fichier source", analysis.importName],
-      ["Version de la balance", analysis.version],
-      ["Période", analysis.periodStart + " au " + analysis.periodEnd],
-      ["Statut de la source", analysis.isUnvalidatedPreview ? "Analyse enregistrée, non validée (prévisualisation)" : "Balance validée le " + (analysis.validatedAt ? new Date(analysis.validatedAt).toLocaleString("fr-FR") : "date indisponible")],
-      ["Généré le", generatedAt],
-      ["Version du moteur", FINANCIAL_ENGINE_VERSION],
-      ["Réserve", "Les résultats sont limités aux données disponibles et aux contrôles documentés."],
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(overview), "Synthèse");
-
-    const indicatorRows = safeRows([
-      ["Code", "Indicateur financier", "Valeur", "Unité", "Statut", "Formule de calcul", "Explication"],
-      ...Object.entries(analysis.indicators).map(([id, item]) => [
-        id,
-        getFinancialIndicatorName(id as IndicatorId),
-        item.value,
-        item.unit === "FCFA" ? currencyLabel : item.unit,
-        statusLabel(item.status),
-        getReadableFinancialFormula(id as IndicatorId),
-        item.explanation,
-      ]),
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(indicatorRows), "Indicateurs");
-
-    const variableRows = safeRows([
-      ["Poste financier", "Code de référence", `Valeur (${currencyLabel})`, "Référentiel"],
-      ...Object.entries(analysis.variables)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([id, value]) => [getFinancialVariableName(id), id, value, "SYSCOHADA / FISFIN V1"]),
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(variableRows), "Variables");
-
-    const diagnosticRows = safeRows([
-      ["Diagnostic", "Sévérité", "Message", "Recommandation"],
-      ...analysis.diagnostics.map((item) => [item.name, severityLabel(item.severity), item.message, "recommendation" in item ? item.recommendation : ""]),
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(diagnosticRows), "Diagnostics");
-
-    const alertRows = safeRows([
-      ["Alerte", "Sévérité", "Message", "Recommandation"],
-      ...analysis.alerts.map((item) => [item.name, severityLabel(item.severity), item.message, "recommendation" in item ? item.recommendation : ""]),
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(alertRows), "Alertes");
-
-    const controlRows = safeRows([
-      ["Contrôle de cohérence", "Statut", "Sévérité", "Message"],
-      ...analysis.controls.map((item) => [item.name, statusLabel(item.status), severityLabel(item.severity), item.message]),
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(controlRows), "Contrôles");
-
-    const historyRows = safeRows([
-      [
-        "Période",
-        "Fichier",
-        "Version",
-        "Statut",
-        `Chiffre d'affaires (${currencyLabel})`,
-        `Résultat net (${currencyLabel})`,
-        `Fonds de roulement net global (${currencyLabel})`,
-        `Besoin en fonds de roulement global (${currencyLabel})`,
-        `Trésorerie nette (${currencyLabel})`,
-      ],
-      ...analysis.history.map((point) => [
-        point.periodEnd,
-        point.importName,
-        point.version,
-        point.status === "analyse" ? "Prévisualisation non validée" : "Validée",
-        point.variables["V310"] ?? null,
-        point.variables["V342"] ?? null,
-        point.indicators.IND013.value,
-        point.indicators.IND016.value,
-        point.indicators.IND017.value,
-      ]),
-    ]);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(historyRows), "Historique");
-
-    const safeCompany = ws.activeCompany.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "") || "entreprise";
-    XLSX.writeFile(workbook, `FISFIN_${safeCompany}_${analysis.periodEnd}.xlsx`);
-  }
+  function exportFinancialPdf() { window.print(); }
 
   useEffect(() => {
     let active = true;
@@ -677,7 +588,7 @@ function FinancialAnalysisPage() {
           </div>
           <span className="text-xs text-muted-foreground">{analysis.durationMonths ?? "—"} mois couverts</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {executiveCards.map((card) => (
             <article key={card.id} className="rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-2">
