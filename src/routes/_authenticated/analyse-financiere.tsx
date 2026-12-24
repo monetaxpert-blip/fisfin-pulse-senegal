@@ -533,215 +533,36 @@ function FinancialAnalysisPage() {
     );
   });
 
+
+  const marginNet = analysis.indicators.IND008;
+  const marginNetValue = typeof marginNet.value === "number" ? Math.max(0, Math.min(100, marginNet.value)) : null;
+  const balanceCards: IndicatorId[] = ["IND013", "IND016", "IND017"];
+  const availableCount = Object.values(analysis.indicators).filter((item) => item.value !== null && item.status !== "non_calculable").length;
+  const anomalyCount = analysis.controls.filter((item) => item.status === "ecart").length;
+
   return (
     <div className="fisfin-analysis space-y-5">
-      <style>{'@media print{@page{size:A4 landscape;margin:10mm}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fisfin-analysis .print-hidden{display:none!important}.fisfin-analysis .rounded-xl,.fisfin-analysis .rounded-lg{break-inside:avoid}.fisfin-analysis details:not([open])>*:not(summary){display:block!important}}'} </style>
-      <PageHeader
-        title="Analyse financière"
-        subtitle="Comprenez les principaux résultats de votre entreprise, sans vous perdre dans les détails comptables."
-      />
-
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-navy">{ws.activeCompany.name} · Exercice {ws.activeFiscalYear.label}</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {analysis.periodStart} au {analysis.periodEnd} · {analysis.isUnvalidatedPreview ? "Prévisualisation non validée" : "Balance validée" + (analysis.validatedAt ? " le " + new Date(analysis.validatedAt).toLocaleDateString("fr-FR") : "")}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">Source : {analysis.importName} · Version {analysis.version}</p>
-        </div>
-        <div className="print-hidden flex shrink-0 flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={exportFinancialPdf}><Download className="mr-2 h-4 w-4" />Exporter en PDF</Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
-        </div>
-      </section>
-
-      {analysis.isUnvalidatedPreview && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm leading-6 text-muted-foreground">
-          Les montants affichés proviennent d’une balance analysée mais non validée. Ils permettent une première lecture et ne remplacent pas la référence comptable officielle.
-        </div>
-      )}
-
-      {!analysis.ready && (
-        <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-            <div>
-              <h2 className="text-sm font-semibold text-navy">Analyse partielle</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Certaines données ou confirmations sont encore nécessaires. Les indicateurs concernés restent indisponibles plutôt que d’être estimés.
-              </p>
-              {analysis.issues.length > 0 && (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                  {analysis.issues.slice(0, 3).map((issue, index) => <li key={index}>{issue}</li>)}
-                </ul>
-              )}
-              <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/imports">Vérifier la balance</Link></Button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-navy">Synthèse de la période</h2>
-            <p className="text-sm text-muted-foreground">Les huit repères essentiels pour comprendre l’activité, la rentabilité et la trésorerie.</p>
-          </div>
-          <span className="text-xs text-muted-foreground">{analysis.durationMonths ?? "—"} mois couverts</span>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {executiveCards.map((card) => (
-            <article key={card.id} className="rounded-xl border bg-card p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-semibold text-muted-foreground">{card.label}</p>
-                <span className={`rounded-full border px-2 py-1 text-[10px] font-medium ${statusTone(card.status)}`}>{statusText(card.status)}</span>
-              </div>
-              <p className="mt-3 break-words text-xl font-bold tabular-nums tracking-tight text-navy">{formatFinancialValue(card.value, card.unit, currencyLabel)}</p>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">{card.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <div className="rounded-xl border bg-card p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-navy">Évolution de l’activité</h2><p className="mt-1 text-sm text-muted-foreground">Chiffre d’affaires, EBE et résultat net sur les périodes disponibles.</p></div>
-            <TrendingUp className="h-5 w-5 shrink-0 text-primary" />
-          </div>
-          {activityHistory.length > 1 ? (
-            <div className="mt-4 h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={activityHistory} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="period" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value)} width={48} />
-                  <Tooltip formatter={(value) => typeof value === "number" ? formatFinancialValue(value, "FCFA", currencyLabel) : "—"} labelFormatter={(label, payload) => payload?.[0]?.payload?.status ? `${label} · ${payload[0].payload.status}` : label} />
-                  <Legend />
-                  <Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#2455A4" strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
-                  <Line type="monotone" dataKey="ebe" name="EBE" stroke="#159A79" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
-                  <Line type="monotone" dataKey="result" name="Résultat net" stroke="#D18A32" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="mt-4 flex min-h-48 flex-col items-center justify-center rounded-lg bg-muted/30 px-5 text-center">
-              <BarChart3 className="h-8 w-8 text-muted-foreground" />
-              <p className="mt-3 text-sm font-medium text-navy">Historique insuffisant</p>
-              <p className="mt-1 max-w-sm text-xs leading-5 text-muted-foreground">Validez au moins deux périodes mensuelles comparables pour afficher l’évolution de l’activité.</p>
-            </div>
-          )}
-        </div>
-        <div className="rounded-xl border bg-card p-4 sm:p-5">
-          <div className="flex items-center gap-2"><Wallet className="h-5 w-5 text-primary" /><h2 className="text-base font-semibold text-navy">Lecture de la rentabilité</h2></div>
-          <p className="mt-1 text-sm text-muted-foreground">Les marges permettent de comprendre comment l’activité transforme le chiffre d’affaires en résultat.</p>
-          <div className="mt-4 space-y-3">
-            {["IND003", "IND005", "IND008"].map((id) => {
-              const item = analysis.indicators[id as IndicatorId];
-              return <div key={id} className="flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0">
-                <div className="min-w-0"><p className="text-sm font-medium text-navy">{getFinancialIndicatorName(id as IndicatorId)}</p><p className="mt-1 text-xs text-muted-foreground">{item.explanation}</p></div>
-                <p className="shrink-0 text-lg font-semibold tabular-nums text-navy">{formatFinancialValue(item.value, item.unit, currencyLabel)}</p>
-              </div>;
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div><h2 className="text-base font-semibold text-navy">Analyse de la rentabilité</h2><p className="text-sm text-muted-foreground">Marge commerciale, création de valeur et rendement des ressources engagées.</p></div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{renderIndicatorCards(profitabilityIndicators)}</div>
-      </section>
-
-      <section className="space-y-3">
-        <div><h2 className="text-base font-semibold text-navy">Équilibre financier et liquidité</h2><p className="text-sm text-muted-foreground">Comprendre comment les ressources stables financent les emplois, le cycle d’exploitation et la trésorerie.</p></div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{renderIndicatorCards(structureIndicators)}</div>
-      </section>
-
-      <section className="space-y-3">
-        <div><h2 className="text-base font-semibold text-navy">Points d’attention et recommandations</h2><p className="text-sm text-muted-foreground">Les alertes reposent sur les règles financières et les données réellement disponibles.</p></div>
-        <div className="rounded-xl border bg-card p-4 sm:p-5">
-          {priorityItems.length > 0 ? (
-            <div className="space-y-4">
-              {priorityItems.map((item) => (
-                <article key={item.kind + "-" + item.id} className="border-b border-border/70 pb-4 last:border-0 last:pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-navy">{item.name}</p>
-                    <span className={`rounded-full border px-2 py-1 text-[10px] font-medium ${item.severity === "critique" ? "border-red-500/30 bg-red-500/5 text-red-700" : item.severity === "attention" ? "border-amber-500/30 bg-amber-500/5 text-amber-700" : "border-muted bg-muted/40 text-muted-foreground"}`}>{severityLabel(item.severity)}</span>
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.message}</p>
-                  {item.recommendation && <p className="mt-2 text-sm leading-6"><span className="font-semibold text-navy">Action suggérée : </span>{item.recommendation}</p>}
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Aucune alerte prioritaire n’a été déclenchée par les règles disponibles. Cela ne signifie pas que tous les risques sont écartés, notamment lorsque des données sont manquantes.</p>
-          )}
-          {toVerifyCount > 0 && <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3"><p className="text-sm font-semibold text-amber-800">{toVerifyCount} indicateur(s) nécessitent une vérification</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Consultez les indicateurs détaillés pour connaître les hypothèses ou les données à confirmer.</p></div>}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div><h2 className="text-base font-semibold text-navy">Fiabilité et couverture des données</h2><p className="text-sm text-muted-foreground">Vérifiez le niveau de couverture avant d’utiliser les résultats pour prendre une décision.</p></div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Valeurs disponibles</p><p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">{calculatedCount}<span className="ml-1 text-sm font-medium text-muted-foreground">/ 30</span></p></article>
-          <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">À vérifier</p><p className="mt-2 text-2xl font-bold tabular-nums text-amber-700">{toVerifyCount}</p></article>
-          <article className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Non calculables</p><p className="mt-2 text-2xl font-bold tabular-nums text-navy">{unavailableCount}</p></article>
-        </div>
-        <div className="rounded-xl border bg-card p-4 sm:p-5">
-          <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /><h3 className="text-sm font-semibold text-navy">Contrôles de cohérence</h3></div>
-          {controlIssues.length > 0 ? <ul className="mt-3 space-y-2">{controlIssues.slice(0, 8).map((control) => <li key={control.id} className="flex items-start gap-2 text-sm"><CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span><strong className="font-medium text-navy">{control.name} : </strong><span className="text-muted-foreground">{control.message}</span></span></li>)}</ul> : <p className="mt-3 text-sm text-muted-foreground">Aucun écart de cohérence n’a été signalé par les contrôles exécutés.</p>}
-          {analysis.issues.length > 0 && <div className="mt-4 border-t pt-3"><p className="text-xs font-semibold text-navy">Données manquantes ou réserves</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-muted-foreground">{analysis.issues.slice(0, 6).map((issue, index) => <li key={index}>{issue}</li>)}</ul></div>}
-          {analysis.historyUnavailableCount > 0 && <p className="mt-3 text-xs text-muted-foreground">{analysis.historyUnavailableCount} période(s) historique(s) écartée(s), car leur synthèse est absente, incomplète ou issue d’une ancienne version du moteur.</p>}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div><h2 className="text-base font-semibold text-navy">Indicateurs détaillés</h2><p className="text-sm text-muted-foreground">Les 30 indicateurs du moteur FISFIN, regroupés par thème. Développez un groupe pour consulter la formule, le statut et l’explication de chaque indicateur.</p></div>
-        <div className="space-y-2">
-          {[
-            { title: "Croissance", description: "Évolution par rapport à une période comparable.", ids: ["IND001", "IND002"] as IndicatorId[] },
-            { title: "Rentabilité et marges", description: "Création de valeur, rentabilité opérationnelle et résultat.", ids: profitabilityIndicators },
-            { title: "Structure et liquidité", description: "Financement durable, endettement et capacité à honorer les échéances.", ids: structureIndicators },
-            { title: "Cycle d’exploitation", description: "Stocks, créances clients, dettes fournisseurs et conversion en trésorerie.", ids: ["IND023", "IND024", "IND025", "IND026", "IND027", "IND028", "IND029", "IND030"] as IndicatorId[] },
-          ].map((group) => {
-            const availableCount = group.ids.filter((id) => analysis.indicators[id]?.status === "calcule").length;
-            return <details key={group.title} className="rounded-xl border bg-card">
-              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 p-4">
-                <div><p className="text-sm font-semibold text-navy">{group.title}</p><p className="mt-1 text-xs text-muted-foreground">{group.description}</p></div>
-                <span className="text-xs text-muted-foreground">{availableCount}/{group.ids.length} calculés</span>
-              </summary>
-              <div className="overflow-x-auto border-t">
-                <table className="w-full min-w-[680px] text-left text-sm">
-                  <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Indicateur</th><th className="px-4 py-3 font-medium">Valeur</th><th className="px-4 py-3 font-medium">Statut</th><th className="px-4 py-3 font-medium">Lecture</th></tr></thead>
-                  <tbody>{group.ids.map((id) => {
-                    const item = analysis.indicators[id];
-                    return <tr key={id} className="border-t border-border/60 align-top"><td className="px-4 py-3 font-medium text-navy">{getFinancialIndicatorName(id)}</td><td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{formatFinancialValue(item?.value ?? null, item?.unit ?? "FCFA", currencyLabel)}</td><td className="px-4 py-3 text-xs text-muted-foreground">{statusText(item?.status ?? "non_calculable")}</td><td className="max-w-sm px-4 py-3 text-xs leading-5 text-muted-foreground">{item?.explanation ?? "Donnée indisponible."}</td></tr>;
-                  })}</tbody>
-                </table>
-              </div>
-            </details>;
-          })}
-        </div>
-      </section>
-
-      {activityHistory.length > 0 && (
-        <section className="space-y-3">
-          <div><h2 className="text-base font-semibold text-navy">Historique des périodes analysées</h2><p className="text-sm text-muted-foreground">Comparaison des dernières balances mensuelles dont les données sont disponibles.</p></div>
-          <div className="overflow-x-auto rounded-xl border bg-card">
-            <table className="w-full min-w-[650px] text-left text-sm">
-              <thead className="bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Période</th><th className="px-4 py-3 font-medium">Statut</th><th className="px-4 py-3 font-medium">Chiffre d’affaires</th><th className="px-4 py-3 font-medium">Résultat net</th><th className="px-4 py-3 font-medium">FRNG</th><th className="px-4 py-3 font-medium">BFR</th><th className="px-4 py-3 font-medium">Trésorerie nette</th></tr></thead>
-              <tbody>{analysis.history.slice(-6).reverse().map((point) => <tr key={point.periodEnd} className="border-t border-border/60"><td className="whitespace-nowrap px-4 py-3 font-medium">{formatDate(point.periodEnd)}</td><td className="px-4 py-3 text-xs text-muted-foreground">{point.status === "analyse" ? "Prévisualisation" : "Validée"}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.variables.V310 ?? null, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.variables.V342 ?? null, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.indicators.IND013.value, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.indicators.IND016.value, "FCFA", currencyLabel)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatFinancialValue(point.indicators.IND017.value, "FCFA", currencyLabel)}</td></tr>)}</tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-4">
-        <p className="max-w-2xl text-xs leading-5 text-muted-foreground">
-          Les résultats dépendent des postes présents et confirmés dans la balance. Les données absentes, les comparaisons indisponibles et les flux non fournis ne sont jamais reconstitués artificiellement.
-        </p>
-        <Button asChild variant="outline" size="sm"><Link to="/tableau-de-bord">Retour au tableau de bord</Link></Button>
+      <style>{'@media print{@page{size:A4 landscape;margin:9mm}body *{visibility:hidden!important}.fisfin-analysis,.fisfin-analysis *{visibility:visible!important}.fisfin-analysis{position:absolute!important;inset:0!important;width:100%!important;padding:0!important}.fisfin-analysis .print-hidden{display:none!important}.fisfin-analysis .analysis-card{break-inside:avoid;box-shadow:none!important}.fisfin-analysis details:not([open])>*:not(summary){display:block!important}.fisfin-analysis .analysis-grid{grid-template-columns:1.35fr 1fr!important}.fisfin-analysis .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}'}</style>
+      <header className="flex flex-col gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-white via-blue-50/70 to-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3"><div className="rounded-xl bg-[#0b3479] p-3 text-white"><BarChart3 className="h-7 w-7" /></div><div><h1 className="text-2xl font-extrabold tracking-tight text-[#102b59]">Analyse financière</h1><p className="mt-1 max-w-xl text-sm text-slate-600">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions.</p></div></div>
+        <div className="flex flex-wrap items-center gap-2 text-xs"><div className="rounded-lg border border-blue-100 bg-white px-3 py-2"><p className="font-bold text-[#102b59]">{ws.activeCompany.name}</p><p className="text-slate-500">Exercice {ws.activeFiscalYear.label}</p></div><div className="rounded-lg border border-blue-100 bg-white px-3 py-2"><p className="font-semibold text-[#102b59]">{formatDate(analysis.periodEnd)}</p><p className="text-slate-500">{analysis.durationMonths ?? "—"} mois couverts</p></div><span className={analysis.isUnvalidatedPreview ? "rounded-full bg-amber-100 px-3 py-2 font-semibold text-amber-800" : "rounded-full bg-emerald-100 px-3 py-2 font-semibold text-emerald-800"}>{analysis.isUnvalidatedPreview ? "Prévisualisation non validée" : "Analyse validée"}</span></div>
+      </header>
+      <div className="print-hidden flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />Actualiser les données</Button><Button type="button" onClick={exportFinancialPdf} className="bg-blue-700 text-white hover:bg-blue-800"><Download className="mr-2 h-4 w-4" />Exporter en PDF</Button></div>
+      {analysis.isUnvalidatedPreview && <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"><strong>Prévisualisation non validée.</strong> Les montants proviennent d’une balance analysée et ne remplacent pas la référence comptable officielle.</div>}
+      {!analysis.ready && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4"><div className="flex items-start gap-3"><AlertTriangle className="h-5 w-5 text-amber-700" /><div><h2 className="font-bold text-[#102b59]">Analyse partielle</h2><p className="mt-1 text-sm text-slate-700">Certaines données ou confirmations sont nécessaires. Les indicateurs concernés restent indisponibles plutôt que d’être estimés.</p>{analysis.issues.slice(0,3).map((issue,index)=><p key={index} className="mt-1 text-xs text-slate-600">{issue}</p>)}<Button asChild variant="outline" size="sm" className="print-hidden mt-3"><Link to="/imports">Vérifier la balance</Link></Button></div></div></div>}
+      <section className="analysis-card overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 bg-gradient-to-r from-[#0b3479] to-[#dceaff] px-4 py-3"><h2 className="flex items-center gap-2 font-bold text-white"><ShieldCheck className="h-5 w-5" />Synthèse financière</h2><span className="text-xs font-medium text-[#102b59]">8 indicateurs clés pour évaluer la santé financière</span></div><div className="kpi-grid grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-4">{executiveCards.map((card)=><article key={card.id} className="min-w-0 rounded-xl border border-blue-100 bg-gradient-to-b from-white to-blue-50/40 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-slate-600">{card.label}</p><span className={"rounded-full border px-2 py-1 text-[10px] font-medium "+statusTone(card.status)}>{statusText(card.status)}</span></div><p className="mt-3 break-words text-xl font-extrabold tracking-tight text-[#102b59]">{formatFinancialValue(card.value,card.unit,currencyLabel)}</p><p className="mt-2 text-xs leading-5 text-slate-500">{card.description}</p></article>)}</div></section>
+      <div className="analysis-grid grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)]">
+        <section className="analysis-card overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm"><div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0b3479] to-[#8db5eb] px-4 py-3 text-white"><h2 className="flex items-center gap-2 font-bold"><TrendingUp className="h-5 w-5" />Analyse de l’activité</h2><span className="text-xs">Historique disponible</span></div><div className="p-4">{activityHistory.length>1?<div className="h-64"><ResponsiveContainer width="100%" height="100%"><LineChart data={activityHistory} margin={{top:8,right:12,left:4,bottom:4}}><CartesianGrid strokeDasharray="3 3" stroke="#e5edf8"/><XAxis dataKey="period" tick={{fontSize:10}} tickLine={false} axisLine={false}/><YAxis tick={{fontSize:10}} tickLine={false} axisLine={false} tickFormatter={(value:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(value)} width={42}/><Tooltip formatter={(value)=>typeof value==="number"?formatFinancialValue(value,"FCFA",currencyLabel):"—"}/><Legend/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#1769d2" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#15966c" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#163d91" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/></LineChart></ResponsiveContainer></div>:<div className="flex min-h-52 flex-col items-center justify-center rounded-xl bg-blue-50/70 p-5 text-center"><BarChart3 className="h-8 w-8 text-blue-700"/><p className="mt-2 font-bold text-[#102b59]">Historique insuffisant</p><p className="mt-1 max-w-sm text-xs leading-5 text-slate-600">Deux périodes mensuelles comparables sont nécessaires pour afficher une évolution. Aucun historique fictif n’est ajouté.</p></div>}</div></section>
+        <section className="analysis-card overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm"><div className="bg-gradient-to-r from-[#0b3479] to-[#8db5eb] px-4 py-3 text-white"><h2 className="flex items-center gap-2 font-bold"><Wallet className="h-5 w-5"/>Analyse de la rentabilité</h2></div><div className="grid gap-3 p-4 sm:grid-cols-[125px_1fr]"><div className="flex items-center justify-center">{marginNetValue!==null?<div className="grid h-32 w-32 place-items-center rounded-full" style={{background:"conic-gradient(#1769d2 "+marginNetValue+"%, #dbeafe 0)"}}><div className="grid h-24 w-24 place-items-center rounded-full bg-white text-center"><strong className="text-xl text-[#102b59]">{formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)}</strong><span className="text-xs text-slate-500">Marge nette</span></div></div>:<div className="grid h-32 w-32 place-items-center rounded-full bg-slate-100 text-center text-xs text-slate-500">Marge nette<br/>indisponible</div>}</div><div className="space-y-2">{["IND003","IND004","IND005","IND006","IND008","IND010","IND011"].map((id)=>{const item=analysis.indicators[id as IndicatorId];return <div key={id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 text-sm last:border-0"><span className="text-slate-600">{getFinancialIndicatorName(id as IndicatorId)}</span><strong className="text-[#102b59]">{formatFinancialValue(item.value,item.unit,currencyLabel)}</strong></div>})}</div></div></section>
       </div>
+      <div className="analysis-grid grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)]">
+        <section className="analysis-card overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm"><div className="bg-gradient-to-r from-[#0b3479] to-[#8db5eb] px-4 py-3 text-white"><h2 className="flex items-center gap-2 font-bold"><Wallet className="h-5 w-5"/>Équilibre financier</h2></div><div className="grid gap-3 p-4 sm:grid-cols-3">{balanceCards.map((id)=>{const item=analysis.indicators[id];return <article key={id} className="rounded-xl border border-blue-100 p-3"><p className="text-sm font-bold text-[#102b59]">{getFinancialIndicatorName(id)}</p><p className="mt-2 text-lg font-extrabold text-[#102b59]">{formatFinancialValue(item.value,item.unit,currencyLabel)}</p><span className={"mt-2 inline-flex rounded-full px-2 py-1 text-[10px] font-semibold "+statusTone(item.status)}>{statusText(item.status)}</span><p className="mt-2 text-xs leading-5 text-slate-500">{item.explanation}</p></article>})}</div></section>
+        <section className="analysis-card overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm"><div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0b3479] to-[#8db5eb] px-4 py-3 text-white"><h2 className="flex items-center gap-2 font-bold"><AlertTriangle className="h-5 w-5"/>Diagnostic financier</h2><span className="text-xs">{priorityItems.length} point(s)</span></div><div className="space-y-3 p-4">{priorityItems.length>0?priorityItems.slice(0,3).map((item)=><div key={item.kind+"-"+item.id} className="border-b border-slate-100 pb-2 last:border-0"><div className="flex items-center justify-between gap-2"><strong className="text-sm text-[#102b59]">{item.name}</strong><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(item.severity==="critique"?"bg-red-100 text-red-800":item.severity==="attention"?"bg-amber-100 text-amber-800":"bg-blue-100 text-blue-800")}>{severityLabel(item.severity)}</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{item.message}</p>{item.recommendation&&<p className="mt-1 text-xs leading-5 text-[#102b59]"><strong>Recommandation :</strong> {item.recommendation}</p>}</div>):<p className="text-sm text-slate-600">Aucune alerte prioritaire n’a été déclenchée. Cela ne signifie pas que tous les risques sont écartés si des données sont manquantes.</p>}{toVerifyCount>0&&<p className="rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-900">{toVerifyCount} indicateur(s) nécessitent une vérification.</p>}</div></section>
+      </div>
+      <section className="analysis-card overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm"><div className="bg-gradient-to-r from-[#0b3479] to-[#dceaff] px-4 py-3"><h2 className="flex items-center gap-2 font-bold text-[#102b59]"><ShieldCheck className="h-5 w-5"/>Fiabilité des données</h2></div><div className="grid divide-y p-3 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-5"><div className="px-3 py-2"><p className="text-xs text-slate-500">Valeurs disponibles</p><p className="mt-1 text-2xl font-extrabold text-emerald-700">{availableCount}<span className="text-sm text-slate-500"> / 30</span></p></div><div className="px-3 py-2"><p className="text-xs text-slate-500">À vérifier</p><p className="mt-1 text-2xl font-extrabold text-amber-700">{toVerifyCount}</p></div><div className="px-3 py-2"><p className="text-xs text-slate-500">Non calculables</p><p className="mt-1 text-2xl font-extrabold text-slate-700">{unavailableCount}</p></div><div className="px-3 py-2"><p className="text-xs text-slate-500">Écarts de contrôle</p><p className="mt-1 text-2xl font-extrabold text-red-700">{anomalyCount}</p></div><div className="px-3 py-2"><p className="text-xs text-slate-500">Source et version</p><p className="mt-1 text-sm font-bold text-[#102b59]">{analysis.isUnvalidatedPreview?"En attente":"Validée"}</p><p className="mt-1 text-[10px] text-slate-500">Version {analysis.version} · {analysis.importName}</p></div></div><div className="border-t border-blue-100 p-4"><h3 className="text-sm font-bold text-[#102b59]">Contrôles de cohérence et réserves</h3>{controlIssues.length>0?<ul className="mt-2 grid gap-2 md:grid-cols-2">{controlIssues.slice(0,6).map((control)=><li key={control.id} className="rounded-lg bg-slate-50 p-3 text-xs leading-5"><strong className="text-[#102b59]">{control.name} :</strong> <span className="text-slate-600">{control.message}</span></li>)}</ul>:<p className="mt-2 text-xs text-slate-600">Aucun écart signalé par les contrôles exécutés.</p>}{analysis.issues.length>0&&<ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-600">{analysis.issues.slice(0,4).map((issue,index)=><li key={index}>{issue}</li>)}</ul>}{analysis.historyUnavailableCount>0&&<p className="mt-2 text-xs text-slate-500">{analysis.historyUnavailableCount} période(s) historique(s) écartée(s) car leur synthèse est absente, incomplète ou issue d’une ancienne version du moteur.</p>}</div></section>
+      <section id="indicateurs-detail" className="space-y-3"><div><h2 className="text-lg font-bold text-[#102b59]">Indicateurs détaillés</h2><p className="text-sm text-slate-500">Les indicateurs du moteur FISFIN, regroupés par thème. Développez un groupe pour consulter valeur, statut et explication.</p></div><div className="space-y-2">{[{title:"Croissance",ids:["IND001","IND002"] as IndicatorId[]},{title:"Rentabilité et marges",ids:profitabilityIndicators},{title:"Structure et liquidité",ids:structureIndicators},{title:"Cycle d’exploitation",ids:["IND023","IND024","IND025","IND026","IND027","IND028","IND029","IND030"] as IndicatorId[]}].map((group)=>{const count=group.ids.filter((id)=>analysis.indicators[id]?.value!==null&&analysis.indicators[id]?.status!=="non_calculable").length;return <details key={group.title} className="analysis-card rounded-xl border border-blue-100 bg-white shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4"><span className="font-bold text-[#102b59]">{group.title}</span><span className="text-xs font-semibold text-blue-700">{count}/{group.ids.length} disponibles</span></summary><div className="overflow-x-auto border-t border-blue-100"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-blue-50 text-xs text-slate-600"><tr><th className="p-3">Indicateur</th><th className="p-3">Valeur</th><th className="p-3">Statut</th><th className="p-3">Explication</th></tr></thead><tbody>{group.ids.map((id)=>{const item=analysis.indicators[id];return <tr key={id} className="border-t align-top"><td className="p-3 font-medium text-[#102b59]">{getFinancialIndicatorName(id)}</td><td className="p-3">{formatFinancialValue(item?.value??null,item?.unit??"FCFA",currencyLabel)}</td><td className="p-3 text-xs">{statusText(item?.status??"non_calculable")}</td><td className="max-w-sm p-3 text-xs leading-5 text-slate-600">{item?.explanation??"Donnée indisponible."}</td></tr>})}</tbody></table></div></details>})}</div></section>
+      {analysis.history.length>0&&<section className="analysis-card overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm"><div className="border-b border-blue-100 p-4"><h2 className="font-bold text-[#102b59]">Historique des périodes analysées</h2><p className="mt-1 text-xs text-slate-500">Dernières balances mensuelles disponibles pour comparaison.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-blue-50 text-xs text-slate-600"><tr><th className="p-3">Période</th><th className="p-3">Statut</th><th className="p-3">CA</th><th className="p-3">Résultat net</th><th className="p-3">FRNG</th><th className="p-3">BFR</th><th className="p-3">Trésorerie nette</th></tr></thead><tbody>{analysis.history.slice(-6).reverse().map((point)=><tr key={point.periodEnd} className="border-t"><td className="p-3">{formatDate(point.periodEnd)}</td><td className="p-3 text-xs">{point.status==="analyse"?"Prévisualisation":"Validée"}</td><td className="p-3">{formatFinancialValue(point.variables.V310??null,"FCFA",currencyLabel)}</td><td className="p-3">{formatFinancialValue(point.variables.V342??null,"FCFA",currencyLabel)}</td><td className="p-3">{formatFinancialValue(point.indicators.IND013.value,"FCFA",currencyLabel)}</td><td className="p-3">{formatFinancialValue(point.indicators.IND016.value,"FCFA",currencyLabel)}</td><td className="p-3">{formatFinancialValue(point.indicators.IND017.value,"FCFA",currencyLabel)}</td></tr>)}</tbody></table></div></section>}
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-blue-100 pt-4 text-xs text-slate-500"><p>Source : {analysis.importName} · Version {analysis.version} · {analysis.periodStart} au {analysis.periodEnd}. Les données absentes ne sont jamais estimées artificiellement.</p><Button asChild variant="outline" size="sm" className="print-hidden"><Link to="/tableau-de-bord">Retour au tableau de bord</Link></Button></footer>
     </div>
   );
 }
