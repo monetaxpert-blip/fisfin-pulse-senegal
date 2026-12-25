@@ -834,11 +834,55 @@ function FinancialAnalysisPage() {
 
         @media(max-width:1200px){.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}.fa-exec-head{flex-direction:column}.fa-exec-meta{justify-content:flex-start}}
         @media(max-width:700px){.fa-dashboard{padding:16px;gap:14px}.fa-page-title{font-size:30px}.fa-page-subtitle{font-size:13px}.fa-exec-title-wrap{min-width:0}.fa-exec-meta{display:grid;width:100%;grid-template-columns:1fr 1fr}.fa-meta-item{padding:0 8px}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fa-kpi-card{padding:13px;min-height:140px}.fa-kpi-card-icon{width:42px;height:42px}.fa-kpi-card-value{font-size:19px}.fa-chart-area{height:220px}.fa-conclusion{flex-direction:column;align-items:stretch}.fa-conclusion-art{width:100%;min-width:0}.fa-reliability{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:last-child{grid-column:1/-1}}
-.fa-dashboard{padding:20px 22px;gap:13px}.fa-kpi-grid{gap:12px}.fa-kpi-card{min-height:124px;padding:14px 16px}.fa-kpi-card-icon{width:44px;height:44px}.fa-kpi-card-value{font-size:23px;margin-top:9px}.fa-exec-grid{grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr) minmax(260px,1fr);gap:12px}.fa-section-head{min-height:46px;padding:11px 14px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:205px}.fa-chart-body{padding:0 12px 10px}.fa-analyst-card{padding:15px}.fa-analyst-card h3{font-size:18px}.fa-analyst-points{gap:8px;margin-top:12px}.fa-balance-diagnostic{grid-template-columns:minmax(0,1.08fr) repeat(3,minmax(0,1fr));gap:12px}.fa-balance-grid{padding:8px 12px 4px}.fa-balance-section .fa-balance-grid>div{min-height:112px}.fa-balance-section .fa-balance-grid>div>div:first-child{width:88px!important;height:88px!important}.fa-balance-insight{margin:4px 10px 10px;padding:9px;font-size:10px}.fa-diagnostic-content{padding:2px 12px}.fa-diagnostic-row{padding:9px 0}.fa-recommendation-list{padding:9px 12px 12px;gap:10px}.fa-reliability-wrap{grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:12px}.fa-conclusion{min-height:0;padding:18px 20px}.fa-conclusion-copy h2{margin-bottom:9px}.fa-conclusion-copy h3{font-size:18px;margin-bottom:7px}.fa-conclusion-copy p{font-size:12px;line-height:1.5}.fa-methodology{padding:14px}@media(max-width:1450px){.fa-exec-grid{grid-template-columns:minmax(0,1.5fr) minmax(230px,1fr) minmax(230px,1fr)}.fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:118px;padding:12px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:205px}.fa-conclusion{padding:16px}}        /* Corrections ciblées après contrôle de la capture réelle */
-        .fa-profitability-chart{display:block;width:100%;height:190px;min-height:190px;padding:4px 10px 10px;box-sizing:border-box}
-        @media(min-width:1201px){.fa-balance-diagnostic{grid-template-columns:minmax(0,1.08fr) repeat(3,minmax(0,1fr));gap:12px}}
-        @media(max-width:1200px){.fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:700px){.fa-balance-diagnostic{grid-template-columns:minmax(0,1fr)}.fa-profitability-chart{height:210px;min-height:210px}}
+.fa-dashboard{padding:20px 22px;gap:13px}.fa-kpi-grid{gap:12px}.fa-kpi-card{min-height:124px;padding:14px 16px}.fa-kpi-card-icon{width:44px;height:44px}.fa-kpi-card-value{font-size:23px;margin-top:9px}.fa-exec-grid{grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr) minmax(260px,1fr);gap:12px}.fa-section-head{min-height:46px;padding:11px 14px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:205px}.fa-chart-body{padding:0 12px 10px}.fa-analyst-card{padding:15px}.fa-analyst-card h3{font-size:18px}.fa-analyst-points{gap:8px;margin-top:12px}.fa-balance-diagnostic{grid-template-columns:minmax(0,1.08fr) repeat(3,minmax(0,1fr));gap:12px}.fa-balance-grid{padding:8px 12px 4px}.fa-balance-section .fa-balance-grid>div{min-height:112px}.fa-balance-section .fa-balance-grid>div>div:first-child{width:88px!important;height:88px!important}.fa-balance-insight{margin:4px 10px 10px;padding:9px;font-size:10px}.fa-diagnostic-content{padding:2px 12px}.fa-diagnostic-row{padding:9px 0}.fa-recommendation-list{padding:9px 12px 12px;gap:10px}.fa-reliability-wrap{grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:12px}.fa-conclusion{min-height:0;padding:18px 20px}.fa-conclusion-copy h2{margin-bottom:9px}.fa-conclusion-copy h3{font-size:18px;margin-bottom:7px}.fa-conclusion-copy p{font-size:12px;line-height:1.5}.fa-methodology{padding:14px}@media(max-width:1450px){.fa-exec-grid{grid-template-columns:minmax(0,1.5fr) minmax(230px,1fr) minmax(230px,1fr)}.fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:118px;padding:12px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:205px}.fa-conclusion{padding:16px}}        /* Géométrie desktop calée sur la maquette de référence */
+        .fa-dashboard{padding:22px 24px;gap:16px;background:linear-gradient(115deg,#F2F7FD 0%,#F5F9FF 58%,#EAF3FF 100%)}
+        .fa-dashboard:before{width:46vw;height:330px;opacity:.11;filter:blur(1px);background:linear-gradient(150deg,transparent 0 43%,rgba(46,125,224,.22) 43.2% 44%,transparent 44.2%),linear-gradient(160deg,transparent 0 51%,rgba(20,80,180,.18) 51.2% 52%,transparent 52.2%),linear-gradient(90deg,transparent 0 34%,rgba(46,125,224,.10) 34% 40%,transparent 40% 44%,rgba(46,125,224,.13) 44% 52%,transparent 52% 56%,rgba(46,125,224,.10) 56% 65%,transparent 65%)}
+        .fa-exec-head{gap:14px;padding-bottom:2px}
+        .fa-exec-title-icon{height:88px}
+        .fa-page-title{font-size:38px;letter-spacing:-.04em}
+        .fa-page-subtitle{font-size:16px;margin-top:5px}
+        .fa-exec-meta{gap:10px;flex-wrap:nowrap}
+        .fa-meta-item,.fa-status{height:40px;padding:0 12px;border-radius:11px}
+        .fa-section{border-radius:16px;box-shadow:0 5px 18px rgba(20,80,180,.055)}
+        .fa-section-head{min-height:48px;padding:11px 16px}
+        .fa-kpi-grid{gap:12px}
+        .fa-kpi-card{min-height:104px;padding:12px 14px;border-radius:14px}
+        .fa-kpi-card-top{display:flex;flex-direction:row;align-items:center;gap:12px}
+        .fa-kpi-card-icon{width:48px;height:48px}
+        .fa-kpi-card-label{font-size:13px}
+        .fa-kpi-card-value{font-size:25px;margin:6px 0 0}
+        .fa-kpi-card-foot{margin-top:5px}
+        .fa-exec-grid{grid-template-columns:minmax(0,46fr) minmax(0,23fr) minmax(0,23fr);gap:12px}
+        .fa-activity-section .fa-chart-area{height:206px}
+        .fa-chart-body{padding:8px 12px 12px}
+        .fa-performance-legend{margin:0 0 4px}
+        .fa-profitability-chart{display:block;width:100%;height:206px;min-height:206px;padding:4px 8px 10px;box-sizing:border-box}
+        .fa-analyst-card{padding:18px 17px;border-radius:16px}
+        .fa-analyst-card h2{margin-bottom:14px;font-size:16px}
+        .fa-analyst-card h3{font-size:20px;line-height:1.2}
+        .fa-analyst-card>p{font-size:13px;line-height:1.55}
+        .fa-analyst-points{gap:9px;margin-top:14px}
+        .fa-balance-diagnostic{grid-template-columns:minmax(0,28fr) minmax(0,22fr) minmax(0,26fr) minmax(0,24fr);gap:12px}
+        .fa-balance-grid{padding:8px 12px 4px}
+        .fa-balance-section .fa-balance-grid>div{min-height:130px}
+        .fa-balance-section .fa-balance-grid>div>div:first-child{width:104px!important;height:104px!important}
+        .fa-balance-insight{margin:5px 12px 12px;padding:10px;font-size:11px}
+        .fa-diagnostic-content{padding:3px 13px}
+        .fa-diagnostic-row{padding:10px 0;gap:9px}
+        .fa-recommendation-list{padding:10px 12px 12px;gap:10px}
+        .fa-reliability-wrap{grid-template-columns:minmax(0,72fr) minmax(0,28fr);gap:12px}
+        .fa-conclusion{position:relative;min-height:138px;padding:18px 20px;gap:18px;overflow:hidden}
+        .fa-conclusion-art{display:flex;position:relative;width:150px;min-width:150px;height:100px;align-items:flex-end;justify-content:center;gap:9px;border-radius:12px;background:radial-gradient(circle at 30% 15%,#1d65b5 0%,#0b2a5b 60%,#061a3b 100%)}
+        .fa-conclusion-art:after{content:"";position:absolute;right:10px;top:8px;width:40px;height:40px;border-top:5px solid #69baff;border-right:5px solid #69baff;transform:rotate(-35deg);border-radius:3px;filter:drop-shadow(0 0 8px #4aa7ff)}
+        .fa-conclusion-art i{width:22px;z-index:1}
+        .fa-conclusion-art i:nth-child(1){height:34%}.fa-conclusion-art i:nth-child(2){height:55%}.fa-conclusion-art i:nth-child(3){height:76%}
+        .fa-conclusion-copy h2{margin-bottom:8px}
+        .fa-conclusion-copy h3{font-size:19px;margin-bottom:7px}
+        .fa-conclusion-copy p{font-size:12px;line-height:1.5}
+        .fa-methodology{padding:16px}
+        @media(max-width:1450px){.fa-exec-grid{grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr) minmax(220px,1fr)}.fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-exec-meta{flex-wrap:wrap}}
+        @media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}.fa-exec-meta{flex-wrap:wrap}}
+        @media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:118px;padding:12px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:205px}.fa-conclusion{padding:16px}.fa-conclusion-art{display:none}.fa-profitability-chart{height:210px;min-height:210px}}
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
       `}</style>
       <header className="fa-exec-head">
@@ -915,6 +959,7 @@ function FinancialAnalysisPage() {
 
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
+          <div className="fa-conclusion-art" aria-hidden="true"><i/><i/><i/></div>
           <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {recommendation??"Poursuivre le suivi mensuel des indicateurs pour confirmer les tendances."}</p></div>
         </section>
         <section className="fa-section fa-methodology">
