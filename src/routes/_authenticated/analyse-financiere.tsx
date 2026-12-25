@@ -866,8 +866,8 @@ function FinancialAnalysisPage() {
 
         <section className="fa-section fa-profitability-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Target/>Rentabilité</h2></div>
-          <div className="fa-chart-legend" style={{justifyContent:"center",padding:"12px 8px 0"}}><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Valeur calculée</span></div>
-          <div className="fa-profitability-body">{ratioRows.map((row)=><article className="fa-profit-ratio" key={row.label}><span>{row.label}</span><strong>{displayRate(row.actual)}</strong><div style={{height:12,marginTop:8,borderRadius:8,overflow:"hidden",background:"#EAF0F8"}}><span style={{display:"block",height:"100%",width:Math.max(0,Math.min(100,Math.abs(row.actual??0)/Math.max(40,Math.abs(row.actual??0))*100))+"%",background:"#0A2A5E",borderRadius:8}}/></div><small style={{color:"#8291a7"}}>Calculé à partir de la balance validée</small></article>)}</div>
+          <div className="fa-chart-legend" style={{justifyContent:"center",gap:12,padding:"10px 6px 0"}}><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Actuelle</span><span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>Comparatif</span></div>
+          <div className="fa-profitability-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={ratioRows} margin={{top:12,right:8,left:0,bottom:4}} barGap={5}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>v+"%"} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %":"—"}/><Bar dataKey="actual" name="Période actuelle" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={26}/><Bar dataKey="previous" name="Période comparable" fill="#9CC8F5" radius={[5,5,0,0]} maxBarSize={26}/></BarChart></ResponsiveContainer></div>
         </section>
 
         <section className="fa-analyst-card">
