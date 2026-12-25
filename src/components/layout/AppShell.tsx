@@ -86,10 +86,10 @@ function ShellInner() {
   }
   return (
     <div className="fisfin-app flex min-h-screen w-full bg-[#F4F6F9]">
-      {!isDashboard && !isAnalysis && <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[240px] shrink-0 lg:block"><SidebarContentBlock /></aside>}
-      {!isDashboard && !isAnalysis && <Sheet open={open} onOpenChange={setOpen}>
+      {!isDashboard && <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[240px] shrink-0 lg:block"><SidebarContentBlock analysisMode={isAnalysis} /></aside>}
+      {!isDashboard && <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="fisfin-mobile-sheet border-0 p-0" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Navigation</SheetTitle><SidebarContentBlock onNavigate={() => setOpen(false)} />
+          <SheetTitle className="sr-only">Navigation</SheetTitle><SidebarContentBlock onNavigate={() => setOpen(false)} analysisMode={isAnalysis} />
         </SheetContent>
       </Sheet>}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -112,6 +112,7 @@ function ShellInner() {
         </header>}
         <main className={cn("fisfin-main min-w-0 flex-1", isDashboard || isAnalysis ? "p-0" : "px-4 py-6 sm:px-6 md:px-8 md:py-9")}>
           {!isDashboard && !isAnalysis && <Button variant="ghost" size="icon" className="mb-3 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
+          {isAnalysis && <Button variant="ghost" size="icon" className="mb-2 ml-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
           <Outlet />
         </main>
       </div>
