@@ -136,6 +136,22 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V110");
     expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V116");
   });
+  it("refuse les affectations entre classes comptables et états financiers incompatibles", () => {
+    const result = aggregateMappedBalanceLines([
+      line(30, "401", "Fournisseurs", { closing_debit: 0, closing_credit: 100 }),
+      line(31, "701", "Ventes de marchandises", { closing_debit: 0, closing_credit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 30: "V301", 31: "V101" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.variables["V301"]).toBeUndefined();
+    expect(result.variables["V101"]).toBeUndefined();
+    expect(result.issues.some((item) => item.includes("classe 4"))).toBe(true);
+    expect(result.issues.some((item) => item.includes("classe 7"))).toBe(true);
+  });
+
   it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
     const debitSuggestion = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
     const creditSuggestion = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
