@@ -1,5 +1,4 @@
 import { deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
-import type { FinancialVariables } from "@/lib/accounting/financial-engine";
 
 export interface MonthlyFinancialSource {
   periodStart: string;
