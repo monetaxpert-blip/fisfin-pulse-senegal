@@ -433,8 +433,8 @@ export function calculateFinancialIndicators(
     ? unavailable("IND024", ["V115", "V310"], "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
     : clientBalanceBase === null || get(current, "V310") === null
       ? unavailable("IND024", ["V115", "V310"], "Créances clients ou chiffre d'affaires manquants.")
-      : hasAbnormalClientBalance || closingClients < 0
-        ? unavailable("IND024", ["V115", "V310"], "Solde créditeur détecté sur les créances clients à la clôture : le poste doit être reclassé en avance reçue avant de calculer un délai de recouvrement.", "non_applicable")
+      : hasAbnormalClientBalance
+        ? unavailable("IND024", ["V115", "V310"], "Solde créditeur détecté sur les créances clients à l'ouverture ou à la clôture : le poste doit être reclassé en avance reçue avant de calculer un délai de recouvrement.", "non_applicable")
         : get(current, "V310")! <= 0
           ? unavailable("IND024", ["V115", "V310"], "Chiffre d'affaires nul ou négatif.", "non_applicable")
           : result(
@@ -457,8 +457,8 @@ export function calculateFinancialIndicators(
     ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
     : supplierPurchases.value === null || supplierBalanceBase === null
       ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Achats de biens et services ou dettes fournisseurs manquants.")
-      : hasAbnormalSupplierBalance || closingSuppliers < 0
-        ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Solde débiteur détecté sur les dettes fournisseurs à la clôture : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
+      : hasAbnormalSupplierBalance
+        ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Solde débiteur détecté sur les dettes fournisseurs à l'ouverture ou à la clôture : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
         : supplierPurchases.value <= 0
           ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Achats de biens et services nuls ou négatifs.", "non_applicable")
           : result(
