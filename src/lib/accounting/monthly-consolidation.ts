@@ -110,6 +110,9 @@ export function consolidateMonthlyFinancialSources(
   const assumedAbsentIds = absentSets.length
     ? [...absentSets[0]!].filter((id) => absentSets.every((set) => set.has(id)))
     : [];
+  // Le résultat de l'exercice est toujours recalculé depuis les mouvements 6/7 cumulés.
+  // Un éventuel solde 12 de la balance de clôture ne doit pas écraser ce résultat intermédiaire.
+  delete combined.V207;
   const derived = deriveFinancialVariables(combined, assumedAbsentIds, "cumulee");
   const openingVariables: Record<string, number> = {};
   const firstSource = expectedSources[0];
@@ -124,7 +127,7 @@ export function consolidateMonthlyFinancialSources(
     issues.push("Les soldes d'ouverture du premier mois ne sont pas disponibles ; les ratios utilisant des moyennes d'actifs ou de passifs restent à vérifier.");
   }
   const durationMonths = Math.max(0, Math.min(12, expectedCount));
-  const complete = issues.length === 0 && expectedSources.length === expectedCount;
+  const complete = issues.length === 0 && expectedSources.length === expectedCount && derived.missingIds.length === 0;
   return {
     variables: derived.variables,
     openingVariables,
