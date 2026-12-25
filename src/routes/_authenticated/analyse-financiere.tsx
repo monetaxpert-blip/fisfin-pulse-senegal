@@ -794,12 +794,57 @@ function FinancialAnalysisPage() {
         @media(max-width:900px){.fa-exec-head{align-items:flex-start;flex-direction:column}.fa-exec-meta{width:100%;flex-wrap:wrap}.fa-profitability-body{grid-template-columns:120px minmax(0,1fr) 140px}.fa-reliability-wrap{grid-template-columns:1fr}.fa-export{min-height:46px}}
         @media(max-width:650px){.fisfin-analysis{gap:11px}.fa-exec-title-wrap{min-width:0}.fa-page-title{font-size:23px}.fa-page-subtitle{font-size:10px}.fa-exec-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fa-meta-item{padding:4px 7px;border:0}.fa-meta-item span{white-space:normal}.fa-status{justify-content:flex-start}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-kpi-card{min-height:140px}.fa-performance-body{grid-template-columns:1fr}.fa-performance-legend,.fa-activity-chart,.fa-reading,.fa-chart-footnote{grid-column:1;grid-row:auto}.fa-reading{min-height:110px}.fa-profitability-body{grid-template-columns:100px minmax(0,1fr);gap:9px;padding:10px}.fa-donut{width:96px;height:96px}.fa-donut:before{inset:10px}.fa-donut-content strong{font-size:19px}.fa-profit-appraisal{grid-column:1/-1}.fa-balance-grid{grid-template-columns:1fr;padding:8px}.fa-balance-card{padding:9px 6px;border-right:0;border-bottom:1px solid #dce7f5}.fa-balance-card:last-child{border-bottom:0}.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr);gap:6px}.fa-diagnostic-row p{grid-column:2}.fa-reliability{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:last-child{grid-column:1/-1}.fa-export{min-height:48px}}
         @media print{.fisfin-analysis{gap:8px;padding:0;background:#fff!important}.fa-export,.fa-head-tools{display:none!important}.fa-section,.fa-reliability{break-inside:avoid;box-shadow:none!important}.fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1.08fr .92fr}.fa-kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.fa-kpi-card{min-height:120px;padding:7px}.fa-chart-area{height:145px}.fa-profitability-body{grid-template-columns:110px minmax(0,1fr) 130px;padding:8px}.fa-donut{width:105px;height:105px}.fa-reliability-wrap{grid-template-columns:1fr}}
-      `}</style>
+      `}
+        /* Nouvelle maquette validée : 4 KPI par rangée, rentabilité en matrice 2 × 2. */
+        .fa-kpi-section .fa-section-head{display:none}
+        .fa-kpi-groups{padding:0}
+        .fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+        .fa-kpi-card{min-height:145px;padding:14px 15px;border-radius:10px;box-shadow:0 2px 9px rgba(19,55,105,.06)}
+        .fa-kpi-card-top{flex-direction:row;align-items:center;gap:10px}
+        .fa-kpi-card-icon{width:38px;height:38px;border-radius:50%}
+        .fa-kpi-card-label{font-size:13px}
+        .fa-kpi-card-value{margin-top:10px;font-size:clamp(17px,1.35vw,22px)}
+        .fa-kpi-card-foot{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:5px;padding-top:8px}
+        .fa-kpi-card-description{grid-column:1/-1;font-size:10px}
+        .fa-kpi-badge{justify-self:start}
+        .fa-exec-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:12px}
+        .fa-chart-area{height:190px}
+        .fa-profitability-body{display:block;padding:16px 18px}
+        .fa-profit-ratios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;row-gap:0}
+        .fa-profit-ratio{min-height:76px;padding:13px 4px;border-bottom:1px solid #dfe8f4;font-size:12px}
+        .fa-profit-ratio:nth-last-child(-n+2){border-bottom:0}
+        .fa-profit-ratio strong{font-size:22px;color:#102b58;letter-spacing:-.035em}
+        .fa-balance-diagnostic{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:12px}
+        .fa-balance-grid{padding:14px 12px 12px}
+        .fa-balance-card strong{font-size:18px}
+        .fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr);align-items:start;padding:11px 0}
+        .fa-diagnostic-row p{grid-column:2}
+        .fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}
+        .fa-reliability-section .fa-section-head{min-height:40px}
+        .fa-export{justify-self:end;width:220px;min-height:44px}
+        @media(max-width:1200px){
+          .fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+          .fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1fr}
+        }
+        @media(max-width:760px){
+          .fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .fa-profit-ratios{grid-template-columns:1fr}
+          .fa-profit-ratio:nth-last-child(-n+2){border-bottom:1px solid #dfe8f4}
+          .fa-profit-ratio:last-child{border-bottom:0}
+          .fa-profit-ratio strong{font-size:18px}
+        }
+        @media print{
+          .fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+          .fa-profitability-body{display:block}
+          .fa-profit-ratios{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .fa-reliability-wrap{grid-template-columns:1fr}
+        }
+</style>
 
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
           <div className="fa-exec-title-icon"><BarChart3 /></div>
-          <div><h1 className="fa-page-title">Analyse financière</h1><p className="fa-page-subtitle">Comprendre les chiffres, identifier les enjeux et prendre les bonnes décisions</p></div>
+          <div><h1 className="fa-page-title">Analyse financière</h1><p className="fa-page-subtitle">Comprendre, diagnostiquer et piloter la santé financière de votre entreprise</p></div>
         </div>
         <div className="fa-exec-meta">
           <div className="fa-meta-item"><BarChart3/><span><strong>{ws.activeCompany.name}</strong>Exercice {ws.activeFiscalYear.label}</span></div>
@@ -830,9 +875,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section fa-profitability-section">
           <div className="fa-section-head fa-filterable-head"><h2 className="fa-section-title"><CircleDollarSign/>Analyse de la rentabilité</h2><div className="fa-head-tools"><select aria-label="Filtrer les ratios de rentabilité" className="fa-filter-chip" value={profitabilityScope} onChange={(event)=>setProfitabilityScope(event.target.value as "all"|"margins"|"returns")}><option value="all">Détails</option><option value="margins">Marges</option><option value="returns">Rendement</option></select></div></div>
           <div className="fa-profitability-body">
-            <div className="fa-donut" style={{background:netMarginValue===null?"#d9e8fa":"conic-gradient(#0754c9 "+Math.min(100,Math.abs(netMarginValue))+"%, #d9e8fa 0)"}}><div className="fa-donut-content"><strong>{formatFinancialValue(netMarginValue,"%",currencyLabel)}</strong><span>Marge nette</span></div></div>
-            <div className="fa-profit-ratios">{visibleProfitabilityRows.map((item)=><div className="fa-profit-ratio" key={item.name}><span>{item.name}</span><strong>{item.value.toLocaleString("fr-FR",{maximumFractionDigits:2})}%</strong></div>)}{!visibleProfitabilityRows.length&&<div className="fa-empty"><strong>Ratios non calculables</strong><p>Les données nécessaires ne sont pas disponibles sur cette période.</p></div>}</div>
-            <aside className="fa-profit-appraisal"><strong><CheckCircle2/>Appréciation</strong><p>{profitabilityAppreciation}</p></aside>
+            <div className="fa-profit-ratios">{visibleProfitabilityRows.map((item)=><article className="fa-profit-ratio" key={item.name}><span>{item.name}</span><strong>{item.value.toLocaleString("fr-FR",{maximumFractionDigits:2})} %</strong></article>)}{!visibleProfitabilityRows.length&&<div className="fa-empty"><strong>Ratios non calculables</strong><p>Les données nécessaires ne sont pas disponibles sur cette période.</p></div>}</div>
           </div>
         </section>
       </div>
