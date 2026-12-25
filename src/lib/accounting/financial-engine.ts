@@ -396,12 +396,13 @@ export function calculateFinancialIndicators(
     : null;
   const stockAssumptions = [...stocks.assumed, ...(openingStocks?.assumed ?? [])];
   const negativeStockCategories = stockVariableIds.filter((id) => {
-    const value = get(current, id);
-    return value !== null && value < 0;
+    const closingValue = get(current, id);
+    const openingValue = openingPeriod ? get(openingPeriod, id) : null;
+    return (closingValue !== null && closingValue < 0) || (openingValue !== null && openingValue < 0);
   });
   if (negativeStockCategories.length > 0) {
     const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
-    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
   } else if (current.serviceBusinessWithoutStock && stocks.value === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
   } else if (consumedPurchases.value === null || stockBase === null) {
