@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, normalizeLegacySyscohadaAssignments, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -750,5 +750,24 @@ describe("Monthly-period safeguards", () => {
     expect(result.variables["V207"]).toBeUndefined();
     expect(result.missingIds).toContain("V207");
     expect(result.variables["V226"]).toBeUndefined();
+  });
+});
+
+describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", () => {
+  it("réaffecte 777 vers V328 et 799 vers V349 sans toucher aux lignes exclues", () => {
+    const result = normalizeLegacySyscohadaAssignments([
+      line(2, "777", "Gains sur cessions de titres de placement"),
+      line(3, "799", "Reprises de subventions d'investissement"),
+      line(4, "799", "Reprises de subventions d'investissement"),
+    ], {
+      2: "V349",
+      3: "V324",
+      4: "V324",
+    }, [4]);
+
+    expect(result.assignments[2]).toBe("V328");
+    expect(result.assignments[3]).toBe("V349");
+    expect(result.assignments[4]).toBe("V324");
+    expect(result.corrections).toHaveLength(2);
   });
 });
