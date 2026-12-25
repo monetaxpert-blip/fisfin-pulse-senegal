@@ -119,6 +119,18 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
   });
 
+  it("contrôle aussi les soldes d'ouverture anormaux des stocks, clients et fournisseurs", () => {
+    const period: FinancialPeriod = {
+      openingBalancesComplete: true,
+      openingVariables: { V111: -5, V112: 0, V113: 0, V115: -2, V218: -3 },
+      variables: { V111: 50, V112: 0, V113: 0, V115: 10, V218: 10 },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL038")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL039")?.status).toBe("ecart");
+  });
+
   it("détecte les références orphelines et les cycles de dépendance", () => {
     const result = evaluateReferenceIntegrity({
       knownVariableIds: ["V101", "V102"],
