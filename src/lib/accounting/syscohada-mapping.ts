@@ -558,6 +558,19 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
+    const accountClass = line.account_number.trim().charAt(0);
+    const balanceAccountClass = /^[1-5]$/.test(accountClass);
+    const incomeAccountClass = /^[678]$/.test(accountClass);
+    const accountClassMismatch =
+      (balanceAccountClass && !isBalance) ||
+      (incomeAccountClass && isBalance) ||
+      (accountClass === "1" && definition.statement !== "Bilan passif") ||
+      ((accountClass === "2" || accountClass === "3") && definition.statement !== "Bilan actif");
+    if (accountClassMismatch) {
+      issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} (classe ${accountClass}) ne peut pas être affecté à ${variableId} (${definition.statement}). Vérifiez la correspondance SYSCOHADA.`);
+      if (balanceAccountClass) openingBalancesComplete = false;
+      continue;
+    }
     // En balance périodique, les classes 6 et 7 représentent les mouvements du mois.
     // Le moteur adapte ensuite les indicateurs exprimés en jours/années à la durée réelle.
 
