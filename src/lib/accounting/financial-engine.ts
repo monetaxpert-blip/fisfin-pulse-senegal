@@ -400,7 +400,7 @@ export function calculateFinancialIndicators(
   } else if (periodDays === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "La durée couverte par les mouvements est nécessaire pour calculer le délai de stockage.");
   } else if (consumedPurchases.value <= 0) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats de biens et services nuls ou négatifs.", "non_applicable");
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
     out.IND023 = result(
       "IND023",
@@ -439,7 +439,7 @@ export function calculateFinancialIndicators(
       ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Achats de biens et services ou dettes fournisseurs manquants.")
       : hasAbnormalSupplierBalance || closingSuppliers < 0
         ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Solde débiteur détecté sur les dettes fournisseurs à la clôture : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
-        : consumedPurchases.value <= 0
+        : supplierPurchases.value <= 0
           ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Achats de biens et services nuls ou négatifs.", "non_applicable")
           : result(
               "IND025",
