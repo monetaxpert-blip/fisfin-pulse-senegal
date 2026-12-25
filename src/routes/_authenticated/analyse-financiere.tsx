@@ -1203,7 +1203,6 @@ function FinancialAnalysisPage() {
           .fa-activity-chart{height:225px}
         }
         @media(prefers-reduced-motion:reduce){.fa-section,.fa-kpi-card,.fa-balance-card,.fa-diagnostic-block,.fa-page-actions button{transition:none!important}}
-      `}
         .fa-reading-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
         .fa-reading-card{min-width:0;padding:13px 14px;border:1px solid #e4eaf1;border-left:3px solid #7890ad;border-radius:7px;background:#fff}
         .fa-reading-card.positive{border-left-color:#398665}
@@ -1218,6 +1217,7 @@ function FinancialAnalysisPage() {
         .fa-reading-action span{color:#65778c;font-size:9px;line-height:1.55}
         .fa-reading-period-note{padding:0 14px 13px;color:#8290a2;font-size:9px;line-height:1.5}
         @media(max-width:620px){.fa-reading-grid{grid-template-columns:1fr}}
+      `}
 </style>
 
       <header className="fa-page-head">
