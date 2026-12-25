@@ -932,6 +932,36 @@ function FinancialAnalysisPage() {
         @media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}.fa-exec-meta{flex-wrap:wrap}.fa-balance-section .fa-balance-grid>div{min-height:120px}}
         @media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:88px;padding:10px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:190px}.fa-conclusion{padding:14px}.fa-profitability-chart{height:200px;min-height:200px}.fa-filterable-head{flex-wrap:wrap}.fa-performance-legend{flex-wrap:wrap}}
 
+        /* Ajustements finaux : espaces, icônes et courbe réelle */
+        .fa-balance-diagnostic{align-items:start}
+        .fa-balance-diagnostic>.fa-section{height:auto;min-height:0;align-self:start}
+        .fa-balance-section .fa-balance-grid>div{min-height:0}
+        .fa-balance-section .fa-balance-grid{padding-top:8px;padding-bottom:5px}
+        .fa-balance-insight{margin-top:5px}
+        .fa-diagnostic-content{padding-top:5px;padding-bottom:8px}
+        .fa-diagnostic-row{align-items:start;grid-template-columns:20px minmax(0,1fr);column-gap:8px}
+        .fa-diagnostic-row>svg{display:block;width:19px;height:19px;max-width:19px;flex:none;overflow:visible}
+        .fa-section-title{min-width:0}
+        .fa-section-title>svg{width:18px;height:18px;min-width:18px;max-width:18px;flex:none;overflow:visible}
+        .fa-kpi-card{min-width:0;overflow:hidden}
+        .fa-kpi-card-top{min-width:0}
+        .fa-kpi-card-icon{display:grid;place-items:center;overflow:hidden;flex:0 0 36px;min-width:36px;min-height:36px}
+        .fa-kpi-card-icon>svg{display:block;width:19px;height:19px;max-width:19px;max-height:19px;flex:none;overflow:visible}
+        .fa-analyst-card h2>svg{width:19px;height:19px;flex:none}
+        .fa-analyst-points{gap:9px;margin-top:13px}
+        .fa-analyst-points span{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:8px;line-height:1.35}
+        .fa-analyst-points span>svg{width:18px;height:18px;display:block;flex:none}
+        .fa-analyst-points span:nth-child(1)>svg{color:#52D68C}
+        .fa-analyst-points span:nth-child(2)>svg{color:#FFB54A}
+        .fa-analyst-points span:nth-child(3)>svg{color:#75B9FF}
+        .fa-chart-empty-state{height:100%;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:20px;text-align:center;color:#5B6B82}
+        .fa-chart-empty-state>svg{width:27px;height:27px;color:#2E7DE0}
+        .fa-chart-empty-state strong{font-size:13px;color:#0A2A5E}
+        .fa-chart-empty-state p{max-width:340px;margin:0;font-size:11px;line-height:1.5}
+        .fa-activity-section .fa-chart-area{height:205px}
+        @media(max-width:1450px){.fa-balance-diagnostic{align-items:start}.fa-balance-diagnostic>.fa-section{height:auto}}
+        @media(max-width:1200px){.fa-balance-diagnostic{align-items:stretch}.fa-balance-diagnostic>.fa-section{height:auto}}
+        @media(max-width:700px){.fa-activity-section .fa-chart-area{height:205px}.fa-analyst-points span{font-size:11px}}
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
       `}</style>
       <header className="fa-exec-head">
@@ -958,7 +988,7 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head fa-filterable-head"><h2 className="fa-section-title"><TrendingUp/>Évolution de la performance</h2><div className="fa-head-tools"><div className="fa-filter-group">{[12,6,3].map((range)=><button type="button" key={range} aria-pressed={activityRange===range} className={activityRange===range?"fa-filter-chip active":"fa-filter-chip"} onClick={()=>setActivityRange(range as 3|6|12)}>{range} mois</button>)}</div></div></div>
           <div className="fa-chart-body">
             <div className="fa-chart-legend fa-performance-legend"><span><i className="fa-chart-dot" style={{background:"#1450B4"}}/>Chiffre d’affaires</span><span><i className="fa-chart-dot" style={{background:"#2E7DE0"}}/>Résultat net</span><span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>EBE</span></div>
-            <div className="fa-chart-area">{chartRows.length>0?<ResponsiveContainer width="100%" height="100%"><ComposedChart data={chartRows} margin={{top:12,right:12,left:0,bottom:0}} barGap={3}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Bar dataKey="result" name="Résultat net" fill="#2E7DE0" radius={[3,3,0,0]} maxBarSize={22}/><Bar dataKey="ebe" name="EBE" fill="#9CC8F5" radius={[3,3,0,0]} maxBarSize={22}/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#0A2A5E" strokeWidth={3} dot={{r:3,fill:"#0A2A5E"}} activeDot={{r:5}} connectNulls={false}/></ComposedChart></ResponsiveContainer>:<div className="fa-empty"><strong>Aucune période mensuelle exploitable</strong><p>Importez et validez les balances mensuelles pour afficher l’évolution réelle.</p></div>}</div>
+            <div className="fa-chart-area">{chartRows.length>=2?<ResponsiveContainer width="100%" height="100%"><LineChart data={chartRows} margin={{top:14,right:12,left:0,bottom:0}}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#1450B4" strokeWidth={3.5} dot={{r:4,fill:"#1450B4",stroke:"#fff",strokeWidth:2}} activeDot={{r:6}} connectNulls={false}/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#2E7DE0" strokeWidth={2.5} dot={{r:3.5,fill:"#2E7DE0",stroke:"#fff",strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false}/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#8BC2F0" strokeWidth={2.5} dot={{r:3.5,fill:"#8BC2F0",stroke:"#fff",strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false}/></LineChart></ResponsiveContainer>:<div className="fa-chart-empty-state"><TrendingUp aria-hidden="true"/><strong>{chartRows.length===1?"Une seule période mensuelle disponible":"Aucune période mensuelle exploitable"}</strong><p>La courbe réelle apparaîtra dès qu’au moins deux balances mensuelles seront validées pour cet exercice.</p></div>}</div>
           </div>
         </section>
 
@@ -972,7 +1002,7 @@ function FinancialAnalysisPage() {
           <h2><Lightbulb/>Synthèse de l’analyste</h2>
           <h3>{netMarginValue===null?"Une rentabilité à préciser avec les données disponibles.":netMarginValue>=0?"Une rentabilité positive à consolider.":"Une rentabilité négative à redresser."}</h3>
           <p>{profitabilityAppreciation} {bfrValue===null?"Le BFR ne peut pas être apprécié avec les postes actuellement disponibles.":bfrValue>0?"Le BFR mobilise des ressources dans le cycle d’exploitation et doit être suivi.":"Le BFR ne fait pas apparaître de besoin positif sur la période."}</p>
-          <div className="fa-analyst-points"><span><i>✓</i>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><i>!</i>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><i>i</i>{availableCount} indicateurs calculables sur {Object.keys(analysis.indicators).length}</span></div>
+          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{availableCount} indicateurs calculables sur {Object.keys(analysis.indicators).length}</span></div>
         </section>
       </div>
 
