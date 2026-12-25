@@ -106,7 +106,7 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL023")?.message).toContain("méthode soustractive");
   });
 
-  it("intègre les transferts de charges 781 dans la valeur ajoutée et le résultat d'exploitation", () => {
+  it("intègre les transferts de charges 781 dans la valeur ajoutée sans les compter deux fois dans le résultat d'exploitation", () => {
     const period: FinancialPeriod = {
       variables: {
         V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V345: 0, V325: 10,
