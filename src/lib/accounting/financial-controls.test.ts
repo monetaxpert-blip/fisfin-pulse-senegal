@@ -47,6 +47,16 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL025")?.status).toBe("ok");
   });
 
+  it("contrôle la valeur ajoutée avec les postes TI (781), 754 et 654 du SIG SYSCOHADA", () => {
+    const period: FinancialPeriod = { variables: {
+      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V325: 6,
+      V312: 1, V313: 1, V314: 1, V315: 1, V316: 1, V317: 1, V318: 1, V319: 1, V345: 2,
+      V321: 40,
+    } };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
+  });
+
   it("bloque un stock de marchandises créditeur (ex. compte 311) sans masquer le montant", () => {
     const controls = evaluateFinancialControls(
       { variables: { V111: -18_000_000, V112: 0, V113: 0 } },
@@ -96,7 +106,7 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL023")?.message).toContain("méthode soustractive");
   });
 
-  it("exclut les transferts de charges 781 de la valeur ajoutée et les inclut dans le résultat d'exploitation", () => {
+  it("intègre les transferts de charges 781 dans la valeur ajoutée et le résultat d'exploitation", () => {
     const period: FinancialPeriod = {
       variables: {
         V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V325: 10,
@@ -105,7 +115,7 @@ describe("FISFIN financial statement controls", () => {
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
-    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ecart");
     expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
   });
 
