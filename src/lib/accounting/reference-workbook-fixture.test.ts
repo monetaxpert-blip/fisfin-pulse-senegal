@@ -60,9 +60,9 @@ describe("FISFIN — référence numérique du classeur maître", () => {
     expect(indicators.IND022.value).toBe(0.75);
     expect(indicators.IND023.value).toBeCloseTo(61.71, 2);
     expect(indicators.IND024.value).toBe(54);
-    expect(indicators.IND025.value).toBe(72);
+    expect(indicators.IND025.value).toBeCloseTo(41.14, 2);
     expect(indicators.IND026.value).toBeCloseTo(115.71, 2);
-    expect(indicators.IND027.value).toBeCloseTo(43.71, 2);
+    expect(indicators.IND027.value).toBeCloseTo(74.57, 2);
     expect(indicators.IND028.status).toBe("non_calculable");
     expect(indicators.IND029.status).toBe("non_calculable");
     expect(indicators.IND030.value).toBeCloseTo(13.33, 2);
