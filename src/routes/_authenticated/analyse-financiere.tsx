@@ -216,6 +216,7 @@ function FinancialAnalysisPage() {
   const [profitabilityScope, setProfitabilityScope] = useState<"all" | "margins" | "returns">("all");
   const [structureRange, setStructureRange] = useState<3 | 6 | 12>(12);
   const [diagnosticScope, setDiagnosticScope] = useState<"all" | "strengths" | "attention" | "verify">("all");
+  const [diagnosticsExpanded, setDiagnosticsExpanded] = useState(false);
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
@@ -766,6 +767,8 @@ function FinancialAnalysisPage() {
         .fa-balance-card.warning .fa-balance-meter span{background:#eea126}.fa-balance-card.positive .fa-balance-meter span{background:#16986b}
         .fa-balance-insight{margin:0 10px 10px;padding:9px 11px;border-radius:7px;background:#eaf3ff;color:#163b6d;font-size:10px;line-height:1.45}
         .fa-diagnostic-content{display:flex;flex-direction:column;padding:5px 14px 2px}
+        .fa-diagnostic-expanded{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:10px 0 12px;border-top:1px solid #e7eef7}.fa-diagnostic-expanded>div{font-size:9px;color:#526985}.fa-diagnostic-expanded strong{color:#102d58;font-size:10px}.fa-diagnostic-expanded ul{margin:6px 0 0;padding-left:14px;line-height:1.45}.fa-diagnostic-expanded li{margin:3px 0}
+        @media(max-width:650px){.fa-diagnostic-expanded{grid-template-columns:1fr}}
         .fa-diagnostic-row{display:grid;grid-template-columns:18px 120px minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e7eef7}
         .fa-diagnostic-row:last-child{border-bottom:0}.fa-diagnostic-row svg{width:16px;height:16px}
         .fa-diagnostic-row strong{color:#102d58;font-size:10px;font-weight:900}
@@ -800,7 +803,7 @@ function FinancialAnalysisPage() {
         </div>
         <div className="fa-exec-meta">
           <div className="fa-meta-item"><BarChart3/><span><strong>{ws.activeCompany.name}</strong>Exercice {ws.activeFiscalYear.label}</span></div>
-          <div className="fa-meta-item"><Info/><span><strong>Période : {periodLabel}</strong>(cumul annuel)</span></div>
+          <div className="fa-meta-item"><Info/><span><strong>Période : {periodLabel}</strong>(balance mensuelle)</span></div>
           <div className="fa-meta-item"><RefreshCw/><span><strong>Dernière mise à jour</strong>le {updatedLabel}</span></div>
           <div className="fa-status"><CheckCircle2/>{analysis.isUnvalidatedPreview ? "Analyse à confirmer" : "Analyse validée"}</div>
         </div>
@@ -827,7 +830,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section fa-profitability-section">
           <div className="fa-section-head fa-filterable-head"><h2 className="fa-section-title"><CircleDollarSign/>Analyse de la rentabilité</h2><div className="fa-head-tools"><select aria-label="Filtrer les ratios de rentabilité" className="fa-filter-chip" value={profitabilityScope} onChange={(event)=>setProfitabilityScope(event.target.value as "all"|"margins"|"returns")}><option value="all">Détails</option><option value="margins">Marges</option><option value="returns">Rendement</option></select></div></div>
           <div className="fa-profitability-body">
-            <div className="fa-donut" style={{background:netMarginValue===null?"#d9e8fa":"conic-gradient(#0754c9 "+Math.min(100,Math.abs(netMarginValue))+"%, #d9e8fa 0)"}}><div className="fa-donut-content"><strong>{formatFinancialValue(netMarginValue,"% ",currencyLabel)}</strong><span>Marge nette</span></div></div>
+            <div className="fa-donut" style={{background:netMarginValue===null?"#d9e8fa":"conic-gradient(#0754c9 "+Math.min(100,Math.abs(netMarginValue))+"%, #d9e8fa 0)"}}><div className="fa-donut-content"><strong>{formatFinancialValue(netMarginValue,"%",currencyLabel)}</strong><span>Marge nette</span></div></div>
             <div className="fa-profit-ratios">{visibleProfitabilityRows.map((item)=><div className="fa-profit-ratio" key={item.name}><span>{item.name}</span><strong>{item.value.toLocaleString("fr-FR",{maximumFractionDigits:2})}%</strong></div>)}{!visibleProfitabilityRows.length&&<div className="fa-empty"><strong>Ratios non calculables</strong><p>Les données nécessaires ne sont pas disponibles sur cette période.</p></div>}</div>
             <aside className="fa-profit-appraisal"><strong><CheckCircle2/>Appréciation</strong><p>{profitabilityAppreciation}</p></aside>
           </div>
@@ -842,11 +845,12 @@ function FinancialAnalysisPage() {
         </section>
 
         <section className="fa-section fa-diagnostic-section">
-          <div className="fa-section-head"><h2 className="fa-section-title"><AlertTriangle/>Diagnostic financier</h2><button type="button" className="fa-filter-chip" onClick={()=>setDiagnosticScope(diagnosticScope==="all"?"strengths":"all")}>{diagnosticScope==="all"?"Voir tous les détails":"Réinitialiser"} ›</button></div>
+          <div className="fa-section-head"><h2 className="fa-section-title"><AlertTriangle/>Diagnostic financier</h2><button type="button" className="fa-filter-chip" onClick={()=>setDiagnosticsExpanded(value=>!value)}>{diagnosticsExpanded?"Réduire les détails":"Voir tous les détails"} ›</button></div>
           <div className="fa-diagnostic-content">
             <div className="fa-diagnostic-row"><CheckCircle2 style={{color:"#139568"}}/><strong>Points forts</strong><p>{diagnosticStrength}</p></div>
             <div className="fa-diagnostic-row"><AlertTriangle style={{color:"#e99b18"}}/><strong>Points d’attention</strong><p>{diagnosticAttention}</p></div>
             <div className="fa-diagnostic-row"><Info style={{color:"#2875d5"}}/><strong>À vérifier</strong><p>{diagnosticVerify}</p></div>
+            {diagnosticsExpanded&&<div className="fa-diagnostic-expanded"><div><strong>Points forts détaillés</strong><ul>{strongItems.map((item,index)=><li key={"s-"+index}>{item.message}</li>)}</ul></div><div><strong>Points d’attention détaillés</strong><ul>{attentionItems.map((item,index)=><li key={"a-"+index}>{item.message}</li>)}</ul></div><div><strong>Indicateurs à vérifier</strong><ul>{verificationItems.map((item)=><li key={item.id}><b>{item.name} :</b> {item.explanation || "Données à vérifier."}</li>)}</ul></div></div>}
           </div>
           {recommendation&&<p className="fa-recommendation"><strong>Recommandation :</strong><span>{recommendation}</span></p>}
         </section>
