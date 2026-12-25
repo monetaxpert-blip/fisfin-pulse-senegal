@@ -1217,6 +1217,84 @@ function FinancialAnalysisPage() {
         .fa-reading-action span{color:#65778c;font-size:9px;line-height:1.55}
         .fa-reading-period-note{padding:0 14px 13px;color:#8290a2;font-size:9px;line-height:1.5}
         @media(max-width:620px){.fa-reading-grid{grid-template-columns:1fr}}
+
+        /* FISFIN analyst workspace: faithful layout, brand-led and data-first */
+        .fisfin-analysis{gap:16px;padding:0 0 26px;background:#eef4fc;color:#102b54}
+        .fa-page-head{position:relative;align-items:center;min-height:116px;margin:0;padding:20px 24px 18px 28px;border:0;border-left:5px solid #1767d2;border-radius:0 13px 13px 0;background:linear-gradient(112deg,#fff 0%,#f4f8ff 64%,#e5f0ff 100%);box-shadow:0 5px 22px #143c7010}
+        .fa-page-head:after{right:2%;bottom:-70px;width:270px;height:190px;border-color:#b9d4f2;opacity:.45}
+        .fa-eyebrow{color:#244b7b;font-size:9px;letter-spacing:.12em}
+        .fa-page-title{color:#0b2854;font-size:32px;font-weight:800;letter-spacing:-.045em}
+        .fa-page-subtitle{color:#526b8d;font-size:13px}
+        .fa-heading-context{margin-top:9px}
+        .fa-page-actions button{height:40px;border-radius:9px}
+        .fa-period-strip{grid-template-columns:repeat(3,minmax(0,1fr));border-color:#d9e6f5;border-radius:11px;box-shadow:0 4px 14px #163c7010}
+        .fa-period-cell{padding:12px 16px}
+        .fa-period-label{color:#7c91ac}
+        .fa-period-value{color:#173c70;font-size:12px}
+        .fa-comparison-line{padding:10px 14px;border-color:#dbe7f5;border-radius:9px;background:#f8fbff;color:#7186a1;font-size:10px}
+        .fa-hero-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+        .fa-hero-kpi{position:relative;display:flex;align-items:center;gap:14px;min-width:0;min-height:104px;overflow:hidden;padding:16px;border:1px solid #dce8f6;border-radius:13px;background:linear-gradient(145deg,#fff 0%,#f8fbff 100%);box-shadow:0 5px 18px #183f7110;transition:transform .2s ease,box-shadow .2s ease}
+        .fa-hero-kpi:hover{transform:translateY(-2px);box-shadow:0 9px 22px #183f7118}
+        .fa-hero-kpi:after{position:absolute;right:-17px;bottom:-36px;width:105px;height:75px;border:1px solid #d8e8fa;border-radius:50%;content:"";transform:rotate(-20deg)}
+        .fa-hero-kpi-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;background:#e8f1ff;color:#1768d4}
+        .fa-hero-kpi-icon svg{width:22px;height:22px}
+        .fa-hero-kpi.green .fa-hero-kpi-icon{background:#e3f7ee;color:#1da66a}
+        .fa-hero-kpi.violet .fa-hero-kpi-icon{background:#eee8ff;color:#7957dc}
+        .fa-hero-kpi.cyan .fa-hero-kpi-icon{background:#def7fb;color:#0799b3}
+        .fa-hero-kpi-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+        .fa-hero-kpi-copy span{color:#536b8b;font-size:11px;font-weight:700}
+        .fa-hero-kpi-copy strong{color:#0e2e60;font-size:clamp(16px,1.45vw,23px);font-weight:850;letter-spacing:-.04em;line-height:1.1;overflow-wrap:anywhere}
+        .fa-hero-kpi-copy small{color:#7188a4;font-size:9px;line-height:1.35}
+        .fa-analysis-columns{gap:12px}
+        .fa-performance-layout{grid-template-columns:minmax(0,1.45fr) minmax(310px,1fr)}
+        .fa-analysis-side{display:flex;flex-direction:column;gap:12px}
+        .fa-section{overflow:hidden;border:1px solid #dce8f6;border-radius:13px;background:#fff;box-shadow:0 5px 18px #183f710c}
+        .fa-section-head{padding:15px 18px;border-bottom:1px solid #eaf0f8}
+        .fa-section-title{color:#12386e;font-size:14px;font-weight:850}
+        .fa-section-title svg{color:#1768d4}
+        .fa-section-kicker{color:#879ab2}
+        .fa-filter-group{border-color:#dce8f5;border-radius:8px;background:#f3f7fc}
+        .fa-filter-chip.active{background:#176bd5;color:#fff;box-shadow:0 2px 7px #176bd52b}
+        .fa-chart-body{padding:15px 18px}
+        .fa-activity-chart{height:270px}
+        .fa-interpretation-section{order:-1;min-height:260px;border-color:#0a2b5c;background:linear-gradient(145deg,#092552 0%,#0d3977 100%);color:#fff;box-shadow:0 8px 24px #09255225}
+        .fa-interpretation-section .fa-section-head{border-color:#ffffff20}
+        .fa-interpretation-section .fa-section-title,.fa-interpretation-section .fa-section-kicker,.fa-interpretation-section .fa-section-head>span{color:#fff}
+        .fa-interpretation-section .fa-section-title svg{color:#f3c45c}
+        .fa-reading-grid{grid-template-columns:1fr;padding:12px 15px}
+        .fa-reading-card{border-color:#ffffff22;border-left-color:#7bb5ff;background:#ffffff0d}
+        .fa-reading-card.positive{border-left-color:#3bd18b}
+        .fa-reading-card.warning{border-left-color:#f4bc55}
+        .fa-reading-card-top span,.fa-reading-card-top strong,.fa-reading-card p,.fa-reading-action b,.fa-reading-action span{color:#f4f8ff}
+        .fa-reading-action{border-color:#ffffff20}
+        .fa-reading-period-note{padding:0 15px 14px;color:#c2d6f2}
+        .fa-profitability-section{order:0}
+        .fa-profitability-body{padding:15px 18px}
+        .fa-structure-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+        .fa-balance-card{min-height:138px;border-radius:10px;background:#f8fbff}
+        .fa-balance-card strong{color:#12396f}
+        .fa-structure-insight{border-color:#dbe8f7;border-radius:9px;background:#f2f7ff}
+        .fa-diagnostic-content{gap:9px}
+        .fa-diagnostic-block{border-radius:9px}
+        .fa-recommendation{border-radius:9px;background:#f0f6ff}
+        .fa-reliability{background:#f6f9fd}
+        @media(max-width:1100px){.fa-hero-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-performance-layout,.fa-structure-layout{grid-template-columns:1fr}}
+        @media(max-width:760px){
+          .fa-page-head{padding:17px 15px;border-radius:0 10px 10px 0}
+          .fa-page-title{font-size:25px}
+          .fa-period-strip{grid-template-columns:1fr 1fr}
+          .fa-period-cell:last-child{grid-column:1/-1;border-top:1px solid #e7eef7}
+          .fa-hero-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+          .fa-hero-kpi{min-height:100px;gap:9px;padding:11px}
+          .fa-hero-kpi-icon{width:36px;height:36px}
+          .fa-hero-kpi-icon svg{width:18px;height:18px}
+          .fa-hero-kpi-copy strong{font-size:15px}
+          .fa-analysis-side{display:flex}
+          .fa-activity-chart{height:225px}
+          .fa-balance-grid{grid-template-columns:1fr}
+        }
+        @media(max-width:420px){.fa-hero-kpi{align-items:flex-start;flex-direction:column}.fa-hero-kpi-copy strong{font-size:14px}.fa-page-title{font-size:22px}}
+
       `}
 </style>
 
@@ -1243,22 +1321,27 @@ function FinancialAnalysisPage() {
         {previousPoint ? <><span>Comparaison avec la période précédente :</span><strong>{comparisonPeriodLabel}</strong><span>· périodes comparables</span></> : <><strong>Historique comparatif indisponible.</strong><span>Importez une période mensuelle antérieure pour mesurer les évolutions.</span></>}
       </div>
 
-      <section className="fa-section">
-        <div className="fa-section-head"><h2 className="fa-section-title"><Gauge/>Indicateurs clés</h2><span>Valeurs calculées à partir de la balance analysée</span></div>
-        <div className="fa-kpi-groups">
-          <div className="fa-kpi-group">
-            <div className="fa-kpi-group-heading"><strong>Performance de l’activité</strong><span>Activité et création de valeur</span></div>
-            <div className="fa-kpi-grid">
-              {executiveCards.slice(0,5).map((card)=>{const Icon=card.icon;const previous=previousValue(card.id);const change=previous!==null&&previous!==0&&card.value!==null?((card.value-previous)/Math.abs(previous))*100:null;const status=financialStatus(card.id,card.value);return <article key={card.id} className="fa-kpi-card"><div className="fa-kpi-card-top"><span className="fa-kpi-card-label">{card.label}</span><span className="fa-kpi-card-icon"><Icon/></span></div><p className="fa-kpi-card-value tabular-nums">{formatFinancialValue(card.value,card.unit,currencyLabel)}</p><div className="fa-kpi-card-foot"><span className="fa-kpi-card-description">{card.description}</span><span className={"fa-kpi-badge "+(status==="À surveiller"?"warning":status==="Non disponible"?"muted":"")}>{status}</span></div>{change!==null&&<p className="fa-kpi-comparison mt-2">{change>0?"↑ +":change<0?"↓ ":"→ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} % vs période comparable</p>}</article>})}
+      <section className="fa-hero-kpis" aria-label="Indicateurs financiers essentiels">
+        {[
+          { id: "V310", label: "Chiffre d’affaires", value: cardValue("V310"), unit: "FCFA", tone: "blue", icon: TrendingUp },
+          { id: "V342", label: "Résultat net", value: cardValue("V342"), unit: "FCFA", tone: "green", icon: Trophy },
+          { id: "IND008", label: "Marge nette", value: netMarginValue, unit: "%", tone: "violet", icon: Gauge },
+          { id: "IND017", label: "Trésorerie nette", value: treasuryValue, unit: "FCFA", tone: "cyan", icon: Wallet },
+        ].map((item) => {
+          const Icon = item.icon;
+          const previous = previousValue(item.id);
+          const change = previous !== null && previous !== 0 && item.value !== null
+            ? ((Number(item.value) - previous) / Math.abs(previous)) * 100
+            : null;
+          return <article className={"fa-hero-kpi " + item.tone} key={item.id}>
+            <div className="fa-hero-kpi-icon"><Icon/></div>
+            <div className="fa-hero-kpi-copy">
+              <span>{item.label}</span>
+              <strong>{formatFinancialValue(item.value, item.unit, currencyLabel)}</strong>
+              <small>{change === null ? (item.value === null ? "Données indisponibles" : "Situation de la période") : (change > 0 ? "↑ +" : change < 0 ? "↓ " : "→ ") + Math.abs(change).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " % vs période comparable"}</small>
             </div>
-          </div>
-          <div className="fa-kpi-group">
-            <div className="fa-kpi-group-heading"><strong>Structure financière</strong><span>Financement du cycle d’exploitation et trésorerie</span></div>
-            <div className="fa-kpi-grid">
-              {executiveCards.slice(5).map((card)=>{const Icon=card.icon;const previous=previousValue(card.id);const change=previous!==null&&previous!==0&&card.value!==null?((card.value-previous)/Math.abs(previous))*100:null;const status=financialStatus(card.id,card.value);return <article key={card.id} className="fa-kpi-card"><div className="fa-kpi-card-top"><span className="fa-kpi-card-label">{card.label}</span><span className="fa-kpi-card-icon"><Icon/></span></div><p className="fa-kpi-card-value tabular-nums">{formatFinancialValue(card.value,card.unit,currencyLabel)}</p><div className="fa-kpi-card-foot"><span className="fa-kpi-card-description">{card.description}</span><span className={"fa-kpi-badge "+(status==="À surveiller"?"warning":status==="Non disponible"?"muted":"")}>{status}</span></div>{change!==null&&<p className="fa-kpi-comparison mt-2">{change>0?"↑ +":change<0?"↓ ":"→ "}{Math.abs(change).toLocaleString("fr-FR",{maximumFractionDigits:1})} % vs période comparable</p>}</article>})}
-            </div>
-          </div>
-        </div>
+          </article>;
+        })}
       </section>
 
       <div className="fa-analysis-columns fa-performance-layout">
