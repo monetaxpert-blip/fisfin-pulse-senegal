@@ -176,7 +176,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND024.value).toBe(180);
     expect(indicators.IND025.value).toBe(180);
 
-    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.status).toBe("a_verifier");
     expect(indicators.IND024.status).toBe("a_verifier");
     expect(indicators.IND025.status).toBe("a_verifier");
   });
@@ -379,7 +379,7 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
     expect(indicators.IND011.value).toBe(10);
   });
 
-  it("uses closing stock under the V1 method even when N-1 is available", () => {
+  it("marks closing-only stock as requiring review even when N-1 is available", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: 20, V112: 10, V113: 5, V302: 30, V303: 0, V312: 12, V313: 2, V314: 2, V315: 1 },
       durationMonths: 12,
@@ -390,7 +390,7 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
       periodType: "annuelle",
     });
     expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
-    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.status).toBe("a_verifier");
   });
 
   it("uses closing equity when no comparable annual N-1 is available", () => {
@@ -402,14 +402,14 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
     expect(indicators.IND010.value).toBe(20);
     expect(indicators.IND010.status).toBe("calcule");
   });
-  it("uses closing stock without a prior comparable year", () => {
+  it("marks closing-only stock as requiring review without a prior comparable year", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: 20, V112: 10, V113: 5, V302: 30, V303: 0, V312: 12, V313: 2, V314: 2, V315: 1 },
       durationMonths: 12,
       periodType: "annuelle",
     });
     expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
-    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.status).toBe("a_verifier");
   });
 
   it("does not calculate client or supplier delays on balances that belong on the opposite side", () => {
