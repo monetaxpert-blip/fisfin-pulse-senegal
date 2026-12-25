@@ -65,7 +65,10 @@ export async function recalculateFinancialImport(
     : [];
   const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
   const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
-  const periodMonths = countInclusiveMonths(imported.period_start, imported.period_end) ?? 1;
+  const periodMonths = countInclusiveMonths(imported.period_start, imported.period_end);
+  if (periodMonths === null || periodMonths < 1 || periodMonths > 12) {
+    throw new Error("La période de la balance est invalide ou dépasse 12 mois ; vérifiez les dates de début et de fin avant le recalcul.");
+  }
   const mapping = Object.fromEntries(
     ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
       .filter((key) => typeof metadata[key] === "number")
