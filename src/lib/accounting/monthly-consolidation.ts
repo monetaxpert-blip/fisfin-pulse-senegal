@@ -6,12 +6,14 @@ export interface MonthlyFinancialSource {
   periodEnd: string;
   variables: Record<string, number>;
   openingVariables: Record<string, number>;
+  openingBalancesComplete?: boolean;
   assumedAbsentIds?: string[];
 }
 
 export interface MonthlyConsolidationResult {
   variables: Record<string, number>;
   openingVariables: Record<string, number>;
+  openingBalancesComplete: boolean;
   derivedIds: string[];
   assumedAbsentIds: string[];
   durationMonths: number;
@@ -32,7 +34,7 @@ export function consolidateMonthlyFinancialSources(
   const issues: string[] = [];
   const sorted = [...sources].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
   if (sorted.length === 0) {
-    return { variables: {}, openingVariables: {}, derivedIds: [], assumedAbsentIds: [], durationMonths: 0, complete: false, issues: ["Aucune balance mensuelle validée n'est disponible."] };
+    return { variables: {}, openingVariables: {}, openingBalancesComplete: false, derivedIds: [], assumedAbsentIds: [], durationMonths: 0, complete: false, issues: ["Aucune balance mensuelle validée n'est disponible."] };
   }
 
   const monthIndex = (date: string) => {
@@ -127,6 +129,7 @@ export function consolidateMonthlyFinancialSources(
   return {
     variables: derived.variables,
     openingVariables,
+    openingBalancesComplete: Boolean(firstSource?.openingBalancesComplete),
     derivedIds: derived.derivedIds,
     assumedAbsentIds: derived.assumedAbsentIds,
     durationMonths,
