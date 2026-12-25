@@ -214,6 +214,30 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.variables["V115"]).toBe(25);
   });
 
+  it("ne considère pas les soldes d'ouverture complets si une ligne de bilan est non affectée ou exclue", () => {
+    const mapping: BalanceColumnMapping = {
+      account_number: 0, account_label: 1,
+      opening_debit: 2, opening_credit: 3,
+      period_debit: 4, period_credit: 5,
+      closing_debit: 6, closing_credit: 7,
+    };
+    const rows = [
+      line(2, "401", "Fournisseurs", { opening_debit: 0, opening_credit: 100, period_debit: 0, period_credit: 20, closing_debit: 0, closing_credit: 120 }),
+      line(3, "411", "Clients", { opening_debit: 80, opening_credit: 0, period_debit: 20, period_credit: 0, closing_debit: 100, closing_credit: 0 }),
+    ];
+    const unmapped = aggregateMappedBalanceLines(rows, {
+      mapping, assignments: { 2: "V218" }, periodType: "periodique", periodMonths: 1,
+    });
+    expect(unmapped.openingBalancesComplete).toBe(false);
+
+    const excluded = aggregateMappedBalanceLines(rows, {
+      mapping, assignments: { 2: "V218", 3: "V115" },
+      excludedSourceRows: [3], exclusionReasons: { 3: "Ligne exclue après contrôle" },
+      periodType: "periodique", periodMonths: 1,
+    });
+    expect(excluded.openingBalancesComplete).toBe(false);
+  });
+
   it("conserve la durée réelle d'une balance périodique couvrant plusieurs mois", () => {
     const aggregation = aggregateMappedBalanceLines([
       line(2, "701", "Ventes de marchandises", { period_debit: 0, period_credit: 100 }),
