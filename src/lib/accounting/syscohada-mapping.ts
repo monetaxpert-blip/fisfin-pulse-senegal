@@ -86,7 +86,7 @@ const RAW_MAPPING = [
 ["V346","Reprises HAO (849 et 86)",["Reprises de charges provisionnées HAO","Reprises HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
 ["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
-["V349","Quote-part de subventions d'investissement virée au résultat (777)",["Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Moyen"],
+["V349","Reprises de subventions d'investissement (799)",["Reprises de subventions d'investissement","Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Élevé"],
 ["V404","Décaissements liés aux acquisitions d'immobilisations",["Acquisitions d'immobilisations","Investissements"],"TFT","Débiteur","Moyen"],
 ["V405","Encaissements liés aux cessions d'immobilisations",["Cessions d'immobilisations","Produits de cession encaissés"],"TFT","Créditeur","Moyen"],
 ["V407","Augmentations de capital par apports nouveaux",["Augmentation de capital","Apports en capital"],"TFT","Créditeur","Faible variance mais rare"],
@@ -288,7 +288,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "758", id: "V343", confidence: "Élevé" },
   { prefix: "759", id: "V324", confidence: "Élevé" },
   { prefix: "779", id: "V329", confidence: "Élevé" },
-  { prefix: "777", id: "V349", confidence: "Élevé" },
+  { prefix: "799", id: "V349", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
   { prefix: "781", id: "V325", confidence: "Élevé" },
   { prefix: "787", id: "V330", confidence: "Élevé" },
@@ -311,17 +311,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
-  if (accountNumber.startsWith("799")) {
-    return {
-      sourceRow: line.source_row,
-      accountNumber: line.account_number,
-      accountLabel: line.account_label,
-      status: "aucune",
-      suggestedVariableId: null,
-      candidates: [],
-      reason: "Le compte 799 correspond aux reprises de subventions d’investissement. Il ne doit pas être assimilé aux reprises de provisions d’exploitation (V324) ; le référentiel FISFIN actuel ne dispose pas encore d’un poste dédié. Affectation manuelle ou exclusion explicite requise.",
-    };
-  }
   // Les comptes correcteurs d'actif sont agrégés dans le poste net correspondant :
   // 2844 diminue la valeur nette du matériel (V105) et 491 diminue les créances clients (V115).
   // Ces règles explicites évitent de présenter amortissements/dépréciations comme des actifs autonomes.
@@ -654,8 +643,8 @@ export function deriveFinancialVariables(
   // V343 regroupe les autres produits des comptes 75 ; les cessions courantes 754 sont isolées en V344.
   derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  derive("V327", ["V323", "V324", "V326"], [1, 1, -1]);
-  derive("V333", ["V328", "V329", "V330", "V349", "V331", "V332"], [1, 1, 1, 1, -1, -1]);
+  derive("V327", ["V323", "V324", "V325", "V349", "V326"], [1, 1, 1, 1, -1]);
+  derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
   derive("V334", ["V327", "V333"]);
   derive("V339", ["V335", "V336", "V346", "V348", "V337", "V338", "V347"], [1, 1, 1, 1, -1, -1, -1]);
   derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
