@@ -86,6 +86,18 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("Solde créditeur anormal");
   });
 
+  it("bloque la rotation si le stock d'ouverture est créditeur malgré un stock de clôture positif", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V111: -10, V112: 0, V113: 0 },
+      variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("à l'ouverture ou à la clôture");
+  });
+
   it("intègre la variation du stock de marchandises dans les achats consommés pour le délai de stockage", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
