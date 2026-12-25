@@ -68,7 +68,7 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
-  it("ne confond pas un solde d'ouverture avec le contrôle du stock de clôture", () => {
+  it("bloque un stock d'ouverture créditeur même si le stock de clôture est nul", () => {
     const controls = evaluateFinancialControls(
       {
         variables: { V111: 0, V112: 0, V113: 0 },
@@ -77,7 +77,7 @@ describe("FISFIN financial statement controls", () => {
       },
       indicators,
     );
-    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
   });
 
   it("signale un sens anormal des soldes de trésorerie", () => {
