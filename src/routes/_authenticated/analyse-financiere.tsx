@@ -700,7 +700,6 @@ function FinancialAnalysisPage() {
   const ratioRows = [
     { label: "Marge nette", actual: netMargin, previous: previousValue("IND008") },
     { label: "ROE", actual: roe, previous: previousValue("IND010") },
-    { label: "ROA", actual: analysis.indicators.IND011.value, previous: previousValue("IND011") },
   ];
   const kpis = [
     { id: "V310", label: "Chiffre d’affaires", value: revenue, unit: "FCFA", icon: TrendingUp, tone: "blue", change: previousValue("V310") },
@@ -880,9 +879,59 @@ function FinancialAnalysisPage() {
         .fa-conclusion-copy h3{font-size:19px;margin-bottom:7px}
         .fa-conclusion-copy p{font-size:12px;line-height:1.5}
         .fa-methodology{padding:16px}
-        @media(max-width:1450px){.fa-exec-grid{grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr) minmax(220px,1fr)}.fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-exec-meta{flex-wrap:wrap}}
-        @media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}.fa-exec-meta{flex-wrap:wrap}}
-        @media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:118px;padding:12px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:205px}.fa-conclusion{padding:16px}.fa-conclusion-art{display:none}.fa-profitability-chart{height:210px;min-height:210px}}
+        /* Compactage ciblé : cartes, graphiques et densité de la maquette */
+        .fa-kpi-grid{gap:10px}
+        .fa-kpi-card{min-height:88px;padding:10px 12px;border-radius:13px}
+        .fa-kpi-card-top{gap:9px}
+        .fa-kpi-card-icon{width:36px;height:36px}
+        .fa-kpi-card-icon svg{width:18px;height:18px}
+        .fa-kpi-card-label{font-size:12px}
+        .fa-kpi-card-value{font-size:22px;margin:7px 0 0}
+        .fa-kpi-card-foot{margin-top:4px}
+        .fa-kpi-comparison{font-size:10px}
+        .fa-kpi-card:after{width:58px;height:20px;right:10px;bottom:9px}
+        .fa-exec-grid{gap:10px;grid-template-columns:minmax(0,46fr) minmax(0,23fr) minmax(0,23fr)}
+        .fa-section-head{min-height:44px;padding:9px 13px}
+        .fa-section-title{font-size:14px;gap:8px}
+        .fa-filterable-head{gap:6px;flex-wrap:nowrap}
+        .fa-filterable-head .fa-section-title{font-size:13px;white-space:nowrap}
+        .fa-filter-group{display:flex;flex-wrap:nowrap;gap:4px}
+        .fa-filter-chip{padding:5px 8px;font-size:10px;white-space:nowrap}
+        .fa-chart-body{padding:6px 10px 10px}
+        .fa-performance-legend{gap:8px;font-size:9px;flex-wrap:nowrap;white-space:nowrap}
+        .fa-activity-section .fa-chart-area{height:188px}
+        .fa-profitability-legend{justify-content:center;gap:12px;padding:8px 5px 0;font-size:10px}
+        .fa-profitability-chart{height:188px;min-height:188px;padding:3px 7px 8px}
+        .fa-analyst-card{padding:15px 14px}
+        .fa-analyst-card h2{margin-bottom:10px;font-size:14px}
+        .fa-analyst-card h3{font-size:18px}
+        .fa-analyst-card>p{font-size:12px;line-height:1.45}
+        .fa-analyst-points{gap:7px;margin-top:11px}
+        .fa-analyst-points span{font-size:11px}
+        .fa-balance-diagnostic{gap:10px;grid-template-columns:minmax(0,28fr) minmax(0,24fr) minmax(0,24fr) minmax(0,24fr)}
+        .fa-balance-section .fa-balance-grid>div{min-height:112px}
+        .fa-balance-section .fa-balance-grid>div>div:first-child{width:82px!important;height:82px!important}
+        .fa-balance-section .fa-balance-grid>div>div:first-child>div{width:60px!important;height:60px!important;font-size:11px!important}
+        .fa-balance-grid{padding:5px 9px 3px}
+        .fa-balance-insight{margin:4px 9px 9px;padding:8px;font-size:10px;line-height:1.4}
+        .fa-diagnostic-content{padding:2px 10px}
+        .fa-diagnostic-row{padding:7px 0;gap:6px}
+        .fa-diagnostic-row strong{font-size:11px}
+        .fa-diagnostic-row p{font-size:10px;line-height:1.35}
+        .fa-recommendation-list{padding:8px 10px 10px;gap:8px}
+        .fa-recommendation-list p{font-size:10px}
+        .fa-recommendation-list small{font-size:9px}
+        .fa-reliability-wrap{grid-template-columns:minmax(0,72fr) minmax(0,28fr);gap:10px}
+        .fa-conclusion{min-height:112px;padding:15px 17px;gap:0}
+        .fa-conclusion-copy h2{font-size:14px;margin-bottom:6px}
+        .fa-conclusion-copy h3{font-size:17px;margin-bottom:5px}
+        .fa-conclusion-copy p{font-size:11px;line-height:1.4}
+        .fa-methodology{padding:12px}
+        .fa-methodology p{font-size:11px;line-height:1.45}
+        @media(max-width:1450px){.fa-exec-grid{grid-template-columns:minmax(0,1.6fr) minmax(210px,1fr) minmax(210px,1fr)}.fa-exec-meta{flex-wrap:wrap}}
+        @media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}.fa-exec-meta{flex-wrap:wrap}.fa-balance-section .fa-balance-grid>div{min-height:120px}}
+        @media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:88px;padding:10px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:190px}.fa-conclusion{padding:14px}.fa-profitability-chart{height:200px;min-height:200px}.fa-filterable-head{flex-wrap:wrap}.fa-performance-legend{flex-wrap:wrap}}
+
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
       `}</style>
       <header className="fa-exec-head">
@@ -909,14 +958,14 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head fa-filterable-head"><h2 className="fa-section-title"><TrendingUp/>Évolution de la performance</h2><div className="fa-head-tools"><div className="fa-filter-group">{[12,6,3].map((range)=><button type="button" key={range} aria-pressed={activityRange===range} className={activityRange===range?"fa-filter-chip active":"fa-filter-chip"} onClick={()=>setActivityRange(range as 3|6|12)}>{range} mois</button>)}</div></div></div>
           <div className="fa-chart-body">
             <div className="fa-chart-legend fa-performance-legend"><span><i className="fa-chart-dot" style={{background:"#1450B4"}}/>Chiffre d’affaires</span><span><i className="fa-chart-dot" style={{background:"#2E7DE0"}}/>Résultat net</span><span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>EBE</span></div>
-            <div className="fa-chart-area">{chartRows.length>0?<ResponsiveContainer width="100%" height="100%"><LineChart data={chartRows} margin={{top:12,right:12,left:0,bottom:0}}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#0A2A5E" strokeWidth={3} dot={{r:3,fill:"#0A2A5E"}} activeDot={{r:5}} connectNulls={false}/><Line type="monotone" dataKey="result" name="Résultat net" stroke="#2E7DE0" strokeWidth={2.5} dot={{r:3,fill:"#2E7DE0"}} activeDot={{r:5}} connectNulls={false}/><Line type="monotone" dataKey="ebe" name="EBE" stroke="#9CC8F5" strokeWidth={2.5} dot={{r:3,fill:"#9CC8F5"}} activeDot={{r:5}} connectNulls={false}/></LineChart></ResponsiveContainer>:<div className="fa-empty"><strong>Aucune période mensuelle exploitable</strong><p>Importez et validez les balances mensuelles pour afficher l’évolution réelle.</p></div>}</div>
+            <div className="fa-chart-area">{chartRows.length>0?<ResponsiveContainer width="100%" height="100%"><ComposedChart data={chartRows} margin={{top:12,right:12,left:0,bottom:0}} barGap={3}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Bar dataKey="result" name="Résultat net" fill="#2E7DE0" radius={[3,3,0,0]} maxBarSize={22}/><Bar dataKey="ebe" name="EBE" fill="#9CC8F5" radius={[3,3,0,0]} maxBarSize={22}/><Line type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#0A2A5E" strokeWidth={3} dot={{r:3,fill:"#0A2A5E"}} activeDot={{r:5}} connectNulls={false}/></ComposedChart></ResponsiveContainer>:<div className="fa-empty"><strong>Aucune période mensuelle exploitable</strong><p>Importez et validez les balances mensuelles pour afficher l’évolution réelle.</p></div>}</div>
           </div>
         </section>
 
         <section className="fa-section fa-profitability-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Target/>Rentabilité</h2></div>
-          <div className="fa-chart-legend" style={{justifyContent:"center",gap:12,padding:"10px 6px 0"}}><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Actuelle</span><span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>{previousPoint?"Comparatif":"Comparatif indisponible"}</span></div>
-          <div className="fa-profitability-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={ratioRows} margin={{top:12,right:8,left:0,bottom:4}} barGap={5}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>v+"%"} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %":"—"}/><Bar dataKey="actual" name="Période actuelle" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={26}/><Bar dataKey="previous" name="Période comparable" fill="#9CC8F5" radius={[5,5,0,0]} maxBarSize={26}/></BarChart></ResponsiveContainer></div>
+          <div className="fa-chart-legend fa-profitability-legend"><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Entreprise</span>{previousPoint&&<span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>Période précédente</span>}</div>
+          <div className="fa-profitability-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={ratioRows} margin={{top:12,right:8,left:0,bottom:4}} barGap={5}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis domain={[0,"auto"]} tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>v+"%"} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %":"—"}/><Bar dataKey="actual" name="Entreprise" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={26}/>{previousPoint&&<Bar dataKey="previous" name="Période précédente" fill="#9CC8F5" radius={[5,5,0,0]} maxBarSize={26}/>}</BarChart></ResponsiveContainer></div>
         </section>
 
         <section className="fa-analyst-card">
@@ -959,7 +1008,7 @@ function FinancialAnalysisPage() {
 
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
-          <div className="fa-conclusion-art" aria-hidden="true"><i/><i/><i/></div>
+          
           <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {recommendation??"Poursuivre le suivi mensuel des indicateurs pour confirmer les tendances."}</p></div>
         </section>
         <section className="fa-section fa-methodology">
