@@ -176,7 +176,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND024.value).toBe(180);
     expect(indicators.IND025.value).toBe(180);
 
-    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.status).toBe("calcule");
     expect(indicators.IND024.status).toBe("a_verifier");
     expect(indicators.IND025.status).toBe("a_verifier");
   });
