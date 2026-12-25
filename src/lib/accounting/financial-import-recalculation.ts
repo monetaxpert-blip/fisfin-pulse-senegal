@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, normalizeLegacySyscohadaAssignments, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, type FinancialIndicatorSet, type FinancialPeriod } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -64,6 +64,8 @@ export async function recalculateFinancialImport(
     ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }>
     : [];
   const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
+  const legacyMapping = normalizeLegacySyscohadaAssignments(lines, assignments, excludedRows);
+  Object.assign(assignments, legacyMapping.assignments);
   const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
   const periodMonths = countInclusiveMonths(imported.period_start, imported.period_end);
   if (periodMonths === null || periodMonths < 1 || periodMonths > 12) {
@@ -152,6 +154,7 @@ export async function recalculateFinancialImport(
     controls,
     ready,
     issues: [
+      ...legacyMapping.corrections,
       ...aggregation.issues,
       ...(completenessMessage ? [completenessMessage] : []),
       ...(derivedMissingMessage ? [derivedMissingMessage] : []),
