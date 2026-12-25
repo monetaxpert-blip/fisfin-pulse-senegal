@@ -711,7 +711,7 @@ function FinancialAnalysisPage() {
   return (
     <main className="fisfin-analysis fa-dashboard">
       <style>{String.raw`
-        .fa-dashboard{width:100%;min-height:100vh;padding:28px;background:linear-gradient(180deg,#EEF4FC 0%,#F7FAFD 100%);color:#0A2A5E;font-family:Inter,ui-sans-serif,system-ui,sans-serif;gap:18px}
+        .fa-dashboard{display:flex;flex-direction:column;width:100%;min-height:100vh;padding:28px;background:linear-gradient(180deg,#EEF4FC 0%,#F7FAFD 100%);color:#0A2A5E;font-family:Inter,ui-sans-serif,system-ui,sans-serif;gap:18px;box-sizing:border-box}
         .fa-dashboard:before{content:"";position:fixed;z-index:0;top:0;right:0;width:38vw;height:260px;pointer-events:none;opacity:.055;background:linear-gradient(135deg,transparent 10%,#1450B4 10% 13%,transparent 13% 20%,#2E7DE0 20% 23%,transparent 23%),linear-gradient(90deg,transparent 0 8%,#1450B4 8% 10%,transparent 10% 18%,#1450B4 18% 21%,transparent 21%);filter:blur(12px)}
         .fa-dashboard>*{position:relative;z-index:1}
         .fa-exec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;padding:0 0 4px}
@@ -729,14 +729,14 @@ function FinancialAnalysisPage() {
         .fa-meta-item strong{font-size:13px;color:#0A2A5E}
         .fa-meta-item:nth-child(2) span,.fa-meta-item:nth-child(3){font-weight:750}
         .fa-status{font-size:13px;font-weight:800;background:#fff}
-        .fa-section{height:100%;overflow:hidden;border:1px solid #DCE7F5;border-radius:16px;background:#fff;box-shadow:0 7px 22px rgba(20,80,180,.07)}
+        .fa-section{height:100%;min-width:0;overflow:hidden;border:1px solid #DCE7F5;border-radius:16px;background:#fff;box-shadow:0 7px 22px rgba(20,80,180,.07)}
         .fa-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:14px 18px;background:#fff;color:#0A2A5E;border-bottom:1px solid #edf2f8}
         .fa-section-title{display:flex;align-items:center;gap:10px;margin:0;color:#0A2A5E;font-size:16px;font-weight:800}
         .fa-section-title svg{width:19px;height:19px;color:#1450B4}
         .fa-kpi-section{overflow:visible;border:0;background:transparent;box-shadow:none}
         .fa-kpi-section .fa-section-head{display:none}
         .fa-kpi-groups{padding:0}
-        .fa-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+        .fa-kpi-grid{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
         .fa-kpi-card{position:relative;min-height:150px;padding:18px;border:1px solid #DCE7F5;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(20,80,180,.06)}
         .fa-kpi-card-top{flex-direction:row;align-items:center;gap:13px}
         .fa-kpi-card-icon{width:52px;height:52px;flex:none;border-radius:50%;color:#fff}
@@ -751,7 +751,7 @@ function FinancialAnalysisPage() {
         .fa-kpi-card-description,.fa-kpi-badge{display:none}
         .fa-kpi-comparison{margin:0;color:#159947;font-size:12px;font-weight:750}
         .fa-kpi-card:after{content:"";position:absolute;right:14px;bottom:13px;width:76px;height:30px;opacity:.7;background:linear-gradient(165deg,transparent 0 16%,#d6f1e3 17% 22%,transparent 23% 39%,#d6f1e3 40% 45%,transparent 46% 61%,#d6f1e3 62% 67%,transparent 68%)}
-        .fa-exec-grid{grid-template-columns:minmax(0,46fr) minmax(0,27fr) minmax(0,27fr);gap:16px}
+        .fa-exec-grid{display:grid;width:100%;grid-template-columns:minmax(0,46fr) minmax(0,27fr) minmax(0,27fr);gap:16px;align-items:stretch}
         .fa-exec-grid>.fa-section{min-width:0}
         .fa-activity-section{grid-column:auto}
         .fa-profitability-section{grid-column:auto}
@@ -778,7 +778,7 @@ function FinancialAnalysisPage() {
         .fa-profit-ratio{position:relative;min-height:88px;padding:10px 0 12px;border-bottom:1px solid #edf2f8;font-size:12px;color:#5B6B82}
         .fa-profit-ratio strong{display:block;margin-top:6px;color:#0A2A5E;font-size:23px;font-weight:900}
         .fa-profit-ratio:after{content:"";display:block;height:11px;margin-top:8px;border-radius:10px;background:linear-gradient(90deg,#0A2A5E 0 68%,#9CC8F5 68% 100%)}
-        .fa-balance-diagnostic{grid-template-columns:minmax(0,28fr) minmax(0,24fr) minmax(0,24fr) minmax(0,24fr);gap:16px}
+        .fa-balance-diagnostic{display:grid;width:100%;grid-template-columns:minmax(0,28fr) minmax(0,24fr) minmax(0,24fr) minmax(0,24fr);gap:16px;align-items:stretch}
         .fa-balance-section,.fa-diagnostic-section{min-width:0}
         .fa-balance-grid{display:grid;grid-template-columns:1fr;padding:14px 16px 8px}
         .fa-balance-card{display:none}
@@ -792,7 +792,7 @@ function FinancialAnalysisPage() {
         .fa-diagnostic-row strong{font-size:12px}
         .fa-diagnostic-row p{grid-column:2;font-size:11px;color:#5B6B82}
         .fa-recommendation{display:flex;margin:0 14px 14px;padding:10px;border-radius:9px;background:#EFF6FF;color:#1450B4;font-size:11px}
-        .fa-reliability-wrap{grid-template-columns:minmax(0,72fr) minmax(0,28fr);gap:16px}
+        .fa-reliability-wrap{display:grid;width:100%;grid-template-columns:minmax(0,72fr) minmax(0,28fr);gap:16px;align-items:stretch}
         .fa-reliability-section{background:#0A2A5E;border-color:#0A2A5E}
         .fa-reliability-section .fa-section-head{background:#0A2A5E;border-color:#234577}
         .fa-reliability-section .fa-section-title{color:#fff}
@@ -831,7 +831,7 @@ function FinancialAnalysisPage() {
         @media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1fr}.fa-risk-badge{font-size:10px}}
         @media(max-width:700px){.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr)}.fa-risk-badge{grid-column:2;justify-self:start}.fa-meta-item:nth-child(3){display:flex}}
 
-        @media(max-width:1200px){.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1fr}.fa-reliability-wrap{grid-template-columns:1fr}.fa-exec-head{flex-direction:column}.fa-exec-meta{justify-content:flex-start}}
+        @media(max-width:1200px){.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-exec-grid,.fa-balance-diagnostic,.fa-reliability-wrap{grid-template-columns:minmax(0,1fr)}.fa-exec-head{flex-direction:column}.fa-exec-meta{justify-content:flex-start}}
         @media(max-width:700px){.fa-dashboard{padding:16px;gap:14px}.fa-page-title{font-size:30px}.fa-page-subtitle{font-size:13px}.fa-exec-title-wrap{min-width:0}.fa-exec-meta{display:grid;width:100%;grid-template-columns:1fr 1fr}.fa-meta-item{padding:0 8px}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fa-kpi-card{padding:13px;min-height:140px}.fa-kpi-card-icon{width:42px;height:42px}.fa-kpi-card-value{font-size:19px}.fa-chart-area{height:220px}.fa-conclusion{flex-direction:column;align-items:stretch}.fa-conclusion-art{width:100%;min-width:0}.fa-reliability{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:last-child{grid-column:1/-1}}
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
       `}</style>
