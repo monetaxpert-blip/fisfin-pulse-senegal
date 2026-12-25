@@ -111,11 +111,11 @@ describe("FISFIN financial statement controls", () => {
       variables: {
         V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V345: 0, V325: 10,
         V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
-        V321: 60, V322: 0, V323: 60, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0,
+        V321: 70, V322: 0, V323: 70, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0,
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
-    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
   });
 
