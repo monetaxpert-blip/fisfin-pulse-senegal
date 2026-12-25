@@ -564,7 +564,7 @@ export function aggregateMappedBalanceLines(
     const accountClassMismatch =
       (balanceAccountClass && !isBalance) ||
       (incomeAccountClass && isBalance) ||
-      (accountClass === "1" && definition.statement !== "Bilan passif") ||
+      (accountClass === "1" && !line.account_number.trim().startsWith("18") && definition.statement !== "Bilan passif") ||
       ((accountClass === "2" || accountClass === "3") && definition.statement !== "Bilan actif");
     if (accountClassMismatch) {
       issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} (classe ${accountClass}) ne peut pas être affecté à ${variableId} (${definition.statement}). Vérifiez la correspondance SYSCOHADA.`);
