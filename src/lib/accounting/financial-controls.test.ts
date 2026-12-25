@@ -109,7 +109,7 @@ describe("FISFIN financial statement controls", () => {
   it("intègre les transferts de charges 781 dans la valeur ajoutée et le résultat d'exploitation", () => {
     const period: FinancialPeriod = {
       variables: {
-        V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V325: 10,
+        V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V345: 0, V325: 10,
         V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
         V321: 60, V322: 0, V323: 60, V324: 0, V326: 0, V327: 70,
       },
