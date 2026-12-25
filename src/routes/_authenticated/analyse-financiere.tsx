@@ -698,8 +698,9 @@ function FinancialAnalysisPage() {
   const structureValue = autonomy === null ? 0 : autonomyValue;
   const chartRows = activityChartData;
   const ratioRows = [
-    { label: "Marge nette", actual: netMargin },
-    { label: "ROE", actual: roe },
+    { label: "Marge nette", actual: netMargin, previous: previousValue("IND008") },
+    { label: "ROE", actual: roe, previous: previousValue("IND010") },
+    { label: "ROA", actual: analysis.indicators.IND011.value, previous: previousValue("IND011") },
   ];
   const kpis = [
     { id: "V310", label: "Chiffre d’affaires", value: revenue, unit: "FCFA", icon: TrendingUp, tone: "blue", change: previousValue("V310") },
