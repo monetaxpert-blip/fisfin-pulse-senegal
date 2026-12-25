@@ -528,7 +528,8 @@ export function aggregateMappedBalanceLines(
   const openingVariables: Record<string, number> = {};
   const hasOpeningColumns = options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined;
   let hasBalanceLines = false;
-  let openingBalancesComplete = hasOpeningColumns;
+  const excludedBalanceLines = lines.some((line) => excluded.has(line.source_row) && /^[1-5]/.test(line.account_number.trim()));
+  let openingBalancesComplete = hasOpeningColumns && !excludedBalanceLines;
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -546,11 +547,13 @@ export function aggregateMappedBalanceLines(
     const variableId = options.assignments[line.source_row];
     if (!variableId) {
       unmappedRows.push(line.source_row);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
     const definition = VARIABLE_BY_ID.get(variableId);
     if (!definition || definition.statement === "TFT") {
       issues.push(`Ligne ${line.source_row} : variable ${variableId} inconnue ou non importable depuis une balance.`);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
 
@@ -562,6 +565,7 @@ export function aggregateMappedBalanceLines(
     const creditField = isBalance ? "closing_credit" : "period_credit";
     if (options.mapping[debitField] === undefined || options.mapping[creditField] === undefined) {
       issues.push(`Ligne ${line.source_row} : les deux colonnes débit et crédit requises pour ${variableId} ne sont pas associées.`);
+      if (isBalance) openingBalancesComplete = false;
       continue;
     }
 
@@ -569,6 +573,7 @@ export function aggregateMappedBalanceLines(
     const creditRaw = line[creditField];
     if (debitRaw === null && creditRaw === null) {
       issues.push(`Ligne ${line.source_row} : aucun montant dans les colonnes mappées ; elle doit être corrigée ou explicitement exclue.`);
+      if (isBalance) openingBalancesComplete = false;
       continue;
     }
     const debit = debitRaw ?? 0;
