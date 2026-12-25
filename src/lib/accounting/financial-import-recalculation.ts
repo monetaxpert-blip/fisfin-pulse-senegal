@@ -18,6 +18,9 @@ export interface RecalculatedFinancialSnapshot {
   engineVersion: string;
   durationMonths: number | null;
   variables: Record<string, number>;
+  openingVariables: Record<string, number>;
+  derivedIds: string[];
+  assumedAbsentIds: string[];
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
   diagnostics: FinancialDiagnostic[];
@@ -148,6 +151,9 @@ export async function recalculateFinancialImport(
     engineVersion: FINANCIAL_ENGINE_VERSION,
     durationMonths: aggregation.durationMonths,
     variables: derived.variables,
+    openingVariables,
+    derivedIds: derived.derivedIds,
+    assumedAbsentIds: derived.assumedAbsentIds,
     indicators,
     alerts,
     diagnostics,
