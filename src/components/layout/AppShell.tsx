@@ -86,10 +86,10 @@ function ShellInner() {
   }
   return (
     <div className="fisfin-app flex min-h-screen w-full bg-[#F4F6F9]">
-      {!isDashboard && <aside className={cn("fisfin-sidebar-rail sticky top-0 hidden h-screen w-[240px] shrink-0 lg:block", isAnalysis && "fisfin-analysis-sidebar-rail")}><SidebarContentBlock analysisMode={isAnalysis} /></aside>}
-      {!isDashboard && <Sheet open={open} onOpenChange={setOpen}>
+      {!isDashboard && !isAnalysis && <aside className="fisfin-sidebar-rail sticky top-0 hidden h-screen w-[240px] shrink-0 lg:block"><SidebarContentBlock /></aside>}
+      {!isDashboard && !isAnalysis && <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="fisfin-mobile-sheet border-0 p-0" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Navigation</SheetTitle><SidebarContentBlock onNavigate={() => setOpen(false)} analysisMode={isAnalysis} />
+          <SheetTitle className="sr-only">Navigation</SheetTitle><SidebarContentBlock onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -110,8 +110,8 @@ function ShellInner() {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>}
-        <main className={cn("fisfin-main min-w-0 flex-1", isDashboard ? "p-0" : isAnalysis ? "fisfin-analysis-main px-4 py-5 sm:px-5 md:px-6 md:py-6" : "px-4 py-6 sm:px-6 md:px-8 md:py-9")}>
-          {!isDashboard && <Button variant="ghost" size="icon" className="mb-3 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
+        <main className={cn("fisfin-main min-w-0 flex-1", isDashboard || isAnalysis ? "p-0" : "px-4 py-6 sm:px-6 md:px-8 md:py-9")}>
+          {!isDashboard && !isAnalysis && <Button variant="ghost" size="icon" className="mb-3 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
           <Outlet />
         </main>
       </div>
@@ -120,7 +120,7 @@ function ShellInner() {
         .fisfin-analysis-sidebar-rail { width: 208px !important; }
         .fisfin-analysis-sidebar { padding: 20px 13px 16px !important; background:#071D49 !important; }
         .fisfin-analysis-sidebar .fisfin-nav-item { height: 36px !important; min-height: 36px !important; padding-left: 12px !important; padding-right: 10px !important; font-size: 12px !important; gap: 10px !important; border-radius: 9px !important; }
-        .fisfin-analysis-main { padding: 12px 18px 18px !important; background:#F1F4FA !important; }
+        .fisfin-analysis-main { padding: 0 !important; background:#EEF4FC !important; }
         .fisfin-analysis-main > * { max-width: none !important; }
         .fisfin-analysis-sidebar-rail { width:208px !important; }\n        @media (max-width: 1023px) { .fisfin-analysis-sidebar-rail { width: 240px !important; } .fisfin-analysis-main { padding: 14px !important; } }
         .fisfin-sidebar { background: #0A1628 !important; }
