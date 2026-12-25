@@ -461,6 +461,36 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   };
 }
 
+/**
+ * Corrige les affectations historiques des comptes 777/799 créées par les anciennes règles FISFIN.
+ * Les lignes explicitement exclues restent inchangées.
+ */
+export function normalizeLegacySyscohadaAssignments(
+  lines: BalanceLineDraft[],
+  assignments: Record<number, string>,
+  excludedSourceRows: number[] = [],
+): { assignments: Record<number, string>; corrections: string[] } {
+  const normalized = { ...assignments };
+  const excluded = new Set(excludedSourceRows);
+  const corrections: string[] = [];
+
+  for (const line of lines) {
+    if (excluded.has(line.source_row)) continue;
+    const accountNumber = line.account_number.trim();
+    const currentVariable = normalized[line.source_row];
+
+    if (accountNumber.startsWith("777") && currentVariable === "V349") {
+      normalized[line.source_row] = "V328";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V349 corrigée vers V328 (revenus financiers).`);
+    } else if (accountNumber.startsWith("799") && currentVariable !== "V349") {
+      normalized[line.source_row] = "V349";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation corrigée vers V349 (reprises de subventions d’investissement).`);
+    }
+  }
+
+  return { assignments: normalized, corrections };
+}
+
 export interface VariableAggregationResult {
   variables: Record<string, number>;
   openingVariables: Record<string, number>;
