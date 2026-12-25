@@ -66,7 +66,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
   it("vérifie chaque indicateur IND001 à IND030 contre son calcul arithmétique indépendant", () => {
     const out = calculateFinancialIndicators(currPeriod, prevPeriod);
 
-    const achats = 220_000 + 80_000 + 0 + 25_000 + 0; // 325 000
+    const achats = 220_000 + 20_000 + 80_000 + 0 + 25_000 + 0; // 345 000, variation de stock de marchandises incluse
     const stocks = 50_000 + 25_000 + 20_000; // 95 000
     const bfro = (50_000 + 25_000 + 20_000 + 5_000 + 120_000 + 10_000) - (12_000 + 80_000 + 30_000 + 20_000); // 230 000 - 142 000 = 88 000
     const bfrHao = 10_000 - 8_000; // 2 000
@@ -133,7 +133,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     const zeroRev = calculateFinancialIndicators({
       durationMonths: 12,
       tftProvided: false,
-      variables: { ...currVars, V310: 0, V301: 0, V321: 0, V210: -50_000, V221: 0, V224: 0, V302: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
+      variables: { ...currVars, V310: 0, V301: 0, V321: 0, V210: -50_000, V221: 0, V224: 0, V302: 0, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
     for (const id of Object.keys(zeroRev) as IndicatorId[]) {
       const val = zeroRev[id].value;
