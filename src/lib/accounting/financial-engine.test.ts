@@ -63,10 +63,10 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
-    expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
-    expect(indicators.IND025.value).toBeCloseTo((15 / 120) * 360, 6);
-    expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
-    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 120) * 360, 6);
+    expect(indicators.IND024.value).toBeCloseTo(7.2, 8);
+    expect(indicators.IND025.value).toBeCloseTo((57.5 / 120) * 360, 6);
+    expect(indicators.IND026.value).toBeCloseTo(97.2, 6);
+    expect(indicators.IND027.value).toBeCloseTo(97.2 - (57.5 / 120) * 360, 6);
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
@@ -149,7 +149,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(6);
   });
 
-  it("utilise le stock de clôture et les soldes de clôture selon la convention V1", () => {
+  it("utilise les soldes moyens d'ouverture et de clôture pour les délais de rotation", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
@@ -160,9 +160,11 @@ describe("FISFIN financial indicator engine", () => {
         V115: 300, V310: 400, V218: 400,
       },
     });
-    expect(indicators.IND023.value).toBe(180);
-    expect(indicators.IND024.value).toBe(270);
-    expect(indicators.IND025.value).toBe(240);
+    expect(indicators.IND023.value).toBe(120);
+    expect(indicators.IND024.value).toBe(180);
+    expect(indicators.IND025.value).toBe(180);
+
+    expect(indicators.IND023.status).toBe("calcule");
     expect(indicators.IND024.status).toBe("a_verifier");
     expect(indicators.IND025.status).toBe("a_verifier");
   });
