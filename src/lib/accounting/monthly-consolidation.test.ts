@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
+
+const absentExceptSales = SYSCOHADA_VARIABLES
+  .filter((item) => item.id !== "V301")
+  .map((item) => item.id);
+
+describe("consolidateMonthlyFinancialSources", () => {
+  it("cumule les mouvements de résultat et conserve le dernier bilan", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+      {
+        periodStart: "2026-02-01",
+        periodEnd: "2026-02-28",
+        variables: { V301: 200, V201: 140 },
+        openingVariables: { V201: 120 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+    ], "2026-01-01", "2026-02-28");
+
+    expect(result.variables.V301).toBe(300);
+    expect(result.variables.V201).toBe(140);
+    expect(result.openingVariables.V201).toBe(100);
+    expect(result.durationMonths).toBe(2);
+    expect(result.complete).toBe(true);
+    expect(result.variables.V342).toBe(300);
+    expect(result.variables.V207).toBe(300);
+  });
+
+  it("signale un mois manquant au lieu de le traiter comme zéro", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100 },
+        openingVariables: {},
+        assumedAbsentIds: absentExceptSales,
+      },
+      {
+        periodStart: "2026-03-01",
+        periodEnd: "2026-03-31",
+        variables: { V301: 300 },
+        openingVariables: {},
+        assumedAbsentIds: absentExceptSales,
+      },
+    ], "2026-01-01", "2026-03-31");
+
+    expect(result.complete).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("2026-02"))).toBe(true);
+  });
+
+  it("refuse deux balances de référence pour le même mois", () => {
+    const month = {
+      periodStart: "2026-01-01",
+      periodEnd: "2026-01-31",
+      variables: { V301: 100 },
+      openingVariables: {},
+      assumedAbsentIds: absentExceptSales,
+    };
+    const result = consolidateMonthlyFinancialSources([month, month], "2026-01-01", "2026-01-31");
+    expect(result.complete).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("même mois"))).toBe(true);
+  });
+});
