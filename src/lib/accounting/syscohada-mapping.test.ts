@@ -214,6 +214,18 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.variables["V115"]).toBe(25);
   });
 
+  it("conserve la durée réelle d'une balance périodique couvrant plusieurs mois", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "701", "Ventes de marchandises", { period_debit: 0, period_credit: 100 }),
+    ], {
+      mapping: { period_debit: 0, period_credit: 1 },
+      assignments: { 2: "V301" },
+      periodType: "periodique",
+      periodMonths: 6,
+    });
+    expect(aggregation.durationMonths).toBe(6);
+  });
+
   it("agrège les comptes 75 dans la variable dédiée aux autres produits ordinaires", () => {
     const aggregation = aggregateMappedBalanceLines([
       line(2, "758", "Produits divers", { period_debit: 0, period_credit: 200 }),
