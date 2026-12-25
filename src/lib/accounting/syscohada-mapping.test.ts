@@ -335,7 +335,8 @@ describe("SYSCOHADA account mapping", () => {
     ["861", "Reprises HAO", "V346"],
     ["654", "Valeurs comptables des cessions courantes", "V345"],
     ["754", "Produits des cessions courantes d'immobilisations", "V344"],
-    ["777", "Quote-part de subventions d’investissement virée au résultat", "V349"],
+    ["777", "Gains sur cessions de titres de placement", "V328"],
+    ["799", "Reprises de subventions d’investissement", "V349"],
     ["849", "Reprises de charges provisionnées HAO", "V346"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
@@ -368,11 +369,10 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V103"]);
   });
 
-  it("ne confond pas les reprises de subventions d'investissement 799 avec les reprises d'exploitation", () => {
+  it("affecte les reprises de subventions d'investissement 799 au poste dédié", () => {
     const suggestion = suggestSyscohadaVariable(line(6, "799", "Reprises de subventions d'investissement"));
-    expect(suggestion.status).toBe("aucune");
-    expect(suggestion.suggestedVariableId).toBeNull();
-    expect(suggestion.reason).toContain("reprises de subventions d’investissement");
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V349");
   });
 
   it("ne classe pas automatiquement les dépréciations d'avances sur immobilisations dans le matériel de transport", () => {
@@ -574,6 +574,16 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V342"]).toBe(71);
     expect(result.variables["V401"]).toBe(64);
     expect(result.derivedIds).toContain("V401");
+  });
+
+  it("classe les reprises 799 en résultat d'exploitation et non en résultat financier", () => {
+    const result = deriveFinancialVariables({
+      V323: 100, V324: 5, V325: 0, V326: 10, V349: 7,
+      V328: 3, V329: 0, V330: 0, V331: 1, V332: 0,
+    });
+    expect(result.variables["V327"]).toBe(102);
+    expect(result.variables["V333"]).toBe(2);
+    expect(result.variables["V334"]).toBe(104);
   });
 
   it("inclut les produits accessoires 707 dans le chiffre d'affaires et la valeur ajoutée", () => {
