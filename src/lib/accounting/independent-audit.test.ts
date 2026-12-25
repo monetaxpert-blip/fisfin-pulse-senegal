@@ -75,7 +75,8 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     const tn = 60_000 - 30_000; // 30 000
     const stockDays = (stocks / achats) * 360;
     const clientDays = (120_000 / 775_000) * 360;
-    const supplierDays = (80_000 / achats) * 360;
+    const achatsFournisseurs = 220_000 + 80_000 + 25_000 + 20_000 + 55_000;
+    const supplierDays = (80_000 / achatsFournisseurs) * 360;
 
     const expected: Record<IndicatorId, number> = {
       IND001: ((775_000 - 600_000) / 600_000) * 100,
