@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, Download, RefreshCw, Upload, TrendingUp, Wallet, ShieldCheck, Gem, Trophy, Database, Scale, Lightbulb, CheckCircle2, Info, CircleDollarSign, Gauge } from "lucide-react";
+import { AlertTriangle, BarChart3, Download, RefreshCw, Upload, TrendingUp, Wallet, ShieldCheck, Gem, Trophy, Database, Scale, Lightbulb, CheckCircle2, Info, CircleDollarSign, Gauge, CalendarDays, Target, PieChart, Rocket, FileText } from "lucide-react";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
@@ -815,6 +815,22 @@ function FinancialAnalysisPage() {
         .fa-methodology{display:flex;flex-direction:column;justify-content:space-between;padding:18px}
         .fa-methodology p{color:#5B6B82;font-size:13px;line-height:1.65}
         .fa-methodology .fa-method-status{align-self:flex-end;padding:7px 12px;border-radius:999px;background:#DDF7E8;color:#159947;font-size:11px;font-weight:800}
+        .fa-risk-badge{align-self:center;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}.fa-risk-badge.red{background:#FDE8E8;color:#C9353D}.fa-risk-badge.blue{background:#E7F1FF;color:#245FAE}.fa-risk-badge.green{background:#E2F7EA;color:#138444}
+        .fa-recommendation-list{display:grid;padding:10px 14px 14px;gap:15px}.fa-recommendation-list>div{display:flex;align-items:flex-start;gap:10px}.fa-recommendation-list b{display:grid;width:25px;height:25px;flex:none;place-items:center;border-radius:50%;background:#1450B4;color:#fff;font-size:12px}.fa-recommendation-list p{display:grid;gap:4px;margin:0;color:#0A2A5E;font-size:11px;line-height:1.35}.fa-recommendation-list small{color:#7B899D;font-size:10px}
+        .fa-balance-section .fa-section-head:before{display:none}
+        .fa-balance-section .fa-section-head:after{content:none}
+        .fa-balance-grid{display:block}
+        .fa-balance-section .fa-balance-grid>div{min-height:138px}
+        .fa-balance-section .fa-balance-grid>div>div:first-child{width:105px;height:105px}
+        .fa-balance-insight:before{content:none}
+        .fa-activity-section .fa-chart-area{height:250px}
+        .fa-profit-ratio:after{display:none}
+        .fa-profit-ratio{min-height:96px}
+        .fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr) auto}
+        .fa-diagnostic-row p{grid-column:2}
+        @media(max-width:1200px){.fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1fr}.fa-risk-badge{font-size:10px}}
+        @media(max-width:700px){.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr)}.fa-risk-badge{grid-column:2;justify-self:start}.fa-meta-item:nth-child(3){display:flex}}
+
         @media(max-width:1200px){.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1fr}.fa-reliability-wrap{grid-template-columns:1fr}.fa-exec-head{flex-direction:column}.fa-exec-meta{justify-content:flex-start}}
         @media(max-width:700px){.fa-dashboard{padding:16px;gap:14px}.fa-page-title{font-size:30px}.fa-page-subtitle{font-size:13px}.fa-exec-title-wrap{min-width:0}.fa-exec-meta{display:grid;width:100%;grid-template-columns:1fr 1fr}.fa-meta-item{padding:0 8px}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fa-kpi-card{padding:13px;min-height:140px}.fa-kpi-card-icon{width:42px;height:42px}.fa-kpi-card-value{font-size:19px}.fa-chart-area{height:220px}.fa-conclusion{flex-direction:column;align-items:stretch}.fa-conclusion-art{width:100%;min-width:0}.fa-reliability{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:last-child{grid-column:1/-1}}
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
@@ -834,7 +850,7 @@ function FinancialAnalysisPage() {
 
       <section className="fa-section fa-kpi-section">
         <div className="fa-kpi-groups"><div className="fa-kpi-group"><div className="fa-kpi-grid">
-          {kpis.map((card) => { const Icon=card.icon; const delta=card.change!==null&&card.change!==0&&card.value!==null?((card.value-card.change)/Math.abs(card.change))*100:null; return <article key={card.id} className="fa-kpi-card"><div className="fa-kpi-card-top"><span className="fa-kpi-card-icon"><Icon/></span><span className="fa-kpi-card-label">{card.label}</span></div><p className="fa-kpi-card-value">{card.unit==="FCFA"?displayMoney(card.value):displayRate(card.value)}</p><div className="fa-kpi-card-foot"><p className="fa-kpi-comparison">{delta===null?"Comparaison indisponible":(delta>=0?"↑ +":"↓ ")+Math.abs(delta).toLocaleString("fr-FR",{maximumFractionDigits:1)+" % vs mois précédent"}</p></div></article>})}
+          {kpis.map((card) => { const Icon=card.icon; const delta=card.change!==null&&card.change!==0&&card.value!==null?((card.value-card.change)/Math.abs(card.change))*100:null; return <article key={card.id} className="fa-kpi-card"><div className="fa-kpi-card-top"><span className="fa-kpi-card-icon"><Icon/></span><span className="fa-kpi-card-label">{card.label}</span></div><p className="fa-kpi-card-value">{card.unit==="FCFA"?displayMoney(card.value):displayRate(card.value)}</p><div className="fa-kpi-card-foot"><p className="fa-kpi-comparison">{delta===null?"Comparaison indisponible":(delta>=0?"↑ +":"↓ ")+Math.abs(delta).toLocaleString("fr-FR",{maximumFractionDigits:1})+" % vs mois précédent"}</p></div></article>})}
         </div></div></div>
       </section>
 
