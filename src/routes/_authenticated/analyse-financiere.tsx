@@ -839,6 +839,7 @@ function FinancialAnalysisPage() {
           .fa-reliability-wrap{grid-template-columns:1fr}
         }
       `}
+      </style>
 
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
