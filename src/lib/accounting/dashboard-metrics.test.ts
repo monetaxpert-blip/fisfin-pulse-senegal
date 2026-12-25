@@ -20,6 +20,7 @@ function makePeriod(revenue: number, netIncome: number, frngTarget: { v215: numb
     variables: {
       V301: revenue * 0.5,
       V302: revenue * 0.2,
+      V303: 0,
       V304: revenue * 0.3,
       V310: revenue,
       V312: 0,
