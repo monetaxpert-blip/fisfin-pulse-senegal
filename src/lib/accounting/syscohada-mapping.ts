@@ -86,7 +86,7 @@ const RAW_MAPPING = [
 ["V346","Reprises HAO (849 et 86)",["Reprises de charges provisionnées HAO","Reprises HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
 ["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
-["V349","Quote-part de subventions d'investissement virée au résultat (777)",["Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Moyen"],
+["V349","Reprises de subventions d'investissement (799)",["Reprises de subventions d'investissement","Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Élevé"],
 ["V404","Décaissements liés aux acquisitions d'immobilisations",["Acquisitions d'immobilisations","Investissements"],"TFT","Débiteur","Moyen"],
 ["V405","Encaissements liés aux cessions d'immobilisations",["Cessions d'immobilisations","Produits de cession encaissés"],"TFT","Créditeur","Moyen"],
 ["V407","Augmentations de capital par apports nouveaux",["Augmentation de capital","Apports en capital"],"TFT","Créditeur","Faible variance mais rare"],
@@ -288,7 +288,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "758", id: "V343", confidence: "Élevé" },
   { prefix: "759", id: "V324", confidence: "Élevé" },
   { prefix: "779", id: "V329", confidence: "Élevé" },
-  { prefix: "777", id: "V349", confidence: "Élevé" },
+  { prefix: "799", id: "V349", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
   { prefix: "781", id: "V325", confidence: "Élevé" },
   { prefix: "787", id: "V330", confidence: "Élevé" },
@@ -311,17 +311,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
-  if (accountNumber.startsWith("799")) {
-    return {
-      sourceRow: line.source_row,
-      accountNumber: line.account_number,
-      accountLabel: line.account_label,
-      status: "aucune",
-      suggestedVariableId: null,
-      candidates: [],
-      reason: "Le compte 799 correspond aux reprises de subventions d’investissement. Il ne doit pas être assimilé aux reprises de provisions d’exploitation (V324) ; le référentiel FISFIN actuel ne dispose pas encore d’un poste dédié. Affectation manuelle ou exclusion explicite requise.",
-    };
-  }
   // Les comptes correcteurs d'actif sont agrégés dans le poste net correspondant :
   // 2844 diminue la valeur nette du matériel (V105) et 491 diminue les créances clients (V115).
   // Ces règles explicites évitent de présenter amortissements/dépréciations comme des actifs autonomes.
@@ -472,6 +461,36 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   };
 }
 
+/**
+ * Corrige les affectations historiques des comptes 777/799 créées par les anciennes règles FISFIN.
+ * Les lignes explicitement exclues restent inchangées.
+ */
+export function normalizeLegacySyscohadaAssignments(
+  lines: BalanceLineDraft[],
+  assignments: Record<number, string>,
+  excludedSourceRows: number[] = [],
+): { assignments: Record<number, string>; corrections: string[] } {
+  const normalized = { ...assignments };
+  const excluded = new Set(excludedSourceRows);
+  const corrections: string[] = [];
+
+  for (const line of lines) {
+    if (excluded.has(line.source_row)) continue;
+    const accountNumber = line.account_number.trim();
+    const currentVariable = normalized[line.source_row];
+
+    if (accountNumber.startsWith("777") && currentVariable === "V349") {
+      normalized[line.source_row] = "V328";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V349 corrigée vers V328 (revenus financiers).`);
+    } else if (accountNumber.startsWith("799") && currentVariable !== "V349") {
+      normalized[line.source_row] = "V349";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation corrigée vers V349 (reprises de subventions d’investissement).`);
+    }
+  }
+
+  return { assignments: normalized, corrections };
+}
+
 export interface VariableAggregationResult {
   variables: Record<string, number>;
   openingVariables: Record<string, number>;
@@ -509,7 +528,8 @@ export function aggregateMappedBalanceLines(
   const openingVariables: Record<string, number> = {};
   const hasOpeningColumns = options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined;
   let hasBalanceLines = false;
-  let openingBalancesComplete = hasOpeningColumns;
+  const excludedBalanceLines = lines.some((line) => excluded.has(line.source_row) && /^[1-5]/.test(line.account_number.trim()));
+  let openingBalancesComplete = hasOpeningColumns && !excludedBalanceLines;
   const unmappedRows: number[] = [];
   const issues: string[] = [];
   const directLines = lines.filter((line) => !excluded.has(line.source_row));
@@ -527,15 +547,30 @@ export function aggregateMappedBalanceLines(
     const variableId = options.assignments[line.source_row];
     if (!variableId) {
       unmappedRows.push(line.source_row);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
     const definition = VARIABLE_BY_ID.get(variableId);
     if (!definition || definition.statement === "TFT") {
       issues.push(`Ligne ${line.source_row} : variable ${variableId} inconnue ou non importable depuis une balance.`);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
+    const accountClass = line.account_number.trim().charAt(0);
+    const balanceAccountClass = /^[1-5]$/.test(accountClass);
+    const incomeAccountClass = /^[678]$/.test(accountClass);
+    const accountClassMismatch =
+      (balanceAccountClass && !isBalance) ||
+      (incomeAccountClass && isBalance) ||
+      (accountClass === "1" && !line.account_number.trim().startsWith("18") && definition.statement !== "Bilan passif") ||
+      ((accountClass === "2" || accountClass === "3") && definition.statement !== "Bilan actif");
+    if (accountClassMismatch) {
+      issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} (classe ${accountClass}) ne peut pas être affecté à ${variableId} (${definition.statement}). Vérifiez la correspondance SYSCOHADA.`);
+      if (balanceAccountClass) openingBalancesComplete = false;
+      continue;
+    }
     // En balance périodique, les classes 6 et 7 représentent les mouvements du mois.
     // Le moteur adapte ensuite les indicateurs exprimés en jours/années à la durée réelle.
 
@@ -543,6 +578,7 @@ export function aggregateMappedBalanceLines(
     const creditField = isBalance ? "closing_credit" : "period_credit";
     if (options.mapping[debitField] === undefined || options.mapping[creditField] === undefined) {
       issues.push(`Ligne ${line.source_row} : les deux colonnes débit et crédit requises pour ${variableId} ne sont pas associées.`);
+      if (isBalance) openingBalancesComplete = false;
       continue;
     }
 
@@ -550,6 +586,7 @@ export function aggregateMappedBalanceLines(
     const creditRaw = line[creditField];
     if (debitRaw === null && creditRaw === null) {
       issues.push(`Ligne ${line.source_row} : aucun montant dans les colonnes mappées ; elle doit être corrigée ou explicitement exclue.`);
+      if (isBalance) openingBalancesComplete = false;
       continue;
     }
     const debit = debitRaw ?? 0;
@@ -590,7 +627,7 @@ export function aggregateMappedBalanceLines(
     issues,
     readyToCalculate: unmappedRows.length === 0 && issues.length === 0 && !options.hasBlockingIssues && directLines.length > 0,
     tftProvided: false,
-    durationMonths: options.periodType === "periodique" ? 1 : options.periodMonths ?? (options.periodType === "annuelle" ? 12 : null),
+    durationMonths: options.periodType === "periodique" ? options.periodMonths ?? 1 : options.periodMonths ?? (options.periodType === "annuelle" ? 12 : null),
   };
 }
 
@@ -654,8 +691,8 @@ export function deriveFinancialVariables(
   // V343 regroupe les autres produits des comptes 75 ; les cessions courantes 754 sont isolées en V344.
   derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  derive("V327", ["V323", "V324", "V326"], [1, 1, -1]);
-  derive("V333", ["V328", "V329", "V330", "V349", "V331", "V332"], [1, 1, 1, 1, -1, -1]);
+  derive("V327", ["V323", "V324", "V349", "V326"], [1, 1, 1, -1]);
+  derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
   derive("V334", ["V327", "V333"]);
   derive("V339", ["V335", "V336", "V346", "V348", "V337", "V338", "V347"], [1, 1, 1, 1, -1, -1, -1]);
   derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);

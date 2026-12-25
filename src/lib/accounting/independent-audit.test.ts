@@ -32,7 +32,7 @@ const prevVars: Record<string, number> = {
   V310: 600_000, V311: 280_000,
   V312: 60_000, V313: 0, V314: 20_000, V315: 0, V316: 15_000, V317: 45_000, V318: 10_000, V319: 5_000, V320: 15_000,
   V321: 270_000, V322: 120_000, V323: 150_000,
-  V324: 5_000, V325: 0, V326: 35_000, V327: 120_000,
+  V324: 5_000, V325: 0, V326: 35_000, V327: 120_000, V349: 0,
   V328: 2_000, V329: 0, V330: 0, V331: 12_000, V332: 0, V333: -10_000, V334: 110_000,
   V335: 0, V336: 4_000, V337: 0, V338: 2_000, V339: 2_000,
   V340: 0, V341: 32_000, V342: 80_000,
@@ -52,7 +52,7 @@ const currVars: Record<string, number> = {
   V310: 775_000, V311: 350_000,
   V312: 80_000, V313: 0, V314: 25_000, V315: 0, V316: 20_000, V317: 55_000, V318: 15_000, V319: 5_000, V320: 20_000,
   V321: 355_000, V322: 145_000, V323: 210_000,
-  V324: 5_000, V325: 0, V326: 45_000, V327: 170_000,
+  V324: 5_000, V325: 0, V326: 45_000, V327: 170_000, V349: 0,
   V328: 3_000, V329: 0, V330: 0, V331: 15_000, V332: 0, V333: -12_000, V334: 158_000,
   V335: 0, V336: 10_000, V337: 0, V338: 4_000, V339: 6_000,
   V340: 0, V341: 44_000, V342: 120_000,
@@ -66,7 +66,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
   it("vérifie chaque indicateur IND001 à IND030 contre son calcul arithmétique indépendant", () => {
     const out = calculateFinancialIndicators(currPeriod, prevPeriod);
 
-    const achats = 220_000 + 80_000 + 0 + 25_000 + 0; // 325 000
+    const achats = 220_000 + 20_000 + 80_000 + 0 + 25_000 + 0; // 345 000, variation de stock de marchandises incluse
     const stocks = 50_000 + 25_000 + 20_000; // 95 000
     const bfro = (50_000 + 25_000 + 20_000 + 5_000 + 120_000 + 10_000) - (12_000 + 80_000 + 30_000 + 20_000); // 230 000 - 142 000 = 88 000
     const bfrHao = 10_000 - 8_000; // 2 000
@@ -75,7 +75,8 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     const tn = 60_000 - 30_000; // 30 000
     const stockDays = (stocks / achats) * 360;
     const clientDays = (120_000 / 775_000) * 360;
-    const supplierDays = (80_000 / achats) * 360;
+    const achatsFournisseurs = 220_000 + 80_000 + 25_000 + 20_000 + 55_000;
+    const supplierDays = (80_000 / achatsFournisseurs) * 360;
 
     const expected: Record<IndicatorId, number> = {
       IND001: ((775_000 - 600_000) / 600_000) * 100,
@@ -114,7 +115,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     expect(keys).toHaveLength(30);
     for (const id of keys) {
       expect(out[id].status, `${id} status`).toBe(
-        ["IND024", "IND025", "IND026", "IND027"].includes(id) ? "a_verifier" : "calcule",
+        ["IND023", "IND024", "IND025", "IND026", "IND027"].includes(id) ? "a_verifier" : "calcule",
       );
       expect(typeof out[id].value, `${id} type`).toBe("number");
       expect(out[id].value as number, `${id} value`).toBeCloseTo(expected[id], 2);
@@ -133,7 +134,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     const zeroRev = calculateFinancialIndicators({
       durationMonths: 12,
       tftProvided: false,
-      variables: { ...currVars, V310: 0, V301: 0, V321: 0, V210: -50_000, V221: 0, V224: 0, V302: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
+      variables: { ...currVars, V310: 0, V301: 0, V321: 0, V210: -50_000, V221: 0, V224: 0, V302: 0, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
     for (const id of Object.keys(zeroRev) as IndicatorId[]) {
       const val = zeroRev[id].value;

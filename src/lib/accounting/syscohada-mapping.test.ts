@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceColumnMapping, BalanceLineDraft } from "./balance-workbook";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "./syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, normalizeLegacySyscohadaAssignments, suggestSyscohadaVariable, SYSCOHADA_VARIABLES } from "./syscohada-mapping";
 
 function line(
   sourceRow: number,
@@ -136,6 +136,22 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V110");
     expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V116");
   });
+  it("refuse les affectations entre classes comptables et états financiers incompatibles", () => {
+    const result = aggregateMappedBalanceLines([
+      line(30, "401", "Fournisseurs", { closing_debit: 0, closing_credit: 100 }),
+      line(31, "701", "Ventes de marchandises", { closing_debit: 0, closing_credit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 30: "V301", 31: "V101" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.variables["V301"]).toBeUndefined();
+    expect(result.variables["V101"]).toBeUndefined();
+    expect(result.issues.some((item) => item.includes("classe 4"))).toBe(true);
+    expect(result.issues.some((item) => item.includes("classe 7"))).toBe(true);
+  });
+
   it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
     const debitSuggestion = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
     const creditSuggestion = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
@@ -149,7 +165,7 @@ describe("SYSCOHADA account mapping", () => {
     const derived = deriveFinancialVariables({
       V301: 100, V302: 10, V303: 0,
       V305: 200, V306: 300, V307: 0, V308: 0, V309: 40, V320: 0, V343: 0,
-      V325: 20, V344: 0, V345: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+      V325: 20, V344: 0, V345: 0, V349: 0, V312: 0, V313: 0, V314: 0, V315: 0,
       V316: 0, V317: 0, V318: 0, V319: 0, V322: 100,
       V324: 5, V326: 7,
     });
@@ -212,6 +228,42 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.durationMonths).toBe(1);
     expect(aggregation.variables["V301"]).toBe(100);
     expect(aggregation.variables["V115"]).toBe(25);
+  });
+
+  it("ne considère pas les soldes d'ouverture complets si une ligne de bilan est non affectée ou exclue", () => {
+    const mapping: BalanceColumnMapping = {
+      account_number: 0, account_label: 1,
+      opening_debit: 2, opening_credit: 3,
+      period_debit: 4, period_credit: 5,
+      closing_debit: 6, closing_credit: 7,
+    };
+    const rows = [
+      line(2, "401", "Fournisseurs", { opening_debit: 0, opening_credit: 100, period_debit: 0, period_credit: 20, closing_debit: 0, closing_credit: 120 }),
+      line(3, "411", "Clients", { opening_debit: 80, opening_credit: 0, period_debit: 20, period_credit: 0, closing_debit: 100, closing_credit: 0 }),
+    ];
+    const unmapped = aggregateMappedBalanceLines(rows, {
+      mapping, assignments: { 2: "V218" }, periodType: "periodique", periodMonths: 1,
+    });
+    expect(unmapped.openingBalancesComplete).toBe(false);
+
+    const excluded = aggregateMappedBalanceLines(rows, {
+      mapping, assignments: { 2: "V218", 3: "V115" },
+      excludedSourceRows: [3], exclusionReasons: { 3: "Ligne exclue après contrôle" },
+      periodType: "periodique", periodMonths: 1,
+    });
+    expect(excluded.openingBalancesComplete).toBe(false);
+  });
+
+  it("conserve la durée réelle d'une balance périodique couvrant plusieurs mois", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "701", "Ventes de marchandises", { period_debit: 0, period_credit: 100 }),
+    ], {
+      mapping: { period_debit: 0, period_credit: 1 },
+      assignments: { 2: "V301" },
+      periodType: "periodique",
+      periodMonths: 6,
+    });
+    expect(aggregation.durationMonths).toBe(6);
   });
 
   it("agrège les comptes 75 dans la variable dédiée aux autres produits ordinaires", () => {
@@ -323,7 +375,8 @@ describe("SYSCOHADA account mapping", () => {
     ["861", "Reprises HAO", "V346"],
     ["654", "Valeurs comptables des cessions courantes", "V345"],
     ["754", "Produits des cessions courantes d'immobilisations", "V344"],
-    ["777", "Quote-part de subventions d’investissement virée au résultat", "V349"],
+    ["777", "Gains sur cessions de titres de placement", "V328"],
+    ["799", "Reprises de subventions d’investissement", "V349"],
     ["849", "Reprises de charges provisionnées HAO", "V346"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
@@ -356,11 +409,10 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V103"]);
   });
 
-  it("ne confond pas les reprises de subventions d'investissement 799 avec les reprises d'exploitation", () => {
+  it("affecte les reprises de subventions d'investissement 799 au poste dédié", () => {
     const suggestion = suggestSyscohadaVariable(line(6, "799", "Reprises de subventions d'investissement"));
-    expect(suggestion.status).toBe("aucune");
-    expect(suggestion.suggestedVariableId).toBeNull();
-    expect(suggestion.reason).toContain("reprises de subventions d’investissement");
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V349");
   });
 
   it("ne classe pas automatiquement les dépréciations d'avances sur immobilisations dans le matériel de transport", () => {
@@ -564,6 +616,16 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.derivedIds).toContain("V401");
   });
 
+  it("classe les reprises 799 en résultat d'exploitation et non en résultat financier", () => {
+    const result = deriveFinancialVariables({
+      V323: 100, V324: 5, V325: 0, V326: 10, V349: 7,
+      V328: 3, V329: 0, V330: 0, V331: 1, V332: 0,
+    });
+    expect(result.variables["V327"]).toBe(102);
+    expect(result.variables["V333"]).toBe(2);
+    expect(result.variables["V334"]).toBe(104);
+  });
+
   it("inclut les produits accessoires 707 dans le chiffre d'affaires et la valeur ajoutée", () => {
     const result = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 5,
@@ -728,5 +790,24 @@ describe("Monthly-period safeguards", () => {
     expect(result.variables["V207"]).toBeUndefined();
     expect(result.missingIds).toContain("V207");
     expect(result.variables["V226"]).toBeUndefined();
+  });
+});
+
+describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", () => {
+  it("réaffecte 777 vers V328 et 799 vers V349 sans toucher aux lignes exclues", () => {
+    const result = normalizeLegacySyscohadaAssignments([
+      line(2, "777", "Gains sur cessions de titres de placement"),
+      line(3, "799", "Reprises de subventions d'investissement"),
+      line(4, "799", "Reprises de subventions d'investissement"),
+    ], {
+      2: "V349",
+      3: "V324",
+      4: "V324",
+    }, [4]);
+
+    expect(result.assignments[2]).toBe("V328");
+    expect(result.assignments[3]).toBe("V349");
+    expect(result.assignments[4]).toBe("V324");
+    expect(result.corrections).toHaveLength(2);
   });
 });

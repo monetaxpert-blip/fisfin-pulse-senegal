@@ -47,6 +47,16 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL025")?.status).toBe("ok");
   });
 
+  it("contrôle la valeur ajoutée avec les postes TI (781), 754 et 654 du SIG SYSCOHADA", () => {
+    const period: FinancialPeriod = { variables: {
+      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V325: 6,
+      V312: 1, V313: 1, V314: 1, V315: 1, V316: 1, V317: 1, V318: 1, V319: 1, V345: 2,
+      V321: 40,
+    } };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
+  });
+
   it("bloque un stock de marchandises créditeur (ex. compte 311) sans masquer le montant", () => {
     const controls = evaluateFinancialControls(
       { variables: { V111: -18_000_000, V112: 0, V113: 0 } },
@@ -58,7 +68,7 @@ describe("FISFIN financial statement controls", () => {
     expect(stockControl?.message).toContain("stocks de marchandises");
   });
 
-  it("ne confond pas un solde d'ouverture avec le contrôle du stock de clôture", () => {
+  it("bloque un stock d'ouverture créditeur même si le stock de clôture est nul", () => {
     const controls = evaluateFinancialControls(
       {
         variables: { V111: 0, V112: 0, V113: 0 },
@@ -67,7 +77,7 @@ describe("FISFIN financial statement controls", () => {
       },
       indicators,
     );
-    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
   });
 
   it("signale un sens anormal des soldes de trésorerie", () => {
@@ -96,17 +106,29 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL023")?.message).toContain("méthode soustractive");
   });
 
-  it("exclut les transferts de charges 781 de la valeur ajoutée et les inclut dans le résultat d'exploitation", () => {
+  it("intègre les transferts de charges 781 dans la valeur ajoutée sans les compter deux fois dans le résultat d'exploitation", () => {
     const period: FinancialPeriod = {
       variables: {
-        V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V325: 10,
+        V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V345: 0, V325: 10,
         V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
-        V321: 60, V322: 0, V323: 60, V324: 0, V326: 0, V327: 70,
+        V321: 70, V322: 0, V323: 70, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0,
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
+  });
+
+  it("contrôle aussi les soldes d'ouverture anormaux des stocks, clients et fournisseurs", () => {
+    const period: FinancialPeriod = {
+      openingBalancesComplete: true,
+      openingVariables: { V111: -5, V112: 0, V113: 0, V115: -2, V218: -3 },
+      variables: { V111: 50, V112: 0, V113: 0, V115: 10, V218: 10 },
+    };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL038")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL039")?.status).toBe("ecart");
   });
 
   it("détecte les références orphelines et les cycles de dépendance", () => {

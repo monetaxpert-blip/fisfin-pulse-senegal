@@ -95,9 +95,9 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL008", "Sous-total passif circulant", "attention", v("V221"), sum(period, ["V216", "V217", "V218", "V219", "V220"]), "Sous-total passif circulant incohérent."));
   controls.push(compare("CTRL009", "Sous-total trésorerie-passif", "attention", v("V224"), sum(period, ["V222", "V223"]), "Sous-total trésorerie-passif incohérent."));
   controls.push(compare("CTRL010", "Cohérence SIG — marge commerciale", "attention", v("V304"), v("V301") !== null && v("V302") !== null && v("V303") !== null ? v("V301")! - v("V302")! - v("V303")! : null, "Marge commerciale incohérente avec ses composantes."));
-  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V343", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319"], [1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
+  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
   controls.push(compare("CTRL012", "Cohérence SIG — EBE", "attention", v("V323"), v("V321") !== null && v("V322") !== null ? v("V321")! - v("V322")! : null, "EBE incohérent avec la VA et les charges de personnel."));
-  controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V325")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE, les reprises et les dotations."));
+  controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V349") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V349")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE, les reprises et les dotations."));
   controls.push(compare("CTRL014", "Cohérence SIG — résultat des activités ordinaires", "attention", v("V334"), v("V327") !== null && v("V333") !== null ? v("V327")! + v("V333")! : null, "Résultat des activités ordinaires incohérent."));
   controls.push(compare("CTRL015", "Cohérence SIG — résultat net", "critique", v("V342"), v("V334") !== null && v("V339") !== null && v("V340") !== null && v("V341") !== null ? v("V334")! + v("V339")! - v("V340")! - v("V341")! : null, "Résultat net incohérent avec la cascade complète."));
   controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), v("V342"), "Le résultat net du bilan diffère de celui du compte de résultat.", 1));
@@ -130,10 +130,17 @@ export function evaluateFinancialControls(
   if (v("V121") !== null && v("V224") !== null && v("V121")! < v("V224")! && i("IND017") !== null && i("IND017")! >= 0) signFailures.push("trésorerie nette");
   if (v("V342") !== null && v("V342")! < 0 && v("V310") !== null && v("V310")! > 0 && i("IND008") !== null && i("IND008")! >= 0) signFailures.push("taux de marge nette");
   controls.push({ id: "CTRL032", name: "Cohérence des signes — résultats négatifs jamais masqués", severity: "critique", status: signFailures.length ? "ecart" : "ok", message: signFailures.length ? "Signe négatif neutralisé ou incohérent : " + signFailures.join(", ") + "." : "Les signes négatifs connus sont préservés par les indicateurs calculés." });
-  const knownStockBalances = ["V111", "V112", "V113"]
+  const stockVariableIds = ["V111", "V112", "V113"];
+  const knownStockBalances = stockVariableIds
     .map((id) => ({ id, value: v(id) }))
     .filter((item) => item.value !== null);
-  const negativeStockBalances = knownStockBalances.filter((item) => item.value !== null && item.value < 0);
+  const openingStockBalances = period.openingBalancesComplete && period.openingVariables
+    ? stockVariableIds.map((id) => ({ id, value: period.openingVariables?.[id] ?? null })).filter((item) => item.value !== null)
+    : [];
+  const negativeStockBalances = [
+    ...knownStockBalances.filter((item) => item.value !== null && item.value < 0),
+    ...openingStockBalances.filter((item) => item.value !== null && item.value < 0),
+  ];
   const stockLabels: Record<string, string> = {
     V111: "stocks de marchandises",
     V112: "stocks de matières premières et approvisionnements",
@@ -142,13 +149,13 @@ export function evaluateFinancialControls(
   controls.push({
     id: "CTRL036",
     name: "Sens des soldes des stocks",
-    // Un stock créditeur à la clôture est une anomalie bloquante : il fausse
+    // Un stock créditeur à l'ouverture ou à la clôture est une anomalie bloquante : il fausse
     // le bilan, le BFR et les indicateurs de rotation tant qu'il n'est pas reclassé.
     severity: "critique",
-    status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
+    status: knownStockBalances.length === 0 && openingStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
-      ? `Solde créditeur anormal détecté à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
-      : knownStockBalances.length === 0
+      ? `Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
+      : knownStockBalances.length === 0 && openingStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
   });
@@ -167,27 +174,31 @@ export function evaluateFinancialControls(
       ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Vérifiez l'affectation des comptes bancaires et de caisse.`
       : "Les soldes agrégés de trésorerie respectent leur sens comptable attendu.",
   });
+  const openingClientBalance = period.openingBalancesComplete ? period.openingVariables?.V115 ?? null : null;
+  const abnormalClientBalance = (v("V115") !== null && v("V115")! < 0) || (openingClientBalance !== null && openingClientBalance < 0);
   controls.push({
     id: "CTRL038",
     name: "Sens des soldes clients",
     severity: "attention",
-    status: v("V115") === null ? "non_calculable" : v("V115")! < 0 ? "ecart" : "ok",
-    message: v("V115") === null
-      ? "Créances clients non disponibles pour contrôler le sens du solde."
-      : v("V115")! < 0
-        ? "Solde créditeur clients : reclasser les avances reçues avant d'interpréter le délai de recouvrement."
-        : "Le solde des créances clients est débiteur ou nul.",
+    status: abnormalClientBalance ? "ecart" : v("V115") === null ? "non_calculable" : "ok",
+    message: abnormalClientBalance
+      ? "Solde créditeur clients détecté à l'ouverture ou à la clôture : reclasser les avances reçues avant d’interpréter le délai de recouvrement."
+      : v("V115") === null
+        ? "Créances clients non disponibles pour contrôler le sens du solde."
+        : "Les soldes des créances clients à l'ouverture et à la clôture sont débiteurs ou nuls.",
   });
+  const openingSupplierBalance = period.openingBalancesComplete ? period.openingVariables?.V218 ?? null : null;
+  const abnormalSupplierBalance = (v("V218") !== null && v("V218")! < 0) || (openingSupplierBalance !== null && openingSupplierBalance < 0);
   controls.push({
     id: "CTRL039",
     name: "Sens des soldes fournisseurs",
     severity: "attention",
-    status: v("V218") === null ? "non_calculable" : v("V218")! < 0 ? "ecart" : "ok",
-    message: v("V218") === null
-      ? "Dettes fournisseurs non disponibles pour contrôler le sens du solde."
-      : v("V218")! < 0
-        ? "Solde débiteur fournisseurs : reclasser les avances versées avant d’interpréter le délai de règlement."
-        : "Le solde des dettes fournisseurs est créditeur ou nul.",
+    status: abnormalSupplierBalance ? "ecart" : v("V218") === null ? "non_calculable" : "ok",
+    message: abnormalSupplierBalance
+      ? "Solde débiteur fournisseurs détecté à l'ouverture ou à la clôture : reclasser les avances versées avant d’interpréter le délai de règlement."
+      : v("V218") === null
+        ? "Dettes fournisseurs non disponibles pour contrôler le sens du solde."
+        : "Les soldes des dettes fournisseurs à l'ouverture et à la clôture sont créditeurs ou nuls.",
   });
   controls.push(evaluatePeriodComparability(period, previous));
   return controls;
