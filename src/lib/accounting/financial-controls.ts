@@ -152,10 +152,10 @@ export function evaluateFinancialControls(
     // Un stock créditeur à l'ouverture ou à la clôture est une anomalie bloquante : il fausse
     // le bilan, le BFR et les indicateurs de rotation tant qu'il n'est pas reclassé.
     severity: "critique",
-    status: knownStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
+    status: knownStockBalances.length === 0 && openingStockBalances.length === 0 ? "non_calculable" : negativeStockBalances.length > 0 ? "ecart" : "ok",
     message: negativeStockBalances.length > 0
       ? `Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : ${negativeStockBalances.map((item) => stockLabels[item.id] ?? item.id).join(", ")}. Vérifiez les mouvements, l'affectation et les soldes avant d'interpréter la durée de stockage.`
-      : knownStockBalances.length === 0
+      : knownStockBalances.length === 0 && openingStockBalances.length === 0
         ? "Aucun poste de stock exploitable pour contrôler le sens des soldes."
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
   });
