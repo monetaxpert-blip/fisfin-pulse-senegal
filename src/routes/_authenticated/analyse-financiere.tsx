@@ -698,8 +698,8 @@ function FinancialAnalysisPage() {
   const structureValue = autonomy === null ? 0 : autonomyValue;
   const chartRows = activityChartData;
   const ratioRows = [
-    { label: "Marge nette", actual: netMargin, benchmark: 24.8 },
-    { label: "ROE", actual: roe, benchmark: 20.1 },
+    { label: "Marge nette", actual: netMargin },
+    { label: "ROE", actual: roe },
   ];
   const kpis = [
     { id: "V310", label: "Chiffre d’affaires", value: revenue, unit: "FCFA", icon: TrendingUp, tone: "blue", change: previousValue("V310") },
@@ -865,15 +865,15 @@ function FinancialAnalysisPage() {
 
         <section className="fa-section fa-profitability-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Target/>Rentabilité</h2></div>
-          <div className="fa-chart-legend" style={{justifyContent:"center",padding:"12px 8px 0"}}><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Entreprise</span><span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>Secteur (réf.)</span></div>
-          <div className="fa-profitability-body">{ratioRows.map((row)=><article className="fa-profit-ratio" key={row.label}><span>{row.label}</span><strong>{displayRate(row.actual)}</strong><div style={{display:"flex",height:12,gap:4,marginTop:8}}><span style={{width:Math.max(0,Math.min(100,(row.actual??0)/40*100))+"%",background:"#0A2A5E",borderRadius:8}}/><span style={{width:Math.max(0,Math.min(100,row.benchmark/40*100))+"%",background:"#9CC8F5",borderRadius:8}}/></div><small style={{color:"#8291a7"}}>Secteur : {row.benchmark.toFixed(2).replace(".",",")} %</small></article>)}</div>
+          <div className="fa-chart-legend" style={{justifyContent:"center",padding:"12px 8px 0"}}><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Valeur calculée</span></div>
+          <div className="fa-profitability-body">{ratioRows.map((row)=><article className="fa-profit-ratio" key={row.label}><span>{row.label}</span><strong>{displayRate(row.actual)}</strong><div style={{height:12,marginTop:8,borderRadius:8,overflow:"hidden",background:"#EAF0F8"}}><span style={{display:"block",height:"100%",width={Math.max(0,Math.min(100,Math.abs(row.actual??0)/Math.max(40,Math.abs(row.actual??0))*100))+"%"},background:"#0A2A5E",borderRadius:8}}/></div><small style={{color:"#8291a7"}}>Calculé à partir de la balance validée</small></article>)}</div>
         </section>
 
         <section className="fa-analyst-card">
           <h2><Lightbulb/>Synthèse de l’analyste</h2>
-          <h3>Une rentabilité solide, avec un BFR à surveiller.</h3>
-          <p>L'entreprise affiche une bonne performance avec une marge nette de {displayRate(netMargin)}. Toutefois, le besoin en fonds de roulement reste élevé, ce qui nécessite une attention particulière sur la gestion du cycle d'exploitation.</p>
-          <div className="fa-analyst-points"><span><i>✓</i>Rentabilité positive</span><span><i>!</i>BFR à analyser</span><span><i>i</i>Données à compléter</span></div>
+          <h3>{netMarginValue===null?"Une rentabilité à préciser avec les données disponibles.":netMarginValue>=0?"Une rentabilité positive à consolider.":"Une rentabilité négative à redresser."}</h3>
+          <p>{profitabilityAppreciation} {bfrValue===null?"Le BFR ne peut pas être apprécié avec les postes actuellement disponibles.":bfrValue>0?"Le BFR mobilise des ressources dans le cycle d’exploitation et doit être suivi.":"Le BFR ne fait pas apparaître de besoin positif sur la période."}</p>
+          <div className="fa-analyst-points"><span><i>✓</i>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><i>!</i>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><i>i</i>{availableCount} indicateurs calculables sur {Object.keys(analysis.indicators).length}</span></div>
         </section>
       </div>
 
@@ -881,21 +881,23 @@ function FinancialAnalysisPage() {
         <section className="fa-section fa-balance-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale/>Équilibre financier</h2></div>
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}><div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:"conic-gradient(#1450B4 0 76%,#9CC8F5 76% 100%)",display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:13,fontWeight:900,color:"#0A2A5E"}}>{treasuryValue===null?"—":(treasuryValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div><div style={{display:"grid",gap:12,fontSize:11,color:"#5B6B82",flex:1}}><div><b style={{color:"#2E7DE0"}}>●</b> BFR <strong style={{float:"right",color:"#0A2A5E"}}>{bfrText}</strong></div><div><b style={{color:"#0A2A5E"}}>●</b> FRNG <strong style={{float:"right",color:"#0A2A5E"}}>{frngText}</strong></div><div><b style={{color:"#159947"}}>●</b> Trésorerie nette <strong style={{float:"right",color:"#0A2A5E"}}>{treasuryText}</strong></div></div></div></div>
-          <div className="fa-balance-insight">Le BFR représente un besoin de financement important. L’équilibre global reste à vérifier.</div>
+          <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
         </section>
 
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><PieChart/>Structure financière</h2></div>
           <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div style={{width:112,height:112,flex:"none",borderRadius:"50%",background:"conic-gradient(#0A2A5E 0 "+structureValue+"%,#9CC8F5 "+structureValue+"% 100%)",display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{displayRate(autonomy)}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}><div><b style={{color:"#0A2A5E"}}>●</b> Capitaux propres <strong>{displayRate(autonomy)}</strong></div><div><b style={{color:"#9CC8F5"}}>●</b> Dettes <strong>{autonomy===null?"—":displayRate(100-autonomy)}</strong></div></div></div>
-          <div className="fa-balance-insight">Une structure financière saine avec une bonne autonomie.</div>
+          <div className="fa-balance-insight">{autonomy===null?"L’autonomie financière n’est pas calculable avec les données disponibles.":autonomy<30?"L’autonomie financière est limitée : surveiller la dépendance aux financements externes.":"L’entreprise finance une part significative de ses actifs par ses capitaux propres."}</div>
         </section>
 
         <section className="fa-section fa-diagnostic-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><AlertTriangle style={{color:"#E8871A"}}/>Diagnostic des risques</h2></div>
           <div className="fa-diagnostic-content">
-            <div className="fa-diagnostic-row"><AlertTriangle style={{color:"#E5484D"}}/><div><strong>BFR élevé</strong><p>Vérifier la composition du BFR</p></div><span className="fa-risk-badge red">Priorité élevée</span></div>
-            <div className="fa-diagnostic-row"><Info style={{color:"#2E7DE0"}}/><div><strong>Historique limité</strong><p>Une seule période disponible</p></div><span className="fa-risk-badge blue">À surveiller</span></div>
-            <div className="fa-diagnostic-row"><CheckCircle2 style={{color:"#159947"}}/><div><strong>Rentabilité solide</strong><p>Maintenir la performance</p></div><span className="fa-risk-badge green">À confirmer</span></div>
+            {[
+              {title:"Point d’attention",detail:diagnosticAttention,tone:attentionItems.length?"red":"green",label:attentionItems.length?"À traiter":"RAS"},
+              {title:"Fiabilité des indicateurs",detail:diagnosticVerify,tone:verificationItems.length?"blue":"green",label:verificationItems.length?"À vérifier":"Conforme"},
+              {title:"Point fort",detail:diagnosticStrength,tone:"green",label:strongItems.length?"Identifié":"Non confirmé"},
+            ].map((item,index)=><div className="fa-diagnostic-row" key={item.title}>{index===0?<AlertTriangle style={{color:item.tone==="red"?"#E5484D":"#159947"}}/>:index===1?<Info style={{color:"#2E7DE0"}}/>:<CheckCircle2 style={{color:"#159947"}}/>}<div><strong>{item.title}</strong><p>{item.detail}</p></div><span className={"fa-risk-badge "+item.tone}>{item.label}</span></div>)}
           </div>
         </section>
 
@@ -908,7 +910,7 @@ function FinancialAnalysisPage() {
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
           <div className="fa-conclusion-art"><i/><i/><i/><TrendingUp style={{alignSelf:"flex-start",margin:"14px 0 0 4px",width:38,height:38,color:"#62A9F4"}}/></div>
-          <div className="fa-conclusion-copy"><h2><FileText style={{display:"inline",verticalAlign:"middle",marginRight:8}}/>Conclusion générale</h2><h3>Une performance encourageante, un équilibre à renforcer.</h3><p>{ws.activeCompany.name} dégage un résultat positif et une marge nette attractive. Pour consolider cette dynamique, il est recommandé de mieux maîtriser le BFR et de suivre régulièrement l'évolution de la trésorerie.</p></div>
+          <div className="fa-conclusion-copy"><h2><FileText style={{display:"inline",verticalAlign:"middle",marginRight:8}}/>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {recommendation??"Poursuivre le suivi mensuel des indicateurs pour confirmer les tendances."}</p></div>
         </section>
         <section className="fa-section fa-methodology">
           <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
