@@ -80,7 +80,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / nombre de mois)", unit: "années" },
-  IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / achats consommés × (30 × nombre de mois)", unit: "jours" },
+  IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / (achats de marchandises + variation des stocks de marchandises + achats consommés) × (30 × nombre de mois)", unit: "jours" },
   IND024: { name: "Délai de recouvrement des créances clients", formula: "Créances clients de clôture / chiffre d’affaires × (30 × nombre de mois)", unit: "jours" },
   IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs de clôture / achats consommés × (30 × nombre de mois)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
@@ -382,7 +382,7 @@ export function calculateFinancialIndicators(
   const periodDays = current.durationMonths && current.durationMonths > 0
     ? current.durationMonths * 30
     : null;
-  const purchases = sumValues(current, ["V302", "V312", "V313", "V314", "V315"]);
+  const purchases = sumRequired(current, ["V302", "V303", "V312", "V313", "V314", "V315"]);
   const stockVariableIds = ["V111", "V112", "V113"];
   const stocks = sumValues(current, stockVariableIds);
   const negativeStockCategories = stockVariableIds.filter((id) => {
@@ -394,18 +394,18 @@ export function calculateFinancialIndicators(
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
   } else if (current.serviceBusinessWithoutStock && stocks === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
-  } else if (purchases === null || stocks === null) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
+  } else if (purchases.value === null || stocks === null) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (periodDays === null) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "La durée couverte par les mouvements est nécessaire pour calculer le délai de stockage.");
-  } else if (purchases <= 0) {
-    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "La durée couverte par les mouvements est nécessaire pour calculer le délai de stockage.");
+  } else if (purchases.value <= 0) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
     out.IND023 = result(
       "IND023",
-      (stocks / purchases) * periodDays,
+      (stocks / purchases.value) * periodDays,
       "calcule",
-      ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"],
+      ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"],
       "Stock de clôture rapporté aux achats consommés sur " + periodDays + " jours, conformément à la convention V1.",
     );
   }
@@ -433,18 +433,18 @@ export function calculateFinancialIndicators(
   const closingSuppliers = get(current, "V218");
   const hasAbnormalSupplierBalance = closingSuppliers !== null && closingSuppliers < 0;
   out.IND025 = periodDays === null
-    ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
-    : purchases === null || closingSuppliers === null
-      ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés ou dettes fournisseurs manquants.")
+    ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
+    : purchases.value === null || closingSuppliers === null
+      ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés ou dettes fournisseurs manquants.")
       : hasAbnormalSupplierBalance || closingSuppliers < 0
-        ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Solde débiteur détecté sur les dettes fournisseurs à la clôture : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
-        : purchases <= 0
-          ? unavailable("IND025", ["V218", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
+        ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Solde débiteur détecté sur les dettes fournisseurs à la clôture : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
+        : purchases.value <= 0
+          ? unavailable("IND025", ["V218", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable")
           : result(
               "IND025",
-              (closingSuppliers / purchases) * periodDays,
+              (closingSuppliers / purchases.value) * periodDays,
               "a_verifier",
-              ["V218", "V302", "V312", "V313", "V314", "V315"],
+              ["V218", "V302", "V303", "V312", "V313", "V314", "V315"],
               "Délai calculé sur les dettes fournisseurs de clôture et les achats HT ; vérifier l'effet de la TVA.",
             );
 
