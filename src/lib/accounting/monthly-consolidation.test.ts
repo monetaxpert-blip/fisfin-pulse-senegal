@@ -36,6 +36,38 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V207).toBe(300);
   });
 
+  it("gère un exercice décalé et conserve un résultat déficitaire cumulé", () => {
+    const absentExceptSalesAndPurchases = SYSCOHADA_VARIABLES
+      .filter((item) => item.id !== "V301" && item.id !== "V302")
+      .map((item) => item.id);
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-07-01",
+        periodEnd: "2026-07-31",
+        variables: { V301: 100, V302: 300, V201: 450 },
+        openingVariables: { V201: 500 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSalesAndPurchases,
+      },
+      {
+        periodStart: "2026-08-01",
+        periodEnd: "2026-08-31",
+        variables: { V301: 100, V302: 300, V201: 400 },
+        openingVariables: { V201: 450 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSalesAndPurchases,
+      },
+    ], "2026-07-01", "2026-08-31");
+
+    expect(result.complete).toBe(true);
+    expect(result.durationMonths).toBe(2);
+    expect(result.variables.V301).toBe(200);
+    expect(result.variables.V302).toBe(600);
+    expect(result.variables.V342).toBe(-400);
+    expect(result.variables.V207).toBe(-400);
+    expect(result.variables.V201).toBe(400);
+  });
+
   it("signale un mois manquant au lieu de le traiter comme zéro", () => {
     const result = consolidateMonthlyFinancialSources([
       {
