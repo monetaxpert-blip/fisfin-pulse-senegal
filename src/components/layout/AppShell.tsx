@@ -17,7 +17,7 @@ import { Logo } from "@/components/brand/Logo";
 const nav = [
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/analyse-financiere", label: "Analyse", icon: ChartNoAxesCombined },
-  { to: "/analyse-financiere", label: "Rapports", icon: FileText },
+  { to: "/rapports", label: "Rapports", icon: FileText },
   { to: "/imports", label: "Import", icon: Upload },
   { to: "/profil", label: "Paramètres", icon: Settings },
 ] as const;
@@ -26,41 +26,49 @@ export function AppShell({ user }: { user: User }) {
   return <WorkspaceProvider user={user}><ShellInner /></WorkspaceProvider>;
 }
 
-function SidebarContentBlock({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContentBlock({ onNavigate, analysisMode = false }: { onNavigate?: () => void; analysisMode?: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const ws = useWorkspace();
-  const period = ws.activeFiscalYear?.label ? `Exercice ${ws.activeFiscalYear.label}` : "Exercice non défini";
+  const period = ws.activeFiscalYear?.label ? "Exercice " + ws.activeFiscalYear.label : "Exercice non défini";
   const latestDate = ws.activeFiscalYear?.end_date
     ? new Date(ws.activeFiscalYear.end_date + "T00:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
     : null;
+  const analysisNav = [
+    { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
+    { to: "/analyse-financiere", label: "Analyses", icon: ChartNoAxesCombined },
+    { to: "/rapports", label: "Rapports", icon: FileText },
+    { to: "/profil", label: "Paramètres", icon: Settings },
+  ] as const;
+  const navItems = analysisMode ? analysisNav : nav;
   return (
-    <div className="fisfin-sidebar flex h-full flex-col bg-[#0A1628] px-4 py-6 text-white">
-      <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>
-      <nav className="mt-8 flex-1 space-y-1">
-        {nav.map((item, index) => {
-          const active = index === 0 ? path === item.to : path === item.to && index === 1;
-          return (
-            <Link key={item.label} to={item.to} onClick={onNavigate}
-              className={cn("fisfin-nav-item relative flex h-11 items-center gap-3 rounded-[10px] px-[14px] text-sm font-medium transition-colors", active && "fisfin-nav-active",
-                active ? "bg-[#14315E] font-bold text-white before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-[#5B9BD5]" : "text-[#A8B3C5] hover:bg-[#111F36] hover:text-white")}>
-              <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-[#5B9BD5]" : "text-[#7C8AA0")} />
-              <span className="fisfin-sidebar-label">{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="fisfin-company-context rounded-xl bg-[#111F36] p-4">
-        <p className="truncate text-[13px] font-bold text-white">{ws.activeCompany?.name ?? "Aucune entreprise"}</p>
-        <p className="mt-1 text-xs text-[#8A97AC]">{period}</p>
-        <p className="mt-2 flex items-center gap-2 text-xs text-[#8A97AC]">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
-          <span className="truncate">{latestDate ? `Données au ${latestDate}` : "Données non disponibles"}</span>
-        </p>
+    <>
+      <div className={cn("fisfin-sidebar flex h-full flex-col bg-[#0A1628] px-4 py-6 text-white", analysisMode && "fisfin-analysis-sidebar")}>
+        <Link to="/" aria-label="Retour à l’accueil FISFIN" title="Accueil FISFIN" onClick={onNavigate} className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9BD5]"><Logo className="h-[104px] w-[112px] object-contain" /></Link>
+        <nav className={cn("mt-8 flex-1 space-y-1", analysisMode && "mt-7")}>
+          {navItems.map((item) => {
+            const active = path === item.to;
+            return (
+              <Link key={item.label} to={item.to} onClick={onNavigate}
+                className={cn("fisfin-nav-item relative flex h-11 items-center gap-3 rounded-[10px] px-[14px] text-sm font-medium transition-colors", active && "fisfin-nav-active",
+                  active ? "bg-[#14315E] font-bold text-white before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-[#5B9BD5]" : "text-[#A8B3C5] hover:bg-[#111F36] hover:text-white")}>
+                <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-[#5B9BD5]" : "text-[#7C8AA0]")} />
+                <span className="fisfin-sidebar-label">{item.label}</span>
+              </Link>
+            );
+          })}
+
+        </nav>
+        {!analysisMode && path !== "/analyse-financiere" && <div className="mt-auto rounded-xl border border-[#34558A] bg-[#102B60] p-3">
+          <p className="truncate text-[11px] font-bold text-white">{ws.activeCompany?.name ?? "Aucune entreprise"}</p>
+          <p className="mt-1 text-[10px] text-[#AFC2E1]">{period}</p>
+          <p className="mt-2 flex items-center gap-2 text-[10px] text-[#AFC2E1]"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"/><span className="truncate">{latestDate ? "Données au " + latestDate : "Données non disponibles"}</span></p>
+        </div>}
+        <p className="mt-4 border-t border-white/10 pt-3 text-center text-[9px] leading-4 text-[#DCE8F8]">© 2026 FISFIN<br/>TOUS DROITS RÉSERVÉS</p>
       </div>
-    </div>
+
+    </>
   );
 }
-
 function ShellInner() {
   const [open, setOpen] = useState(false);
   const ws = useWorkspace();
@@ -68,6 +76,7 @@ function ShellInner() {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isDashboard = path === "/tableau-de-bord";
+  const isAnalysis = path === "/analyse-financiere";
   const name = ws.profile?.full_name || ws.user.email || "";
   async function signOut() {
     await qc.cancelQueries();
@@ -84,7 +93,7 @@ function ShellInner() {
         </SheetContent>
       </Sheet>}
       <div className="flex min-w-0 flex-1 flex-col">
-        {!isDashboard && <header className="fisfin-topbar sticky top-0 z-20 flex min-h-[76px] items-center gap-3 border-b bg-white px-3 sm:px-5 md:px-8">
+        {!isDashboard && !isAnalysis && <header className="fisfin-topbar sticky top-0 z-20 flex min-h-[76px] items-center gap-3 border-b bg-white px-3 sm:px-5 md:px-8">
           <Button variant="ghost" size="icon" className="fisfin-menu-trigger shrink-0 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-[#0A1628]">{ws.activeCompany?.name ?? "FISFIN"}</p>
@@ -101,13 +110,20 @@ function ShellInner() {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>}
-        <main className={cn("fisfin-main min-w-0 flex-1", isDashboard ? "p-0" : "px-4 py-6 sm:px-6 md:px-8 md:py-9")}>
-          {!isDashboard && <Button variant="ghost" size="icon" className="mb-3 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
+        <main className={cn("fisfin-main min-w-0 flex-1", isAnalysis && "fisfin-analysis-main", isDashboard || isAnalysis ? "p-0" : "px-4 py-6 sm:px-6 md:px-8 md:py-9")}>
+          {!isDashboard && !isAnalysis && <Button variant="ghost" size="icon" className="mb-3 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
+          {isAnalysis && <Button variant="ghost" size="icon" className="mb-2 ml-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu /></Button>}
           <Outlet />
         </main>
       </div>
       <style>{`
         .fisfin-sidebar-rail { width: 240px !important; box-shadow: none !important; }
+        
+        .fisfin-analysis-sidebar { padding: 20px 13px 16px !important; background:#071D49 !important; }
+        .fisfin-analysis-sidebar .fisfin-nav-item { height: 36px !important; min-height: 36px !important; padding-left: 12px !important; padding-right: 10px !important; font-size: 12px !important; gap: 10px !important; border-radius: 9px !important; }
+        .fisfin-analysis-main { padding: 0 !important; background:#EEF4FC !important; }
+        .fisfin-analysis-main > * { max-width: none !important; }
+        \n        @media (max-width: 1023px) { .fisfin-analysis-main { padding: 0 !important; } }
         .fisfin-sidebar { background: #0A1628 !important; }
         .fisfin-sidebar::after { display: none !important; }
         .fisfin-sidebar .fisfin-nav-active { background: #14315E !important; box-shadow: none !important; }

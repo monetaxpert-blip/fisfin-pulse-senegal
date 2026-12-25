@@ -47,7 +47,7 @@ function Sparkline({ values, positive = true }: { values: Array<number | null>; 
   const min = Math.min(...usable), max = Math.max(...usable), range = max - min || 1;
   const points = values.map((v, i) => v === null ? null : `${(i / Math.max(1, values.length - 1)) * 100},${25 - ((v - min) / range) * 21}`).filter(Boolean).join(" ");
   return <svg viewBox="0 0 100 30" className="h-7 w-[58px] shrink-0 overflow-visible" aria-hidden="true">
-    <polyline points={points} fill="none" stroke={positive ? "#174B9B" : "#A8B6C9"} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline className="sparkline-polyline" points={points} fill="none" stroke={positive ? "#174B9B" : "#A8B6C9"} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
   </svg>;
 }
 function Trend({ value, inverse = false }: { value: number | null; inverse?: boolean }) {
@@ -60,13 +60,33 @@ function Trend({ value, inverse = false }: { value: number | null; inverse?: boo
   </span>;
 }
 function NavLink({ to, label, icon: Icon, active = false, onClick }: {
-  to: "/tableau-de-bord" | "/analyse-financiere" | "/imports" | "/profil";
+  to: "/tableau-de-bord" | "/analyse-financiere" | "/imports" | "/rapports" | "/profil";
   label: string; icon: typeof Activity; active?: boolean; onClick?: () => void;
 }) {
   return <Link to={to} onClick={onClick} className={`flex h-[36px] items-center gap-3 rounded-[9px] px-3 text-[12px] transition-colors ${active ? "bg-white text-[#102B5A] font-bold shadow-sm" : "text-[#B9C7E0] hover:bg-white/10 hover:text-white"}`}>
     <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? "text-[#174B9B]" : "text-[#A9B9D4]"}`} strokeWidth={1.8} />
     <span>{label}</span>
   </Link>;
+}
+
+
+function AnimatedDashboardValue({ value, formatValue }: { value: number | null; formatValue: (value: number) => string }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    if (value === null || !Number.isFinite(value)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setDisplay(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const duration = 900;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      setDisplay(value * (1 - Math.pow(1 - progress, 3)));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{value === null ? "Non disponible" : formatValue(display)}</>;
 }
 
 function Dashboard() {
@@ -140,14 +160,14 @@ function Dashboard() {
   const isHealthy = net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
   const lastUpdated = latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : dateLabel(latest?.period_end);
   const cards = [
-    { label: "CA", sub: "Chiffre d'affaires", value: money(revenue), icon: BriefcaseBusiness, trend: revenueTrend, spark: points.map(p => p.revenue), inverse: false },
-    { label: "Résultat net", sub: "Résultat de l'exercice", value: money(net), icon: Percent, trend: netTrend, spark: points.map(p => p.netIncome), inverse: false },
-    { label: "Marge nette", sub: "Résultat net / CA", value: marginNet === null ? "Non disponible" : `${fmt(marginNet, 1)} %`, icon: Activity, trend: marginTrend, spark: points.map(p => p.revenue && p.netIncome !== null ? p.netIncome / p.revenue * 100 : null), inverse: false, points: true },
-    { label: "Trésorerie", sub: "Trésorerie nette", value: money(treasury), icon: Wallet, trend: cashTrend, spark: points.map(p => p.netCash), inverse: false },
-    { label: "FRNG", sub: "Fonds de roulement net global", value: money(frng), icon: Layers3, trend: frngTrend, spark: points.map(p => p.frng), inverse: false },
-    { label: "BFR", sub: "Besoin en fonds de roulement", value: money(bfr), icon: Activity, trend: bfrTrend, spark: points.map(p => p.bfr), inverse: true },
-    { label: "Liquidité", sub: "Ratio de liquidité générale", value: liquidity === null ? "Non disponible" : fmt(liquidity, 2), icon: Droplets, trend: null, spark: [], inverse: false },
-    { label: "Endettement", sub: "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
+    { label: "CA", sub: "Chiffre d'affaires", value: money(revenue), animatedValue: revenue, formatAnimated: (v: number) => money(v), icon: BriefcaseBusiness, trend: revenueTrend, spark: points.map(p => p.revenue), inverse: false },
+    { label: "Résultat net", sub: "Résultat de l'exercice", value: money(net), animatedValue: net, formatAnimated: (v: number) => money(v), icon: Percent, trend: netTrend, spark: points.map(p => p.netIncome), inverse: false },
+    { label: "Marge nette", sub: "Résultat net / CA", value: marginNet === null ? "Non disponible" : `${fmt(marginNet, 1)} %`, animatedValue: marginNet, formatAnimated: (v: number) => `${fmt(v, 1)} %`, icon: Activity, trend: marginTrend, spark: points.map(p => p.revenue && p.netIncome !== null ? p.netIncome / p.revenue * 100 : null), inverse: false, points: true },
+    { label: "Trésorerie", sub: "Trésorerie nette", value: money(treasury), animatedValue: treasury, formatAnimated: (v: number) => money(v), icon: Wallet, trend: cashTrend, spark: points.map(p => p.netCash), inverse: false },
+    { label: "FRNG", sub: "Fonds de roulement net global", value: money(frng), animatedValue: frng, formatAnimated: (v: number) => money(v), icon: Layers3, trend: frngTrend, spark: points.map(p => p.frng), inverse: false },
+    { label: "BFR", sub: "Besoin en fonds de roulement", value: money(bfr), animatedValue: bfr, formatAnimated: (v: number) => money(v), icon: Activity, trend: bfrTrend, spark: points.map(p => p.bfr), inverse: true },
+    { label: "Liquidité", sub: "Ratio de liquidité générale", value: liquidity === null ? "Non disponible" : fmt(liquidity, 2), animatedValue: liquidity, formatAnimated: (v: number) => fmt(v, 2), icon: Droplets, trend: null, spark: [], inverse: false },
+    { label: "Endettement", sub: "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, animatedValue: debt, formatAnimated: (v: number) => `${fmt(v, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
   ];
   const alertItems = (snapshot?.alerts ?? []).slice(0, 3).map(a => ({ title: a.name, detail: a.message, severity: a.severity }));
   const diagnostics = (snapshot?.diagnostics ?? []).filter(d => d.severity !== "info").slice(0, 3);
@@ -178,7 +198,7 @@ function Dashboard() {
           <nav className="mt-8 flex-1 space-y-2">
             <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} onClick={() => setMobileMenuOpen(false)} />
-            <NavLink to="/imports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
+            <NavLink to="/rapports" label="Rapports" icon={Folder} onClick={() => setMobileMenuOpen(false)} />
             <NavLink to="/profil" label="Paramètres" icon={Settings} onClick={() => setMobileMenuOpen(false)} />
           </nav>
         </div>
@@ -189,7 +209,7 @@ function Dashboard() {
       <nav className="mt-[31px] space-y-[7px]">
         <NavLink to="/tableau-de-bord" label="Tableau de bord" icon={ChartNoAxesColumnIncreasing} active />
         <NavLink to="/analyse-financiere" label="Analyses" icon={Activity} />
-        <NavLink to="/imports" label="Rapports" icon={Folder} />
+        <NavLink to="/rapports" label="Rapports" icon={Folder} />
         <NavLink to="/profil" label="Paramètres" icon={Settings} />
       </nav>
       <div className="mt-auto rounded-[12px] border border-[#34558A] bg-[#102B60] px-[12px] py-[13px]">
@@ -247,7 +267,7 @@ function Dashboard() {
 
         {loadError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{loadError}</p>}
         <section aria-label="Indicateurs financiers clés" className="mt-[14px] grid grid-cols-1 gap-[10px] sm:grid-cols-2 xl:grid-cols-4">
-          {visibleCards.map((card, index) => <article key={card.label} className="group relative min-h-[140px] rounded-[11px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[11px] shadow-[0_2px_7px_rgba(22,47,87,.045)]">
+          {visibleCards.map((card, index) => <article key={card.label} style={{ animationDelay: (index * 65) + "ms" }} className="fisfin-metric-enter group relative min-h-[140px] rounded-[11px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[11px] shadow-[0_2px_7px_rgba(22,47,87,.045)]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-[10px]">
                 <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EDF3FC] text-[#174B9B]"><card.icon className="h-[19px] w-[19px]" strokeWidth={2} /></span>
@@ -255,7 +275,7 @@ function Dashboard() {
               </div>
               <Link to="/analyse-financiere" aria-label="Voir le détail de l’indicateur" className="rounded p-1 text-[#50617C] hover:bg-[#EDF3FC]"><ArrowRight className="h-4 w-4" /></Link>
             </div>
-            <p className="mt-[10px] truncate text-[clamp(18px,2vw,27px)] font-bold leading-[1.1] tracking-[-.6px] text-[#0C2048] tabular-nums">{card.value}</p>
+            <p className="mt-[10px] truncate text-[clamp(18px,2vw,27px)] font-bold leading-[1.1] tracking-[-.6px] text-[#0C2048] tabular-nums"><AnimatedDashboardValue value={card.animatedValue} formatValue={card.formatAnimated}/></p>
             <div className="mt-[9px] flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2"><Trend value={card.trend} inverse={card.inverse} /><span className="truncate text-[10px] text-[#6D7889]">vs mois précédent</span></div>
               <Sparkline values={card.spark} positive={!card.inverse} />
@@ -272,8 +292,8 @@ function Dashboard() {
               <div className="relative flex min-w-0 flex-1 flex-col">
                 <div className="absolute inset-x-0 top-0 bottom-[18px] flex flex-col justify-between"><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#EDF1F6]" /><i className="border-t border-[#D8E0EB]" /></div>
                 <div className="relative z-[1] flex min-h-0 flex-1 items-end justify-around gap-2 px-2">
-                  {points.map((p, i) => <div key={p.periodEnd} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-                    <div className="flex h-full w-full items-end justify-center">{p.revenue !== null && chartMax > 0 && <div title={money(p.revenue)} className={`w-full max-w-[32px] rounded-t-[3px] ${i === points.length - 1 ? "bg-[#08265F]" : "bg-[#315EA8]"}`} style={{ height: `${Math.max(2, p.revenue / chartMax * 100)}%` }} />}</div>
+                  {points.map((p, i) => <div key={p.periodEnd} style={{ animationDelay: (i * 90) + "ms" }} className="fisfin-chart-column flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                    <div className="flex h-full w-full items-end justify-center">{p.revenue !== null && chartMax > 0 && <div title={money(p.revenue)} className={`fisfin-chart-bar w-full max-w-[32px] rounded-t-[3px] ${i === points.length - 1 ? "bg-[#08265F]" : "bg-[#315EA8]"}`} style={{ height: `${Math.max(2, p.revenue / chartMax * 100)}%` }} />}</div>
                     <span className="mt-[4px] whitespace-nowrap text-[9px] capitalize text-[#6D7889]">{p.label.replace(" ", ".")}</span>
                   </div>)}
                   {points.length === 0 && <p className="mb-8 text-[11px] text-[#8994A5]">Aucune donnée mensuelle disponible</p>}
@@ -285,7 +305,7 @@ function Dashboard() {
           <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
             <h2 className="text-[12px] font-bold text-[#172849]">Répartition du résultat</h2><p className="mt-1 text-[10px] text-[#6D7889]">En % du CA • {periodText}</p>
             <div className="mt-[9px] flex items-center gap-3">
-              <div className="relative flex h-[116px] w-[116px] shrink-0 items-center justify-center rounded-full" style={{ background: donut }}>
+              <div className="fisfin-result-donut relative flex h-[116px] w-[116px] shrink-0 items-center justify-center rounded-full" style={{ background: donut }}>
                 <div className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full bg-white text-center"><strong className="text-[17px] leading-tight text-[#132B5B]">{marginNet === null ? "—" : `${fmt(marginNet, 1)} %`}</strong><span className="mt-0.5 text-[8px] text-[#53627A]">Marge nette</span></div>
               </div>
               <div className="min-w-0 flex-1 space-y-[8px]">
@@ -310,7 +330,7 @@ function Dashboard() {
       </div>
     </main>
     <style>{`
-      .fisfin-reference-dashboard { font-family: Inter, system-ui, sans-serif; }
+      .fisfin-reference-dashboard { font-family: Inter, system-ui, sans-serif; }\n      .fisfin-metric-enter { opacity:0; animation:fisfin-metric-enter .6s cubic-bezier(.2,.7,.2,1) forwards; transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease; }\n      .fisfin-metric-enter:hover { transform:translateY(-3px); border-color:#B9CCE6; box-shadow:0 9px 22px rgba(16,43,96,.10); }\n      @keyframes fisfin-metric-enter { from { opacity:0; transform:translateY(13px); } to { opacity:1; transform:translateY(0); } }\n      .fisfin-reference-dashboard .sparkline-polyline { stroke-dasharray:140; stroke-dashoffset:140; animation:fisfin-sparkline-draw 1.1s ease-out .25s forwards; }\n      @keyframes fisfin-sparkline-draw { to { stroke-dashoffset:0; } }\n      .fisfin-chart-column { opacity:0; animation:fisfin-column-enter .45s ease-out forwards; }\n      .fisfin-chart-bar { transform:scaleY(0); transform-origin:bottom; animation:fisfin-bar-grow .9s cubic-bezier(.2,.7,.2,1) .12s forwards; transition:filter .2s ease; }\n      .fisfin-chart-bar:hover { filter:brightness(1.16); }\n      .fisfin-result-donut { opacity:.45; transform:scale(.82) rotate(-18deg); animation:fisfin-donut-reveal .95s cubic-bezier(.2,.7,.2,1) .15s forwards; }\n      @keyframes fisfin-column-enter { to { opacity:1; } }\n      @keyframes fisfin-bar-grow { to { transform:scaleY(1); } }\n      @keyframes fisfin-donut-reveal { to { opacity:1; transform:scale(1) rotate(0); } }\n      @media(prefers-reduced-motion:reduce){.fisfin-metric-enter{opacity:1;animation:none;transition:none}.fisfin-metric-enter:hover{transform:none}.fisfin-reference-dashboard .sparkline-polyline{animation:none;stroke-dashoffset:0}.fisfin-chart-column,.fisfin-chart-bar,.fisfin-result-donut{opacity:1;animation:none;transform:none}}
       .fisfin-reference-sidebar { box-shadow: 2px 0 12px rgba(4,20,52,.08); }
       @media (max-width: 1279px) {
         .fisfin-reference-dashboard main > div { padding-left: 14px; padding-right: 14px; }
@@ -332,5 +352,5 @@ function Dashboard() {
 }
 
 function Brand() {
-  return <div className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Logo className="h-[104px] w-[112px] object-contain" /></div>;
+  return <Link to="/" aria-label="Retour à l’accueil FISFIN" title="Accueil FISFIN" className="flex h-[112px] shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B9BD5]"><Logo className="h-[104px] w-[112px] object-contain" /></Link>;
 }
