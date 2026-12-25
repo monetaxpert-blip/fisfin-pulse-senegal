@@ -794,7 +794,6 @@ function FinancialAnalysisPage() {
         @media(max-width:900px){.fa-exec-head{align-items:flex-start;flex-direction:column}.fa-exec-meta{width:100%;flex-wrap:wrap}.fa-profitability-body{grid-template-columns:120px minmax(0,1fr) 140px}.fa-reliability-wrap{grid-template-columns:1fr}.fa-export{min-height:46px}}
         @media(max-width:650px){.fisfin-analysis{gap:11px}.fa-exec-title-wrap{min-width:0}.fa-page-title{font-size:23px}.fa-page-subtitle{font-size:10px}.fa-exec-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fa-meta-item{padding:4px 7px;border:0}.fa-meta-item span{white-space:normal}.fa-status{justify-content:flex-start}.fa-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-kpi-card{min-height:140px}.fa-performance-body{grid-template-columns:1fr}.fa-performance-legend,.fa-activity-chart,.fa-reading,.fa-chart-footnote{grid-column:1;grid-row:auto}.fa-reading{min-height:110px}.fa-profitability-body{grid-template-columns:100px minmax(0,1fr);gap:9px;padding:10px}.fa-donut{width:96px;height:96px}.fa-donut:before{inset:10px}.fa-donut-content strong{font-size:19px}.fa-profit-appraisal{grid-column:1/-1}.fa-balance-grid{grid-template-columns:1fr;padding:8px}.fa-balance-card{padding:9px 6px;border-right:0;border-bottom:1px solid #dce7f5}.fa-balance-card:last-child{border-bottom:0}.fa-diagnostic-row{grid-template-columns:18px minmax(0,1fr);gap:6px}.fa-diagnostic-row p{grid-column:2}.fa-reliability{grid-template-columns:repeat(2,minmax(0,1fr))}.fa-reliability-cell:last-child{grid-column:1/-1}.fa-export{min-height:48px}}
         @media print{.fisfin-analysis{gap:8px;padding:0;background:#fff!important}.fa-export,.fa-head-tools{display:none!important}.fa-section,.fa-reliability{break-inside:avoid;box-shadow:none!important}.fa-exec-grid,.fa-balance-diagnostic{grid-template-columns:1.08fr .92fr}.fa-kpi-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.fa-kpi-card{min-height:120px;padding:7px}.fa-chart-area{height:145px}.fa-profitability-body{grid-template-columns:110px minmax(0,1fr) 130px;padding:8px}.fa-donut{width:105px;height:105px}.fa-reliability-wrap{grid-template-columns:1fr}}
-      `}
         /* Nouvelle maquette validée : 4 KPI par rangée, rentabilité en matrice 2 × 2. */
         .fa-kpi-section .fa-section-head{display:none}
         .fa-kpi-groups{padding:0}
@@ -839,7 +838,7 @@ function FinancialAnalysisPage() {
           .fa-profit-ratios{grid-template-columns:repeat(2,minmax(0,1fr))}
           .fa-reliability-wrap{grid-template-columns:1fr}
         }
-</style>
+      `}
 
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
