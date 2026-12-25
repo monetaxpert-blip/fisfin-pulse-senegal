@@ -11,7 +11,7 @@ import {
 } from "./financial-engine";
 
 const currentVariables: Record<string, number> = {
-  V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
+  V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 0, V317: 0,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
   V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V214: 150,
   V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
@@ -64,9 +64,9 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
     expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
-    expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 360, 6);
+    expect(indicators.IND025.value).toBeCloseTo((15 / 120) * 360, 6);
     expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
-    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 140) * 360, 6);
+    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 120) * 360, 6);
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
@@ -112,6 +112,17 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND020.status).toBe("a_verifier");
   });
 
+  it("calcule le délai fournisseurs sur les achats facturés et services, sans variations de stocks", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      variables: {
+        V218: 120, V302: 100, V303: 50, V312: 40, V313: 10,
+        V314: 20, V315: 5, V316: 30, V317: 40,
+      },
+    });
+    expect(indicators.IND025.value).toBeCloseTo((120 / 230) * 360, 6);
+  });
+
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 1,
@@ -119,7 +130,7 @@ describe("FISFIN financial indicator engine", () => {
       openingVariables: { V111: 10, V112: 0, V113: 0, V115: 20, V218: 40 },
       variables: {
         V111: 10, V112: 0, V113: 0,
-        V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+        V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0,
         V115: 20, V310: 100, V218: 40,
         V214: 1_200, V401: 100,
       },
@@ -145,7 +156,7 @@ describe("FISFIN financial indicator engine", () => {
       openingVariables: { V111: 100, V112: 0, V113: 0, V115: 100, V218: 200 },
       variables: {
         V111: 300, V112: 0, V113: 0,
-        V302: 600, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+        V302: 600, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0,
         V115: 300, V310: 400, V218: 400,
       },
     });
