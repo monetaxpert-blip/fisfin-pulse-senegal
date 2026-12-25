@@ -614,10 +614,57 @@ function FinancialAnalysisPage() {
     ...analysis.diagnostics.map((item) => ({ ...item, kind: "Diagnostic" })),
     ...analysis.alerts.map((item) => ({ ...item, kind: "Alerte", recommendation: "" })),
   ].sort((a, b) => ({ info: 1, attention: 2, critique: 3 }[b.severity] - { info: 1, attention: 2, critique: 3 }[a.severity]));
-  const strongItems = priorityItems.filter((item) => item.severity === "info").slice(0, 2);
-  const attentionItems = priorityItems.filter((item) => item.severity === "attention" || item.severity === "critique").slice(0, 2);
-  const recommendation = priorityItems.find((item) => item.recommendation)?.recommendation;
+  const strengthCandidates = [
+    analysis.variables.V323 > 0 ? { message: "L’activité dégage un excédent brut d’exploitation positif sur la période." } : null,
+    analysis.variables.V342 > 0 ? { message: "L’entreprise réalise un résultat net bénéficiaire sur la période." } : null,
+    analysis.indicators.IND013.value !== null && Number(analysis.indicators.IND013.value) > 0 ? { message: "Les ressources stables couvrent les emplois durables : le FRNG est positif." } : null,
+    analysis.indicators.IND017.value !== null && Number(analysis.indicators.IND017.value) > 0 ? { message: "La trésorerie nette ressort positive à la date de clôture." } : null,
+    analysis.indicators.IND008.value !== null && Number(analysis.indicators.IND008.value) > 0 ? { message: "La marge nette est positive : une part du chiffre d’affaires est conservée en résultat." } : null,
+  ].filter((item): item is { message: string } => item !== null);
+  const strongItems = strengthCandidates.slice(0, 3);
+  const attentionCandidates = [
+    ...priorityItems.filter((item) => item.severity === "attention" || item.severity === "critique").map((item) => ({ message: item.message })),
+    ...(analysis.variables.V323 < 0 ? [{ message: "L’EBE est négatif : l’activité ne couvre pas ses charges opérationnelles courantes." }] : []),
+    ...(analysis.variables.V342 < 0 ? [{ message: "Le résultat net est déficitaire sur la période." }] : []),
+    ...(analysis.indicators.IND013.value !== null && Number(analysis.indicators.IND013.value) < 0 ? [{ message: "Le FRNG négatif indique qu’une partie des emplois durables est financée par des ressources à court terme." }] : []),
+    ...(analysis.indicators.IND017.value !== null && Number(analysis.indicators.IND017.value) < 0 ? [{ message: "La trésorerie nette est négative : le financement de court terme doit être surveillé." }] : []),
+    ...(analysis.indicators.IND018.value !== null && Number(analysis.indicators.IND018.value) < 1 ? [{ message: "La liquidité générale est inférieure à 1 : l’actif circulant et la trésorerie ne couvrent pas les dettes à court terme." }] : []),
+  ];
+  const attentionItems = attentionCandidates.filter((item, index, all) => all.findIndex((candidate) => candidate.message === item.message) === index).slice(0, 3);
+  const recommendation = priorityItems.find((item) => item.recommendation)?.recommendation
+    ?? (analysis.variables.V342 < 0
+      ? "Analyser les principales charges et les produits de la période, puis identifier les leviers de retour à l’équilibre. Vérifier également si le déficit est ponctuel ou récurrent."
+      : analysis.indicators.IND017.value !== null && Number(analysis.indicators.IND017.value) < 0
+        ? "Prioriser le suivi des encaissements clients, des stocks et des échéances fournisseurs. Évaluer un financement adapté au besoin de trésorerie."
+        : analysis.indicators.IND013.value !== null && Number(analysis.indicators.IND013.value) < 0
+          ? "Examiner le financement des immobilisations et renforcer les ressources stables afin de réduire le recours aux financements de court terme."
+          : analysis.indicators.IND018.value !== null && Number(analysis.indicators.IND018.value) < 1
+            ? "Surveiller le calendrier des règlements et accélérer le recouvrement des créances pour améliorer la couverture des dettes à court terme."
+            : null);
   const marginNet = analysis.indicators.IND008;
+  const netMarginValue = typeof marginNet.value === "number" ? marginNet.value : null;
+  const ebeMarginValue = typeof analysis.indicators.IND005.value === "number" ? analysis.indicators.IND005.value : null;
+  const frngValue = typeof analysis.indicators.IND013.value === "number" ? analysis.indicators.IND013.value : null;
+  const bfrValue = typeof analysis.indicators.IND016.value === "number" ? analysis.indicators.IND016.value : null;
+  const treasuryValue = typeof analysis.indicators.IND017.value === "number" ? analysis.indicators.IND017.value : null;
+  const liquidityValue = typeof analysis.indicators.IND018.value === "number" ? analysis.indicators.IND018.value : null;
+  const readingItems = [
+    { label: "Marge nette", value: formatFinancialValue(netMarginValue, "%", currencyLabel), tone: netMarginValue === null ? "muted" : netMarginValue < 0 ? "warning" : "positive",
+      interpretation: netMarginValue === null ? "Non interprétable : le résultat net ou le chiffre d’affaires nécessaire au calcul manque." : netMarginValue < 0 ? "Pour 100 FCFA de chiffre d’affaires, l’entreprise enregistre une perte nette d’environ " + Math.abs(netMarginValue).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " FCFA." : "Pour 100 FCFA de chiffre d’affaires, l’entreprise conserve environ " + netMarginValue.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " FCFA de résultat net.",
+      action: netMarginValue === null ? "Compléter les postes du compte de résultat." : netMarginValue < 0 ? "Examiner les charges d’exploitation, les frais financiers et les éléments non récurrents." : "Suivre l’évolution de cette marge sur les prochains mois et la rapprocher de la structure des charges." },
+    { label: "Marge d’EBE", value: formatFinancialValue(ebeMarginValue, "%", currencyLabel), tone: ebeMarginValue === null ? "muted" : ebeMarginValue < 0 ? "warning" : "positive",
+      interpretation: ebeMarginValue === null ? "Les données ne permettent pas de mesurer la performance opérationnelle." : ebeMarginValue < 0 ? "L’activité ne génère pas suffisamment de ressources pour couvrir les charges prises en compte dans l’EBE." : "L’entreprise génère " + ebeMarginValue.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " FCFA d’EBE pour 100 FCFA de chiffre d’affaires.",
+      action: ebeMarginValue === null ? "Vérifier les postes nécessaires au calcul de l’EBE." : ebeMarginValue < 0 ? "Analyser la valeur ajoutée, les charges de personnel et les autres charges opérationnelles." : "Surveiller la progression de l’EBE par rapport au chiffre d’affaires." },
+    { label: "Équilibre FRNG / BFR", value: frngValue === null || bfrValue === null ? "Partiellement disponible" : formatFinancialValue(frngValue - bfrValue, "FCFA", currencyLabel), tone: frngValue === null || bfrValue === null ? "muted" : frngValue - bfrValue < 0 ? "warning" : "positive",
+      interpretation: frngValue === null || bfrValue === null ? "Le FRNG ou le BFR manque : l’équilibre de financement ne peut pas être conclu." : frngValue - bfrValue < 0 ? "Le BFR dépasse le FRNG. Le cycle d’exploitation absorbe davantage de ressources que le financement stable disponible." : "Le FRNG couvre le BFR. L’équilibre fonctionnel dégage une trésorerie nette positive ou nulle.",
+      action: frngValue === null || bfrValue === null ? "Compléter les postes du bilan nécessaires au calcul du FRNG et du BFR." : frngValue - bfrValue < 0 ? "Agir sur le besoin d’exploitation et examiner les ressources de financement stables." : "Préserver cet équilibre en pilotant les stocks, les créances clients et les dettes fournisseurs." },
+    { label: "Liquidité générale", value: formatFinancialValue(liquidityValue, "x", currencyLabel), tone: liquidityValue === null ? "muted" : liquidityValue < 1 ? "warning" : "positive",
+      interpretation: liquidityValue === null ? "La couverture des dettes à court terme ne peut pas être évaluée avec les données disponibles." : liquidityValue < 1 ? "L’actif circulant et la trésorerie disponibles sont inférieurs aux dettes à court terme." : "L’actif circulant et la trésorerie représentent " + liquidityValue.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " fois les dettes à court terme.",
+      action: liquidityValue === null ? "Compléter les postes d’actif et de passif circulants." : liquidityValue < 1 ? "Suivre les échéances à court terme et renforcer le recouvrement des créances." : "Interpréter ce ratio avec les délais réels d’encaissement et de règlement." },
+    { label: "Trésorerie nette", value: formatFinancialValue(treasuryValue, "FCFA", currencyLabel), tone: treasuryValue === null ? "muted" : treasuryValue < 0 ? "warning" : "positive",
+      interpretation: treasuryValue === null ? "La position nette de trésorerie n’est pas calculable." : treasuryValue < 0 ? "La trésorerie-passif excède la trésorerie-actif : l’entreprise dépend de financements de trésorerie." : "La trésorerie-actif couvre la trésorerie-passif à la date de clôture.",
+      action: treasuryValue === null ? "Vérifier les comptes de trésorerie et les concours bancaires." : treasuryValue < 0 ? "Sécuriser les encaissements et négocier les conditions de financement à court terme." : "Maintenir un suivi des flux et des échéances pour préserver cette position." },
+  ];
   const balanceIds: IndicatorId[] = ["IND013", "IND016", "IND017"];
   const reliabilityText = anomalyCount === 0 && analysis.ready
     ? "Données globalement fiables pour une analyse pertinente."
@@ -1156,7 +1203,22 @@ function FinancialAnalysisPage() {
           .fa-activity-chart{height:225px}
         }
         @media(prefers-reduced-motion:reduce){.fa-section,.fa-kpi-card,.fa-balance-card,.fa-diagnostic-block,.fa-page-actions button{transition:none!important}}
-      `}</style>
+      `}
+        .fa-reading-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
+        .fa-reading-card{min-width:0;padding:13px 14px;border:1px solid #e4eaf1;border-left:3px solid #7890ad;border-radius:7px;background:#fff}
+        .fa-reading-card.positive{border-left-color:#398665}
+        .fa-reading-card.warning{border-left-color:#c28a37}
+        .fa-reading-card.muted{border-left-color:#9aa8b8}
+        .fa-reading-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+        .fa-reading-card-top span{color:#526982;font-size:10px;font-weight:750}
+        .fa-reading-card-top strong{color:#19365f;font-size:12px;font-weight:800;text-align:right;overflow-wrap:anywhere}
+        .fa-reading-card p{margin:9px 0 10px;color:#62748a;font-size:10px;line-height:1.6}
+        .fa-reading-action{display:flex;flex-direction:column;gap:3px;padding-top:8px;border-top:1px solid #edf1f5}
+        .fa-reading-action b{color:#315b8d;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+        .fa-reading-action span{color:#65778c;font-size:9px;line-height:1.55}
+        .fa-reading-period-note{padding:0 14px 13px;color:#8290a2;font-size:9px;line-height:1.5}
+        @media(max-width:620px){.fa-reading-grid{grid-template-columns:1fr}}
+</style>
 
       <header className="fa-page-head">
         <div className="fa-heading-copy">
@@ -1230,9 +1292,17 @@ function FinancialAnalysisPage() {
               <div className="fa-profit-scale-labels"><span>0 %</span><span>{Math.round(profitabilityScale/2)} %</span><span>{profitabilityScale} %</span></div>
             </div>
           </section>
-          <section className="fa-section">
-            <div className="fa-section-head"><h2 className="fa-section-title"><Lightbulb/>Lecture financière</h2><span>Éléments à interpréter</span></div>
-            <div className="fa-chart-body"><div className="fa-reading"><span className="fa-reading-label">Marge nette</span><strong>{marginNet.value===null?"Non disponible":formatFinancialValue(marginNet.value,marginNet.unit,currencyLabel)}</strong><p>{marginNet.value===null?"La marge nette ne peut pas être évaluée avec les données disponibles.":"À rapprocher du niveau d’activité, des charges et des périodes comparables pour apprécier la rentabilité globale."}</p><p>{previousPoint?"Une période comparable est disponible pour mesurer les variations.":"La comparaison temporelle sera disponible après un nouvel import mensuel comparable."}</p></div></div>
+          <section className="fa-section fa-interpretation-section">
+            <div className="fa-section-head"><div><h2 className="fa-section-title"><Lightbulb/>Interprétation et pistes d’action</h2><p className="fa-section-kicker">Lecture automatique des indicateurs calculés, sans seuil sectoriel inventé</p></div><span>{readingItems.length} axes de lecture</span></div>
+            <div className="fa-reading-grid">
+              {readingItems.map((item) => <article className={"fa-reading-card "+item.tone} key={item.label}>
+                <div className="fa-reading-card-top"><span>{item.label}</span><strong>{item.value}</strong></div>
+                <p>{item.interpretation}</p>
+                <div className="fa-reading-action"><b>Piste d’action</b><span>{item.action}</span></div>
+              </article>)}
+            </div>
+            {previousPoint&&<div className="fa-reading-period-note">Une période comparable ({comparisonPeriodLabel}) est disponible. Les variations chiffrées sont présentées dans les indicateurs et graphiques ci-dessus.</div>}
+            {!previousPoint&&<div className="fa-reading-period-note">Une seule période exploitable est disponible. Les conclusions décrivent la situation observée et ne prétendent pas mesurer une évolution.</div>}
           </section>
         </div>
       </div>
