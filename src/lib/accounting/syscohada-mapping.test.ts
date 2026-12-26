@@ -658,17 +658,20 @@ describe("SYSCOHADA account mapping", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "601", "Achats de marchandises", { period_debit: 100, period_credit: 0 }),
       line(3, "211", "Terrains", { closing_debit: 50, closing_credit: 0 }),
+      line(4, "70", "Chiffre d'affaires", { period_debit: 0, period_credit: 50 }),
     ], {
       mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
-      assignments: { 2: "V312", 3: "V102" },
+      assignments: { 2: "V312", 3: "V102", 4: "V310" },
       periodType: "annuelle",
       periodMonths: 12,
     });
     expect(result.readyToCalculate).toBe(false);
     expect(result.issues.some((issue) => issue.includes("confiance élevée"))).toBe(true);
     expect(result.issues.some((issue) => issue.includes("conflit entre le compte 211 et son libellé"))).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("V310 est un sous-total calculé"))).toBe(true);
     expect(result.variables.V312).toBeUndefined();
     expect(result.variables.V102).toBeUndefined();
+    expect(result.variables.V310).toBeUndefined();
   });
 
   it("bloque une ligne sans aucun montant au lieu de l'agréger à zéro", () => {
