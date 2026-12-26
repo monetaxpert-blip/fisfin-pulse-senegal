@@ -281,6 +281,25 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.variables["V320"]).toBe(100);
   });
 
+  it("affecte distinctement les comptes 754, 758 et 759 à leurs rubriques SYSCOHADA", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "7541", "Cession courante d'immobilisation incorporelle", { period_debit: 0, period_credit: 120 }),
+      line(3, "7588", "Autres produits divers", { period_debit: 0, period_credit: 80 }),
+      line(4, "7593", "Reprise de dépréciation des stocks", { period_debit: 0, period_credit: 30 }),
+    ], {
+      mapping: { period_debit: 0, period_credit: 1 },
+      assignments: { 2: "V344", 3: "V343", 4: "V324" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+
+    expect(aggregation.readyToCalculate).toBe(true);
+    expect(aggregation.variables["V344"]).toBe(120);
+    expect(aggregation.variables["V343"]).toBe(80);
+    expect(aggregation.variables["V324"]).toBe(30);
+    expect(aggregation.issues).toHaveLength(0);
+  });
+
   it("preserves a supplied net-income balance on a monthly period", () => {
     const withResult = deriveFinancialVariables({ V207: 25, V342: 10 }, [], "periodique");
     expect(withResult.variables["V207"]).toBe(25);
