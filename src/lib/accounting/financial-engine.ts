@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.12.0";
+export const FINANCIAL_ENGINE_VERSION = "1.13.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -71,7 +71,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND011: { name: "Taux de rentabilité économique", formula: "V327 / V123", unit: "%" },
   IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
   IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
-  IND014: { name: "Besoin en fonds de roulement d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
+  IND014: { name: "Besoin en fonds de roulement d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220+V228)", unit: "FCFA" },
   IND015: { name: "Besoin en fonds de roulement hors exploitation", formula: "V110 − V216 − V227", unit: "FCFA" },
   IND016: { name: "Besoin en fonds de roulement global", formula: "IND014 + IND015", unit: "FCFA" },
   IND017: { name: "Trésorerie nette", formula: "V121 − V224", unit: "FCFA" },
@@ -100,7 +100,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V205: "Réserves", V206: "Report à nouveau", V207: "Résultat net au bilan", V208: "Subventions d'investissement",
   V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Dettes financières",
   V215: "Ressources stables", V216: "Dettes circulantes HAO", V217: "Avances clients", V218: "Dettes fournisseurs",
-  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V227: "Provisions financières à court terme", V224: "Trésorerie-passif", V226: "Total passif",
+  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V227: "Provisions financières à court terme", V228: "Provisions pour risques à court terme d'exploitation", V224: "Trésorerie-passif", V226: "Total passif",
   V301: "Ventes de marchandises", V302: "Achats de marchandises", V303: "Variation des stocks de marchandises",
   V304: "Marge commerciale", V305: "Ventes de produits fabriqués", V306: "Travaux et services vendus",
   V307: "Production stockée", V308: "Production immobilisée", V309: "Produits accessoires", V310: "Chiffre d'affaires",
@@ -137,7 +137,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V210: ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"],
   V214: ["V211", "V212", "V213"],
   V215: ["V210", "V214"],
-  V221: ["V216", "V217", "V218", "V219", "V220", "V227"],
+  V221: ["V216", "V217", "V218", "V219", "V220", "V227", "V228"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
   V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"],
@@ -346,9 +346,9 @@ export function calculateFinancialIndicators(
   out.IND013 = frng;
 
   const operatingAssets = sumRequired(current, ["V111", "V112", "V113", "V114", "V115", "V116"]);
-  const operatingLiabilities = sumRequired(current, ["V217", "V218", "V219", "V220"]);
+  const operatingLiabilities = sumRequired(current, ["V217", "V218", "V219", "V220", "V228"]);
   if (operatingAssets.value === null || operatingLiabilities.value === null) {
-    out.IND014 = unavailable("IND014", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], "Le BFR d'exploitation exige tous les postes détaillés ; un poste absent doit être déclaré structurellement absent pour être assimilé à zéro.");
+    out.IND014 = unavailable("IND014", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220", "V228"], "Le BFR d'exploitation exige tous les postes détaillés ; un poste absent doit être déclaré structurellement absent pour être assimilé à zéro.");
   } else {
     const assumed = [...operatingAssets.assumed, ...operatingLiabilities.assumed];
     out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
