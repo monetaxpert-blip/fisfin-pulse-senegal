@@ -163,7 +163,8 @@ describe("FISFIN financial statement controls", () => {
 
   it("désactive la comparabilité des exercices de durée non standard", () => {
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 9 }, { variables: {}, durationMonths: 12 }).status).toBe("ecart");
-    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ok");
+    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12, periodType: "annuelle" }, { variables: {}, durationMonths: 12, periodType: "annuelle" }).status).toBe("ok");
+    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ecart");
   });
 
   it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {
