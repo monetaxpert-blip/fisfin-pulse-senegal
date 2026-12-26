@@ -501,13 +501,19 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.issues.some((item) => item.includes("classe 7"))).toBe(true);
   });
 
-  it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
-    const debitSuggestion = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
-    const creditSuggestion = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
-    expect(debitSuggestion.suggestedVariableId).toBe("V116");
-    expect(creditSuggestion.suggestedVariableId).toBe("V220");
-    expect(debitSuggestion.candidates[0]?.confidence).toBe("Moyen");
-    expect(creditSuggestion.candidates[0]?.confidence).toBe("Moyen");
+  it("classe les dettes liées à des participations selon leur solde, mais exige une revue des comptes de liaison", () => {
+    const creditDebt = suggestSyscohadaVariable(line(18, "181", "Dettes liées à des participations", { closing_debit: 0, closing_credit: 50 }));
+    expect(creditDebt.suggestedVariableId).toBe("V211");
+    expect(creditDebt.candidates[0]?.confidence).toBe("Élevé");
+
+    const debitDebt = suggestSyscohadaVariable(line(19, "181", "Dettes liées à des participations", { closing_debit: 50, closing_credit: 0 }));
+    expect(debitDebt.suggestedVariableId).toBe("V116");
+    expect(debitDebt.candidates[0]?.confidence).toBe("Moyen");
+
+    const liaison = suggestSyscohadaVariable(line(20, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
+    expect(liaison.status).toBe("ambigue");
+    expect(liaison.suggestedVariableId).toBeNull();
+    expect(liaison.candidates.map((candidate) => candidate.id)).toEqual(["V116", "V211", "V220"]);
   });
 
   it("intègre les ventes accessoires 707 au chiffre d'affaires et les transferts 781 à la valeur ajoutée sans double comptage", () => {
