@@ -7,7 +7,7 @@ import type { FinancialPeriod } from "./financial-engine";
 // Fixture reconstituée à partir des valeurs de référence de 06_Validation_Numerique
 // et des identités de bilan/SIG du classeur maître FISFIN.
 const sourceVariables: Record<string, number> = {
-  V101: 80, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0,
+  V101: 80, V102: 0, V103: 0, V104: 0, V105: 0, V106: 0, V108: 0, V124: 0,
   V110: 0, V111: 10, V112: 5, V113: 2.1416666667, V114: 0, V115: 45, V116: 7.8583333333,
   V118: 0, V119: 0, V120: 35, V122: 0,
   V201: 80, V202: 0, V203: 0, V204: 0, V205: 0, V206: 0, V207: 20, V208: 0, V209: 0,
