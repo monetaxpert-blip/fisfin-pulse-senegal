@@ -99,7 +99,7 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(2, account, "Compte collectif"));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
-    expect(suggestion.reason).toContain("sous-comptes");
+    expect(suggestion.reason).toContain("sous-compte");
   });
 
   it("bloque le conflit entre le compte 106 et le libellé Réserves", () => {
