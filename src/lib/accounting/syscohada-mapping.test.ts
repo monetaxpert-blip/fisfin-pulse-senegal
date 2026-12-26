@@ -310,6 +310,45 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
+  it("ne confond pas les représentants du personnel 425 avec les avances au personnel 421", () => {
+    const representatives = suggestSyscohadaVariable(line(2, "425", "Représentants du personnel"));
+    expect(representatives.suggestedVariableId).toBe("V220");
+    expect(representatives.candidates[0]?.confidence).toBe("Élevé");
+    const advances = suggestSyscohadaVariable(line(3, "421", "Personnel, avances et acomptes"));
+    expect(advances.suggestedVariableId).toBe("V116");
+  });
+
+  it.each([
+    ["4441", "État, TVA due", "V219"],
+    ["4449", "État, crédit de TVA à reporter", "V116"],
+    ["4486", "État, charges à payer", "V219"],
+    ["4487", "État, produits à recevoir", "V116"],
+  ])("distingue les dettes et créances de l'État : %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(4, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("ne classe pas automatiquement le compte 104 temporaire dans le capital", () => {
+    const suggestion = suggestSyscohadaVariable(line(5, "1042", "Compte de l'exploitant, opérations courantes"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates[0]?.id).toBe("V201");
+  });
+
+  it.each(["3871", "3872", "388", "398"])("demande la nature du stock pour le compte %s", (account) => {
+    const suggestion = suggestSyscohadaVariable(line(6, account, "Stock ou dépréciation en consignation"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V111", "V112", "V113"]);
+  });
+
+  it("ne propose pas les instruments de trésorerie de la classe 54 comme disponibilités", () => {
+    const suggestion = suggestSyscohadaVariable(line(7, "54", "Instruments de trésorerie"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
   it("refuse les affectations entre classes comptables et états financiers incompatibles", () => {
     const result = aggregateMappedBalanceLines([
       line(30, "401", "Fournisseurs", { closing_debit: 0, closing_credit: 100 }),
