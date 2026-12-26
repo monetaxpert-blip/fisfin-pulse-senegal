@@ -234,7 +234,7 @@ describe("SYSCOHADA account mapping", () => {
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
-    for (const account of ["6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
+    for (const account of ["2836", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
       const suggestion = suggestSyscohadaVariable(line(4, account, "Compte absent du plan SYSCOHADA révisé"));
       expect(suggestion.suggestedVariableId).toBeNull();
     }
@@ -417,6 +417,27 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(9, "594", "Dépréciations des comptes d'instruments de trésorerie"));
     expect(suggestion.status).toBe("aucune");
     expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
+  it.each([
+    ["2931", "Dépréciations des bâtiments industriels, agricoles, administratifs et commerciaux sur sol propre", "V103"],
+    ["2932", "Dépréciations des bâtiments industriels, agricoles, administratifs et commerciaux sur sol d'autrui", "V103"],
+    ["2933", "Dépréciations des ouvrages d'infrastructures", "V104"],
+    ["2934", "Dépréciations des aménagements, agencements et installations techniques", "V104"],
+    ["2935", "Dépréciations des aménagements de bureaux", "V104"],
+    ["2937", "Dépréciations des bâtiments industriels, agricoles et commerciaux mis en concession", "V103"],
+    ["2938", "Dépréciations des autres installations et agencements", "V104"],
+  ])("affecte les dépréciations des immobilisations à la bonne rubrique : %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(17, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("exige une ventilation du compte 2939 entre bâtiments et installations en cours", () => {
+    const suggestion = suggestSyscohadaVariable(line(18, "2939", "Dépréciations des bâtiments et installations en cours"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V103", "V104"]);
   });
 
   it("bloque une affectation manuelle des instruments de trésorerie non pris en charge", () => {
