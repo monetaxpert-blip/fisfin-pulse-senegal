@@ -236,4 +236,31 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.complete).toBe(false);
     expect(result.issues.some((issue) => issue.includes("même mois"))).toBe(true);
   });
+
+  it("n'est pas bloqué par une balance ultérieure lorsque l'analyse s'arrête à un mois antérieur", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+      {
+        periodStart: "2026-02-01",
+        periodEnd: "2026-02-28",
+        variables: { V301: 200, V201: 140 },
+        openingVariables: {},
+        openingBalancesComplete: false,
+        ready: false,
+        sourceIssues: ["Import de février encore en cours de contrôle."],
+      },
+    ], "2026-01-01", "2026-01-31");
+
+    expect(result.complete).toBe(true);
+    expect(result.variables.V301).toBe(100);
+    expect(result.issues).toEqual([]);
+    expect(result.durationMonths).toBe(1);
+  });
 });
