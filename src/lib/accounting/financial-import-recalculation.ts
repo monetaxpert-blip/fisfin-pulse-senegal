@@ -13,6 +13,10 @@ const MONTHLY_DEFERRED_MISSING_IDS = new Set(["V207", "V210", "V215", "V226"]);
  * totals that depend on it. Those values are rebuilt after the monthly 6/7
  * movements have been consolidated across the fiscal year.
  */
+export function hasExplicitCompletenessConfirmation(metadata: Record<string, unknown> | null | undefined): boolean {
+  return metadata?.completenessConfirmed === true;
+}
+
 export function isMonthlySourceReadyForConsolidation(
   aggregationReady: boolean,
   blockingIssueIds: string[],
@@ -116,7 +120,7 @@ export async function recalculateFinancialImport(
 
   // L'absence structurelle doit provenir d'une confirmation explicite actuelle.
   // Un ancien snapshot "ready" ne prouve pas que les postes manquants étaient réellement absents.
-  const completenessConfirmed = metadata.completenessConfirmed === true;
+  const completenessConfirmed = hasExplicitCompletenessConfirmation(metadata);
   if (completenessConfirmed) {
     for (const item of SYSCOHADA_VARIABLES) {
       if (
