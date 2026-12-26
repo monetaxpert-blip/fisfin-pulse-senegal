@@ -159,7 +159,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "105", id: "V203", confidence: "Élevé" },
   { prefix: "106", id: "V204", confidence: "Élevé" },
   { prefix: "107", id: "V204", confidence: "Élevé" },
-  { prefix: "110", id: "V206", confidence: "Élevé" },
   { prefix: "111", id: "V205", confidence: "Élevé" },
   { prefix: "112", id: "V205", confidence: "Élevé" },
   { prefix: "118", id: "V205", confidence: "Élevé" },
@@ -417,6 +416,17 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: null,
       candidates,
       reason: "Le compte " + mixedFamily + " agrège des dépréciations non décaissables et des provisions pour risques à court terme. Le détail du sous-compte est indispensable pour calculer la CAF sans approximation.",
+    };
+  }
+  if (accountNumber.startsWith("110")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: [{ id: "V206", label: VARIABLE_BY_ID.get("V206")!.label, confidence: "Moyen" }],
+      reason: "Le numéro du compte et son libellé ne correspondent pas au SYSCOHADA révisé : le report à nouveau créditeur utilise le compte 121 et le report à nouveau débiteur le compte 129. Corrigez la balance source.",
     };
   }
   if (accountNumber.startsWith("13")) {
