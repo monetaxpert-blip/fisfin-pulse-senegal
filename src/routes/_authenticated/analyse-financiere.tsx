@@ -465,8 +465,6 @@ function FinancialAnalysisPage() {
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
       const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
-      const legacyMapping = normalizeLegacySyscohadaAssignments(lines, assignments, excludedRows);
-      Object.assign(assignments, legacyMapping.assignments);
       const periodMonths = countInclusiveMonths(imported.period_start, imported.period_end) ?? 1;
       const mapping = Object.fromEntries(
         ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
@@ -474,6 +472,8 @@ function FinancialAnalysisPage() {
           .map((key) => [key, metadata[key]]),
       ) as BalanceColumnMapping;
       const lines = storedLines;
+      const legacyMapping = normalizeLegacySyscohadaAssignments(lines, assignments, excludedRows);
+      Object.assign(assignments, legacyMapping.assignments);
       const aggregation = aggregateMappedBalanceLines(lines, {
         mapping,
         assignments,
