@@ -114,15 +114,9 @@ export async function recalculateFinancialImport(
     periodMonths,
   });
 
-  const rawSnapshot = imported.summary?.financialSnapshot && typeof imported.summary.financialSnapshot === "object"
-    ? imported.summary.financialSnapshot as Record<string, unknown>
-    : {};
-  const completenessConfirmed = metadata.completenessConfirmed === true || (
-    metadata.completenessConfirmed === undefined &&
-    rawSnapshot.engineVersion === "1.3.1" &&
-    rawSnapshot.ready === true &&
-    structurallyAbsent.length > 0
-  );
+  // L'absence structurelle doit provenir d'une confirmation explicite actuelle.
+  // Un ancien snapshot "ready" ne prouve pas que les postes manquants étaient réellement absents.
+  const completenessConfirmed = metadata.completenessConfirmed === true;
   if (completenessConfirmed) {
     for (const item of SYSCOHADA_VARIABLES) {
       if (
