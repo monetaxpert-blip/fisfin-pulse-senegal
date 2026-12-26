@@ -1520,3 +1520,53 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
   });
 
 });
+
+
+describe("Contrôle des valeurs nettes des immobilisations", () => {
+  it("bloque une immobilisation nette négative lorsqu'un amortissement dépasse la valeur brute", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "241", "Matériel et outillage", { closing_debit: 0, closing_credit: 0 }),
+      line(3, "2848", "Amortissements des autres matériels", { closing_debit: 0, closing_credit: 250_000 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V105", 3: "V105" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V105).toBe(-250_000);
+    expect(result.issues.some((issue) => issue.includes("valeur nette") && issue.includes("V105"))).toBe(true);
+    expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("accepte une valeur nette positive après déduction des amortissements", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "241", "Matériel et outillage", { closing_debit: 10_000_000, closing_credit: 0 }),
+      line(3, "2848", "Amortissements des autres matériels", { closing_debit: 0, closing_credit: 3_100_000 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V105", 3: "V105" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V105).toBe(6_900_000);
+    expect(result.issues).toEqual([]);
+    expect(result.readyToCalculate).toBe(true);
+  });
+
+  it("ne bloque pas les capitaux propres négatifs, qui sont comptablement possibles", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "119", "Report à nouveau débiteur", { closing_debit: 500_000, closing_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V206" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V206).toBe(-500_000);
+    expect(result.issues).toEqual([]);
+    expect(result.readyToCalculate).toBe(true);
+  });
+});
