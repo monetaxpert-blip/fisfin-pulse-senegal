@@ -91,6 +91,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.reason).toContain("Incohérence entre le numéro de compte et son intitulé");
   });
 
+  it.each([
+    ["161", "Emprunts obligataires", "V211"],
+    ["244", "Matériel et mobilier", "V105"],
+    ["2844", "Amortissements du matériel et mobilier", "V105"],
+  ])("accepte le libellé normalisé du compte %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(2, account, label));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+  });
+
   it("affecte 421 aux avances et acomptes du personnel quand son intitulé est conforme", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "421", "Personnel, avances et acomptes"));
     expect(suggestion.status).toBe("proposition");
@@ -186,7 +196,7 @@ describe("SYSCOHADA account mapping", () => {
     ["411", "Clients", 0, 100, "V217"],
     ["521", "Banque", 0, 100, "V223"],
     ["421", "Personnel", 100, 0, "V116"],
-    ["421", "Personnel, rémunérations dues", 0, 100, "V220"],
+    ["422", "Personnel, rémunérations dues", 0, 100, "V220"],
     ["431", "Organismes sociaux", 100, 0, "V116"],
   ])("reclasse un solde de tiers du côté opposé à sa nature normale (%s)", (account, label, debit, credit, expected) => {
     const suggestion = suggestSyscohadaVariable(line(8, account, label, {
