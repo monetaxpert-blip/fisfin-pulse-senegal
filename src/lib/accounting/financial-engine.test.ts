@@ -240,6 +240,14 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND001.value).toBeNull();
   });
 
+  it("désactive la croissance lorsque les métadonnées de période ne sont pas renseignées", () => {
+    const { periodType: _currentType, ...currentWithoutType } = current;
+    const { periodType: _previousType, ...previousWithoutType } = previous;
+    const indicators = calculateFinancialIndicators(currentWithoutType, previousWithoutType);
+    expect(indicators.IND001.status).toBe("non_applicable");
+    expect(indicators.IND002.status).toBe("non_applicable");
+  });
+
   it("n'invente jamais les flux de trésorerie quand le TFT est absent", () => {
     const indicators = calculateFinancialIndicators({ ...current, tftProvided: false });
     expect(indicators.IND028.status).toBe("non_calculable");
