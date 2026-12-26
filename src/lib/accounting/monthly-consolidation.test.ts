@@ -36,6 +36,30 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V207).toBe(300);
   });
 
+  it("signale une rupture entre la clôture d'un mois et l'ouverture du suivant", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+      {
+        periodStart: "2026-02-01",
+        periodEnd: "2026-02-28",
+        variables: { V301: 200, V201: 140 },
+        openingVariables: { V201: 121 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+    ], "2026-01-01", "2026-02-28");
+
+    expect(result.complete).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("Rupture de continuité du bilan") && issue.includes("V201"))).toBe(true);
+  });
+
   it("cumule aussi les reprises 759 dans la valeur ajoutée et les neutralise dans la CAF", () => {
     const absentExceptSalesAndReprises = SYSCOHADA_VARIABLES
       .filter((item) => !["V201", "V301", "V350"].includes(item.id))
