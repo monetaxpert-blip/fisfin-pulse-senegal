@@ -49,6 +49,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V111");
   });
 
+  it.each([
+    ["381", "Marchandises en cours de route", "V111"],
+    ["382", "Matières premières et fournitures liées en cours de route", "V112"],
+    ["383", "Autres approvisionnements en cours de route", "V112"],
+    ["386", "Produits finis en cours de route", "V113"],
+  ])("affecte le stock en transit SYSCOHADA %s vers %s", (accountNumber, label, expectedId) => {
+    expect(suggestSyscohadaVariable(line(2, accountNumber, label)).suggestedVariableId).toBe(expectedId);
+  });
+
+  it("laisse les stocks en consignation et les stocks issus d'immobilisations hors service à vérifier", () => {
+    expect(suggestSyscohadaVariable(line(2, "3871", "Stock en consignation")).suggestedVariableId).toBeNull();
+    expect(suggestSyscohadaVariable(line(3, "388", "Stock provenant d'immobilisations mises hors service ou au rebut")).suggestedVariableId).toBeNull();
+    expect(suggestSyscohadaVariable(line(4, "398", "Dépréciations des stocks en cours de route")).suggestedVariableId).toBeNull();
+  });
+
   it("classe les primes liées au capital 105 en V203", () => {
     expect(suggestSyscohadaVariable(line(2, "105", "Primes liées au capital")).suggestedVariableId).toBe("V203");
   });
