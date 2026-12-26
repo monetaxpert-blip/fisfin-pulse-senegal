@@ -607,6 +607,26 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   if (oppositeSideVariable && closingNet !== 0) {
     const definition = VARIABLE_BY_ID.get(oppositeSideVariable);
     if (definition) {
+      const normalSideVariable =
+        accountNumber.startsWith("409") ? "V114"
+        : accountNumber.startsWith("419") ? "V217"
+        : accountNumber.startsWith("40") ? "V218"
+        : accountNumber.startsWith("41") ? "V115"
+        : accountNumber.startsWith("421") ? "V116"
+        : accountNumber.startsWith("42") ? "V220"
+        : accountNumber.startsWith("4387") ? "V116"
+        : accountNumber.startsWith("43") ? "V219"
+        : accountNumber.startsWith("4449") || accountNumber.startsWith("445") || accountNumber.startsWith("4487")
+          || /^449[2-6]/.test(accountNumber) ? "V116"
+        : accountNumber.startsWith("44") ? "V219"
+        : accountNumber.startsWith("52") ? "V120"
+        : accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") ? "V211"
+        : null;
+      const requiresReview = (
+        accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("188")
+        || accountNumber.startsWith("45") || accountNumber.startsWith("46")
+        || (normalSideVariable !== null && oppositeSideVariable !== normalSideVariable)
+      );
       return {
         sourceRow: line.source_row,
         accountNumber: line.account_number,
@@ -616,19 +636,11 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         candidates: [{
           id: definition.id,
           label: definition.label,
-          confidence: (
-            accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("188")
-            || accountNumber.startsWith("45") || accountNumber.startsWith("46")
-            || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183")) && closingNet! > 0)
-          ) ? "Moyen" : "Élevé",
+          confidence: requiresReview ? "Moyen" : "Élevé",
         }],
-        reason: (
-          accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("188")
-          || accountNumber.startsWith("45") || accountNumber.startsWith("46")
-          || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183")) && closingNet! > 0)
-        )
-          ? "Le sens du solde oriente vers cette rubrique, mais la nature ou l'échéance du compte doit être confirmée."
-          : "Affectation proposée selon le sens du solde de clôture.",
+        reason: requiresReview
+          ? "Le sens du solde conduit à un reclassement ou concerne un compte mixte ; vérifiez la nature de l'opération avant de confirmer."
+          : "Affectation cohérente avec la nature du compte et son solde de clôture.",
       };
     }
   }
