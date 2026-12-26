@@ -462,6 +462,29 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBeNull();
   });
 
+  it.each([
+    ["44", "État et collectivités publiques", "V219"],
+    ["428", "Personnel, charges à payer et produits à recevoir", "V220"],
+    ["58", "Régies d'avances, accréditifs et virements internes", "V120"],
+  ])("bloque au contrôle serveur une affectation manuelle d'un compte collectif %s", (account, label, variableId) => {
+    const result = aggregateMappedBalanceLines([
+      line(40, account, label, {
+        opening_debit: 0, opening_credit: 0,
+        closing_debit: 0, closing_credit: 0,
+      }),
+    ], {
+      mapping: {
+        opening_debit: 0, opening_credit: 1,
+        closing_debit: 2, closing_credit: 3,
+      },
+      assignments: { 40: variableId },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("compte collectif"))).toBe(true);
+  });
+
   it("refuse les affectations entre classes comptables et états financiers incompatibles", () => {
     const result = aggregateMappedBalanceLines([
       line(30, "401", "Fournisseurs", { closing_debit: 0, closing_credit: 100 }),
