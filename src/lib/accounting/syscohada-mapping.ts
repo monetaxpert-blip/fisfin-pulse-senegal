@@ -387,6 +387,21 @@ const SHORT_TERM_MIXED_ACCOUNT_FAMILIES: Record<string, { allowed: string[]; can
 };
 
 const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]; reason: string }> = {
+  "10": { candidateIds: ["V201", "V203", "V204", "V205", "V206", "V208", "V209"], reason: "Le compte 10 regroupe capital, primes, écarts de réévaluation et réserves. Le sous-compte est obligatoire." },
+  "18": { candidateIds: ["V116", "V211", "V220"], reason: "Le compte 18 regroupe dettes liées aux participations et comptes de liaison, susceptibles d'être débiteurs ou créditeurs. Le sous-compte est obligatoire." },
+  "20": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106", "V108"], reason: "Le compte 20 regroupe plusieurs catégories d'immobilisations et de comptes correcteurs. Le sous-compte est obligatoire." },
+  "23": { candidateIds: ["V103", "V104"], reason: "Le compte 23 regroupe bâtiments, installations techniques et agencements. Le sous-compte est obligatoire." },
+  "24": { candidateIds: ["V105", "V106"], reason: "Le compte 24 regroupe matériel, mobilier, actifs biologiques et matériel de transport. Le sous-compte est obligatoire." },
+  "28": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106"], reason: "Le compte 28 regroupe les amortissements de plusieurs catégories d'immobilisations. Le sous-compte est obligatoire." },
+  "29": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106", "V108"], reason: "Le compte 29 regroupe les dépréciations de plusieurs catégories d'immobilisations. Le sous-compte est obligatoire." },
+  "30": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 30 regroupe plusieurs catégories de stocks. Le sous-compte est obligatoire." },
+  "45": { candidateIds: ["V116", "V220"], reason: "Le compte 45 peut présenter des créances ou des dettes envers les organismes internationaux. Le sous-compte est obligatoire." },
+  "46": { candidateIds: ["V116", "V220"], reason: "Le compte 46 regroupe des créances et des dettes envers les apporteurs, associés et le groupe. Le sous-compte est obligatoire." },
+  "47": { candidateIds: ["V116", "V220"], reason: "Le compte 47 regroupe des débiteurs et créditeurs divers. Le sous-compte est obligatoire." },
+  "60": { candidateIds: ["V302", "V312", "V314"], reason: "Le compte 60 regroupe plusieurs catégories d'achats. Le sous-compte est obligatoire." },
+  "80": { candidateIds: ["V335", "V336", "V337", "V338", "V340", "V341", "V346", "V347", "V348", "V349"], reason: "La classe 8 regroupe plusieurs natures de charges et produits HAO. Le sous-compte est obligatoire." },
+  "83": { candidateIds: ["V338", "V347", "V356"], reason: "Le compte 83 regroupe les autres charges HAO et les charges pour dépréciations/provisions HAO. Le sous-compte est obligatoire." },
+  "84": { candidateIds: ["V336", "V346", "V348", "V353"], reason: "Le compte 84 regroupe les autres produits HAO, transferts et reprises de dépréciations/provisions HAO. Le sous-compte est obligatoire." },
   "38": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 38 regroupe plusieurs catégories de stocks en transit ou en consignation. Le sous-compte et la nature du stock sont nécessaires." },
   "39": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 39 regroupe les dépréciations de plusieurs catégories de stocks. Le poste d'actif concerné doit être identifié." },
   "40": { candidateIds: ["V114", "V218"], reason: "Le compte 40 regroupe les dettes fournisseurs et les avances/acomptes débiteurs. Le détail est nécessaire pour éviter une compensation actif-passif." },
