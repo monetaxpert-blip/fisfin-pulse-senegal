@@ -394,23 +394,14 @@ export function calculateFinancialIndicators(
   const supplierPurchases = sumRequired(current, ["V302", "V312", "V313", "V314", "V315"]);
   const stockVariableIds = ["V111", "V112", "V113"];
   const stocks = sumRequired(current, stockVariableIds);
-  const openingPeriod: FinancialPeriod | null = current.openingBalancesComplete && current.openingVariables
-    ? { variables: current.openingVariables, structurallyAbsentVariables: current.structurallyAbsentVariables }
-    : null;
-  // Convention V1 : utiliser exclusivement le stock de clôture. L'ouverture
-  // sert aux contrôles de cohérence, jamais à fabriquer un stock moyen.
+  // Convention V1 : le délai de stockage utilise le stock de clôture.
+  // Les soldes d'ouverture ne sont jamais moyennés dans cette version.
   const stockBase = stocks.value;
   const stockAssumptions = stocks.assumed;
   const negativeStockCategories = stockVariableIds.filter((id) => {
     const closingValue = get(current, id);
     return closingValue !== null && closingValue < 0;
   });
-  const negativeOpeningStockCategories = openingPeriod
-    ? stockVariableIds.filter((id) => {
-        const openingValue = get(openingPeriod, id);
-        return openingValue !== null && openingValue < 0;
-      })
-    : [];
   if (negativeStockCategories.length > 0) {
     const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal à la clôture détecté sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
@@ -423,17 +414,13 @@ export function calculateFinancialIndicators(
   } else if (consumedPurchases.value <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
-    const openingBalanceWarning = negativeOpeningStockCategories.length > 0
-      ? " Un solde d'ouverture anormal est également détecté ; le contrôle de balance doit être corrigé."
-      : "";
     out.IND023 = result(
       "IND023",
       (stockBase / consumedPurchases.value) * periodDays,
-      stockAssumptions.length === 0 && negativeOpeningStockCategories.length === 0 ? "calcule" : "a_verifier",
+      stockAssumptions.length === 0 ? "calcule" : "a_verifier",
       ["V111", "V112", "V113", "V302", "V312", "V313", "V314", "V315"],
       "Stock de clôture rapporté aux achats consommés sur " + periodDays + " jours." +
-        (stockAssumptions.length ? " Postes déclarés absents traités à zéro : " + stockAssumptions.join(", ") + "." : "") +
-        openingBalanceWarning,
+        (stockAssumptions.length ? " Postes déclarés absents traités à zéro : " + stockAssumptions.join(", ") + "." : ""),
     );
   }
   const closingClients = get(current, "V115");
