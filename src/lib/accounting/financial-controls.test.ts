@@ -100,6 +100,7 @@ describe("FISFIN financial statement controls", () => {
   it("ne valide pas le contrôle de trésorerie si un poste n'est pas renseigné", () => {
     const controls = evaluateFinancialControls(
       { variables: { V118: 0, V119: 0, V120: 0, V222: 0 } },
+      indicators,
     );
     expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("non_calculable");
   });
