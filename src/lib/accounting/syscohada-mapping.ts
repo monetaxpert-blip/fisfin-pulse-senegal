@@ -123,6 +123,11 @@ const DERIVED_SYSCOHADA_VARIABLE_IDS = new Set([
 ]);
 const DEBIT_NATURE_VARIABLE_IDS = new Set(["V303", "V313", "V315"]);
 
+// Ces sous-comptes spécialisés peuvent être absents d'une balance complète.
+// Leur absence signifie zéro ; les comptes agrégés 3 chiffres restent bloqués car
+// ils mélangent provisions à court terme et dépréciations.
+export const OPTIONAL_SYSCOHADA_VARIABLE_IDS = new Set(["V351", "V352", "V353", "V354", "V355", "V356"]);
+
 export function normalizeAccountingLabel(value: string): string {
   return value
     .normalize("NFD")
@@ -870,6 +875,9 @@ export function deriveFinancialVariables(
   const derivedIds: string[] = [];
   const missingIds: string[] = [];
   const absent = new Set(structurallyAbsentVariables.filter((id) => id !== "V207"));
+  for (const id of OPTIONAL_SYSCOHADA_VARIABLE_IDS) {
+    if (variables[id] === undefined) absent.add(id);
+  }
   for (const id of absent) if (variables[id] === undefined) variables[id] = 0;
   const derive = (id: string, dependencies: string[], signs: number[] = []) => {
     if (typeof variables[id] === "number" && Number.isFinite(variables[id])) return;
@@ -894,15 +902,18 @@ export function deriveFinancialVariables(
   // Le chiffre d’affaires SYSCOHADA regroupe les ventes 701 à 707 dans le chiffre d’affaires, dont les produits accessoires V309.
   derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  // SYSCOHADA : les comptes 75, dont les reprises 759 (V350), entrent dans la valeur ajoutée.
-  // Les reprises 759, 779 et 849 sont des produits calculés non encaissables : elles sont neutralisées dans la CAF.
-  // Les reprises 759 (V350), 779/797 (V329), 849/86 (V346), 791/798 (V324) et 799 (V349) sont neutralisées dans la CAF ; les charges non décaissables 659/679/839 sont réintégrées.
-  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  // Les comptes 7591, 7791 et 8491 sont des reprises de provisions à court terme :
+  // elles restent dans la CAF comme encaissements probables. Les comptes 7593/4,
+  // 7795 et les reprises de dépréciations HAO restent neutralisés comme produits calculés.
+  // Symétriquement, 6591, 6791 et 8391 sont des charges de provisions à court terme :
+  // elles restent dans la CAF comme décaissements probables ; les dépréciations 6593/4,
+  // 6795 et 8393/4 sont réintégrées.
+  derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V351", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
-  derive("V327", ["V323", "V324", "V349", "V326"], [1, 1, 1, -1]);
-  derive("V333", ["V328", "V329", "V330", "V331", "V332"], [1, 1, 1, -1, -1]);
+  derive("V327", ["V323", "V324", "V349", "V326", "V354"], [1, 1, 1, -1, -1]);
+  derive("V333", ["V328", "V329", "V330", "V352", "V331", "V332", "V355"], [1, 1, 1, 1, -1, -1, -1]);
   derive("V334", ["V327", "V333"]);
-  derive("V339", ["V335", "V336", "V346", "V348", "V337", "V338", "V347"], [1, 1, 1, 1, -1, -1, -1]);
+  derive("V339", ["V335", "V336", "V346", "V348", "V353", "V337", "V338", "V347", "V356"], [1, 1, 1, 1, 1, -1, -1, -1, -1]);
   derive("V342", ["V334", "V339", "V340", "V341"], [1, 1, -1, -1]);
 
   // If account 12 is not present, carry the calculated period result into equity.
