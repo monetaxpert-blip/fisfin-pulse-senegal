@@ -60,8 +60,8 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND018.value).toBeCloseTo(130 / 120, 6);
     expect(indicators.IND019.value).toBeCloseTo(95 / 120, 6);
     expect(indicators.IND020.value).toBeCloseTo(50 / 120, 6);
-    expect(indicators.IND021.value).toBe(68);
-    expect(indicators.IND022.value).toBeCloseTo(170 / 30, 8);
+    expect(indicators.IND021.value).toBe(60);
+    expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
     expect(indicators.IND024.value).toBeCloseTo(7.2, 8);
     expect(indicators.IND025.value).toBeCloseTo((57.5 / 120) * 360, 6);
@@ -135,13 +135,13 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND025.value).toBeCloseTo((120 / 230) * 360, 6);
   });
 
-  it("exclut les provisions pour risques et charges de l'endettement financier", () => {
+  it("utilise le sous-total V214 défini par le référentiel financier FISFIN", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
-      variables: { V210: 1_000, V211: 100, V212: 0, V213: 900, V214: 1_000, V222: 0, V223: 0, V401: 100 },
+      variables: { V210: 1_000, V211: 100, V212: 0, V213: 900, V214: 1_000, V401: 100 },
     });
-    expect(indicators.IND021.value).toBe(10);
-    expect(indicators.IND022.value).toBe(1);
+    expect(indicators.IND021.value).toBe(100);
+    expect(indicators.IND022.value).toBe(10);
   });
 
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
