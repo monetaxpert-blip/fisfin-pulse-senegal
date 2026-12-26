@@ -216,6 +216,14 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.issues.some((item) => item.includes("classe 7"))).toBe(true);
   });
 
+  it("sépare les fournisseurs d'immobilisations des fournisseurs d'exploitation", () => {
+    const credit = suggestSyscohadaVariable(line(2, "404", "Fournisseurs acquisitions courantes d'immobilisations", { closing_debit: 0, closing_credit: 100 }));
+    const debit = suggestSyscohadaVariable(line(3, "404", "Fournisseurs acquisitions courantes d'immobilisations", { closing_debit: 100, closing_credit: 0 }));
+    expect(credit.suggestedVariableId).toBe("V216");
+    expect(debit.status).toBe("aucune");
+    expect(debit.reason).toContain("solde débiteur");
+  });
+
   it("distingue les dettes de participation des comptes de liaison d'établissements", () => {
     const debitBranch = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
     const creditBranch = suggestSyscohadaVariable(line(19, "186", "Comptes de liaison charges", { closing_debit: 0, closing_credit: 50 }));
