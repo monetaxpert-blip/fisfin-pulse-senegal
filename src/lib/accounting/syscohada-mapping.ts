@@ -1012,14 +1012,14 @@ export function aggregateMappedBalanceLines(
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
-    const aggregateAccountRule = SYSCOHADA_AGGREGATE_ACCOUNT_RULES[line.account_number.trim()];
-    if (aggregateAccountRule) {
-      issues.push(`Ligne ${line.source_row} : le compte collectif ${line.account_number} mélange plusieurs rubriques SYSCOHADA et ne peut pas être affecté directement. ${aggregateAccountRule.reason}`);
+    if (DERIVED_SYSCOHADA_VARIABLE_IDS.has(variableId)) {
+      issues.push(`Ligne ${line.source_row} : ${variableId} est un sous-total calculé par FISFIN et ne peut pas recevoir directement un compte de balance.`);
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
-    if (DERIVED_SYSCOHADA_VARIABLE_IDS.has(variableId)) {
-      issues.push(`Ligne ${line.source_row} : ${variableId} est un sous-total calculé par FISFIN et ne peut pas recevoir directement un compte de balance.`);
+    const aggregateAccountRule = SYSCOHADA_AGGREGATE_ACCOUNT_RULES[line.account_number.trim()];
+    if (aggregateAccountRule) {
+      issues.push(`Ligne ${line.source_row} : le compte collectif ${line.account_number} mélange plusieurs rubriques SYSCOHADA et ne peut pas être affecté directement. ${aggregateAccountRule.reason}`);
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
