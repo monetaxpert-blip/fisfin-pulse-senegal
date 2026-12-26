@@ -71,7 +71,7 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("signale un conflit entre le compte 491 et un libellé de fournisseurs", () => {
-    const suggestion = suggestSyscohadaVariable(line(2, "491", "Dépréciations fournisseurs"));
+    const suggestion = suggestSyscohadaVariable(line(2, "491", "Dépréciations des fournisseurs débiteurs"));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V115", "V114"]);
