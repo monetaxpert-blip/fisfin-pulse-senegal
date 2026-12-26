@@ -31,7 +31,7 @@ const RAW_MAPPING = [
 ["V201","Capital",["Capital","Capital social","Capital souscrit non appelé","Capital souscrit appelé non versé"],"Bilan passif","Créditeur","Élevé"],
 ["V202","Apporteurs, capital non appelé",["Capital non appelé","Actionnaires, capital souscrit non appelé"],"Bilan passif","Débiteur (soustractif)","Moyen"],
 ["V203","Primes liées au capital social",["Primes d'émission","Primes liées au capital"],"Bilan passif","Créditeur","Élevé"],
-["V204","Écarts de réévaluation et d'équivalence",["Écarts de réévaluation","Écarts d'équivalence"],"Bilan passif","Créditeur","Élevé"],
+["V204","Écarts de réévaluation",["Écarts de réévaluation"],"Bilan passif","Créditeur","Élevé"],
 ["V205","Réserves",["Réserves","Réserve légale","Réserves statutaires","Réserves libres"],"Bilan passif","Créditeur","Élevé"],
 ["V206","Report à nouveau",["Report à nouveau","Report à nouveau créditeur","Report à nouveau débiteur","RAN","Pertes antérieures"],"Bilan passif","Créditeur ou débiteur selon signe","Élevé"],
 ["V207","Résultat net de l'exercice (bilan)",["Résultat net de l'exercice","Résultat de l'exercice","Bénéfice net","Perte nette"],"Bilan passif","Créditeur ou débiteur selon signe","Élevé"],
@@ -147,7 +147,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "183", id: "V211", confidence: "Élevé" },
   { prefix: "105", id: "V203", confidence: "Élevé" },
   { prefix: "106", id: "V204", confidence: "Élevé" },
-  { prefix: "107", id: "V204", confidence: "Élevé" },
   { prefix: "110", id: "V206", confidence: "Élevé" },
   { prefix: "111", id: "V205", confidence: "Élevé" },
   { prefix: "112", id: "V205", confidence: "Élevé" },
@@ -555,9 +554,9 @@ export function normalizeLegacySyscohadaAssignments(
     if ((accountNumber.startsWith("1011") || accountNumber.startsWith("1012")) && currentVariable === "V202") {
       normalized[line.source_row] = "V201";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V202 corrigée vers V201 (les comptes 1011 et 1012 restent dans le capital social ; seul le compte 109 est soustractif).`);
-    } else if ((accountNumber.startsWith("106") || accountNumber.startsWith("107")) && currentVariable === "V205") {
+    } else if (accountNumber.startsWith("106") && currentVariable === "V205") {
       normalized[line.source_row] = "V204";
-      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V205 corrigée vers V204 (écarts de réévaluation ou d'équivalence).`);
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V205 corrigée vers V204 (écarts de réévaluation).`);
     } else if (accountNumber.startsWith("839") && currentVariable === "V338") {
       normalized[line.source_row] = "V347";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V338 corrigée vers V347 (charges provisionnées HAO à réintégrer dans la CAF).`);
