@@ -376,13 +376,20 @@ export function calculateFinancialIndicators(
     : null;
   out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
   out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
-  out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
+  const interestBearingDebt = sumRequired(current, ["V211", "V212"]);
+  const debtToEquity = ratio("IND021", interestBearingDebt.value, get(current, "V210"), ["V211", "V212", "V210"], "positive");
+  out.IND021 = debtToEquity.value !== null && interestBearingDebt.assumed.length > 0
+    ? { ...debtToEquity, status: "a_verifier", explanation: `Emprunts et dettes assimilées + dettes de location-acquisition, hors provisions pour risques et charges. Postes déclarés absents traités à zéro : ${interestBearingDebt.assumed.join(", ")}.` }
+    : debtToEquity;
   const annualizedCaf = current.durationMonths && current.durationMonths > 0 && get(current, "V401") !== null
     ? get(current, "V401")! * 12 / current.durationMonths
     : null;
-  out.IND022 = current.durationMonths && current.durationMonths > 0
-    ? ratio("IND022", get(current, "V214"), annualizedCaf, ["V214", "V401"], "positive")
-    : unavailable("IND022", ["V214", "V401"], "La durée de la période est nécessaire pour annualiser la capacité d'autofinancement.");
+  const debtPayback = current.durationMonths && current.durationMonths > 0
+    ? ratio("IND022", interestBearingDebt.value, annualizedCaf, ["V211", "V212", "V401"], "positive")
+    : unavailable("IND022", ["V211", "V212", "V401"], "La durée de la période est nécessaire pour annualiser la capacité d'autofinancement.");
+  out.IND022 = debtPayback.value !== null && interestBearingDebt.assumed.length > 0
+    ? { ...debtPayback, status: "a_verifier", explanation: `Dette financière portant intérêt rapportée à la CAF annualisée, hors provisions pour risques et charges. Postes déclarés absents traités à zéro : ${interestBearingDebt.assumed.join(", ")}.` }
+    : debtPayback;
 
   const periodDays = current.durationMonths && current.durationMonths > 0
     ? current.durationMonths * 30
