@@ -1305,7 +1305,7 @@ export function deriveFinancialVariables(
   derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
   derive("V214", ["V211", "V212", "V213"]);
   derive("V215", ["V210", "V214"]);
-  derive("V221", ["V216", "V217", "V218", "V219", "V220"]);
+  derive("V221", ["V216", "V217", "V218", "V219", "V220", "V227"]);
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
   // CAF additive retenue par le référentiel maître FISFIN V1.
