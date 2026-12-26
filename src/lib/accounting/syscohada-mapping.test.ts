@@ -109,6 +109,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(asset.candidates.map((candidate) => candidate.id)).toEqual(["V108", "V213"]);
     const provision = suggestSyscohadaVariable(line(22, "1961", "Provisions pour pensions et obligations similaires"));
     expect(provision.suggestedVariableId).toBe("V213");
+    expect(provision.candidates[0]?.confidence).toBe("Élevé");
   });
 
   it("bloque le conflit entre le compte 106 et le libellé Réserves", () => {
