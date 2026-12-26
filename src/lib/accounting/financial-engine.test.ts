@@ -64,9 +64,9 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
     expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
-    expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 360, 6);
+    expect(indicators.IND025.value).toBeCloseTo((15 / 120) * 360, 6);
     expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
-    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 140) * 360, 6);
+    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 120) * 360, 6);
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
@@ -98,12 +98,12 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("Stock de clôture");
   });
 
-  it("exclut la variation de stock des marchandises V303 de la base d'achats consommés V1", () => {
+  it("intègre la variation de stock des marchandises V303 dans le coût des stocks consommés", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: { V111: 20, V112: 0, V113: 0, V302: 100, V303: 20, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
-    expect(indicators.IND023.value).toBeCloseTo((20 / 100) * 360, 6);
+    expect(indicators.IND023.value).toBeCloseTo((20 / 120) * 360, 6);
   });
 
   it("marque les ratios de liquidité et de BFR à vérifier en présence de soldes anormaux", () => {
@@ -124,7 +124,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND020.status).toBe("a_verifier");
   });
 
-  it("calcule le délai fournisseurs sur les achats consommés V1, variations incluses et services exclus", () => {
+  it("calcule le délai fournisseurs sur les achats et services facturés, hors variations de stocks", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: {
@@ -132,7 +132,7 @@ describe("FISFIN financial indicator engine", () => {
         V314: 20, V315: 5, V316: 30, V317: 40,
       },
     });
-    expect(indicators.IND025.value).toBeCloseTo((120 / 175) * 360, 6);
+    expect(indicators.IND025.value).toBeCloseTo((120 / 230) * 360, 6);
   });
 
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
