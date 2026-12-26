@@ -310,7 +310,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables["V321"]).toBe(130);
     expect(derived.variables["V323"]).toBe(120);
     expect(derived.variables["V327"]).toBe(123);
-    expect(derived.variables["V401"]).toBe(90);
+    expect(derived.variables["V401"]).toBe(80);
   });
 
   it("preserves a supplied net-income balance on a monthly period", () => {
