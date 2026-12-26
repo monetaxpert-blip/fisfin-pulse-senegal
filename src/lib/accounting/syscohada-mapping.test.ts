@@ -356,6 +356,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBeNull();
   });
 
+  it("bloque une affectation manuelle des instruments de trésorerie non pris en charge", () => {
+    const result = aggregateMappedBalanceLines([
+      line(15, "541", "Options de taux d'intérêt", {
+        closing_debit: 100, closing_credit: 0,
+      }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 15: "V120" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("ne dispose pas d'une variable financière directe"))).toBe(true);
+  });
+
   it("bloque un solde créditeur anormal de caisse au lieu de le compenser avec la banque", () => {
     const result = aggregateMappedBalanceLines([
       line(10, "521", "Banque", { closing_debit: 100, closing_credit: 0 }),
