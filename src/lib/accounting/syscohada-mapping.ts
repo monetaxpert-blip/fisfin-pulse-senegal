@@ -398,6 +398,7 @@ const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]
   "23": { candidateIds: ["V103", "V104"], reason: "Le compte 23 regroupe bâtiments, installations techniques et agencements. Le sous-compte est obligatoire." },
   "24": { candidateIds: ["V105", "V106"], reason: "Le compte 24 regroupe matériel, mobilier, actifs biologiques et matériel de transport. Le sous-compte est obligatoire." },
   "28": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106"], reason: "Le compte 28 regroupe les amortissements de plusieurs catégories d'immobilisations. Le sous-compte est obligatoire." },
+  "293": { candidateIds: ["V103", "V104"], reason: "Le compte 293 regroupe les dépréciations des bâtiments et des installations techniques/agencements. Le sous-compte est obligatoire." },
   "29": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106", "V108"], reason: "Le compte 29 regroupe les dépréciations de plusieurs catégories d'immobilisations. Le sous-compte est obligatoire." },
   "30": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 30 regroupe plusieurs catégories de stocks. Le sous-compte est obligatoire." },
   "45": { candidateIds: ["V116", "V220"], reason: "Le compte 45 peut présenter des créances ou des dettes envers les organismes internationaux. Le sous-compte est obligatoire." },
@@ -667,6 +668,17 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: definition.id,
       candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
       reason: "Compte correcteur d'actif : les dépréciations des comptes clients diminuent les créances clients et sont agrégées dans V115 pour présenter leur valeur nette.",
+    };
+  }
+  if (accountNumber.startsWith("2936")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "La subdivision 2936 n'est pas prévue dans le plan SYSCOHADA révisé. Vérifiez le numéro de compte dans la balance source.",
     };
   }
   if (accountNumber.startsWith("2939")) {
@@ -982,7 +994,7 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594")) {
+    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594") || line.account_number.trim().startsWith("2936")) {
       issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} ne dispose pas d'une variable financière directe prise en charge par le référentiel FISFIN. Il doit être exclu avec justification ou faire l'objet d'une évolution du dictionnaire avant calcul.`);
       continue;
     }
