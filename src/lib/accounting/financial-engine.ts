@@ -72,7 +72,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND012: { name: "Autonomie financière", formula: "V210 / V226", unit: "%" },
   IND013: { name: "Fonds de roulement net global (FRNG)", formula: "V215 − V109", unit: "FCFA" },
   IND014: { name: "Besoin en fonds de roulement d'exploitation", formula: "(V111+V112+V113+V114+V115+V116) − (V217+V218+V219+V220)", unit: "FCFA" },
-  IND015: { name: "Besoin en fonds de roulement hors activités ordinaires", formula: "V110 − V216", unit: "FCFA" },
+  IND015: { name: "Besoin en fonds de roulement hors exploitation", formula: "V110 − V216 − V227", unit: "FCFA" },
   IND016: { name: "Besoin en fonds de roulement global", formula: "IND014 + IND015", unit: "FCFA" },
   IND017: { name: "Trésorerie nette", formula: "V121 − V224", unit: "FCFA" },
   IND018: { name: "Liquidité générale", formula: "(V117+V121) / (V221+V224)", unit: "x" },
@@ -100,7 +100,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V205: "Réserves", V206: "Report à nouveau", V207: "Résultat net au bilan", V208: "Subventions d'investissement",
   V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Dettes financières",
   V215: "Ressources stables", V216: "Dettes circulantes HAO", V217: "Avances clients", V218: "Dettes fournisseurs",
-  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V224: "Trésorerie-passif", V226: "Total passif",
+  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V227: "Provisions financières à court terme", V224: "Trésorerie-passif", V226: "Total passif",
   V301: "Ventes de marchandises", V302: "Achats de marchandises", V303: "Variation des stocks de marchandises",
   V304: "Marge commerciale", V305: "Ventes de produits fabriqués", V306: "Travaux et services vendus",
   V307: "Production stockée", V308: "Production immobilisée", V309: "Produits accessoires", V310: "Chiffre d'affaires",
@@ -137,7 +137,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V210: ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"],
   V214: ["V211", "V212", "V213"],
   V215: ["V210", "V214"],
-  V221: ["V216", "V217", "V218", "V219", "V220"],
+  V221: ["V216", "V217", "V218", "V219", "V220", "V227"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
   V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"],
@@ -354,9 +354,9 @@ export function calculateFinancialIndicators(
     out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
   }
 
-  const bfrHao = get(current, "V110") !== null && get(current, "V216") !== null
-    ? result("IND015", get(current, "V110")! - get(current, "V216")!, "calcule", ["V110", "V216"], "Actif circulant HAO moins passif circulant HAO.")
-    : unavailable("IND015", ["V110", "V216"], "V110 ou V216 manquant.");
+  const bfrHao = get(current, "V110") !== null && get(current, "V216") !== null && get(current, "V227") !== null
+    ? result("IND015", get(current, "V110")! - get(current, "V216")! - get(current, "V227")!, "calcule", ["V110", "V216", "V227"], "Actif circulant HAO diminué des dettes circulantes HAO et des provisions financières à court terme.")
+    : unavailable("IND015", ["V110", "V216", "V227"], "V110, V216 ou V227 manquant.");
   out.IND015 = bfrHao;
 
   out.IND016 = out.IND014.value !== null && out.IND015.value !== null
