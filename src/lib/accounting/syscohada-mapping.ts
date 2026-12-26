@@ -578,6 +578,12 @@ export function normalizeLegacySyscohadaAssignments(
     } else if (accountNumber.startsWith("404") && currentVariable === "V218") {
       normalized[line.source_row] = "V216";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V218 corrigée vers V216 (fournisseurs d'immobilisations HAO).`);
+    } else if ((accountNumber.startsWith("184") || accountNumber.startsWith("188")) && currentVariable === "V220") {
+      const closingDebit = line.closing_debit ?? 0;
+      const closingCredit = line.closing_credit ?? 0;
+      const correctedVariable = closingDebit > closingCredit ? "V116" : "V211";
+      normalized[line.source_row] = correctedVariable;
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V220 corrigée vers ${correctedVariable} selon le sens du solde (compte de liaison financière).`);
     } else if (accountNumber.startsWith("759") && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
