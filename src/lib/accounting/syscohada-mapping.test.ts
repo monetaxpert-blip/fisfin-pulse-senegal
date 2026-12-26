@@ -173,6 +173,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(24, "591", "Dépréciations des titres et valeurs à encaisser")).suggestedVariableId).toBe("V119");
     expect(suggestSyscohadaVariable(line(25, "592", "Dépréciations des comptes banques")).suggestedVariableId).toBe("V120");
     expect(suggestSyscohadaVariable(line(26, "599", "Provisions pour risques financiers à court terme")).suggestedVariableId).toBe("V220");
+    expect(suggestSyscohadaVariable(line(27, "595", "Dépréciations des comptes d'instruments de monnaie électronique")).suggestedVariableId).toBe("V120");
     expect(suggestSyscohadaVariable(line(14, "498", "Dépréciations des créances HAO")).suggestedVariableId).toBe("V110");
     expect(suggestSyscohadaVariable(line(15, "482", "Fournisseurs d'investissements, effets à payer")).suggestedVariableId).toBe("V216");
     expect(suggestSyscohadaVariable(line(16, "485", "Créances sur cessions d'immobilisations")).suggestedVariableId).toBe("V110");
