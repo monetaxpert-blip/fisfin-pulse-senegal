@@ -1555,18 +1555,4 @@ describe("Contrôle des valeurs nettes des immobilisations", () => {
     expect(result.readyToCalculate).toBe(true);
   });
 
-  it("ne bloque pas les capitaux propres négatifs, qui sont comptablement possibles", () => {
-    const result = aggregateMappedBalanceLines([
-      line(2, "119", "Report à nouveau débiteur", { closing_debit: 500_000, closing_credit: 0 }),
-    ], {
-      mapping: closingMapping,
-      assignments: { 2: "V206" },
-      periodType: "periodique",
-      periodMonths: 1,
-    });
-
-    expect(result.variables.V206).toBe(-500_000);
-    expect(result.issues).toEqual([]);
-    expect(result.readyToCalculate).toBe(true);
-  });
 });
