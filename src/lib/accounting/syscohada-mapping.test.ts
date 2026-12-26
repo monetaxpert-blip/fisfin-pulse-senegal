@@ -218,19 +218,19 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it.each([
-    ["401", "Fournisseurs", 100, 0, "V114"],
-    ["411", "Clients", 0, 100, "V217"],
-    ["521", "Banque", 0, 100, "V223"],
-    ["421", "Personnel", 100, 0, "V116"],
-    ["422", "Personnel, rémunérations dues", 0, 100, "V220"],
-    ["431", "Organismes sociaux", 100, 0, "V116"],
-  ])("reclasse un solde de tiers du côté opposé à sa nature normale (%s)", (account, label, debit, credit, expected) => {
+    ["401", "Fournisseurs", 100, 0, "V114", "Moyen"],
+    ["411", "Clients", 0, 100, "V217", "Moyen"],
+    ["521", "Banque", 0, 100, "V223", "Moyen"],
+    ["421", "Personnel, avances et acomptes", 100, 0, "V116", "Élevé"],
+    ["422", "Personnel, rémunérations dues", 0, 100, "V220", "Élevé"],
+    ["431", "Organismes sociaux", 100, 0, "V116", "Moyen"],
+  ])("reclasse un solde de tiers du côté opposé à sa nature normale (%s)", (account, label, debit, credit, expected, confidence) => {
     const suggestion = suggestSyscohadaVariable(line(8, account, label, {
       closing_debit: debit,
       closing_credit: credit,
     }));
     expect(suggestion.suggestedVariableId).toBe(expected);
-    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+    expect(suggestion.candidates[0]?.confidence).toBe(confidence);
   });
 
   it("classe les comptes de capitaux et dettes financières selon leur rubrique SYSCOHADA", () => {
