@@ -144,26 +144,29 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.issues.some((issue) => issue.includes("Une ligne de compte n'est pas affectée"))).toBe(true);
   });
 
-  it("signale un mois manquant au lieu de le traiter comme zéro", () => {
+  it("signale un mois manquant sans comparer des soldes de mois non consécutifs", () => {
     const result = consolidateMonthlyFinancialSources([
       {
         periodStart: "2026-01-01",
         periodEnd: "2026-01-31",
-        variables: { V301: 100 },
-        openingVariables: {},
+        variables: { V301: 100, V201: 100 },
+        openingVariables: { V201: 80 },
+        openingBalancesComplete: true,
         assumedAbsentIds: absentExceptSales,
       },
       {
         periodStart: "2026-03-01",
         periodEnd: "2026-03-31",
-        variables: { V301: 300 },
-        openingVariables: {},
+        variables: { V301: 300, V201: 300 },
+        openingVariables: { V201: 280 },
+        openingBalancesComplete: true,
         assumedAbsentIds: absentExceptSales,
       },
     ], "2026-01-01", "2026-03-31");
 
     expect(result.complete).toBe(false);
     expect(result.issues.some((issue) => issue.includes("2026-02"))).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("Rupture de continuité du bilan"))).toBe(false);
   });
 
   it("refuse deux balances de référence pour le même mois", () => {
