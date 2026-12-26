@@ -322,7 +322,7 @@ function FinancialAnalysisPage() {
             openingBalancesComplete: snapshot.openingBalancesComplete,
             assumedAbsentIds: snapshot.assumedAbsentIds,
             ready: snapshot.ready,
-            sourceIssues: snapshot.issues,
+            sourceIssues: snapshot.ready ? [] : snapshot.issues,
           })),
           ws.activeFiscalYear.start_date,
           imported.period_end,
