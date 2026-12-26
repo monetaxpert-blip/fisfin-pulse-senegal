@@ -653,6 +653,23 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
+  it("bloque une affectation manuelle contraire au code ou au libellé SYSCOHADA", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "601", "Achats de marchandises", { period_debit: 100, period_credit: 0 }),
+      line(3, "211", "Terrains", { closing_debit: 50, closing_credit: 0 }),
+    ], {
+      mapping: { ...closingMapping, period_debit: 4, period_credit: 5 },
+      assignments: { 2: "V312", 3: "V102" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("confiance élevée"))).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("conflit entre le compte 211 et son libellé"))).toBe(true);
+    expect(result.variables.V312).toBeUndefined();
+    expect(result.variables.V102).toBeUndefined();
+  });
+
   it("bloque une ligne sans aucun montant au lieu de l'agréger à zéro", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "411", "Clients"),
