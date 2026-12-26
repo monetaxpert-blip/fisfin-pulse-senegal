@@ -152,7 +152,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "112", id: "V205", confidence: "Élevé" },
   { prefix: "118", id: "V205", confidence: "Élevé" },
   { prefix: "12", id: "V206", confidence: "Élevé" },
-  { prefix: "13", id: "V207", confidence: "Élevé" },
   { prefix: "14", id: "V208", confidence: "Élevé" },
   { prefix: "15", id: "V209", confidence: "Élevé" },
   { prefix: "16", id: "V211", confidence: "Élevé" },
@@ -345,6 +344,17 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  if (accountNumber.startsWith("13")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Le compte 13 porte le résultat net déjà recalculé par FISFIN à partir des classes 6, 7 et 8 ; il ne doit pas alimenter directement V207.",
+    };
+  }
   const specialLabelConflict = (targetId: string): MappingSuggestion | null => {
     const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase())
       && (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
