@@ -277,8 +277,7 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(21, "486", "Charges constatées d’avance"));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
-    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V110");
-    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V116");
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V116"]);
   });
   it("bloque au contrôle serveur une affectation manuelle malgré un conflit code-libellé", () => {
     const result = aggregateMappedBalanceLines([
@@ -369,6 +368,14 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
     expect(result.issues.some((issue) => issue.includes("solde créditeur anormal"))).toBe(true);
     expect(result.variables["V120"]).toBe(100);
+  });
+
+  it("refuse les subdivisions 483 et 486 absentes du plan SYSCOHADA révisé", () => {
+    for (const account of ["483", "486"]) {
+      const suggestion = suggestSyscohadaVariable(line(12, account, "Compte non reconnu"));
+      expect(suggestion.status).toBe("aucune");
+      expect(suggestion.suggestedVariableId).toBeNull();
+    }
   });
 
   it("ne propose pas les instruments de trésorerie de la classe 54 comme disponibilités", () => {
