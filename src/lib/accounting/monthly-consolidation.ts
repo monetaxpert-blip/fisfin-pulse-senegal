@@ -111,7 +111,7 @@ export function consolidateMonthlyFinancialSources(
       const previousClosing = knownBalanceValue(previous.variables, id, previous.assumedAbsentIds);
       const currentOpening = knownBalanceValue(current.openingVariables, id, current.assumedAbsentIds);
       if (previousClosing === null || currentOpening === null) continue;
-      if (Math.abs(previousClosing - currentOpening) > 1) {
+      if (Math.abs(previousClosing - currentOpening) >= 1) {
         issues.push(
           "Rupture de continuité du bilan : " + id + " — clôture " + previous.periodEnd.slice(0, 7) +
           " (" + previousClosing + ") différente de l'ouverture " + current.periodEnd.slice(0, 7) +
