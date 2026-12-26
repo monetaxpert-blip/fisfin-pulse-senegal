@@ -1067,8 +1067,8 @@ export function aggregateMappedBalanceLines(
         openingBalancesComplete = false;
         continue;
       }
-      if (Math.abs(line.closing_debit - line.closing_credit) > 0.000001) {
-        issues.push(`Ligne ${line.source_row} : le compte de passage ${accountCode} présente un solde de clôture non nul. Les virements internes doivent être soldés après régularisation ; vérifiez les écritures avant de l'intégrer à la trésorerie.`);
+      if (Math.abs(line.closing_debit) > 0.000001 || Math.abs(line.closing_credit) > 0.000001) {
+        issues.push(`Ligne ${line.source_row} : le compte de passage ${accountCode} présente un montant en solde de clôture. Les virements internes doivent être soldés après régularisation ; vérifiez les écritures avant de l'intégrer à la trésorerie.`);
         openingBalancesComplete = false;
         continue;
       }
