@@ -36,7 +36,7 @@ describe("SYSCOHADA account mapping", () => {
     const ids = SYSCOHADA_VARIABLES.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain("V343");
-    expect(ids).not.toContain("V124");
+    expect(ids).toContain("V124");
   });
   it("propose un mapping exact sur un libellé du référentiel sans l'appliquer automatiquement", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "411", "Clients"));
@@ -479,6 +479,24 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(21, account, label));
     expect(suggestion.suggestedVariableId).toBe("V124");
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("agrège les avances sur immobilisations et déduit leurs dépréciations dans V124", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "251", "Avances et acomptes versés sur immobilisations incorporelles", {
+        closing_debit: 100, closing_credit: 0,
+      }),
+      line(3, "2951", "Dépréciations des avances et acomptes versés sur immobilisations incorporelles", {
+        closing_debit: 0, closing_credit: 10,
+      }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V124", 3: "V124" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(result.readyToCalculate).toBe(true);
+    expect(result.variables["V124"]).toBe(90);
   });
 
   it("inclut les avances sur immobilisations dans l'actif immobilisé net", () => {
