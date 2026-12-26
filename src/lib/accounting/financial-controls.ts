@@ -95,7 +95,7 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL008", "Sous-total passif circulant", "attention", v("V221"), sum(period, ["V216", "V217", "V218", "V219", "V220"]), "Sous-total passif circulant incohérent."));
   controls.push(compare("CTRL009", "Sous-total trésorerie-passif", "attention", v("V224"), sum(period, ["V222", "V223"]), "Sous-total trésorerie-passif incohérent."));
   controls.push(compare("CTRL010", "Cohérence SIG — marge commerciale", "attention", v("V304"), v("V301") !== null && v("V302") !== null && v("V303") !== null ? v("V301")! - v("V302")! - v("V303")! : null, "Marge commerciale incohérente avec ses composantes."));
-  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
+  controls.push(compare("CTRL011", "Cohérence SIG — valeur ajoutée", "attention", v("V321"), sum(period, ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]), "Valeur ajoutée incohérente avec la cascade SIG."));
   controls.push(compare("CTRL012", "Cohérence SIG — EBE", "attention", v("V323"), v("V321") !== null && v("V322") !== null ? v("V321")! - v("V322")! : null, "EBE incohérent avec la VA et les charges de personnel."));
   controls.push(compare("CTRL013", "Cohérence SIG — résultat d'exploitation", "attention", v("V327"), v("V323") !== null && v("V324") !== null && v("V349") !== null && v("V326") !== null ? v("V323")! + v("V324")! + v("V349")! - v("V326")! : null, "Résultat d'exploitation incohérent avec l'EBE, les reprises et les dotations."));
   controls.push(compare("CTRL014", "Cohérence SIG — résultat des activités ordinaires", "attention", v("V334"), v("V327") !== null && v("V333") !== null ? v("V327")! + v("V333")! : null, "Résultat des activités ordinaires incohérent."));
@@ -160,19 +160,22 @@ export function evaluateFinancialControls(
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
   });
   const abnormalTreasuryBalances = [
-    ...(v("V120") !== null && v("V120")! < 0 ? ["trésorerie-actif (banque/caisse)"] : []),
-    ...(v("V223") !== null && v("V223")! < 0 ? ["découverts bancaires"] : []),
+    ...(v("V118") !== null && v("V118")! < 0 ? ["titres de placement"] : []),
+    ...(v("V119") !== null && v("V119")! < 0 ? ["valeurs à encaisser"] : []),
+    ...(v("V120") !== null && v("V120")! < 0 ? ["banques, établissements financiers et caisse"] : []),
+    ...(v("V222") !== null && v("V222")! < 0 ? ["crédits d'escompte"] : []),
+    ...(v("V223") !== null && v("V223")! < 0 ? ["crédits de trésorerie et découverts"] : []),
   ];
   controls.push({
     id: "CTRL037",
     name: "Sens des soldes de trésorerie",
-    severity: "attention",
-    status: v("V120") === null || v("V223") === null
+    severity: "critique",
+    status: ["V118", "V119", "V120", "V222", "V223"].some((key) => v(key) === null)
       ? "non_calculable"
       : abnormalTreasuryBalances.length > 0 ? "ecart" : "ok",
     message: abnormalTreasuryBalances.length > 0
-      ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Vérifiez l'affectation des comptes bancaires et de caisse.`
-      : "Les soldes agrégés de trésorerie respectent leur sens comptable attendu.",
+      ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Reclassifiez les soldes créditeurs d'actif ou débiteurs de passif avant validation.`
+      : "Les postes de trésorerie actif et passif respectent leur sens comptable attendu.",
   });
   const openingClientBalance = period.openingBalancesComplete ? period.openingVariables?.V115 ?? null : null;
   const abnormalClientBalance = (v("V115") !== null && v("V115")! < 0) || (openingClientBalance !== null && openingClientBalance < 0);
@@ -257,7 +260,13 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
 }
 
 export function evaluatePeriodComparability(current: FinancialPeriod, previous?: FinancialPeriod): FinancialControl {
+  const hasValidPeriod = (period: FinancialPeriod) => period.periodType !== undefined
+    && Number.isInteger(period.durationMonths)
+    && period.durationMonths! > 0
+    && period.durationMonths! <= 12;
   const comparable = !!previous
+    && hasValidPeriod(current)
+    && hasValidPeriod(previous)
     && current.periodType === previous.periodType
     && current.durationMonths === previous.durationMonths;
   return {

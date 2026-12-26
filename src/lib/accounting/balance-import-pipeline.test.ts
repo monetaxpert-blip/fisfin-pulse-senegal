@@ -115,7 +115,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     };
 
     const indicators = calculateFinancialIndicators(period);
-    expect(FINANCIAL_ENGINE_VERSION).toBe("1.9.0");
+    expect(FINANCIAL_ENGINE_VERSION).toBe("1.9.9");
     expect(indicators.IND003.value).toBe(40);
     expect(indicators.IND008.value).toBe(40);
     expect(indicators.IND012.value).toBe(100);
@@ -133,11 +133,11 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
   it("reconstitue la comparaison N-1 en conservant les derivedIds du snapshot précédent", () => {
     const previousDerived = deriveFinancialVariables(
       { V301: 1000, V302: 600, V305: 0, V306: 0, V309: 0, V303: 0, V343: 0 },
-      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325", "V344", "V345", "V346", "V347", "V348", "V349"],
+      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325", "V344", "V345", "V346", "V347", "V348", "V349", "V350"],
     );
     const currentDerived = deriveFinancialVariables(
       { V301: 1250, V302: 700, V305: 0, V306: 0, V309: 0, V303: 0, V343: 0 },
-      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325", "V344", "V345", "V346", "V347", "V348", "V349"],
+      ["V307", "V308", "V320", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V325", "V344", "V345", "V346", "V347", "V348", "V349", "V350"],
     );
 
     const previousPeriod: FinancialPeriod = {
@@ -209,16 +209,16 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     expect(derived.variables["V304"]).toBe(1000);
     expect(derived.variables["V310"]).toBe(1500);
     expect(indicators.IND003.value).toBeCloseTo(1000 / 1500 * 100, 5);
-    expect(indicators.IND001.status).toBe("a_verifier");
+    expect(indicators.IND001.status).toBe("non_applicable");
   });
 
   it("reconstitue une balance mensuelle SYSCOHADA complète et calcule les indicateurs du mois", () => {
     const rows = [
       ["Compte", "Intitulé", "Ouv Débit", "Ouv Crédit", "Mvt Débit", "Mvt Crédit", "Clot Débit", "Clot Crédit"],
       ["101", "Capital social", 0, 15_000_000, 0, 0, 0, 15_000_000],
-      ["106", "Réserves", 0, 2_000_000, 0, 0, 0, 2_000_000],
+      ["106", "Écarts de réévaluation", 0, 2_000_000, 0, 0, 0, 2_000_000],
       ["164", "Emprunts bancaires", 0, 8_000_000, 0, 0, 0, 8_000_000],
-      ["211", "Terrains", 5_000_000, 0, 0, 0, 5_000_000, 0],
+      ["221", "Terrains", 5_000_000, 0, 0, 0, 5_000_000, 0],
       ["244", "Matériel et outillage", 10_000_000, 0, 0, 0, 10_000_000, 0],
       ["311", "Marchandises", 8_000_000, 0, 0, 0, 8_000_000, 0],
       ["401", "Fournisseurs", 0, 3_000_000, 3_000_000, 3_658_000, 0, 3_658_000],
@@ -251,13 +251,13 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     const suggestionByAccount = Object.fromEntries(
       parsed.lines.map((line) => [line.account_number, suggestSyscohadaVariable(line)]),
     );
-    expect(suggestionByAccount["106"]?.suggestedVariableId).toBe("V205");
+    expect(suggestionByAccount["106"]?.suggestedVariableId).toBe("V204");
     expect(suggestionByAccount["421"]?.suggestedVariableId).toBe("V220");
     expect(suggestionByAccount["491"]?.suggestedVariableId).toBe("V115");
     expect(suggestionByAccount["2844"]?.suggestedVariableId).toBe("V105");
 
     const accountAssignments: Record<string, string> = {
-      "101": "V201", "106": "V205", "164": "V211", "211": "V102", "244": "V105",
+      "101": "V201", "106": "V204", "164": "V211", "221": "V102", "244": "V105",
       "311": "V111", "401": "V218", "411": "V115", "421": "V220", "431": "V219",
       "491": "V115", "521": "V120", "571": "V120", "601": "V302", "605": "V314",
       "622": "V317", "631": "V317", "661": "V322", "664": "V322", "681": "V326",

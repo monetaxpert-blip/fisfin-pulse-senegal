@@ -13,27 +13,29 @@ function indicatorSet(values: Partial<Record<keyof FinancialIndicatorSet, number
 }
 
 const currentPeriod: FinancialPeriod = {
+  periodType: "annuelle",
   durationMonths: 12,
   tftProvided: true,
   variables: {
     V301: 200, V302: 100, V304: 70, V310: 1100, V312: 10, V313: 10, V314: 10, V315: 10,
     V321: 450, V322: 300, V323: 120, V327: 70, V339: 5, V342: 55,
     V109: 300, V110: 10, V111: 20, V112: 10, V113: 5, V114: 10, V115: 150, V116: 5,
-    V117: 80, V121: 10, V123: 1000, V210: 100, V214: 150, V215: 400,
-    V216: 10, V217: 20, V218: 30, V219: 10, V220: 10, V221: 100, V224: 60, V226: 500,
+    V117: 80, V121: 10, V123: 1000, V210: 100, V211: 120, V212: 30, V213: 0, V214: 150, V215: 400,
+    V216: 10, V217: 20, V218: 30, V219: 10, V220: 10, V221: 100, V222: 0, V223: 60, V224: 60, V226: 500,
     V401: 40, V403: 30, V406: -5,
   },
 };
 
 const previousPeriod: FinancialPeriod = {
+  periodType: "annuelle",
   durationMonths: 12,
   tftProvided: true,
   variables: {
     V301: 200, V302: 100, V304: 80, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10,
     V321: 400, V322: 300, V323: 100, V327: 100, V339: 5, V342: 80,
     V109: 250, V110: 10, V111: 10, V112: 10, V113: 10, V114: 10, V115: 100, V116: 5,
-    V117: 70, V121: 30, V123: 1000, V210: 200, V214: 100, V215: 450,
-    V216: 10, V217: 10, V218: 20, V219: 10, V220: 10, V221: 100, V224: 40, V226: 500,
+    V117: 70, V121: 30, V123: 1000, V210: 200, V211: 80, V212: 20, V213: 0, V214: 100, V215: 450,
+    V216: 10, V217: 10, V218: 20, V219: 10, V220: 10, V221: 100, V222: 0, V223: 40, V224: 40, V226: 500,
     V401: 30, V403: 40, V406: -5,
   },
 };
@@ -132,8 +134,8 @@ describe("FISFIN diagnostics and alerts", () => {
 
 describe("DR001–DR008 — couverture des règles du classeur maître", () => {
   it("déclenche DR002 lorsque FRNG baisse, BFR augmente et trésorerie diminue", () => {
-    const current = { variables: { V224: 20, V342: 20 } };
-    const previous = { variables: { V224: 10, V342: 18 } };
+    const current = { variables: { V222: 0, V223: 20, V224: 20, V342: 20 } };
+    const previous = { variables: { V222: 0, V223: 10, V224: 10, V342: 18 } };
     const now = indicatorSet({ IND013: 90, IND016: 120, IND017: -10 });
     const before = indicatorSet({ IND013: 100, IND016: 100, IND017: 10 });
     expect(evaluateFinancialDiagnostics(current, previous, now, before).find((item) => item.id === "DR002")?.severity).toBe("attention");
@@ -172,8 +174,8 @@ describe("DR001–DR008 — couverture des règles du classeur maître", () => {
   });
 
   it("ne déclenche aucun diagnostic sur le cas sain de référence PME1", () => {
-    const current = { variables: { V111: 29, V112: 0, V113: 0, V115: 118.4, V224: 10, V342: 20, V210: 100, V310: 300 } };
-    const previous = { variables: { V111: 24.1667, V112: 0, V113: 0, V115: 100, V224: 8, V342: 18, V210: 90, V310: 260 } };
+    const current = { variables: { V111: 29, V112: 0, V113: 0, V115: 118.4, V222: 0, V223: 10, V224: 10, V342: 20, V210: 100, V310: 300 } };
+    const previous = { variables: { V111: 24.1667, V112: 0, V113: 0, V115: 100, V222: 0, V223: 8, V224: 8, V342: 18, V210: 90, V310: 260 } };
     const now = indicatorSet({ IND001: 15.38, IND008: 6.67, IND016: 35, IND017: 15, IND013: 50, IND010: 20, IND021: 30, IND011: 18.38, IND005: 18, IND006: 11.33, IND023: 61.71, IND024: 54, IND012: 54.05 });
     const before = indicatorSet({ IND008: 6.93, IND016: 29, IND017: 8, IND013: 37, IND010: 21.18, IND021: 25, IND011: 18.4, IND005: 18.08, IND006: 11.54, IND023: 60, IND024: 53 });
     expect(evaluateFinancialDiagnostics(current, previous, now, before)).toHaveLength(0);

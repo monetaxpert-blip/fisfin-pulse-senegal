@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.9.0";
+export const FINANCIAL_ENGINE_VERSION = "1.9.9";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -107,13 +107,13 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V311: "Production de l'exercice", V312: "Achats de matières premières", V313: "Variation des stocks de matières premières",
   V314: "Autres achats", V315: "Variation des autres approvisionnements", V316: "Transports", V317: "Services extérieurs",
   V318: "Impôts et taxes", V319: "Autres charges", V320: "Subventions d’exploitation",
-  V321: "Valeur ajoutée", V322: "Charges de personnel", V323: "Excédent brut d'exploitation", V324: "Reprises d'exploitation",
+  V321: "Valeur ajoutée", V322: "Charges de personnel", V323: "Excédent brut d'exploitation", V324: "Reprises d'amortissements, provisions et dépréciations d'exploitation (791, 798)",
   V325: "Transferts de charges d'exploitation", V326: "Dotations d'exploitation", V327: "Résultat d'exploitation",
-  V328: "Revenus financiers", V329: "Reprises financières", V330: "Transferts de charges financières", V331: "Frais financiers",
+  V328: "Revenus financiers", V329: "Reprises financières (779, 797)", V330: "Transferts de charges financières", V331: "Frais financiers",
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
-  V335: "Produits des cessions d'immobilisations", V336: "Autres produits hors activités ordinaires", V337: "Valeurs comptables des cessions d'immobilisations",
+  V335: "Produits des cessions d'immobilisations", V336: "Autres produits HAO (84)", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises HAO", V347: "Dotations HAO", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V401: "Capacité d'autofinancement",
+  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises de provisions et dépréciations HAO (86, 849)", V347: "Dotations et charges provisionnées HAO (85, 839)", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (759)", V401: "Capacité d'autofinancement",
   V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
@@ -126,7 +126,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V304: ["V301", "V302", "V303"],
   V310: ["V301", "V305", "V306", "V309"],
   V311: ["V305", "V306", "V307", "V308"],
-  V321: ["V304", "V311", "V309", "V320", "V343", "V344", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"],
+  V321: ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"],
   V323: ["V321", "V322"],
   V327: ["V323", "V324", "V349", "V326"],
   V333: ["V328", "V329", "V330", "V331", "V332"],
@@ -140,7 +140,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"],
+  V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"],
 };
 
 function dependsOnAssumedAbsent(
@@ -292,7 +292,12 @@ export function calculateFinancialIndicators(
     const before = prior(key);
     if (!previous || before === null || now === null) return unavailable(id, [key + "_N", key + "_N-1"], "Historique N-1 absent ou donnée manquante.");
     if (before <= 0) return unavailable(id, [key + "_N", key + "_N-1"], "La valeur N-1 doit être strictement positive.", "non_applicable");
-    if (current.periodType !== previous.periodType || current.durationMonths !== previous.durationMonths) {
+    const hasValidCurrentPeriod = current.periodType !== undefined && Number.isInteger(current.durationMonths)
+      && current.durationMonths! > 0 && current.durationMonths! <= 12;
+    const hasValidPreviousPeriod = previous.periodType !== undefined && Number.isInteger(previous.durationMonths)
+      && previous.durationMonths! > 0 && previous.durationMonths! <= 12;
+    if (!hasValidCurrentPeriod || !hasValidPreviousPeriod
+      || current.periodType !== previous.periodType || current.durationMonths !== previous.durationMonths) {
       return unavailable(id, [key + "_N", key + "_N-1"], "Les périodes N et N-1 ne couvrent pas une durée et un type de balance comparables ; croissance désactivée.", "non_applicable");
     }
     return result(id, ((now - before) / before) * 100, "calcule", [key + "_N", key + "_N-1"], "Variation relative calculée entre deux périodes de même nature et de même durée.");
@@ -310,7 +315,7 @@ export function calculateFinancialIndicators(
   if (out.IND009.value !== null && Number(out.IND009.value) > 100) {
     out.IND009 = { ...out.IND009, explanation: "Ratio supérieur à 100 % : le résultat HAO dépasse le résultat net en valeur absolue. Il existe un effet de compensation entre le résultat des activités ordinaires et le résultat HAO ; ce ratio ne doit pas être lu comme une part ordinaire d’un tout." };
   }
-  // Référentiel maître FISFIN V1 : ROE sur capitaux propres de clôture, ROA sur actif total de clôture.
+  // ROE : capitaux propres moyens lorsque N-1 annuel comparable est disponible, sinon capitaux propres de clôture N (à vérifier). ROA : actif total de clôture.
   const currentEquity = get(current, "V210");
   const hasComparablePriorYear = !!previous && current.periodType === "annuelle" && previous.periodType === "annuelle"
     && current.durationMonths === 12 && previous.durationMonths === 12;

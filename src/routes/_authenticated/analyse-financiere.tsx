@@ -7,7 +7,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, normalizeLegacySyscohadaAssignments, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -15,6 +15,8 @@ import { severityLabel } from "@/lib/accounting/dashboard-metrics";
 import { findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 import { sanitizeSpreadsheetCell } from "@/lib/validation";
+import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
+import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
 
 export const Route = createFileRoute("/_authenticated/analyse-financiere")({
   head: () => ({ meta: [{ title: "Analyse financière | FISFIN" }, { name: "description", content: "Indicateurs financiers, équilibre fonctionnel, diagnostics et contrôles issus de votre balance validée." }, { property: "og:title", content: "Analyse financière | FISFIN" }, { property: "og:description", content: "Analyse de votre balance validée dans FISFIN." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -291,6 +293,108 @@ function FinancialAnalysisPage() {
       });
 
       const latestSnapshot = readFinancialSnapshot(imported.summary, imported.period_end);
+
+      // Les fichiers mensuels FISFIN contiennent les mouvements du seul mois.
+      // Recalculer chaque source depuis ses lignes permet de consolider le résultat
+      // depuis l'ouverture de l'exercice sans additionner les soldes de bilan.
+      const monthlyImports = [
+        ...currentYearValidated.filter((item) => item.period_end <= imported.period_end && item.period_end !== imported.period_end),
+        imported,
+      ].sort((a, b) => a.period_end.localeCompare(b.period_end));
+      try {
+        const recalculatedMonths = await Promise.all(monthlyImports.map(async (item) => ({
+          item,
+          snapshot: await recalculateFinancialImport({
+            id: item.id,
+            column_mapping: item.column_mapping as Record<string, unknown> | null,
+            excluded_rows: item.excluded_rows,
+            period_start: item.period_start,
+            period_end: item.period_end,
+            summary: item.summary as Record<string, unknown> | null,
+          }),
+        })));
+        const consolidated = consolidateMonthlyFinancialSources(
+          recalculatedMonths.map(({ item, snapshot }) => ({
+            periodStart: item.period_start,
+            periodEnd: item.period_end,
+            variables: snapshot.variables,
+            openingVariables: snapshot.openingVariables,
+            openingBalancesComplete: snapshot.openingBalancesComplete,
+            assumedAbsentIds: snapshot.assumedAbsentIds,
+            ready: snapshot.ready,
+            sourceIssues: snapshot.ready ? [] : snapshot.issues,
+          })),
+          ws.activeFiscalYear.start_date,
+          imported.period_end,
+        );
+        const financialPeriod: FinancialPeriod = {
+          variables: consolidated.variables,
+          openingVariables: consolidated.openingVariables,
+          openingBalancesComplete: consolidated.openingBalancesComplete,
+          durationMonths: consolidated.durationMonths,
+          tftProvided: false,
+          structurallyAbsentVariables: consolidated.assumedAbsentIds,
+          derivedVariableIds: consolidated.derivedIds,
+          periodType: "cumulee",
+        };
+        const indicators = calculateFinancialIndicators(financialPeriod);
+        const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
+        const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+        const controls = evaluateFinancialControls(financialPeriod, indicators);
+        const blockingControls = controls.filter((control) =>
+          control.severity === "critique" &&
+          (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
+        );
+        const monthlyHistory: AnalysisHistoryPoint[] = recalculatedMonths.map(({ item, snapshot }) => ({
+          importName: item.file_name,
+          version: item.version,
+          periodStart: item.period_start,
+          periodEnd: item.period_end,
+          periodType: "periodique",
+          status: item.status === "valide" ? "valide" : "analyse",
+          variables: snapshot.variables,
+          indicators: snapshot.indicators,
+        }));
+        const ready = consolidated.complete && blockingControls.length === 0;
+        if (active) {
+          setAnalysis({
+            importName: imported.file_name,
+            version: imported.version,
+            validatedAt: imported.validated_at,
+            periodStart: ws.activeFiscalYear.start_date,
+            periodEnd: imported.period_end,
+            periodType: "cumulee",
+            durationMonths: consolidated.durationMonths,
+            indicators,
+            alerts,
+            diagnostics,
+            controls,
+            variables: consolidated.variables,
+            ready,
+            issues: [
+              ...consolidated.issues,
+              ...consolidated.warnings,
+              ...blockingControls.map((control) => control.message),
+              ...(!consolidated.openingBalancesComplete ? ["Les ratios reposant sur les soldes moyens d'ouverture et de clôture ne sont pas pleinement fiables."] : []),
+            ],
+            comparisonStatus: "aucune_periode_comparable",
+            comparisonPeriodEnd: null,
+            history: monthlyHistory,
+            historyUnavailableCount,
+            isRecalculatedPreview: true,
+            isUnvalidatedPreview: imported.status === "analyse",
+          });
+          setLoading(false);
+        }
+        return;
+      } catch (consolidationError) {
+        if (active) {
+          setError(consolidationError instanceof Error ? consolidationError.message : "La consolidation des balances mensuelles a échoué.");
+          setLoading(false);
+        }
+        return;
+      }
+
       if (latestSnapshot?.ready) {
         const latestHistory = [
           ...history.filter((point) => point.periodEnd !== imported.period_end),
@@ -369,6 +473,8 @@ function FinancialAnalysisPage() {
           .map((key) => [key, metadata[key]]),
       ) as BalanceColumnMapping;
       const lines = storedLines;
+      const legacyMapping = normalizeLegacySyscohadaAssignments(lines, assignments, excludedRows);
+      Object.assign(assignments, legacyMapping.assignments);
       const aggregation = aggregateMappedBalanceLines(lines, {
         mapping,
         assignments,
@@ -385,7 +491,7 @@ function FinancialAnalysisPage() {
         : {};
       // A prior 1.3.1 analysis with an explicit list of absent posts and ready=true
       // records the user's whole-balance confirmation. Preserve that declaration
-      // for dictionary additions such as V343; never infer it from an empty list.
+      // for later dictionary additions; never infer it from an empty list.
       const completenessConfirmed = metadata["completenessConfirmed"] === true || (
         metadata["completenessConfirmed"] === undefined &&
         rawSnapshot["engineVersion"] === "1.3.1" &&
@@ -453,6 +559,7 @@ function FinancialAnalysisPage() {
           : null;
       const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && derived.missingIds.length === 0;
       const recalculatedIssues = [
+        ...legacyMapping.corrections,
         ...aggregation.issues,
         ...(completenessMessage ? [completenessMessage] : []),
         ...(derivedMissingMessage ? [derivedMissingMessage] : []),

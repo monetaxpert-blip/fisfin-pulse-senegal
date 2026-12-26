@@ -4,6 +4,30 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
+import { validateBalanceControls } from "@/lib/accounting/balance-validation";
+
+const MONTHLY_DEFERRED_MISSING_IDS = new Set(["V207", "V210", "V215", "V226"]);
+
+/**
+ * A periodic monthly balance may legitimately omit account 12 and the balance
+ * totals that depend on it. Those values are rebuilt after the monthly 6/7
+ * movements have been consolidated across the fiscal year.
+ */
+export function hasExplicitCompletenessConfirmation(metadata: Record<string, unknown> | null | undefined): boolean {
+  return metadata?.completenessConfirmed === true;
+}
+
+export function isMonthlySourceReadyForConsolidation(
+  aggregationReady: boolean,
+  blockingIssueIds: string[],
+  missingDirectVariableIds: string[],
+  missingDerivedVariableIds: string[],
+): boolean {
+  return aggregationReady
+    && blockingIssueIds.length === 0
+    && missingDirectVariableIds.length === 0
+    && missingDerivedVariableIds.every((id) => MONTHLY_DEFERRED_MISSING_IDS.has(id));
+}
 
 export interface FinancialImportForRecalculation {
   id: string;
@@ -18,6 +42,10 @@ export interface RecalculatedFinancialSnapshot {
   engineVersion: string;
   durationMonths: number | null;
   variables: Record<string, number>;
+  openingVariables: Record<string, number>;
+  openingBalancesComplete: boolean;
+  derivedIds: string[];
+  assumedAbsentIds: string[];
   indicators: FinancialIndicatorSet;
   alerts: FinancialAlert[];
   diagnostics: FinancialDiagnostic[];
@@ -77,6 +105,10 @@ export async function recalculateFinancialImport(
       .map((key) => [key, metadata[key]]),
   ) as BalanceColumnMapping;
 
+  const balanceValidation = validateBalanceControls(lines, mapping, excludedRows);
+  const blockingBalanceIssues = balanceValidation.issues.filter((issue) =>
+    issue.severity === "bloquant" || issue.code === "L02" || issue.code === "N07",
+  );
   const aggregation = aggregateMappedBalanceLines(lines, {
     mapping,
     assignments,
@@ -86,15 +118,9 @@ export async function recalculateFinancialImport(
     periodMonths,
   });
 
-  const rawSnapshot = imported.summary?.financialSnapshot && typeof imported.summary.financialSnapshot === "object"
-    ? imported.summary.financialSnapshot as Record<string, unknown>
-    : {};
-  const completenessConfirmed = metadata.completenessConfirmed === true || (
-    metadata.completenessConfirmed === undefined &&
-    rawSnapshot.engineVersion === "1.3.1" &&
-    rawSnapshot.ready === true &&
-    structurallyAbsent.length > 0
-  );
+  // L'absence structurelle doit provenir d'une confirmation explicite actuelle.
+  // Un ancien snapshot "ready" ne prouve pas que les postes manquants étaient réellement absents.
+  const completenessConfirmed = hasExplicitCompletenessConfirmation(metadata);
   if (completenessConfirmed) {
     for (const item of SYSCOHADA_VARIABLES) {
       if (
@@ -126,8 +152,7 @@ export async function recalculateFinancialImport(
   const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
   const controls = evaluateFinancialControls(financialPeriod, indicators);
   const blockingControls = controls.filter((control) =>
-    control.severity === "critique" &&
-    (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
+    control.severity === "critique" && control.status === "ecart",
   );
   const missingDirectVariables = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
@@ -138,16 +163,24 @@ export async function recalculateFinancialImport(
   const completenessMessage = missingDirectVariables.length > 0
     ? "Postes SYSCOHADA non présents et non confirmés comme absents : " + missingDirectVariables.map((item) => item.label).join(", ") + "."
     : null;
-  const derivedMissingMessage = derived.missingIds.includes("V207")
-    ? "Le résultat cumulé de l’exercice (compte 12) n’est pas présent. FISFIN ne le remplace pas par le résultat du seul mois ; les ratios de capitaux propres et le FRNG restent masqués."
-    : derived.missingIds.length > 0
-      ? "Certains sous-totaux du bilan ne peuvent pas être reconstitués à partir des postes disponibles."
-      : null;
-  const ready = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && derived.missingIds.length === 0;
+  const unexpectedMissingDerivedIds = derived.missingIds.filter((id) => !MONTHLY_DEFERRED_MISSING_IDS.has(id));
+  const derivedMissingMessage = unexpectedMissingDerivedIds.length > 0
+    ? "Certains sous-totaux ne peuvent pas être reconstitués à partir des postes disponibles : " + unexpectedMissingDerivedIds.join(", ") + "."
+    : null;
+  const ready = isMonthlySourceReadyForConsolidation(
+    aggregation.readyToCalculate && blockingBalanceIssues.length === 0,
+    [...blockingControls.map((control) => control.id), ...blockingBalanceIssues.map((issue) => issue.code)],
+    missingDirectVariables.map((item) => item.id),
+    derived.missingIds,
+  );
   return {
     engineVersion: FINANCIAL_ENGINE_VERSION,
     durationMonths: aggregation.durationMonths,
     variables: derived.variables,
+    openingVariables,
+    openingBalancesComplete: aggregation.openingBalancesComplete,
+    derivedIds: derived.derivedIds,
+    assumedAbsentIds: derived.assumedAbsentIds,
     indicators,
     alerts,
     diagnostics,
@@ -155,6 +188,7 @@ export async function recalculateFinancialImport(
     ready,
     issues: [
       ...legacyMapping.corrections,
+      ...balanceValidation.issues.map((issue) => issue.message),
       ...aggregation.issues,
       ...(completenessMessage ? [completenessMessage] : []),
       ...(derivedMissingMessage ? [derivedMissingMessage] : []),

@@ -49,7 +49,7 @@ describe("FISFIN financial statement controls", () => {
 
   it("contrôle la valeur ajoutée avec les postes TI (781), 754 et 654 du SIG SYSCOHADA", () => {
     const period: FinancialPeriod = { variables: {
-      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V325: 6,
+      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V350: 0, V325: 6,
       V312: 1, V313: 1, V314: 1, V315: 1, V316: 1, V317: 1, V318: 1, V319: 1, V345: 2,
       V321: 40,
     } };
@@ -80,12 +80,29 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
   });
 
-  it("signale un sens anormal des soldes de trésorerie", () => {
+  it("bloque les soldes anormaux des quatre postes de trésorerie", () => {
     const controls = evaluateFinancialControls(
-      { variables: { V120: -5_000, V223: 0 } },
+      { variables: { V118: 0, V119: 0, V120: -5_000, V222: 0, V223: 0 } },
       indicators,
     );
     expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL037")?.severity).toBe("critique");
+  });
+
+  it("signale un solde débiteur anormal sur les crédits d'escompte", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V118: 0, V119: 0, V120: 0, V222: -5_000, V223: 0 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+  });
+
+  it("ne valide pas le contrôle de trésorerie si un poste n'est pas renseigné", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V118: 0, V120: 0, V222: 0, V223: 0 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("non_calculable");
   });
 
   it("signale les soldes clients créditeurs et fournisseurs débiteurs", () => {
@@ -111,7 +128,7 @@ describe("FISFIN financial statement controls", () => {
       variables: {
         V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V345: 0, V325: 10,
         V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
-        V321: 70, V322: 0, V323: 70, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0,
+        V321: 70, V322: 0, V323: 70, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0, V350: 0,
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
@@ -163,7 +180,8 @@ describe("FISFIN financial statement controls", () => {
 
   it("désactive la comparabilité des exercices de durée non standard", () => {
     expect(evaluatePeriodComparability({ variables: {}, durationMonths: 9 }, { variables: {}, durationMonths: 12 }).status).toBe("ecart");
-    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ok");
+    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12, periodType: "annuelle" }, { variables: {}, durationMonths: 12, periodType: "annuelle" }).status).toBe("ok");
+    expect(evaluatePeriodComparability({ variables: {}, durationMonths: 12 }, { variables: {}, durationMonths: 12 }).status).toBe("ecart");
   });
 
   it("applique la tolérance d'une unité uniquement aux contrôles qui la prévoient", () => {

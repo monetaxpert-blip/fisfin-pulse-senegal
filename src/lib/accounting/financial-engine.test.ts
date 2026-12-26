@@ -13,7 +13,7 @@ import {
 const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 0, V317: 0,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
-  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V214: 150,
+  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V211: 120, V212: 30, V213: 0, V214: 150, V222: 0, V223: 20,
   V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
@@ -135,6 +135,15 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND025.value).toBeCloseTo((120 / 230) * 360, 6);
   });
 
+  it("utilise le sous-total V214 défini par le référentiel financier FISFIN", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      variables: { V210: 1_000, V211: 100, V212: 0, V213: 900, V214: 1_000, V401: 100 },
+    });
+    expect(indicators.IND021.value).toBe(100);
+    expect(indicators.IND022.value).toBe(10);
+  });
+
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 1,
@@ -144,7 +153,7 @@ describe("FISFIN financial indicator engine", () => {
         V111: 10, V112: 0, V113: 0,
         V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0,
         V115: 20, V310: 100, V218: 40,
-        V214: 1_200, V401: 100,
+        V211: 1_200, V212: 0, V214: 1_200, V222: 0, V223: 0, V401: 100,
       },
     });
     expect(indicators.IND022.value).toBe(1);
@@ -156,7 +165,7 @@ describe("FISFIN financial indicator engine", () => {
   it("annualise les flux de CAF selon la durée réelle pour exprimer la capacité de remboursement en années", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 6,
-      variables: { V214: 1_200, V401: 100 },
+      variables: { V211: 1_200, V212: 0, V214: 1_200, V222: 0, V223: 0, V401: 100 },
     });
     expect(indicators.IND022.value).toBe(6);
   });
@@ -238,6 +247,14 @@ describe("FISFIN financial indicator engine", () => {
     const indicators = calculateFinancialIndicators({ ...current, durationMonths: 9 }, previous);
     expect(indicators.IND001.status).toBe("non_applicable");
     expect(indicators.IND001.value).toBeNull();
+  });
+
+  it("désactive la croissance lorsque les métadonnées de période ne sont pas renseignées", () => {
+    const { periodType: _currentType, ...currentWithoutType } = current;
+    const { periodType: _previousType, ...previousWithoutType } = previous;
+    const indicators = calculateFinancialIndicators(currentWithoutType, previousWithoutType);
+    expect(indicators.IND001.status).toBe("non_applicable");
+    expect(indicators.IND002.status).toBe("non_applicable");
   });
 
   it("n'invente jamais les flux de trésorerie quand le TFT est absent", () => {
