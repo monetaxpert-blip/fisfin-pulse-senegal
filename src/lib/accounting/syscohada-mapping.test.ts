@@ -63,10 +63,11 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
-  it("rattache le compte 2814 aux immobilisations corporelles de matériel, et non aux incorporelles", () => {
+  it("signale le conflit entre le compte 2814 et un libellé de matériel au lieu de choisir une mauvaise rubrique", () => {
     const suggestion = suggestSyscohadaVariable(line(3, "2814", "Amortissements du matériel et outillage"));
-    expect(suggestion.suggestedVariableId).toBe("V105");
-    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V105"]);
   });
 
   it("classe les immobilisations incorporelles et les amortissements selon leur famille SYSCOHADA", () => {
