@@ -66,7 +66,7 @@ const RAW_MAPPING = [
 ["V319","Autres charges",["Autres charges","Charges diverses de gestion courante"],"Compte de résultat","Débiteur","Moyen"],
 ["V320","Subventions d’exploitation",["Subventions d’exploitation","Subventions d’équilibre d’exploitation"],"Compte de résultat","Créditeur","Élevé"],
 ["V322","Charges de personnel",["Charges de personnel","Frais de personnel","Salaires et charges sociales","Rémunérations du personnel","Rémunérations et charges sociales","Charges sociales"],"Compte de résultat","Débiteur","Élevé"],
-["V324","Reprises de provisions, amortissements et dépréciations (exploitation)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
+["V324","Reprises d'amortissements, de provisions et de dépréciations d'exploitation (791, 798)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
 ["V328","Revenus financiers",["Revenus financiers","Produits financiers","Intérêts reçus"],"Compte de résultat","Créditeur","Élevé"],
@@ -87,6 +87,7 @@ const RAW_MAPPING = [
 ["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
 ["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V349","Reprises de subventions d'investissement (799)",["Reprises de subventions d'investissement","Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Élevé"],
+["V350","Reprises de charges provisionnées d'exploitation (759)",["Reprises de charges provisionnées d'exploitation","Reprises de dépréciations d'exploitation à court terme"],"Compte de résultat","Créditeur","Élevé"],
 ["V404","Décaissements liés aux acquisitions d'immobilisations",["Acquisitions d'immobilisations","Investissements"],"TFT","Débiteur","Moyen"],
 ["V405","Encaissements liés aux cessions d'immobilisations",["Cessions d'immobilisations","Produits de cession encaissés"],"TFT","Créditeur","Moyen"],
 ["V407","Augmentations de capital par apports nouveaux",["Augmentation de capital","Apports en capital"],"TFT","Créditeur","Faible variance mais rare"],
@@ -479,7 +480,13 @@ export function normalizeLegacySyscohadaAssignments(
     const accountNumber = line.account_number.trim();
     const currentVariable = normalized[line.source_row];
 
-    if (accountNumber.startsWith("777") && currentVariable === "V349") {
+    if (accountNumber.startsWith("759") && currentVariable === "V324") {
+      normalized[line.source_row] = "V350";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
+    } else if (accountNumber.startsWith("754") && currentVariable === "V343") {
+      normalized[line.source_row] = "V344";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V343 corrigée vers V344 (cessions courantes d'immobilisations).`);
+    } else if (accountNumber.startsWith("777") && currentVariable === "V349") {
       normalized[line.source_row] = "V328";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V349 corrigée vers V328 (revenus financiers).`);
     } else if (accountNumber.startsWith("799") && currentVariable !== "V349") {
