@@ -213,6 +213,9 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "397", id: "V113", confidence: "Élevé" },
   { prefix: "409", id: "V114", confidence: "Élevé" },
   { prefix: "490", id: "V114", confidence: "Élevé" },
+  { prefix: "4991", id: "V220", confidence: "Élevé" },
+  { prefix: "4997", id: "V220", confidence: "Élevé" },
+  { prefix: "4998", id: "V216", confidence: "Élevé" },
   { prefix: "492", id: "V116", confidence: "Élevé" },
   { prefix: "493", id: "V116", confidence: "Élevé" },
   { prefix: "494", id: "V116", confidence: "Élevé" },
@@ -248,7 +251,21 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "50", id: "V118", confidence: "Élevé" },
   { prefix: "51", id: "V119", confidence: "Élevé" },
   { prefix: "52", id: "V120", confidence: "Élevé" },
+  { prefix: "53", id: "V120", confidence: "Élevé" },
+  { prefix: "545", id: "V118", confidence: "Moyen" },
+  { prefix: "55", id: "V120", confidence: "Élevé" },
+  { prefix: "561", id: "V223", confidence: "Élevé" },
+  { prefix: "564", id: "V222", confidence: "Élevé" },
+  { prefix: "565", id: "V222", confidence: "Élevé" },
+  { prefix: "566", id: "V223", confidence: "Élevé" },
   { prefix: "57", id: "V120", confidence: "Élevé" },
+  { prefix: "58", id: "V120", confidence: "Moyen" },
+  { prefix: "590", id: "V118", confidence: "Élevé" },
+  { prefix: "591", id: "V119", confidence: "Élevé" },
+  { prefix: "592", id: "V120", confidence: "Élevé" },
+  { prefix: "593", id: "V120", confidence: "Élevé" },
+  { prefix: "594", id: "V120", confidence: "Moyen" },
+  { prefix: "599", id: "V220", confidence: "Moyen" },
   { prefix: "601", id: "V302", confidence: "Élevé" },
   { prefix: "602", id: "V312", confidence: "Élevé" },
   { prefix: "6031", id: "V303", confidence: "Élevé" },
@@ -279,6 +296,11 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "705", id: "V306", confidence: "Élevé" },
   { prefix: "706", id: "V306", confidence: "Élevé" },
   { prefix: "707", id: "V309", confidence: "Élevé" },
+  { prefix: "708", id: "V309", confidence: "Élevé" },
+  { prefix: "7091", id: "V301", confidence: "Élevé" },
+  { prefix: "7092", id: "V305", confidence: "Élevé" },
+  { prefix: "7095", id: "V306", confidence: "Élevé" },
+  { prefix: "7098", id: "V309", confidence: "Élevé" },
   { prefix: "71", id: "V320", confidence: "Élevé" },
   { prefix: "72", id: "V308", confidence: "Élevé" },
   { prefix: "73", id: "V307", confidence: "Élevé" },
@@ -291,7 +313,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "757", id: "V343", confidence: "Élevé" },
   { prefix: "758", id: "V343", confidence: "Élevé" },
   { prefix: "759", id: "V350", confidence: "Élevé" },
-  { prefix: "779", id: "V328", confidence: "Élevé" },
+  { prefix: "779", id: "V329", confidence: "Élevé" },
   { prefix: "799", id: "V349", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
   { prefix: "781", id: "V325", confidence: "Élevé" },
@@ -303,7 +325,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "82", id: "V335", confidence: "Élevé" },
   { prefix: "83", id: "V338", confidence: "Élevé" },
   { prefix: "848", id: "V348", confidence: "Élevé" },
-  { prefix: "849", id: "V336", confidence: "Élevé" },
+  { prefix: "849", id: "V346", confidence: "Élevé" },
   { prefix: "84", id: "V336", confidence: "Élevé" },
   { prefix: "85", id: "V347", confidence: "Élevé" },
   { prefix: "86", id: "V346", confidence: "Élevé" },
@@ -315,10 +337,36 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  const specialLabelConflict = (targetId: string): MappingSuggestion | null => {
+    const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase())
+      && (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+    const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel)
+      .replace(/^(?:amortissements?|depreciations?)\\s+/, "")
+      .replace(/^(?:des?|du|de la|de l)\\s+/, "");
+    const candidate = SYSCOHADA_VARIABLES.find((item) =>
+      item.statement !== "TFT" && [item.label, ...item.aliases].some((alias) => normalizeAccountingLabel(alias) === label),
+    );
+    if (!candidate || candidate.id === targetId) return null;
+    const target = VARIABLE_BY_ID.get(targetId)!;
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: [
+        { id: target.id, label: target.label, confidence: "Moyen" },
+        { id: candidate.id, label: candidate.label, confidence: "Moyen" },
+      ],
+      reason: "Le numéro du compte correcteur et son libellé désignent deux rubriques différentes ; aucune affectation automatique n'est proposée.",
+    };
+  };
   // Les comptes correcteurs d'actif sont agrégés dans le poste net correspondant :
   // 2844 diminue la valeur nette du matériel (V105) et 491 diminue les créances clients (V115).
   // Ces règles explicites évitent de présenter amortissements/dépréciations comme des actifs autonomes.
   if (accountNumber.startsWith("2844")) {
+    const conflict = specialLabelConflict("V105");
+    if (conflict) return conflict;
     const definition = VARIABLE_BY_ID.get("V105")!;
     return {
       sourceRow: line.source_row,
@@ -331,6 +379,8 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     };
   }
   if (accountNumber.startsWith("491")) {
+    const conflict = specialLabelConflict("V115");
+    if (conflict) return conflict;
     const definition = VARIABLE_BY_ID.get("V115")!;
     return {
       sourceRow: line.source_row,
@@ -486,12 +536,6 @@ export function normalizeLegacySyscohadaAssignments(
     if (accountNumber.startsWith("759") && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
-    } else if (accountNumber.startsWith("779") && currentVariable === "V329") {
-      normalized[line.source_row] = "V328";
-      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V329 corrigée vers V328 (reprises financières à inclure dans les revenus financiers et la CAF).`);
-    } else if (accountNumber.startsWith("849") && currentVariable === "V346") {
-      normalized[line.source_row] = "V336";
-      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V346 corrigée vers V336 (reprises de charges provisionnées HAO à inclure dans les produits HAO et la CAF).`);
     } else if (accountNumber.startsWith("754") && currentVariable === "V343") {
       normalized[line.source_row] = "V344";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V343 corrigée vers V344 (cessions courantes d'immobilisations).`);
@@ -620,6 +664,24 @@ export function aggregateMappedBalanceLines(
         issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${expectedVariableId}, pas à ${variableId}.`);
         continue;
       }
+    }
+    const strictAccountRules = [
+      { prefix: "708", id: "V309" }, { prefix: "7091", id: "V301" },
+      { prefix: "7092", id: "V305" }, { prefix: "7095", id: "V306" },
+      { prefix: "7098", id: "V309" }, { prefix: "779", id: "V329" },
+      { prefix: "849", id: "V346" }, { prefix: "4991", id: "V220" },
+      { prefix: "4997", id: "V220" }, { prefix: "4998", id: "V216" },
+      { prefix: "545", id: "V118" }, { prefix: "561", id: "V223" },
+      { prefix: "564", id: "V222" }, { prefix: "565", id: "V222" },
+      { prefix: "566", id: "V223" }, { prefix: "590", id: "V118" },
+      { prefix: "591", id: "V119" }, { prefix: "592", id: "V120" },
+      { prefix: "593", id: "V120" }, { prefix: "594", id: "V120" },
+      { prefix: "599", id: "V220" },
+    ].filter((rule) => line.account_number.startsWith(rule.prefix))
+      .sort((a, b) => b.prefix.length - a.prefix.length)[0];
+    if (strictAccountRules && variableId !== strictAccountRules.id) {
+      issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${strictAccountRules.id}, pas à ${variableId}.`);
+      continue;
     }
     variables[variableId] = (variables[variableId] ?? 0) + signed;
 
