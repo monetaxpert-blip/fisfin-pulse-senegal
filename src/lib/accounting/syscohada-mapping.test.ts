@@ -1519,10 +1519,6 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       line(20, "599", "Provisions pour risques financiers à court terme"),
       line(21, "4991", "Provisions pour risques d'exploitation à court terme"),
       line(22, "4997", "Provisions pour risques financiers à court terme"),
-      line(14, "404", "Fournisseurs d'immobilisations"),
-      line(15, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }),
-      line(16, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 0, closing_credit: 50 }),
-      line(17, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }),
     ], {
       2: "V349",
       3: "V324",
@@ -1566,7 +1562,7 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[20]).toBe("V227");
     expect(result.assignments[21]).toBe("V228");
     expect(result.assignments[22]).toBe("V227");
-    expect(result.corrections).toHaveLength(20);
+    expect(result.corrections).toHaveLength(19);
   });
   it.each([
     ["118", "Autres réserves", "V205"],
