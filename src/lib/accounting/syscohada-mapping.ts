@@ -552,7 +552,16 @@ export function normalizeLegacySyscohadaAssignments(
     const accountNumber = line.account_number.trim();
     const currentVariable = normalized[line.source_row];
 
-    if (accountNumber.startsWith("759") && currentVariable === "V324") {
+    if ((accountNumber.startsWith("1011") || accountNumber.startsWith("1012")) && currentVariable === "V202") {
+      normalized[line.source_row] = "V201";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V202 corrigée vers V201 (les comptes 1011 et 1012 restent dans le capital social ; seul le compte 109 est soustractif).`);
+    } else if ((accountNumber.startsWith("106") || accountNumber.startsWith("107")) && currentVariable === "V205") {
+      normalized[line.source_row] = "V204";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V205 corrigée vers V204 (écarts de réévaluation ou d'équivalence).`);
+    } else if (accountNumber.startsWith("839") && currentVariable === "V338") {
+      normalized[line.source_row] = "V347";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V338 corrigée vers V347 (charges provisionnées HAO à réintégrer dans la CAF).`);
+    } else if (accountNumber.startsWith("759") && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
     } else if (accountNumber.startsWith("779") && currentVariable === "V328") {
