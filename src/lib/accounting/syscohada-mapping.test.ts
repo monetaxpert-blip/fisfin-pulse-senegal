@@ -237,7 +237,7 @@ describe("SYSCOHADA account mapping", () => {
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
-    for (const account of ["2819", "2822", "2823", "2836", "2849", "2936", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
+    for (const account of ["25", "2819", "2822", "2823", "2836", "2849", "2936", "295", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
       const suggestion = suggestSyscohadaVariable(line(4, account, "Compte absent du plan SYSCOHADA révisé"));
       expect(suggestion.suggestedVariableId).toBeNull();
     }
@@ -412,6 +412,15 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V111", "V112", "V113"]);
   });
 
+  it.each([
+    ["4788", "Différences compensées par couverture de change", "V122"],
+    ["4798", "Différences compensées par couverture de change", "V225"],
+  ])("classe les écarts de conversion couverts selon leur famille : %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(23, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+  });
+
   it("ne confond pas les dépréciations 591 de titres et valeurs à encaisser", () => {
     const suggestion = suggestSyscohadaVariable(line(8, "591", "Dépréciations des titres et valeurs à encaisser"));
     expect(suggestion.status).toBe("ambigue");
@@ -468,14 +477,20 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V103", "V104"]);
   });
 
-  it("bloque une affectation manuelle des instruments de trésorerie non pris en charge", () => {
+  it.each([
+    ["541", "Options de taux d'intérêt", "V120"],
+    ["25", "Avances et acomptes versés sur immobilisations", "V108"],
+    ["295", "Dépréciations des avances sur immobilisations", "V108"],
+    ["594", "Dépréciations des comptes d'instruments de trésorerie", "V120"],
+    ["2936", "Dépréciations des autres installations", "V104"],
+  ])("bloque une affectation manuelle d'un compte non pris en charge : %s", (account, label, variableId) => {
     const result = aggregateMappedBalanceLines([
-      line(15, "541", "Options de taux d'intérêt", {
+      line(15, account, label, {
         closing_debit: 100, closing_credit: 0,
       }),
     ], {
       mapping: closingMapping,
-      assignments: { 15: "V120" },
+      assignments: { 15: variableId },
       periodType: "periodique",
       periodMonths: 1,
     });
