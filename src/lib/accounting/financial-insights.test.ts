@@ -13,6 +13,7 @@ function indicatorSet(values: Partial<Record<keyof FinancialIndicatorSet, number
 }
 
 const currentPeriod: FinancialPeriod = {
+  periodType: "annuelle",
   durationMonths: 12,
   tftProvided: true,
   variables: {
@@ -26,6 +27,7 @@ const currentPeriod: FinancialPeriod = {
 };
 
 const previousPeriod: FinancialPeriod = {
+  periodType: "annuelle",
   durationMonths: 12,
   tftProvided: true,
   variables: {
