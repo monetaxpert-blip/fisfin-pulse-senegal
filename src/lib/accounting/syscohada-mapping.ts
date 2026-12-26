@@ -290,10 +290,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "57", id: "V120", confidence: "Élevé" },
   { prefix: "58", id: "V120", confidence: "Moyen" },
   { prefix: "590", id: "V118", confidence: "Élevé" },
-  { prefix: "591", id: "V119", confidence: "Élevé" },
   { prefix: "592", id: "V120", confidence: "Élevé" },
   { prefix: "593", id: "V120", confidence: "Élevé" },
-  { prefix: "594", id: "V120", confidence: "Moyen" },
   { prefix: "599", id: "V220", confidence: "Moyen" },
   { prefix: "601", id: "V302", confidence: "Élevé" },
   { prefix: "602", id: "V312", confidence: "Élevé" },
@@ -460,6 +458,31 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: null,
       candidates,
       reason: "Le compte de stocks en consignation, issu d'immobilisations hors service ou de dépréciation des stocks en transit ne permet pas d'identifier seul la catégorie de stock. Ventilez selon la nature réelle du stock avant affectation.",
+    };
+  }
+  if (accountNumber.startsWith("591")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: ["V118", "V119"].map((id) => {
+        const variable = VARIABLE_BY_ID.get(id)!;
+        return { id, label: variable.label, confidence: "Moyen" };
+      }),
+      reason: "Le compte 591 couvre les dépréciations de titres et de valeurs à encaisser. La catégorie de l'actif déprécié doit être identifiée avant de choisir entre V118 et V119.",
+    };
+  }
+  if (accountNumber.startsWith("594")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Le compte 594 concerne les dépréciations des instruments de trésorerie de la classe 54. Le dictionnaire FISFIN ne possède pas de poste direct correspondant ; aucune affectation automatique n'est sûre.",
     };
   }
   if (accountNumber.startsWith("54")) {
@@ -884,6 +907,10 @@ export function aggregateMappedBalanceLines(
     }
     const debit = debitRaw ?? 0;
     const credit = creditRaw ?? 0;
+    if (/^(?:50|51|53|55|57)/.test(line.account_number.trim()) && credit > debit) {
+      issues.push(`Ligne ${line.source_row} : le compte de trésorerie ${line.account_number} présente un solde créditeur anormal. Il ne doit pas être compensé avec les autres disponibilités ; vérifiez le compte source ou reclassez l'opération selon le SYSCOHADA.`);
+      continue;
+    }
     // Les variations de stocks sont des charges : leur solde débiteur augmente la charge et leur solde créditeur la diminue.
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
@@ -918,8 +945,8 @@ export function aggregateMappedBalanceLines(
       { prefix: "561", id: "V223" },
       { prefix: "564", id: "V222" }, { prefix: "565", id: "V222" },
       { prefix: "566", id: "V223" }, { prefix: "590", id: "V118" },
-      { prefix: "591", id: "V119" }, { prefix: "592", id: "V120" },
-      { prefix: "593", id: "V120" }, { prefix: "594", id: "V120" },
+      { prefix: "592", id: "V120" },
+      { prefix: "593", id: "V120" },
       { prefix: "599", id: "V220" },
     ].filter((rule) => line.account_number.startsWith(rule.prefix))
       .sort((a, b) => b.prefix.length - a.prefix.length)[0];
