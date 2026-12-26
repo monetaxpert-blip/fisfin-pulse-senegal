@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.9.2";
+export const FINANCIAL_ENGINE_VERSION = "1.9.3";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -109,11 +109,11 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V318: "Impôts et taxes", V319: "Autres charges", V320: "Subventions d’exploitation",
   V321: "Valeur ajoutée", V322: "Charges de personnel", V323: "Excédent brut d'exploitation", V324: "Reprises d'amortissements, provisions et dépréciations d'exploitation (791, 798)",
   V325: "Transferts de charges d'exploitation", V326: "Dotations d'exploitation", V327: "Résultat d'exploitation",
-  V328: "Revenus financiers", V329: "Reprises financières", V330: "Transferts de charges financières", V331: "Frais financiers",
+  V328: "Revenus financiers et reprises de charges provisionnées financières (779)", V329: "Reprises de provisions et dépréciations financières (797)", V330: "Transferts de charges financières", V331: "Frais financiers",
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
-  V335: "Produits des cessions d'immobilisations", V336: "Autres produits hors activités ordinaires", V337: "Valeurs comptables des cessions d'immobilisations",
+  V335: "Produits des cessions d'immobilisations", V336: "Produits HAO (84, dont reprises 849)", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises HAO", V347: "Dotations HAO", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (759)", V401: "Capacité d'autofinancement",
+  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises de provisions et dépréciations HAO (86)", V347: "Dotations HAO", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (759)", V401: "Capacité d'autofinancement",
   V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
