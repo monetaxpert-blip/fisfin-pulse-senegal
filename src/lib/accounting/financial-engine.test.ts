@@ -15,7 +15,7 @@ const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 0, V317: 0,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
   V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V214: 150,
-  V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V227: 0, V224: 20, V226: 1000,
+  V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V227: 0, V228: 0, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
 
@@ -83,7 +83,7 @@ describe("FISFIN financial indicator engine", () => {
       variables: {
         V110: 100, V216: 10, V227: 20,
         V111: 0, V112: 0, V113: 0, V114: 0, V115: 0, V116: 0,
-        V217: 0, V218: 0, V219: 0, V220: 0,
+        V217: 0, V218: 0, V219: 0, V220: 0, V228: 0,
       },
     });
     expect(indicators.IND014.value).toBe(0);
@@ -164,7 +164,7 @@ describe("FISFIN financial indicator engine", () => {
       variables: {
         V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
         V117: 10, V121: 20, V120: -5, V221: 30, V224: 0,
-        V216: 0, V217: 0, V218: 10, V219: 0, V220: 0, V227: 0,
+        V216: 0, V217: 0, V218: 10, V219: 0, V220: 0, V227: 0, V228: 0,
         V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V310: 100,
       },
     });
@@ -280,7 +280,7 @@ describe("FISFIN financial indicator engine", () => {
         V111: 10, V112: null, V113: 0, V114: 0, V115: 0, V116: 0,
         V217: 0, V218: 0, V219: 0, V220: 0, V110: 0, V216: 0,
       },
-      structurallyAbsentVariables: ["V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"],
+      structurallyAbsentVariables: ["V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220", "V228"],
     };
     const indicators = calculateFinancialIndicators(period);
     expect(indicators.IND014.value).toBe(10);
