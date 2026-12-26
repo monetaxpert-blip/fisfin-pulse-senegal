@@ -74,7 +74,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
     expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
     expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V350");
-    expect(suggestSyscohadaVariable(line(6, "779", "Reprises de provisions financières")).suggestedVariableId).toBe("V329");
+    expect(suggestSyscohadaVariable(line(6, "779", "Reprises de provisions financières")).suggestedVariableId).toBe("V328");
   });
 
   it("ne donne pas une confiance élevée à un compte 64 dont le libellé indique des charges de personnel", () => {
@@ -305,7 +305,7 @@ describe("SYSCOHADA account mapping", () => {
       V304: 100, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V350: 30, V325: 0,
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V345: 0,
       V322: 10, V324: 5, V329: 0, V346: 0, V349: 0, V326: 2, V333: 0, V339: 0, V340: 0, V341: 0,
-      V342: 113, V332: 0, V347: 0, V329: 0, V346: 0, V337: 0, V335: 0, V330: 0, V348: 0,
+      V342: 113, V332: 0, V347: 0, V337: 0, V335: 0, V330: 0, V348: 0,
     });
     expect(derived.variables["V321"]).toBe(130);
     expect(derived.variables["V323"]).toBe(120);
@@ -400,7 +400,7 @@ describe("SYSCOHADA account mapping", () => {
     ["779", "Reprises de charges provisionnées financières", "V328"],
     ["791", "Reprises de provisions d'exploitation", "V324"],
     ["7591", "Reprises de charges provisionnées d'exploitation", "V350"],
-    ["7791", "Reprises de charges provisionnées financières", "V329"],
+    ["7791", "Reprises de charges provisionnées financières", "V328"],
     ["848", "Transferts de charges HAO", "V348"],
     ["849", "Reprises de charges provisionnées HAO", "V336"],
     ["851", "Dotations HAO", "V347"],
@@ -409,7 +409,7 @@ describe("SYSCOHADA account mapping", () => {
     ["754", "Produits des cessions courantes d'immobilisations", "V344"],
     ["777", "Gains sur cessions de titres de placement", "V328"],
     ["799", "Reprises de subventions d’investissement", "V349"],
-    ["849", "Reprises de charges provisionnées HAO", "V346"],
+    ["849", "Reprises de charges provisionnées HAO", "V336"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
     ["822", "Produits des cessions d'immobilisations", "V335"],
