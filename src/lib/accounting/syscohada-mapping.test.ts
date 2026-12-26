@@ -269,7 +269,7 @@ describe("SYSCOHADA account mapping", () => {
       periodMonths: 1,
     });
     expect(result.readyToCalculate).toBe(false);
-    expect(result.issues.some((item) => item.includes("numéro du compte et son libellé"))).toBe(true);
+    expect(result.issues.some((item) => item.includes("conflit entre le compte 421 et son libellé"))).toBe(true);
   });
 
   it.each([
