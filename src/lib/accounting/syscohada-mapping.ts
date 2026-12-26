@@ -463,7 +463,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 }
 
 /**
- * Corrige les affectations historiques des comptes 777/799 créées par les anciennes règles FISFIN.
+ * Corrige les affectations historiques 754, 759, 777, 779, 799 et 849 créées par les anciennes règles FISFIN.
  * Les lignes explicitement exclues restent inchangées.
  */
 export function normalizeLegacySyscohadaAssignments(
