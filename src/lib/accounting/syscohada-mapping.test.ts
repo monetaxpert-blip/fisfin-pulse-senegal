@@ -676,6 +676,28 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.readyToCalculate).toBe(false);
   });
 
+  it("bloque un solde débiteur sur les fournisseurs d'immobilisations", () => {
+    const credit = aggregateMappedBalanceLines([
+      line(2, "404", "Fournisseurs d'immobilisations", { closing_debit: 0, closing_credit: 100 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V216" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    const debit = aggregateMappedBalanceLines([
+      line(3, "404", "Fournisseurs d'immobilisations", { closing_debit: 100, closing_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 3: "V216" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(credit.variables.V216).toBe(100);
+    expect(debit.readyToCalculate).toBe(false);
+    expect(debit.issues.some((issue) => issue.includes("compte 404 fournisseur d'immobilisations présente un solde débiteur"))).toBe(true);
+  });
+
   it("bloque une affectation manuelle contraire au code ou au libellé SYSCOHADA", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "601", "Achats de marchandises", { period_debit: 100, period_credit: 0 }),
