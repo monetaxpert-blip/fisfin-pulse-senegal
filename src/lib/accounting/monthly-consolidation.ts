@@ -198,7 +198,7 @@ export function consolidateMonthlyFinancialSources(
   } else if (firstSource.openingBalancesComplete !== true || Object.keys(openingVariables).length === 0) {
     warnings.push("Soldes d'ouverture du premier mois incomplets : les ratios utilisant des moyennes d'actifs ou de passifs seront provisoires et marqués à vérifier.");
   }
-  const durationMonths = Math.max(0, Math.min(12, expectedCount));
+  const durationMonths = Number.isInteger(expectedCount) ? Math.max(0, Math.min(12, expectedCount)) : 0;
   const complete = issues.length === 0 && expectedSources.length === expectedCount && derived.missingIds.length === 0;
   return {
     variables: derived.variables,
