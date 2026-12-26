@@ -80,9 +80,9 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / nombre de mois)", unit: "années" },
-  IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / achats consommés (V302 + V312 + V313 + V314 + V315) × (30 × nombre de mois)", unit: "jours" },
+  IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / coût des stocks consommés (V302 + V303 + V312 + V313 + V314 + V315) × (30 × nombre de mois)", unit: "jours" },
   IND024: { name: "Délai de recouvrement des créances clients", formula: "Créances clients de clôture / chiffre d’affaires HT × (30 × nombre de mois)", unit: "jours" },
-  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs de clôture / achats consommés (V302 + V312 + V313 + V314 + V315) × (30 × nombre de mois)", unit: "jours" },
+  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs de clôture / achats et services facturés (V302 + V312 + V314 + V316 + V317) × (30 × nombre de mois)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
   IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
   IND028: { name: "Taux de conversion du résultat net en trésorerie", formula: "V403 / V342", unit: "x" },
@@ -387,11 +387,10 @@ export function calculateFinancialIndicators(
   const periodDays = current.durationMonths && current.durationMonths > 0
     ? current.durationMonths * 30
     : null;
-  // Référentiel FISFIN V1 : achats consommés = V302 + V312 à V315.
-  // La variation de stock des marchandises V303 et les services/transport V316-V317
-  // ne font pas partie de cette base de rotation.
-  const consumedPurchases = sumRequired(current, ["V302", "V312", "V313", "V314", "V315"]);
-  const supplierPurchases = sumRequired(current, ["V302", "V312", "V313", "V314", "V315"]);
+  // Rotation des stocks : coût des stocks consommés, variations comprises.
+  const consumedPurchases = sumRequired(current, ["V302", "V303", "V312", "V313", "V314", "V315"]);
+  // Délai fournisseurs : achats et services facturés, hors variations de stocks.
+  const supplierPurchases = sumRequired(current, ["V302", "V312", "V314", "V316", "V317"]);
   const stockVariableIds = ["V111", "V112", "V113"];
   const stocks = sumRequired(current, stockVariableIds);
   // Convention V1 : le délai de stockage utilise le stock de clôture.
