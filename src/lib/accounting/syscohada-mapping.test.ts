@@ -1033,6 +1033,12 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[11]).toBe("V204");
     expect(result.assignments[12]).toBe("V204");
     expect(result.assignments[13]).toBe("V347");
-    expect(result.corrections).toHaveLength(11);
+    expect(result.assignments[14]).toBe("V351");
+    expect(result.assignments[15]).toBe("V352");
+    expect(result.assignments[16]).toBe("V353");
+    expect(result.assignments[17]).toBe("V354");
+    expect(result.assignments[18]).toBe("V355");
+    expect(result.assignments[19]).toBe("V356");
+    expect(result.corrections).toHaveLength(17);
   });
 });
