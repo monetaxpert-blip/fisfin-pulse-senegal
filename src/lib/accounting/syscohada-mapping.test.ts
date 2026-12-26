@@ -780,6 +780,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables["V401"]).toBe(20);
   });
 
+  it.each([
+    ["293", ["V103", "V104"]],
+    ["294", ["V105", "V106"]],
+  ])("exige le détail des comptes collectifs de dépréciation %s", (account, expectedCandidates) => {
+    const suggestion = suggestSyscohadaVariable(line(5, account, "Dépréciations d'immobilisations"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(expectedCandidates);
+  });
+
   it("preserves a supplied net-income balance on a monthly period", () => {
     const withResult = deriveFinancialVariables({ V207: 25, V342: 10 }, [], "periodique");
     expect(withResult.variables["V207"]).toBe(25);
@@ -838,8 +848,6 @@ describe("SYSCOHADA account mapping", () => {
     ["2844", "Amortissements matériel et mobilier", "V105"],
     ["2845", "Amortissements matériel de transport", "V106"],
     ["291", "Dépréciations des immobilisations incorporelles", "V101"],
-    ["293", "Dépréciations des bâtiments", "V103"],
-    ["294", "Dépréciations du matériel", "V105"],
     ["391", "Dépréciations des stocks de marchandises", "V111"],
     ["392", "Dépréciations des stocks de matières premières", "V112"],
     ["394", "Dépréciations des produits en cours", "V113"],
