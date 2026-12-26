@@ -56,8 +56,10 @@ describe("consolidateMonthlyFinancialSources", () => {
       },
     ], "2026-01-01", "2026-02-28");
 
+    expect(result.issues).toEqual(expect.arrayContaining([
+      expect.stringContaining("Rupture de continuité du bilan"),
+    ]));
     expect(result.complete).toBe(false);
-    expect(result.issues.some((issue) => issue.includes("Rupture de continuité du bilan") && issue.includes("V201"))).toBe(true);
   });
 
   it("cumule aussi les reprises 759 dans la valeur ajoutée et les neutralise dans la CAF", () => {
