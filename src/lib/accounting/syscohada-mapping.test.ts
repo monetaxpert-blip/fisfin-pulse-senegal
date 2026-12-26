@@ -72,6 +72,13 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
   });
 
+  it("bloque le conflit entre le compte 106 et le libellé Réserves", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "106", "Réserves"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V204", "V205"]);
+  });
+
   it("reconnaît le report à nouveau créditeur 110 sans le confondre avec les réserves", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "110", "Report à nouveau créditeur"));
     expect(suggestion.suggestedVariableId).toBe("V206");
@@ -160,6 +167,7 @@ describe("SYSCOHADA account mapping", () => {
     ["411", "Clients", 0, 100, "V217"],
     ["521", "Banque", 0, 100, "V223"],
     ["421", "Personnel", 100, 0, "V116"],
+    ["421", "Personnel, rémunérations dues", 0, 100, "V220"],
     ["431", "Organismes sociaux", 100, 0, "V116"],
   ])("reclasse un solde de tiers du côté opposé à sa nature normale (%s)", (account, label, debit, credit, expected) => {
     const suggestion = suggestSyscohadaVariable(line(8, account, label, {
