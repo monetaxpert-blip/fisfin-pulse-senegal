@@ -36,6 +36,37 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V207).toBe(300);
   });
 
+  it("cumule aussi les reprises 759 dans la valeur ajoutée et les neutralise dans la CAF", () => {
+    const absentExceptSalesAndReprises = SYSCOHADA_VARIABLES
+      .filter((item) => !["V201", "V301", "V350"].includes(item.id))
+      .map((item) => item.id);
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V201: 120, V301: 100, V350: 10 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSalesAndReprises,
+      },
+      {
+        periodStart: "2026-02-01",
+        periodEnd: "2026-02-28",
+        variables: { V201: 140, V301: 200, V350: 20 },
+        openingVariables: { V201: 120 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSalesAndReprises,
+      },
+    ], "2026-01-01", "2026-02-28");
+
+    expect(result.complete).toBe(true);
+    expect(result.variables.V301).toBe(300);
+    expect(result.variables.V350).toBe(30);
+    expect(result.variables.V321).toBe(330);
+    expect(result.variables.V342).toBe(330);
+    expect(result.variables.V401).toBe(300);
+  });
+
   it("gère un exercice décalé et conserve un résultat déficitaire cumulé", () => {
     const absentExceptSalesAndPurchases = SYSCOHADA_VARIABLES
       .filter((item) => item.id !== "V301" && item.id !== "V302")
