@@ -140,14 +140,14 @@ describe("FISFIN financial statement controls", () => {
     const period: FinancialPeriod = { variables: {
       V328: 10, V329: 3, V330: 2, V352: 4, V331: 5, V332: 5, V355: 2, V333: 7,
       V335: 10, V336: 5, V346: 1, V348: 1, V353: 4, V337: 2, V338: 2, V347: 3, V356: 1, V339: 13,
-      V342: 100, V326: 20, V332: 5, V347: 3, V324: 10, V346: 1, V350: 4, V345: 6, V344: 1, V335: 10, V349: 2, V325: 2, V330: 2, V348: 1, V401: 108,
+      V342: 100, V326: 20, V332: 5, V347: 3, V324: 10, V346: 1, V350: 4, V345: 6, V344: 1, V335: 10, V349: 2, V325: 2, V330: 2, V348: 1, V401: 105,
     } };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL040")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL041")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL042")?.status).toBe("ok");
     const wronglyDeductedTransfers = evaluateFinancialControls(
-      { ...period, variables: { ...period.variables, V401: 103 } },
+      { ...period, variables: { ...period.variables, V401: 100 } },
       indicators,
     );
     expect(wronglyDeductedTransfers.find((item) => item.id === "CTRL042")?.status).toBe("ecart");
