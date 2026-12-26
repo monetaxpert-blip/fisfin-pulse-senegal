@@ -324,7 +324,10 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(21, "566", "Crédits de trésorerie, intérêts courus")).suggestedVariableId).toBe("V223");
     expect(suggestSyscohadaVariable(line(22, "585", "Virements de fonds")).suggestedVariableId).toBe("V120");
     expect(suggestSyscohadaVariable(line(23, "590", "Dépréciations des titres de placement")).suggestedVariableId).toBe("V118");
-    expect(suggestSyscohadaVariable(line(24, "591", "Dépréciations des titres et valeurs à encaisser")).suggestedVariableId).toBe("V119");
+    const impairment = suggestSyscohadaVariable(line(24, "591", "Dépréciations des titres et valeurs à encaisser"));
+    expect(impairment.status).toBe("ambigue");
+    expect(impairment.suggestedVariableId).toBeNull();
+    expect(impairment.candidates.map((candidate) => candidate.id)).toEqual(["V118", "V119"]);
     expect(suggestSyscohadaVariable(line(25, "592", "Dépréciations des comptes banques")).suggestedVariableId).toBe("V120");
     expect(suggestSyscohadaVariable(line(26, "599", "Provisions pour risques financiers à court terme")).suggestedVariableId).toBe("V220");
     expect(suggestSyscohadaVariable(line(14, "498", "Dépréciations des créances HAO")).suggestedVariableId).toBe("V110");
