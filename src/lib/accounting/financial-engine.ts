@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.10.0";
+export const FINANCIAL_ENGINE_VERSION = "1.11.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -92,7 +92,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
 
 const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V101: "Immobilisations incorporelles", V102: "Terrains", V103: "Bâtiments", V104: "Aménagements et installations",
-  V105: "Matériel et mobilier", V106: "Matériel de transport", V107: "Immobilisations corporelles", V108: "Immobilisations financières",
+  V105: "Matériel et mobilier", V106: "Matériel de transport", V107: "Immobilisations corporelles", V108: "Immobilisations financières", V124: "Avances et acomptes versés sur immobilisations",
   V109: "Actif immobilisé net", V110: "Actif circulant HAO", V111: "Stocks de marchandises", V112: "Stocks de matières premières",
   V113: "Stocks de produits et en-cours", V114: "Avances fournisseurs", V115: "Créances clients", V116: "Autres créances",
   V117: "Actif circulant", V120: "Banques et caisse", V121: "Trésorerie-actif", V123: "Total actif",
@@ -119,7 +119,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
 
 const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V107: ["V102", "V103", "V104", "V105", "V106"],
-  V109: ["V101", "V107", "V108"],
+  V109: ["V101", "V107", "V108", "V124"],
   V117: ["V110", "V111", "V112", "V113", "V114", "V115", "V116"],
   V121: ["V118", "V119", "V120"],
   V123: ["V109", "V117", "V121", "V122"],
