@@ -63,10 +63,10 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
-    expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
-    expect(indicators.IND025.value).toBeCloseTo((15 / 120) * 360, 6);
-    expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
-    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 120) * 360, 6);
+    expect(indicators.IND024.value).toBeCloseTo(5.94, 8);
+    expect(indicators.IND025.value).toBeCloseTo((47.5 / 120) * 360, 6);
+    expect(indicators.IND026.value).toBeCloseTo(95.94, 6);
+    expect(indicators.IND027.value).toBeCloseTo(95.94 - (47.5 / 120) * 360, 6);
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
@@ -128,7 +128,7 @@ describe("FISFIN financial indicator engine", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: {
-        V218: 120, V302: 100, V303: 50, V312: 40, V313: 10,
+        V218: 120, V114: 0, V302: 100, V303: 50, V312: 40, V313: 10,
         V314: 20, V315: 5, V316: 30, V317: 40,
       },
     });
@@ -139,11 +139,11 @@ describe("FISFIN financial indicator engine", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 1,
       openingBalancesComplete: true,
-      openingVariables: { V111: 10, V112: 0, V113: 0, V115: 20, V218: 40 },
+      openingVariables: { V111: 10, V112: 0, V113: 0, V115: 20, V217: 0, V218: 40, V114: 0 },
       variables: {
         V111: 10, V112: 0, V113: 0,
         V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0,
-        V115: 20, V310: 100, V218: 40,
+        V115: 20, V217: 0, V310: 100, V218: 40, V114: 0,
         V214: 1_200, V401: 100,
       },
     });
@@ -450,7 +450,7 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
           V214: 100, V401: 20,
           V111: 10, V112: 0, V113: 0,
           V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0,
-          V115: 10, V310: 100, V218: 10, V316: 0, V317: 0,
+          V115: 10, V217: 0, V310: 100, V218: 10, V114: 0, V316: 0, V317: 0,
         },
       });
       expect(indicators.IND022.value).toBeNull();
@@ -459,5 +459,23 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
       expect(indicators.IND024.value).toBeNull();
       expect(indicators.IND025.value).toBeNull();
     }
+  });
+
+  it("déduit les avances clients et fournisseurs et utilise les encours moyens lorsque l'ouverture est disponible", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V115: 80, V217: 20, V218: 100, V114: 10 },
+      variables: {
+        V115: 120, V217: 20, V218: 140, V114: 20, V310: 360,
+        V302: 100, V312: 0, V314: 0, V316: 0, V317: 0,
+      },
+    });
+    expect(indicators.IND024.value).toBeCloseTo(((60 + 100) / 2 / 360) * 360, 6);
+    expect(indicators.IND025.value).toBeCloseTo(((90 + 120) / 2 / 100) * 360, 6);
+    expect(indicators.IND024.explanation).toContain("encours client net moyen");
+    expect(indicators.IND025.explanation).toContain("encours fournisseur net moyen");
+    expect(indicators.IND024.status).toBe("a_verifier");
+    expect(indicators.IND025.status).toBe("a_verifier");
   });
 });
