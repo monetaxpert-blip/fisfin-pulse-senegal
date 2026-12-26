@@ -233,6 +233,19 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe(confidence);
   });
 
+  it("ne donne pas une confiance élevée à un solde débiteur atypique de TVA facturée", () => {
+    const unusual = suggestSyscohadaVariable(line(9, "4431", "TVA facturée sur ventes", {
+      closing_debit: 100, closing_credit: 0,
+    }));
+    expect(unusual.suggestedVariableId).toBe("V116");
+    expect(unusual.candidates[0]?.confidence).toBe("Moyen");
+    const normalCredit = suggestSyscohadaVariable(line(10, "4449", "État, crédit de TVA à reporter", {
+      closing_debit: 100, closing_credit: 0,
+    }));
+    expect(normalCredit.suggestedVariableId).toBe("V116");
+    expect(normalCredit.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("classe les comptes de capitaux et dettes financières selon leur rubrique SYSCOHADA", () => {
     expect(suggestSyscohadaVariable(line(9, "1011", "Capital souscrit non appelé")).suggestedVariableId).toBe("V201");
     expect(suggestSyscohadaVariable(line(10, "1012", "Capital souscrit appelé non versé")).suggestedVariableId).toBe("V201");
