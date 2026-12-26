@@ -441,4 +441,23 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
     expect(indicators.IND023.value).toBeNull();
     expect(indicators.IND023.status).toBe("non_calculable");
   });
+
+  it("refuse les durées non entières ou supérieures à douze mois pour les ratios annualisés", () => {
+    for (const durationMonths of [0, 1.5, 13]) {
+      const indicators = calculateFinancialIndicators({
+        durationMonths,
+        variables: {
+          V214: 100, V401: 20,
+          V111: 10, V112: 0, V113: 0,
+          V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+          V115: 10, V310: 100, V218: 10, V316: 0, V317: 0,
+        },
+      });
+      expect(indicators.IND022.value).toBeNull();
+      expect(indicators.IND022.status).toBe("non_calculable");
+      expect(indicators.IND023.value).toBeNull();
+      expect(indicators.IND024.value).toBeNull();
+      expect(indicators.IND025.value).toBeNull();
+    }
+  });
 });
