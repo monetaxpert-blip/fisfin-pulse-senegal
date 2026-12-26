@@ -770,7 +770,7 @@ export function deriveFinancialVariables(
   derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
   // SYSCOHADA : les comptes 75, dont les reprises 759 (V350), entrent dans la valeur ajoutée.
-  // Les reprises 759, 779 et 849 sont des encaissements probables : elles restent incluses dans la CAF.
+  // Les reprises 759, 779 et 849 sont des produits calculés non encaissables : elles sont neutralisées dans la CAF.
   // Les reprises classiques 791/798 (V324), 797 (V329), 86 (V346) et 799 (V349) sont neutralisées dans la CAF.
   derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
@@ -792,7 +792,7 @@ export function deriveFinancialVariables(
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
   // CAF additive retenue par le référentiel maître FISFIN V1.
-  derive("V401", ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"], [1, 1, 1, 1, -1, -1, -1, 1, 1, -1, -1, -1, -1, -1, -1]);
+  derive("V401", ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"], [1, 1, 1, 1, -1, -1, -1, -1, 1, 1, -1, -1, -1, -1, -1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }
