@@ -399,7 +399,7 @@ describe("SYSCOHADA account mapping", () => {
     ["787", "Transferts de charges financières", "V330"],
     ["779", "Reprises de charges provisionnées financières", "V329"],
     ["791", "Reprises de provisions d'exploitation", "V324"],
-    ["7591", "Reprises de charges provisionnées d'exploitation", "V324"],
+    ["7591", "Reprises de charges provisionnées d'exploitation", "V350"],
     ["7791", "Reprises de charges provisionnées financières", "V329"],
     ["848", "Transferts de charges HAO", "V348"],
     ["849", "Reprises de charges provisionnées HAO", "V346"],
@@ -697,7 +697,7 @@ describe("SYSCOHADA derived variables", () => {
     const result = deriveFinancialVariables({
       V201: 10, V202: 0, V203: 0, V204: 0, V205: 0, V206: -30, V207: -20, V208: 0, V209: 0,
       V211: 0, V212: 0, V213: 0,
-      V301: 0, V302: 0, V303: 0, V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0,
+      V301: 0, V302: 0, V303: 0, V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0, V350: 0,
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
       V324: 0, V325: 0, V326: 0, V328: 0, V329: 0, V330: 0, V331: 0, V332: 0,
       V335: 0, V336: 0, V337: 0, V338: 0, V340: 0, V341: 0,
