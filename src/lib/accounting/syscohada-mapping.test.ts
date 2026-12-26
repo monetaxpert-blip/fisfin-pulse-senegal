@@ -343,6 +343,34 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V111", "V112", "V113"]);
   });
 
+  it("ne confond pas les dépréciations 591 de titres et valeurs à encaisser", () => {
+    const suggestion = suggestSyscohadaVariable(line(8, "591", "Dépréciations des titres et valeurs à encaisser"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V118", "V119"]);
+  });
+
+  it("ne mappe pas les dépréciations 594 des instruments de trésorerie aux disponibilités", () => {
+    const suggestion = suggestSyscohadaVariable(line(9, "594", "Dépréciations des comptes d'instruments de trésorerie"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
+  it("bloque un solde créditeur anormal de caisse au lieu de le compenser avec la banque", () => {
+    const result = aggregateMappedBalanceLines([
+      line(10, "521", "Banque", { closing_debit: 100, closing_credit: 0 }),
+      line(11, "571", "Caisse", { closing_debit: 0, closing_credit: 20 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 10: "V120", 11: "V120" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("solde créditeur anormal"))).toBe(true);
+    expect(result.variables["V120"]).toBe(100);
+  });
+
   it("ne propose pas les instruments de trésorerie de la classe 54 comme disponibilités", () => {
     const suggestion = suggestSyscohadaVariable(line(7, "54", "Instruments de trésorerie"));
     expect(suggestion.status).toBe("aucune");
