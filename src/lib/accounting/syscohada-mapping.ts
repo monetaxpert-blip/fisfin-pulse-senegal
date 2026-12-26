@@ -668,6 +668,20 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       reason: "Le numéro du compte correcteur et son libellé désignent deux rubriques différentes ; aucune affectation automatique n'est proposée.",
     };
   };
+  if (accountNumber.startsWith("2951") || accountNumber.startsWith("2952")) {
+    const conflict = specialLabelConflict("V124");
+    if (conflict) return conflict;
+    const definition = VARIABLE_BY_ID.get("V124")!;
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "proposition",
+      suggestedVariableId: definition.id,
+      candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
+      reason: "Compte correcteur d'actif : les dépréciations des avances sur immobilisations diminuent les avances versées et sont agrégées dans V124 pour présenter leur valeur nette.",
+    };
+  }
   // Les comptes correcteurs d'actif sont agrégés dans le poste net correspondant :
   // 2844 diminue la valeur nette du matériel (V105) et 491 diminue les créances clients (V115).
   // Ces règles explicites évitent de présenter amortissements/dépréciations comme des actifs autonomes.
@@ -839,7 +853,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         accountLabel: line.account_label,
         status: "proposition",
         suggestedVariableId: candidate.id,
-        candidates: [{ ...candidate, confidence: labelConflictsWithAccountFamily ? "Moyen" : candidate.confidence }],
+        candidates: [{ ...candidate, confidence: labelConflictsWithAccountFamily ? "Moyen" : codeRule.confidence }],
       };
     }
     return {
