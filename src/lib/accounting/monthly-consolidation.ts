@@ -141,6 +141,7 @@ export function consolidateMonthlyFinancialSources(
   const closing = selected?.variables ?? {};
   const combined: Record<string, number> = {};
   for (const id of balanceIds) {
+    if (derivedIds.has(id)) continue;
     const value = closing[id];
     if (typeof value === "number" && Number.isFinite(value)) combined[id] = value;
   }
@@ -158,6 +159,7 @@ export function consolidateMonthlyFinancialSources(
   const firstSource = expectedSources[0];
   if (firstSource) {
     for (const id of balanceIds) {
+      if (derivedIds.has(id)) continue;
       const value = firstSource.openingVariables[id];
       if (typeof value === "number" && Number.isFinite(value)) openingVariables[id] = value;
     }
