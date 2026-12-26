@@ -107,7 +107,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V311: "Production de l'exercice", V312: "Achats de matières premières", V313: "Variation des stocks de matières premières",
   V314: "Autres achats", V315: "Variation des autres approvisionnements", V316: "Transports", V317: "Services extérieurs",
   V318: "Impôts et taxes", V319: "Autres charges", V320: "Subventions d’exploitation",
-  V321: "Valeur ajoutée", V322: "Charges de personnel", V323: "Excédent brut d'exploitation", V324: "Reprises d'exploitation",
+  V321: "Valeur ajoutée", V322: "Charges de personnel", V323: "Excédent brut d'exploitation", V324: "Reprises d'amortissements, provisions et dépréciations d'exploitation (791, 798)",
   V325: "Transferts de charges d'exploitation", V326: "Dotations d'exploitation", V327: "Résultat d'exploitation",
   V328: "Revenus financiers", V329: "Reprises financières", V330: "Transferts de charges financières", V331: "Frais financiers",
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
