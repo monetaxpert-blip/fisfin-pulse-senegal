@@ -93,7 +93,7 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it.each([
-    "10", "18", "20", "196", "23", "293", "24", "28", "29", "30", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "52", "56", "58", "59", "60", "65", "80", "83", "84", "428", "438", "444", "449", "499",
+    "10", "18", "20", "196", "23", "239", "249", "293", "24", "28", "29", "30", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "52", "56", "58", "59", "60", "65", "80", "83", "84", "428", "438", "444", "449", "499",
     "67", "68", "69", "70", "75", "77", "78", "79",
   ])("bloque les comptes agrégés SYSCOHADA %s qui mélangent plusieurs rubriques", (account) => {
     const suggestion = suggestSyscohadaVariable(line(2, account, "Compte collectif"));
@@ -231,7 +231,10 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(7, "296", "Dépréciations des titres de participation")).suggestedVariableId).toBe("V108");
     expect(suggestSyscohadaVariable(line(8, "295", "Dépréciations des avances sur immobilisations")).suggestedVariableId).toBe("V124");
     expect(suggestSyscohadaVariable(line(9, "25", "Avances et acomptes versés sur immobilisations")).suggestedVariableId).toBe("V124");
-    expect(suggestSyscohadaVariable(line(10, "249", "Matériel et actifs biologiques en cours")).suggestedVariableId).toBeNull();
+    const parent = suggestSyscohadaVariable(line(10, "249", "Matériel et actifs biologiques en cours"));
+    expect(parent.status).toBe("ambigue");
+    expect(parent.suggestedVariableId).toBeNull();
+    expect(parent.candidates.map((candidate) => candidate.id)).toEqual(["V105", "V106"]);
   });
 
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
@@ -432,6 +435,24 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(9, "594", "Dépréciations des comptes d'instruments de trésorerie"));
     expect(suggestion.status).toBe("aucune");
     expect(suggestion.suggestedVariableId).toBeNull();
+  });
+
+  it.each([
+    ["2391", "Bâtiments en cours", "V103"],
+    ["2392", "Installations techniques en cours", "V104"],
+    ["2393", "Aménagements et agencements en cours", "V104"],
+    ["2491", "Matériel et outillage industriel et commercial en cours", "V105"],
+    ["2492", "Matériel et outillage agricole en cours", "V105"],
+    ["2493", "Matériel d'emballage récupérable et identifiable en cours", "V105"],
+    ["2494", "Matériel et mobilier de bureau en cours", "V105"],
+    ["2495", "Matériel de transport en cours", "V106"],
+    ["2496", "Actifs biologiques en cours", "V105"],
+    ["2497", "Agencements et aménagements du matériel et des actifs biologiques en cours", "V105"],
+    ["2498", "Autres matériels en cours", "V105"],
+  ])("affecte les immobilisations en cours à la bonne rubrique : %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(16, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
   it.each([
