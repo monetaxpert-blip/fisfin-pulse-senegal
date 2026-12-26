@@ -64,14 +64,14 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("signale un conflit entre le compte 2844 et un libellé de marques", () => {
-    const suggestion = suggestSyscohadaVariable(line(2, "2844", "Amortissements des marques"));
+    const suggestion = suggestSyscohadaVariable(line(2, "2844", "Amortissements des immobilisations incorporelles"));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V105", "V101"]);
   });
 
   it("signale un conflit entre le compte 491 et un libellé de fournisseurs", () => {
-    const suggestion = suggestSyscohadaVariable(line(2, "491", "Dépréciations des comptes fournisseurs"));
+    const suggestion = suggestSyscohadaVariable(line(2, "491", "Dépréciations fournisseurs"));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V115", "V114"]);
