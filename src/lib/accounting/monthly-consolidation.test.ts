@@ -68,6 +68,25 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V201).toBe(400);
   });
 
+  it("refuse une balance mensuelle qui échoue à ses contrôles de recalcul", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+        ready: false,
+        sourceIssues: ["Une ligne de compte n'est pas affectée."],
+      },
+    ], "2026-01-01", "2026-01-31");
+
+    expect(result.complete).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("n'a pas passé les contrôles"))).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("Une ligne de compte n'est pas affectée"))).toBe(true);
+  });
+
   it("signale un mois manquant au lieu de le traiter comme zéro", () => {
     const result = consolidateMonthlyFinancialSources([
       {
