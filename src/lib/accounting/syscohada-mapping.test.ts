@@ -265,6 +265,24 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.variables["V401"]).toBe(1095);
   });
 
+  it("préserve les provisions à court terme dans la CAF et neutralise uniquement les dépréciations", () => {
+    const result = deriveFinancialVariables({
+      V301: 0, V302: 0, V303: 0, V305: 0, V306: 0, V307: 0, V308: 0, V309: 0,
+      V320: 0, V343: 0, V344: 0, V345: 0, V349: 0, V350: 0, V351: 100,
+      V325: 0, V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V322: 0,
+      V324: 0, V326: 0, V354: 40,
+      V328: 0, V329: 0, V330: 0, V352: 50, V331: 0, V332: 0, V355: 30,
+      V335: 0, V336: 0, V346: 0, V348: 0, V353: 25, V337: 0, V338: 0, V347: 0, V356: 20,
+      V340: 0, V341: 0,
+    });
+    expect(result.variables["V321"]).toBe(100);
+    expect(result.variables["V327"]).toBe(60);
+    expect(result.variables["V333"]).toBe(20);
+    expect(result.variables["V339"]).toBe(5);
+    expect(result.variables["V342"]).toBe(85);
+    expect(result.variables["V401"]).toBe(85);
+  });
+
   it("conserve les soldes d'ouverture pour la traçabilité et les contrôles", () => {
     const aggregation = aggregateMappedBalanceLines([
       line(2, "311", "Stocks de marchandises", {
