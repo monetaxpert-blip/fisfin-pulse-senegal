@@ -362,7 +362,7 @@ const SHORT_TERM_MIXED_ACCOUNT_FAMILIES: Record<string, { allowed: string[]; can
 };
 
 function shortTermMixedAccountFamily(accountNumber: string): string | null {
-  const digits = accountNumber.replace(/\\D/g, "").replace(/0+$/, "");
+  const digits = accountNumber.replace(/\D/g, "").replace(/0+$/, "");
   for (const [family, definition] of Object.entries(SHORT_TERM_MIXED_ACCOUNT_FAMILIES)) {
     if (digits === family || (digits.startsWith(family) && !definition.allowed.some((allowed) => digits.startsWith(allowed)))) {
       return family;
