@@ -1506,4 +1506,17 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[19]).toBe("V356");
     expect(result.corrections).toHaveLength(17);
   });
+  it.each([
+    ["118", "Autres réserves", "V205"],
+    ["631", "Frais bancaires", "V317"],
+    ["661", "Rémunérations directes", "V322"],
+    ["671", "Intérêts des emprunts", "V331"],
+    ["706", "Services vendus", "V306"],
+  ])("reconnaît précisément le libellé du compte %s sans validation automatique", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(2, account, label));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
 });
