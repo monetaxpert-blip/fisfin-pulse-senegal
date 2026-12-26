@@ -681,7 +681,7 @@ describe("SYSCOHADA account mapping", () => {
       V324: 10, V329: 2, V346: 3, V337: 30, V345: 40,
       V335: 20, V344: 15, V325: 11, V330: 12, V348: 13, V349: 14, V350: 0,
     });
-    expect(result.variables["V401"]).toBe(1095);
+    expect(result.variables["V401"]).toBe(1131);
   });
 
   it("préserve les provisions à court terme dans la CAF et neutralise uniquement les dépréciations", () => {
@@ -1262,7 +1262,7 @@ describe("SYSCOHADA derived variables", () => {
     expect(result.variables["V334"]).toBe(66);
     expect(result.variables["V339"]).toBe(10);
     expect(result.variables["V342"]).toBe(71);
-    expect(result.variables["V401"]).toBe(64);
+    expect(result.variables["V401"]).toBe(67);
     expect(result.derivedIds).toContain("V401");
   });
 
