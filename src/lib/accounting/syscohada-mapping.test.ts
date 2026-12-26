@@ -79,6 +79,25 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V204", "V205"]);
   });
 
+  it.each([
+    ["161", "Emprunts auprès des établissements de crédit"],
+    ["244", "Matériel et outillage"],
+    ["2844", "Amortissements des autres matériels"],
+    ["421", "Personnel, rémunérations dues"],
+  ])("bloque un intitulé SYSCOHADA incompatible avec le compte %s", (account, label) => {
+    const suggestion = suggestSyscohadaVariable(line(2, account, label));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("Incohérence entre le numéro de compte et son intitulé");
+  });
+
+  it("affecte 421 aux avances et acomptes du personnel quand son intitulé est conforme", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "421", "Personnel, avances et acomptes"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V116");
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("reconnaît le report à nouveau créditeur 110 sans le confondre avec les réserves", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "110", "Report à nouveau créditeur"));
     expect(suggestion.suggestedVariableId).toBe("V206");
