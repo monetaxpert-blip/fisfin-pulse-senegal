@@ -145,6 +145,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "181", id: "V211", confidence: "Élevé" },
   { prefix: "182", id: "V211", confidence: "Élevé" },
   { prefix: "183", id: "V211", confidence: "Élevé" },
+  { prefix: "184", id: "V211", confidence: "Élevé" },
+  { prefix: "185", id: "V220", confidence: "Moyen" },
   { prefix: "188", id: "V211", confidence: "Élevé" },
   { prefix: "105", id: "V203", confidence: "Élevé" },
   { prefix: "106", id: "V204", confidence: "Élevé" },
@@ -447,8 +449,8 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     : accountNumber.startsWith("52") ? (closingNet < 0 ? "V223" : "V120")
     : accountNumber.startsWith("42") ? (closingNet > 0 ? "V116" : "V220")
     : accountNumber.startsWith("43") || accountNumber.startsWith("44") ? (closingNet > 0 ? "V116" : "V219")
-    : accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") || accountNumber.startsWith("188") ? (closingNet > 0 ? "V116" : "V211")
-    : accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("186") || accountNumber.startsWith("187") || accountNumber.startsWith("45") || accountNumber.startsWith("46") ? (closingNet > 0 ? "V116" : "V220")
+    : accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") || accountNumber.startsWith("184") || accountNumber.startsWith("188") ? (closingNet > 0 ? "V116" : "V211")
+    : accountNumber.startsWith("185") || accountNumber.startsWith("186") || accountNumber.startsWith("187") || accountNumber.startsWith("45") || accountNumber.startsWith("46") ? (closingNet > 0 ? "V116" : "V220")
     : null;
   if (oppositeSideVariable && closingNet !== 0) {
     const definition = VARIABLE_BY_ID.get(oppositeSideVariable);
@@ -463,15 +465,15 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
           id: definition.id,
           label: definition.label,
           confidence: (
-            accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("186")
-            || accountNumber.startsWith("187") || accountNumber.startsWith("45") || accountNumber.startsWith("46")
-            || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") || accountNumber.startsWith("188")) && closingNet! > 0)
+            accountNumber.startsWith("185") || accountNumber.startsWith("186") || accountNumber.startsWith("187")
+            || accountNumber.startsWith("45") || accountNumber.startsWith("46")
+            || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") || accountNumber.startsWith("184") || accountNumber.startsWith("188")) && closingNet! > 0)
           ) ? "Moyen" : "Élevé",
         }],
         reason: (
-          accountNumber.startsWith("184") || accountNumber.startsWith("185") || accountNumber.startsWith("186")
-          || accountNumber.startsWith("187") || accountNumber.startsWith("45") || accountNumber.startsWith("46")
-          || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") || accountNumber.startsWith("188")) && closingNet! > 0)
+          accountNumber.startsWith("185") || accountNumber.startsWith("186") || accountNumber.startsWith("187")
+          || accountNumber.startsWith("45") || accountNumber.startsWith("46")
+          || ((accountNumber.startsWith("181") || accountNumber.startsWith("182") || accountNumber.startsWith("183") || accountNumber.startsWith("184") || accountNumber.startsWith("188")) && closingNet! > 0)
         )
           ? "Le sens du solde oriente vers cette rubrique, mais la nature ou l'échéance du compte doit être confirmée."
           : "Affectation proposée selon le sens du solde de clôture.",
