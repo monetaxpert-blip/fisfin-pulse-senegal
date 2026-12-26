@@ -1,4 +1,5 @@
 import { deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 
 export interface MonthlyFinancialSource {
   periodStart: string;
@@ -86,11 +87,7 @@ export function consolidateMonthlyFinancialSources(
   const balanceIds = SYSCOHADA_VARIABLES
     .filter((item) => item.statement === "Bilan actif" || item.statement === "Bilan passif")
     .map((item) => item.id);
-  const derivedIds = new Set([
-    "V107", "V109", "V117", "V121", "V123", "V304", "V310", "V311", "V321",
-    "V323", "V327", "V333", "V334", "V339", "V342", "V207", "V210", "V214",
-    "V215", "V221", "V224", "V226", "V401",
-  ]);
+  const derivedIds = DERIVED_FINANCIAL_VARIABLE_IDS;
   const directBalanceIds = balanceIds.filter((id) => !derivedIds.has(id));
   const knownBalanceValue = (
     values: Record<string, number>,
