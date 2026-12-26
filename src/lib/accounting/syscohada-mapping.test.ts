@@ -1041,10 +1041,12 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V349");
   });
 
-  it("ne classe pas automatiquement les dépréciations d'avances sur immobilisations dans le matériel de transport", () => {
+  it("signale le conflit entre le compte 295 et un libellé de dépréciation du matériel de transport", () => {
     const suggestion = suggestSyscohadaVariable(line(6, "295", "Dépréciations du matériel de transport"));
-    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V124");
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V106");
   });
 
   it("refuse le numéro 110 non conforme malgré un libellé de report à nouveau", () => {
