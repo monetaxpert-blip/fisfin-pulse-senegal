@@ -25,7 +25,7 @@ const current: FinancialPeriod = {
     V118: 0, V119: 0, V120: 50, V122: 366,
     V201: 100, V202: 0, V203: 0, V204: 0, V205: 0, V206: 150, V207: 0, V208: 0, V209: 0,
     // Valeurs volontairement différentes : IND024/IND025 doivent utiliser les soldes de clôture.
-    V115: 10,
+    V115: 10, V217: 2,
     V218: 100,
   },
   openingBalancesComplete: true,
@@ -161,20 +161,20 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(6);
   });
 
-  it("utilise exclusivement les soldes de clôture pour les délais de rotation selon V1", () => {
+  it("utilise les encours moyens nets lorsque les soldes d’ouverture sont disponibles", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
-      openingVariables: { V111: 100, V112: 0, V113: 0, V115: 100, V218: 200 },
+      openingVariables: { V111: 100, V112: 0, V113: 0, V115: 100, V217: 0, V218: 200, V114: 0 },
       variables: {
         V111: 300, V112: 0, V113: 0,
         V302: 600, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0,
-        V115: 300, V310: 400, V218: 400,
+        V115: 300, V217: 0, V310: 400, V218: 400, V114: 0,
       },
     });
     expect(indicators.IND023.value).toBe(180);
-    expect(indicators.IND024.value).toBe(270);
-    expect(indicators.IND025.value).toBe(240);
+    expect(indicators.IND024.value).toBe(180);
+    expect(indicators.IND025.value).toBe(180);
 
     expect(indicators.IND023.status).toBe("calcule");
     expect(indicators.IND024.status).toBe("a_verifier");
@@ -423,7 +423,7 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
   it("does not calculate client or supplier delays on balances that belong on the opposite side", () => {
     const indicators = calculateFinancialIndicators({
       variables: {
-        V115: -5, V218: -10, V310: 100, V302: 50, V303: 0, V312: 10, V313: 0, V314: 0, V315: 0,
+        V115: -5, V217: 0, V218: -10, V114: 0, V310: 100, V302: 50, V303: 0, V312: 10, V313: 0, V314: 0, V315: 0,
       },
       durationMonths: 12,
       periodType: "annuelle",
