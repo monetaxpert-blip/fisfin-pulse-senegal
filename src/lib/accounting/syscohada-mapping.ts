@@ -298,8 +298,10 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "477", id: "V220", confidence: "Élevé" },
   { prefix: "4781", id: "V122", confidence: "Élevé" },
   { prefix: "4782", id: "V122", confidence: "Élevé" },
+  { prefix: "4788", id: "V122", confidence: "Moyen" },
   { prefix: "4791", id: "V225", confidence: "Élevé" },
   { prefix: "4792", id: "V225", confidence: "Élevé" },
+  { prefix: "4798", id: "V225", confidence: "Moyen" },
   { prefix: "491", id: "V115", confidence: "Élevé" },
   { prefix: "50", id: "V118", confidence: "Élevé" },
   { prefix: "51", id: "V119", confidence: "Élevé" },
@@ -514,6 +516,17 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         return { id, label: variable.label, confidence: "Moyen" };
       }),
       reason: "Les comptes 184 à 188 sont des comptes de liaison entre établissements ou sociétés en participation. Leur traitement dépend des comptes réciproques et de la consolidation ; le seul sens du solde ne suffit pas à les classer.",
+    };
+  }
+  if (accountNumber.startsWith("25") || accountNumber.startsWith("295")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Les avances et acomptes versés sur immobilisations (25) et leurs dépréciations (295) ne disposent pas d'une variable directe dans le dictionnaire financier actuel. Ne les assimilez pas automatiquement aux immobilisations financières ; une extension du dictionnaire est nécessaire.",
     };
   }
   if (accountNumber.startsWith("1962")) {
@@ -1031,7 +1044,7 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594") || line.account_number.trim().startsWith("2936")) {
+    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594") || line.account_number.trim().startsWith("2936") || line.account_number.trim().startsWith("25") || line.account_number.trim().startsWith("295")) {
       issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} ne dispose pas d'une variable financière directe prise en charge par le référentiel FISFIN. Il doit être exclu avec justification ou faire l'objet d'une évolution du dictionnaire avant calcul.`);
       continue;
     }
