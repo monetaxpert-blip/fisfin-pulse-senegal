@@ -433,9 +433,11 @@ export function calculateFinancialIndicators(
   const openingClients = current.openingBalancesComplete ? current.openingVariables?.V115 : null;
   const openingCustomerAdvances = current.openingBalancesComplete ? current.openingVariables?.V217 : null;
   const hasOpeningClientNet = isNumber(openingClients) && isNumber(openingCustomerAdvances);
-  const averageNetClients = closingNetClients !== null
-    ? hasOpeningClientNet ? (openingClients - openingCustomerAdvances + closingNetClients) / 2 : closingNetClients
-    : null;
+  const averageNetClients = closingNetClients === null
+    ? null
+    : isNumber(openingClients) && isNumber(openingCustomerAdvances)
+      ? (openingClients - openingCustomerAdvances + closingNetClients) / 2
+      : closingNetClients;
   const closingSuppliers = get(current, "V218");
   const closingSupplierAdvances = get(current, "V114");
   const closingNetSuppliers = closingSuppliers !== null && closingSupplierAdvances !== null
@@ -444,9 +446,11 @@ export function calculateFinancialIndicators(
   const openingSuppliers = current.openingBalancesComplete ? current.openingVariables?.V218 : null;
   const openingSupplierAdvances = current.openingBalancesComplete ? current.openingVariables?.V114 : null;
   const hasOpeningSupplierNet = isNumber(openingSuppliers) && isNumber(openingSupplierAdvances);
-  const averageNetSuppliers = closingNetSuppliers !== null
-    ? hasOpeningSupplierNet ? (openingSuppliers - openingSupplierAdvances + closingNetSuppliers) / 2 : closingNetSuppliers
-    : null;
+  const averageNetSuppliers = closingNetSuppliers === null
+    ? null
+    : isNumber(openingSuppliers) && isNumber(openingSupplierAdvances)
+      ? (openingSuppliers - openingSupplierAdvances + closingNetSuppliers) / 2
+      : closingNetSuppliers;
   const clientDependencies = ["V115", "V217", "V310"];
   const supplierDependencies = ["V218", "V114", "V302", "V312", "V314", "V316", "V317"];
   out.IND024 = periodDays === null
