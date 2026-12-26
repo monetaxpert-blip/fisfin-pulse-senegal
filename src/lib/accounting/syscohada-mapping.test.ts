@@ -871,7 +871,7 @@ describe("Monthly-period safeguards", () => {
       line(2, "101", "Capital social", { closing_credit: 15_000_000 }),
       line(3, "106", "Écarts de réévaluation", { closing_credit: 2_000_000 }),
       line(4, "164", "Emprunts", { closing_credit: 8_000_000 }),
-      line(5, "211", "Terrains", { closing_debit: 5_000_000 }),
+      line(5, "221", "Terrains", { closing_debit: 5_000_000 }),
       line(6, "244", "Matériel et outillage", { closing_debit: 10_000_000 }),
       line(7, "311", "Marchandises", { closing_debit: 8_000_000 }),
       line(8, "401", "Fournisseurs", { closing_credit: 3_658_000 }),
