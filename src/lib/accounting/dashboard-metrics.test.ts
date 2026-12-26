@@ -58,6 +58,7 @@ function makePeriod(revenue: number, netIncome: number, frngTarget: { v215: numb
       V220: 0,
       V221: 150_000,
       V227: 0,
+      V228: 0,
       V224: cash.v224,
       V226: 2_000_000,
     },
