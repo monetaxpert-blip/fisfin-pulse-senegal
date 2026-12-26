@@ -91,6 +91,38 @@ export function consolidateMonthlyFinancialSources(
     "V323", "V327", "V333", "V334", "V339", "V342", "V207", "V210", "V214",
     "V215", "V221", "V224", "V226", "V401",
   ]);
+  const directBalanceIds = balanceIds.filter((id) => !derivedIds.has(id));
+  const knownBalanceValue = (
+    values: Record<string, number>,
+    id: string,
+    assumedAbsentIds: string[] = [],
+  ): number | null => {
+    const value = values[id];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    return assumedAbsentIds.includes(id) ? 0 : null;
+  };
+
+  // Vérifie la continuité entre la clôture du mois précédent et l'ouverture du mois courant.
+  // Le contrôle est effectué uniquement lorsque les colonnes d'ouverture sont complètes.
+  for (let index = 1; index < expectedSources.length; index += 1) {
+    const previous = expectedSources[index - 1]!;
+    const current = expectedSources[index]!;
+    if (current.openingBalancesComplete !== true || previous.ready === false || current.ready === false) continue;
+
+    for (const id of directBalanceIds) {
+      const previousClosing = knownBalanceValue(previous.variables, id, previous.assumedAbsentIds);
+      const currentOpening = knownBalanceValue(current.openingVariables, id, current.assumedAbsentIds);
+      if (previousClosing === null || currentOpening === null) continue;
+      if (Math.abs(previousClosing - currentOpening) > 1) {
+        issues.push(
+          "Rupture de continuité du bilan : " + id + " — clôture " + previous.periodEnd.slice(0, 7) +
+          " (" + previousClosing + ") différente de l'ouverture " + current.periodEnd.slice(0, 7) +
+          " (" + currentOpening + "). Vérifiez les soldes d'ouverture et de clôture.",
+        );
+      }
+    }
+  }
+
   const cumulative: Record<string, number> = {};
   for (const id of incomeIds) {
     if (derivedIds.has(id)) continue;
