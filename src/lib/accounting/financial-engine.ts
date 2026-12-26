@@ -113,7 +113,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
   V335: "Produits des cessions d'immobilisations", V336: "Autres produits HAO (84)", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises de provisions et dépréciations HAO (86, 849)", V347: "Dotations HAO", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (759)", V401: "Capacité d'autofinancement",
+  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises de provisions et dépréciations HAO (86, 849)", V347: "Dotations et charges provisionnées HAO (85, 839)", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (759)", V401: "Capacité d'autofinancement",
   V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
