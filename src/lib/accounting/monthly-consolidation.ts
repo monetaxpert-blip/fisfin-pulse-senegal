@@ -1,4 +1,4 @@
-import { deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { deriveFinancialVariables, OPTIONAL_SYSCOHADA_VARIABLE_IDS, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 
 export interface MonthlyFinancialSource {
@@ -159,7 +159,7 @@ export function consolidateMonthlyFinancialSources(
       if (typeof value === "number" && Number.isFinite(value)) {
         total += value;
         found = true;
-      } else if (!(source.assumedAbsentIds ?? []).includes(id)) {
+      } else if (!(source.assumedAbsentIds ?? []).includes(id) && !OPTIONAL_SYSCOHADA_VARIABLE_IDS.has(id)) {
         issues.push(id + " est absent de la balance du " + source.periodEnd.slice(0, 7) + " sans confirmation d'absence structurelle.");
       }
     }
