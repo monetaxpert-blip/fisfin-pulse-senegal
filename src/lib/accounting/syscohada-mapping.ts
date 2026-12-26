@@ -248,6 +248,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "419", id: "V217", confidence: "Élevé" },
   { prefix: "41", id: "V115", confidence: "Élevé" },
   { prefix: "425", id: "V116", confidence: "Élevé" },
+  { prefix: "421", id: "V116", confidence: "Élevé" },
   { prefix: "42", id: "V220", confidence: "Élevé" },
   { prefix: "43", id: "V219", confidence: "Élevé" },
   { prefix: "443", id: "V219", confidence: "Élevé" },
@@ -356,6 +357,24 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
     { prefix: "89", id: "V341", confidence: "Élevé" },
 ];
 
+// Détecte les intitulés qui correspondent clairement à un autre compte SYSCOHADA,
+// même lorsque les deux comptes aboutissent au même poste financier agrégé.
+const SYSCOHADA_ACCOUNT_LABEL_CONFLICTS: Array<{
+  accountPrefix: string;
+  conflictingLabels: string[];
+  codeVariableId: string;
+  labelVariableId: string;
+  description: string;
+}> = [
+  { accountPrefix: "106", conflictingLabels: ["Réserves", "Réserve légale", "Réserves statutaires", "Réserves libres"], codeVariableId: "V204", labelVariableId: "V205", description: "106 désigne les écarts de réévaluation ; les réserves relèvent de la classe 11." },
+  { accountPrefix: "211", conflictingLabels: ["Terrains"], codeVariableId: "V101", labelVariableId: "V102", description: "211 désigne les frais de recherche et développement ; les terrains relèvent de la classe 22." },
+  { accountPrefix: "161", conflictingLabels: ["Emprunts auprès des établissements de crédit", "Emprunts bancaires"], codeVariableId: "V211", labelVariableId: "V211", description: "161 désigne les emprunts obligataires ; les emprunts auprès des établissements de crédit relèvent du compte 162." },
+  { accountPrefix: "244", conflictingLabels: ["Matériel et outillage", "Matériel et outillage industriel et commercial"], codeVariableId: "V105", labelVariableId: "V105", description: "244 désigne le matériel et mobilier ; le matériel et outillage industriel et commercial relève du compte 241." },
+  { accountPrefix: "2814", conflictingLabels: ["Amortissements du matériel et outillage", "Amortissements du matériel et outillage industriel et commercial"], codeVariableId: "V101", labelVariableId: "V105", description: "2814 désigne les amortissements des marques ; le matériel et outillage relève du compte 2841." },
+  { accountPrefix: "2844", conflictingLabels: ["Amortissements des autres matériels"], codeVariableId: "V105", labelVariableId: "V105", description: "2844 désigne les amortissements du matériel et mobilier ; les autres matériels relèvent du compte 2848." },
+  { accountPrefix: "421", conflictingLabels: ["Personnel, rémunérations dues", "Rémunérations dues au personnel"], codeVariableId: "V116", labelVariableId: "V220", description: "421 désigne les avances et acomptes au personnel ; les rémunérations dues relèvent du compte 422." },
+];
+
 const SHORT_TERM_MIXED_ACCOUNT_FAMILIES: Record<string, { allowed: string[]; candidates: string[] }> = {
   "659": { allowed: ["6591", "6593", "6594"], candidates: ["V326", "V354"] },
   "679": { allowed: ["6791", "6795"], candidates: ["V332", "V355"] },
@@ -402,6 +421,31 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: null,
       candidates: [],
       reason: "Le compte 13 porte le résultat net déjà recalculé par FISFIN à partir des classes 6, 7 et 8 ; il ne doit pas alimenter directement V207.",
+    };
+  }
+  const hasAccountPrefixForConflict = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase())
+    && (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+  const normalizedSourceLabel = normalizeAccountingLabel(
+    hasAccountPrefixForConflict ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel,
+  );
+  const accountLabelConflict = SYSCOHADA_ACCOUNT_LABEL_CONFLICTS.find((rule) =>
+    accountNumber.startsWith(rule.accountPrefix)
+      && rule.conflictingLabels.some((candidate) => normalizeAccountingLabel(candidate) === normalizedSourceLabel),
+  );
+  if (accountLabelConflict) {
+    const codeVariable = VARIABLE_BY_ID.get(accountLabelConflict.codeVariableId)!;
+    const labelVariable = VARIABLE_BY_ID.get(accountLabelConflict.labelVariableId)!;
+    const candidates = [codeVariable, labelVariable]
+      .filter((variable, index, all) => all.findIndex((candidate) => candidate.id === variable.id) === index)
+      .map((variable) => ({ id: variable.id, label: variable.label, confidence: "Moyen" }));
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates,
+      reason: `Incohérence entre le numéro de compte et son intitulé : ${accountLabelConflict.description} Corrigez la balance source avant de confirmer l'affectation.`,
     };
   }
   const specialLabelConflict = (targetId: string): MappingSuggestion | null => {
