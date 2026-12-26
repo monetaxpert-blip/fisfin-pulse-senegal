@@ -91,6 +91,15 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND016.value).toBe(70);
   });
 
+  it("traite une provision financière explicitement absente comme zéro avec réserve", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V110: 100, V216: 10 },
+      structurallyAbsentVariables: ["V227"],
+    });
+    expect(indicators.IND015.value).toBe(90);
+    expect(indicators.IND015.status).toBe("a_verifier");
+  });
+
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V111: -18_000_000, V112: 0, V113: 0, V302: 30_000_000, V303: 0, V312: 4_000_000, V313: 0, V314: 0, V315: 0 },
@@ -155,7 +164,7 @@ describe("FISFIN financial indicator engine", () => {
       variables: {
         V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
         V117: 10, V121: 20, V120: -5, V221: 30, V224: 0,
-        V216: 0, V217: 0, V218: 10, V219: 0, V220: 0,
+        V216: 0, V217: 0, V218: 10, V219: 0, V220: 0, V227: 0,
         V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V310: 100,
       },
     });
