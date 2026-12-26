@@ -218,7 +218,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       ["101", "Capital social", 0, 15_000_000, 0, 0, 0, 15_000_000],
       ["106", "Écarts de réévaluation", 0, 2_000_000, 0, 0, 0, 2_000_000],
       ["164", "Emprunts bancaires", 0, 8_000_000, 0, 0, 0, 8_000_000],
-      ["211", "Terrains", 5_000_000, 0, 0, 0, 5_000_000, 0],
+      ["221", "Terrains", 5_000_000, 0, 0, 0, 5_000_000, 0],
       ["244", "Matériel et outillage", 10_000_000, 0, 0, 0, 10_000_000, 0],
       ["311", "Marchandises", 8_000_000, 0, 0, 0, 8_000_000, 0],
       ["401", "Fournisseurs", 0, 3_000_000, 3_000_000, 3_658_000, 0, 3_658_000],
@@ -257,7 +257,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     expect(suggestionByAccount["2844"]?.suggestedVariableId).toBe("V105");
 
     const accountAssignments: Record<string, string> = {
-      "101": "V201", "106": "V204", "164": "V211", "211": "V102", "244": "V105",
+      "101": "V201", "106": "V204", "164": "V211", "221": "V102", "244": "V105",
       "311": "V111", "401": "V218", "411": "V115", "421": "V220", "431": "V219",
       "491": "V115", "521": "V120", "571": "V120", "601": "V302", "605": "V314",
       "622": "V317", "631": "V317", "661": "V322", "664": "V322", "681": "V326",
