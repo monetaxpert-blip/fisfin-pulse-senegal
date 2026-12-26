@@ -391,6 +391,7 @@ const SHORT_TERM_MIXED_ACCOUNT_FAMILIES: Record<string, { allowed: string[]; can
 
 const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]; reason: string }> = {
   "10": { candidateIds: ["V201", "V203", "V204", "V205", "V206", "V208", "V209"], reason: "Le compte 10 regroupe capital, primes, écarts de réévaluation et réserves. Le sous-compte est obligatoire." },
+  "196": { candidateIds: ["V108", "V213"], reason: "Le compte 196 comprend les provisions pour pensions (1961) et l'actif du régime de retraite (1962). Ces deux sous-comptes n'ont pas le même sens au bilan." },
   "18": { candidateIds: ["V116", "V211", "V220"], reason: "Le compte 18 regroupe dettes liées aux participations et comptes de liaison, susceptibles d'être débiteurs ou créditeurs. Le sous-compte est obligatoire." },
   "20": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106", "V108"], reason: "Le compte 20 regroupe plusieurs catégories d'immobilisations et de comptes correcteurs. Le sous-compte est obligatoire." },
   "23": { candidateIds: ["V103", "V104"], reason: "Le compte 23 regroupe bâtiments, installations techniques et agencements. Le sous-compte est obligatoire." },
@@ -488,6 +489,20 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         return { id, label: variable.label, confidence: "Moyen" };
       }),
       reason: "Les comptes 184 à 188 sont des comptes de liaison entre établissements ou sociétés en participation. Leur traitement dépend des comptes réciproques et de la consolidation ; le seul sens du solde ne suffit pas à les classer.",
+    };
+  }
+  if (accountNumber.startsWith("1962")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: ["V108", "V213"].map((id) => {
+        const variable = VARIABLE_BY_ID.get(id)!;
+        return { id, label: variable.label, confidence: "Moyen" };
+      }),
+      reason: "Le compte 1962 correspond à l'actif du régime de retraite et ne doit pas être assimilé automatiquement aux provisions pour pensions du compte 1961. Vérifiez sa présentation dans le bilan.",
     };
   }
   if (accountNumber.startsWith("104")) {
