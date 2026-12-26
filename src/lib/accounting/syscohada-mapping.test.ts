@@ -184,11 +184,10 @@ describe("SYSCOHADA account mapping", () => {
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
-    expect(suggestSyscohadaVariable(line(4, "708", "Produits des activités annexes")).suggestedVariableId).toBe("V309");
-    expect(suggestSyscohadaVariable(line(5, "7091", "RRR accordés sur ventes de marchandises")).suggestedVariableId).toBe("V301");
-    expect(suggestSyscohadaVariable(line(6, "7092", "RRR accordés sur ventes de produits finis")).suggestedVariableId).toBe("V305");
-    expect(suggestSyscohadaVariable(line(7, "7095", "RRR accordés sur travaux et services")).suggestedVariableId).toBe("V306");
-    expect(suggestSyscohadaVariable(line(8, "7098", "RRR accordés sur autres ventes")).suggestedVariableId).toBe("V309");
+    for (const account of ["708", "7091", "7092", "7095", "7098"]) {
+      const suggestion = suggestSyscohadaVariable(line(4, account, "Compte absent du plan SYSCOHADA révisé"));
+      expect(suggestion.suggestedVariableId).toBeNull();
+    }
     expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
     expect(suggestSyscohadaVariable(line(5, "7591", "Reprises de provisions pour risques d'exploitation à court terme")).suggestedVariableId).toBe("V351");
     expect(suggestSyscohadaVariable(line(6, "7791", "Reprises de provisions pour risques financières à court terme")).suggestedVariableId).toBe("V352");
