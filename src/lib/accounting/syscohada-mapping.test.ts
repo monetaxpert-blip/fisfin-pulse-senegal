@@ -225,15 +225,21 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("distingue les dettes de participation des comptes de liaison d'établissements", () => {
-    const debitBranch = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
-    const creditBranch = suggestSyscohadaVariable(line(19, "186", "Comptes de liaison charges", { closing_debit: 0, closing_credit: 50 }));
-    const creditParticipation = suggestSyscohadaVariable(line(20, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 0, closing_credit: 50 }));
-    const debitParticipation = suggestSyscohadaVariable(line(21, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 50, closing_credit: 0 }));
-    expect(debitBranch.suggestedVariableId).toBe("V116");
+    const debitBlockedBranch = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
+    const creditBlockedBranch = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
+    const creditNonBlockedBranch = suggestSyscohadaVariable(line(20, "185", "Compte permanent non bloqué", { closing_debit: 0, closing_credit: 50 }));
+    const creditBranch = suggestSyscohadaVariable(line(21, "186", "Comptes de liaison charges", { closing_debit: 0, closing_credit: 50 }));
+    const creditParticipation = suggestSyscohadaVariable(line(22, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 0, closing_credit: 50 }));
+    const debitParticipation = suggestSyscohadaVariable(line(23, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 50, closing_credit: 0 }));
+    expect(debitBlockedBranch.suggestedVariableId).toBe("V116");
+    expect(creditBlockedBranch.suggestedVariableId).toBe("V211");
+    expect(creditNonBlockedBranch.suggestedVariableId).toBe("V220");
     expect(creditBranch.suggestedVariableId).toBe("V220");
     expect(creditParticipation.suggestedVariableId).toBe("V211");
     expect(debitParticipation.suggestedVariableId).toBe("V116");
-    expect(debitBranch.candidates[0]?.confidence).toBe("Moyen");
+    expect(debitBlockedBranch.candidates[0]?.confidence).toBe("Moyen");
+    expect(creditBlockedBranch.candidates[0]?.confidence).toBe("Élevé");
+    expect(creditNonBlockedBranch.candidates[0]?.confidence).toBe("Moyen");
     expect(creditBranch.candidates[0]?.confidence).toBe("Moyen");
     expect(creditParticipation.candidates[0]?.confidence).toBe("Élevé");
     expect(debitParticipation.candidates[0]?.confidence).toBe("Moyen");
