@@ -108,8 +108,15 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
-  it("reconnaît le report à nouveau créditeur 110 sans le confondre avec les réserves", () => {
+  it("refuse le compte 110 non conforme au SYSCOHADA révisé et indique les comptes 121/129", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "110", "Report à nouveau créditeur"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("compte 121");
+  });
+
+  it("reconnaît le report à nouveau créditeur SYSCOHADA 121", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "121", "Report à nouveau créditeur"));
     expect(suggestion.suggestedVariableId).toBe("V206");
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
