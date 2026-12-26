@@ -621,16 +621,16 @@ export function normalizeLegacySyscohadaAssignments(
     } else if (accountNumber.startsWith("8491") && currentVariable !== "V353") {
       normalized[line.source_row] = "V353";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V346 corrigée vers V353 (reprise de provision HAO à court terme).`);
-    } else if (accountNumber.startsWith("839") && currentVariable === "V338") {
+    } else if ((accountNumber.startsWith("8393") || accountNumber.startsWith("8394")) && currentVariable === "V338") {
       normalized[line.source_row] = "V347";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V338 corrigée vers V347 (charges de dépréciation HAO).`);
-    } else if (accountNumber.startsWith("759") && currentVariable === "V324") {
+    } else if ((accountNumber.startsWith("7593") || accountNumber.startsWith("7594")) && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises de dépréciations d'exploitation à court terme).`);
-    } else if (accountNumber.startsWith("779") && currentVariable === "V328") {
+    } else if (accountNumber.startsWith("7795") && currentVariable === "V328") {
       normalized[line.source_row] = "V329";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V328 corrigée vers V329 (reprises de dépréciations financières).`);
-    } else if (accountNumber.startsWith("849") && currentVariable === "V336") {
+    } else if ((accountNumber.startsWith("8493") || accountNumber.startsWith("8494")) && currentVariable === "V336") {
       normalized[line.source_row] = "V346";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V336 corrigée vers V346 (reprises de dépréciations HAO).`);
     } else if (accountNumber.startsWith("754") && currentVariable === "V343") {
