@@ -11,10 +11,10 @@ export interface SyscohadaVariable {
 
 const RAW_MAPPING = [
 ["V101","Immobilisations incorporelles (nettes)",["Immobilisations incorporelles","Actifs incorporels","Frais de développement","Frais de recherche et de développement","Brevets, licences, concessions et droits similaires","Logiciels et brevets","Logiciels et sites internet","Fonds commercial","Droit au bail","Investissements de création","Autres droits et valeurs incorporels","Marques"],"Bilan actif","Débiteur","Moyen"],
-["V102","Terrains",["Terrains","Terrains et aménagements de terrains (si non séparés de V104)","Travaux de mise en valeur des terrains"],"Bilan actif","Débiteur","Élevé"],
+["V102","Terrains",["Terrains","Terrains et aménagements de terrains (si non séparés de V104)","Travaux de mise en valeur des terrains","Terrains agricoles et forestiers","Terrains nus","Terrains bâtis","Terrains de gisement","Terrains aménagés","Terrains mis en concession","Autres terrains","Aménagements de terrains en cours"],"Bilan actif","Débiteur","Élevé"],
 ["V103","Bâtiments",["Bâtiments","Constructions","Bâtiments industriels et administratifs","Bâtiments industriels, agricoles, administratifs et commerciaux sur sol propre","Bâtiments industriels, agricoles, administratifs et commerciaux sur sol d’autrui","Bâtiments industriels, agricoles et commerciaux mis en concession"],"Bilan actif","Débiteur","Élevé"],
 ["V104","Aménagements, agencements et installations",["Aménagements et installations","Agencements","Installations générales","Installations techniques","Ouvrages d’infrastructure","Ouvrages d’infrastructures","Aménagements, agencements et installations techniques","Aménagements de bureaux","Autres installations et agencements"],"Bilan actif","Débiteur","Moyen"],
-["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage","Matériel et outillage industriel","Matériel et outillage industriel et commercial","Matériel et outillage agricole","Matériel d’emballage récupérable et identifiable","Matériel de bureau","Mobilier de bureau","Matériel informatique","Actifs biologiques","Agencements et aménagements du matériel et des actifs biologiques","Autres matériels"],"Bilan actif","Débiteur","Élevé"],
+["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage","Matériel et outillage industriel","Matériel et outillage industriel et commercial","Matériel et outillage agricole","Matériel d’emballage récupérable et identifiable","Matériel de bureau","Mobilier de bureau","Matériel informatique","Actifs biologiques","Agencements et aménagements du matériel et des actifs biologiques","Autres matériels","Matériel d’emballage récupérable et identifiable","Matériel et outillage industriel et commercial"],"Bilan actif","Débiteur","Élevé"],
 ["V106","Matériel de transport",["Matériel de transport","Véhicules","Matériel roulant"],"Bilan actif","Débiteur","Élevé"],
 ["V108","Immobilisations financières",["Immobilisations financières","Titres de participation","Prêts et créances non courants","Dépôts et cautionnements"],"Bilan actif","Débiteur","Moyen"],
 ["V110","Actif circulant HAO",["Actif circulant HAO","Actif HAO"],"Bilan actif","Débiteur","Moyen"],
@@ -211,6 +211,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "2935", id: "V104", confidence: "Élevé" },
   { prefix: "2938", id: "V104", confidence: "Élevé" },
   { prefix: "293", id: "V103", confidence: "Élevé" },
+  { prefix: "2945", id: "V106", confidence: "Élevé" },
   { prefix: "294", id: "V105", confidence: "Élevé" },
   
   { prefix: "296", id: "V108", confidence: "Élevé" },
@@ -398,6 +399,7 @@ const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]
   "23": { candidateIds: ["V103", "V104"], reason: "Le compte 23 regroupe bâtiments, installations techniques et agencements. Le sous-compte est obligatoire." },
   "24": { candidateIds: ["V105", "V106"], reason: "Le compte 24 regroupe matériel, mobilier, actifs biologiques et matériel de transport. Le sous-compte est obligatoire." },
   "28": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106"], reason: "Le compte 28 regroupe les amortissements de plusieurs catégories d'immobilisations. Le sous-compte est obligatoire." },
+  "294": { candidateIds: ["V105", "V106"], reason: "Le compte 294 regroupe les dépréciations du matériel et du matériel de transport. Le sous-compte est obligatoire." },
   "293": { candidateIds: ["V103", "V104"], reason: "Le compte 293 regroupe les dépréciations des bâtiments et des installations techniques/agencements. Le sous-compte est obligatoire." },
   "29": { candidateIds: ["V101", "V102", "V103", "V104", "V105", "V106", "V108"], reason: "Le compte 29 regroupe les dépréciations de plusieurs catégories d'immobilisations. Le sous-compte est obligatoire." },
   "30": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 30 regroupe plusieurs catégories de stocks. Le sous-compte est obligatoire." },
@@ -679,6 +681,20 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: null,
       candidates: [],
       reason: "La subdivision 2936 n'est pas prévue dans le plan SYSCOHADA révisé. Vérifiez le numéro de compte dans la balance source.",
+    };
+  }
+  if (accountNumber.startsWith("2949")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: ["V105", "V106"].map((id) => {
+        const variable = VARIABLE_BY_ID.get(id)!;
+        return { id, label: variable.label, confidence: "Moyen" };
+      }),
+      reason: "Le compte 2949 concerne les dépréciations du matériel en cours. La rubrique dépend de la nature du matériel (équipement ou transport) et doit être confirmée.",
     };
   }
   if (accountNumber.startsWith("2939")) {
