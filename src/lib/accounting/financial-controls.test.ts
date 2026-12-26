@@ -89,6 +89,14 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL037")?.severity).toBe("critique");
   });
 
+  it("signale un solde débiteur anormal sur les crédits d'escompte", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V118: 0, V119: 0, V120: 0, V222: -5_000, V223: 0 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+  });
+
   it("ne valide pas le contrôle de trésorerie si un poste n'est pas renseigné", () => {
     const controls = evaluateFinancialControls(
       { variables: { V118: 0, V119: 0, V120: 0, V222: 0, V223: 0 } },
