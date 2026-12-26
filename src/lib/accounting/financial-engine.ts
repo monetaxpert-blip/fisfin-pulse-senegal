@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.13.0";
+export const FINANCIAL_ENGINE_VERSION = "1.14.0";
 
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
@@ -140,7 +140,7 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V221: ["V216", "V217", "V218", "V219", "V220", "V227", "V228"],
   V224: ["V222", "V223"],
   V226: ["V215", "V221", "V224", "V225"],
-  V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"],
+  V401: ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V349"],
 };
 
 function dependsOnAssumedAbsent(
