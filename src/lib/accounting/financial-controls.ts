@@ -163,13 +163,14 @@ export function evaluateFinancialControls(
     ...(v("V118") !== null && v("V118")! < 0 ? ["titres de placement"] : []),
     ...(v("V119") !== null && v("V119")! < 0 ? ["valeurs à encaisser"] : []),
     ...(v("V120") !== null && v("V120")! < 0 ? ["banques, établissements financiers et caisse"] : []),
+    ...(v("V222") !== null && v("V222")! < 0 ? ["crédits d'escompte"] : []),
     ...(v("V223") !== null && v("V223")! < 0 ? ["crédits de trésorerie et découverts"] : []),
   ];
   controls.push({
     id: "CTRL037",
     name: "Sens des soldes de trésorerie",
     severity: "critique",
-    status: ["V118", "V119", "V120", "V223"].some((key) => v(key) === null)
+    status: ["V118", "V119", "V120", "V222", "V223"].some((key) => v(key) === null)
       ? "non_calculable"
       : abnormalTreasuryBalances.length > 0 ? "ecart" : "ok",
     message: abnormalTreasuryBalances.length > 0
