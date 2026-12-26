@@ -50,7 +50,7 @@ describe("consolidateMonthlyFinancialSources", () => {
         periodStart: "2026-02-01",
         periodEnd: "2026-02-28",
         variables: { V301: 200, V201: 140 },
-        openingVariables: { V201: 121 },
+        openingVariables: { V201: 122 },
         openingBalancesComplete: true,
         assumedAbsentIds: absentExceptSales,
       },
