@@ -93,7 +93,7 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it.each([
-    "38", "39", "40", "41", "42", "43", "44", "48", "49", "52", "59",
+    "38", "39", "40", "41", "42", "43", "44", "48", "49", "52", "56", "58", "59", "428", "438", "444", "449", "499",
     "67", "68", "69", "70", "75", "77", "78", "79",
   ])("bloque les comptes agrégés SYSCOHADA %s qui mélangent plusieurs rubriques", (account) => {
     const suggestion = suggestSyscohadaVariable(line(2, account, "Compte collectif"));
