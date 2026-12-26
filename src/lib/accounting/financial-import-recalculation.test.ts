@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isMonthlySourceReadyForConsolidation } from "./financial-import-recalculation";
+import { hasExplicitCompletenessConfirmation, isMonthlySourceReadyForConsolidation } from "./financial-import-recalculation";
 
 describe("monthly source readiness for fiscal-year consolidation", () => {
+  it("does not infer missing-account confirmation from an old ready snapshot", () => {
+    expect(hasExplicitCompletenessConfirmation({ financialSnapshot: { engineVersion: "1.3.1", ready: true } })).toBe(false);
+    expect(hasExplicitCompletenessConfirmation({ completenessConfirmed: true })).toBe(true);
+    expect(hasExplicitCompletenessConfirmation({ completenessConfirmed: false })).toBe(false);
+  });
   it("accepts the expected absence of account 12 and balance totals depending on it", () => {
     expect(isMonthlySourceReadyForConsolidation(
       true,
