@@ -39,7 +39,7 @@ const RAW_MAPPING = [
 ["V209","Provisions réglementées",["Provisions réglementées","Amortissements dérogatoires"],"Bilan passif","Créditeur","Moyen"],
 ["V211","Emprunts et dettes financières diverses",["Emprunts","Emprunts obligataires","Emprunts auprès des établissements de crédit","Dettes liées à des participations","Dettes liées à des sociétés en participation","Intérêts courus sur dettes liées à des participations","Dettes financières","Emprunts bancaires","Dettes de crédit-bail (si non isolées, cf. V212)"],"Bilan passif","Créditeur","Élevé"],
 ["V212","Dettes de location-acquisition",["Dettes de crédit-bail","Location-acquisition","Location financement"],"Bilan passif","Créditeur","Variable"],
-["V213","Provisions pour risques et charges (financières)",["Provisions pour risques et charges","Provisions pour litiges"],"Bilan passif","Créditeur","Moyen"],
+["V213","Provisions pour risques et charges (financières)",["Provisions pour risques et charges","Provisions pour litiges","Provisions pour pensions et obligations similaires","Provisions pour restructuration","Autres provisions pour risques et charges"],"Bilan passif","Créditeur","Moyen"],
 ["V216","Dettes circulantes HAO",["Dettes circulantes HAO","Dettes HAO"],"Bilan passif","Créditeur","Moyen"],
 ["V217","Clients, avances reçues",["Avances clients","Acomptes reçus","Clients créditeurs"],"Bilan passif","Créditeur","Moyen"],
 ["V218","Fournisseurs d'exploitation",["Fournisseurs","Dettes fournisseurs","Fournisseurs et comptes rattachés"],"Bilan passif","Créditeur","Élevé"],
