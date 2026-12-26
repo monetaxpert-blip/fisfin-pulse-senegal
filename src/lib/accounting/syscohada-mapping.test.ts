@@ -148,6 +148,37 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V105", "V101"]);
   });
 
+  it.each([
+    ["2811", "Amortissements des frais de développement", "V101"],
+    ["2812", "Amortissements des brevets, licences, concessions et droits similaires", "V101"],
+    ["2813", "Amortissements des logiciels et sites internet", "V101"],
+    ["2814", "Amortissements des marques", "V101"],
+    ["2815", "Amortissements du fonds commercial", "V101"],
+    ["2816", "Amortissements du droit au bail", "V101"],
+    ["2817", "Amortissements des investissements de création", "V101"],
+    ["2818", "Amortissements des autres droits et valeurs incorporels", "V101"],
+    ["2824", "Amortissements des travaux de mise en valeur des terrains", "V102"],
+    ["2831", "Amortissements des bâtiments industriels, agricoles, administratifs et commerciaux sur sol propre", "V103"],
+    ["2832", "Amortissements des bâtiments industriels, agricoles, administratifs et commerciaux sur sol d'autrui", "V103"],
+    ["2833", "Amortissements des ouvrages d'infrastructure", "V104"],
+    ["2834", "Amortissements des aménagements, agencements et installations techniques", "V104"],
+    ["2835", "Amortissements des aménagements de bureaux", "V104"],
+    ["2837", "Amortissements des bâtiments industriels, agricoles et commerciaux mis en concession", "V103"],
+    ["2838", "Amortissements des autres installations et agencements", "V104"],
+    ["2841", "Amortissements du matériel et outillage industriel et commercial", "V105"],
+    ["2842", "Amortissements du matériel et outillage agricole", "V105"],
+    ["2843", "Amortissements du matériel d'emballage récupérable et identifiable", "V105"],
+    ["2844", "Amortissements du matériel et mobilier", "V105"],
+    ["2845", "Amortissements du matériel de transport", "V106"],
+    ["2846", "Amortissements des actifs biologiques", "V105"],
+    ["2847", "Amortissements des agencements et aménagements du matériel et des actifs biologiques", "V105"],
+    ["2848", "Amortissements des autres matériels", "V105"],
+  ])("reconnaît avec confiance élevée le libellé exact du compte correcteur %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(2, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("signale un conflit entre le compte 491 et un libellé de fournisseurs", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "491", "Dépréciations des fournisseurs débiteurs"));
     expect(suggestion.status).toBe("ambigue");
