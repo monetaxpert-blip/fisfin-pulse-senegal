@@ -938,6 +938,11 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       line(6, "754", "Produits des cessions courantes"),
       line(7, "779", "Reprises de charges provisionnées financières"),
       line(8, "849", "Reprises de charges provisionnées HAO"),
+      line(9, "1011", "Capital souscrit non appelé"),
+      line(10, "1012", "Capital souscrit appelé non versé"),
+      line(11, "106", "Écarts de réévaluation"),
+      line(12, "107", "Écarts d'équivalence"),
+      line(13, "839", "Charges pour dépréciations et provisions HAO"),
     ], {
       2: "V349",
       3: "V324",
@@ -946,6 +951,11 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       6: "V343",
       7: "V328",
       8: "V336",
+      9: "V202",
+      10: "V202",
+      11: "V205",
+      12: "V205",
+      13: "V338",
     }, [4]);
 
     expect(result.assignments[2]).toBe("V328");
@@ -955,6 +965,11 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[6]).toBe("V344");
     expect(result.assignments[7]).toBe("V329");
     expect(result.assignments[8]).toBe("V346");
-    expect(result.corrections).toHaveLength(6);
+    expect(result.assignments[9]).toBe("V201");
+    expect(result.assignments[10]).toBe("V201");
+    expect(result.assignments[11]).toBe("V204");
+    expect(result.assignments[12]).toBe("V204");
+    expect(result.assignments[13]).toBe("V347");
+    expect(result.corrections).toHaveLength(11);
   });
 });
