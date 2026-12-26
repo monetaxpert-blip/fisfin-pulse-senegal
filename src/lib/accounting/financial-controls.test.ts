@@ -80,12 +80,21 @@ describe("FISFIN financial statement controls", () => {
     expect(controls.find((item) => item.id === "CTRL036")?.status).toBe("ecart");
   });
 
-  it("signale un sens anormal des soldes de trésorerie", () => {
+  it("bloque les soldes anormaux des quatre postes de trésorerie", () => {
     const controls = evaluateFinancialControls(
-      { variables: { V120: -5_000, V223: 0 } },
+      { variables: { V118: 0, V119: 0, V120: -5_000, V223: 0 } },
       indicators,
     );
     expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("ecart");
+    expect(controls.find((item) => item.id === "CTRL037")?.severity).toBe("critique");
+  });
+
+  it("ne valide pas le contrôle de trésorerie si un poste n'est pas renseigné", () => {
+    const controls = evaluateFinancialControls(
+      { variables: { V118: 0, V120: 0, V223: 0 } },
+      indicators,
+    );
+    expect(controls.find((item) => item.id === "CTRL037")?.status).toBe("non_calculable");
   });
 
   it("signale les soldes clients créditeurs et fournisseurs débiteurs", () => {
