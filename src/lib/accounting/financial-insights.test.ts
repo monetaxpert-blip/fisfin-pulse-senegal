@@ -22,6 +22,7 @@ const currentPeriod: FinancialPeriod = {
     V109: 300, V110: 10, V111: 20, V112: 10, V113: 5, V114: 10, V115: 150, V116: 5,
     V117: 80, V121: 10, V123: 1000, V210: 100, V211: 120, V212: 30, V213: 0, V214: 150, V215: 400,
     V216: 10, V217: 20, V218: 30, V219: 10, V220: 10, V221: 100, V222: 0, V223: 60, V224: 60, V226: 500, V227: 0, V228: 0,
+  },
 };
 
 const previousPeriod: FinancialPeriod = {
@@ -35,6 +36,9 @@ const previousPeriod: FinancialPeriod = {
     V117: 70, V121: 30, V123: 1000, V210: 200, V211: 80, V212: 20, V213: 0, V214: 100, V215: 450,
     V216: 10, V217: 10, V218: 20, V219: 10, V220: 10, V221: 100, V222: 0, V223: 40, V224: 40, V226: 500, V227: 0, V228: 0,
     V401: 30, V403: 40, V406: -5,
+  },
+};
+
 describe("FISFIN diagnostics and alerts", () => {
   it("déclenche DR001 uniquement lorsque les quatre conditions du référentiel sont réunies", () => {
     const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
