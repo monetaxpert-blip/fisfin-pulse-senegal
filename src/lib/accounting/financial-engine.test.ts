@@ -63,10 +63,10 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
-    expect(indicators.IND024.value).toBeCloseTo(7.2, 8);
-    expect(indicators.IND025.value).toBeCloseTo((57.5 / 120) * 360, 6);
-    expect(indicators.IND026.value).toBeCloseTo(97.2, 6);
-    expect(indicators.IND027.value).toBeCloseTo(97.2 - (57.5 / 120) * 360, 6);
+    expect(indicators.IND024.value).toBeCloseTo(10.8, 8);
+    expect(indicators.IND025.value).toBeCloseTo((15 / 140) * 360, 6);
+    expect(indicators.IND026.value).toBeCloseTo(100.8, 6);
+    expect(indicators.IND027.value).toBeCloseTo(100.8 - (15 / 140) * 360, 6);
     expect(indicators.IND028.value).toBe(1.2);
     expect(indicators.IND029.value).toBe(40);
     expect(indicators.IND030.value).toBe(3);
@@ -86,24 +86,24 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("Solde créditeur anormal");
   });
 
-  it("bloque la rotation si le stock d'ouverture est créditeur malgré un stock de clôture positif", () => {
+  it("calcule la rotation sur le stock de clôture même si le solde d'ouverture diffère", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
       openingVariables: { V111: -10, V112: 0, V113: 0 },
       variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
-    expect(indicators.IND023.value).toBeNull();
-    expect(indicators.IND023.status).toBe("non_calculable");
-    expect(indicators.IND023.explanation).toContain("à l'ouverture ou à la clôture");
+    expect(indicators.IND023.value).toBe(360);
+    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.explanation).toContain("Stock de clôture");
   });
 
-  it("intègre la variation du stock de marchandises dans les achats consommés pour le délai de stockage", () => {
+  it("exclut la variation de stock des marchandises V303 de la base d'achats consommés V1", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: { V111: 20, V112: 0, V113: 0, V302: 100, V303: 20, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
-    expect(indicators.IND023.value).toBeCloseTo((20 / 120) * 360, 6);
+    expect(indicators.IND023.value).toBeCloseTo((20 / 100) * 360, 6);
   });
 
   it("marque les ratios de liquidité et de BFR à vérifier en présence de soldes anormaux", () => {
@@ -124,7 +124,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND020.status).toBe("a_verifier");
   });
 
-  it("calcule le délai fournisseurs sur les achats facturés et services, sans variations de stocks", () => {
+  it("calcule le délai fournisseurs sur les achats consommés V1, variations incluses et services exclus", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: {
@@ -132,7 +132,7 @@ describe("FISFIN financial indicator engine", () => {
         V314: 20, V315: 5, V316: 30, V317: 40,
       },
     });
-    expect(indicators.IND025.value).toBeCloseTo((120 / 230) * 360, 6);
+    expect(indicators.IND025.value).toBeCloseTo((120 / 175) * 360, 6);
   });
 
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
@@ -161,7 +161,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND022.value).toBe(6);
   });
 
-  it("utilise les soldes moyens d'ouverture et de clôture pour les délais de rotation", () => {
+  it("utilise exclusivement les soldes de clôture pour les délais de rotation selon V1", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
@@ -172,9 +172,9 @@ describe("FISFIN financial indicator engine", () => {
         V115: 300, V310: 400, V218: 400,
       },
     });
-    expect(indicators.IND023.value).toBe(120);
-    expect(indicators.IND024.value).toBe(180);
-    expect(indicators.IND025.value).toBe(180);
+    expect(indicators.IND023.value).toBe(180);
+    expect(indicators.IND024.value).toBe(270);
+    expect(indicators.IND025.value).toBe(240);
 
     expect(indicators.IND023.status).toBe("calcule");
     expect(indicators.IND024.status).toBe("a_verifier");
