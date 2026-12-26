@@ -113,7 +113,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V332: "Dotations financières", V333: "Résultat financier", V334: "Résultat des activités ordinaires",
   V335: "Produits des cessions d'immobilisations", V336: "Autres produits HAO (84)", V337: "Valeurs comptables des cessions d'immobilisations",
   V338: "Autres charges hors activités ordinaires", V339: "Résultat hors activités ordinaires", V340: "Participation des travailleurs", V341: "Impôts sur le résultat",
-  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises de provisions et dépréciations HAO (86, 849)", V347: "Dotations et charges provisionnées HAO (85, 839)", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (759)", V401: "Capacité d'autofinancement",
+  V342: "Résultat net", V343: "Autres produits des activités ordinaires", V344: "Produits des cessions courantes d’immobilisations", V345: "Valeurs comptables des cessions courantes d’immobilisations", V346: "Reprises de provisions et dépréciations HAO (86, 849)", V347: "Dotations et charges provisionnées HAO (85, 839)", V348: "Transferts de charges HAO", V349: "Reprises de subventions d’investissement (799)", V350: "Reprises de charges provisionnées d'exploitation (7593, 7594)", V351: "Reprises de provisions pour risques à court terme d'exploitation (7591)", V352: "Reprises de provisions pour risques à court terme financières (7791)", V353: "Reprises de provisions pour risques à court terme HAO (8491)", V354: "Charges pour provisions pour risques à court terme d'exploitation (6591)", V355: "Charges pour provisions pour risques à court terme financières (6791)", V356: "Charges pour provisions pour risques à court terme HAO (8391)", V401: "Capacité d'autofinancement",
   V403: "Flux de trésorerie d'exploitation", V406: "Flux de trésorerie d'investissement",
 };
 
@@ -126,12 +126,12 @@ const DERIVED_VARIABLE_DEPENDENCIES: Record<string, string[]> = {
   V304: ["V301", "V302", "V303"],
   V310: ["V301", "V305", "V306", "V309"],
   V311: ["V305", "V306", "V307", "V308"],
-  V321: ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"],
+  V321: ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V351", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"],
   V323: ["V321", "V322"],
-  V327: ["V323", "V324", "V349", "V326"],
-  V333: ["V328", "V329", "V330", "V331", "V332"],
+  V327: ["V323", "V324", "V349", "V326", "V354"],
+  V333: ["V328", "V329", "V330", "V352", "V331", "V332", "V355"],
   V334: ["V327", "V333"],
-  V339: ["V335", "V336", "V346", "V348", "V337", "V338", "V347"],
+  V339: ["V335", "V336", "V346", "V348", "V353", "V337", "V338", "V347", "V356"],
   V342: ["V334", "V339", "V340", "V341"],
   V207: ["V342"],
   V210: ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"],
@@ -416,12 +416,17 @@ export function calculateFinancialIndicators(
   } else if (consumedPurchases.value <= 0) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
+    const hasFinishedGoodsStock = (get(current, "V113") ?? 0) > 0;
+    const stockNeedsReview = stockAssumptions.length > 0 || hasFinishedGoodsStock;
     out.IND023 = result(
       "IND023",
       (stockBase / consumedPurchases.value) * periodDays,
-      stockAssumptions.length === 0 && current.openingBalancesComplete === true ? "calcule" : "a_verifier",
+      stockNeedsReview ? "a_verifier" : "calcule",
       ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"],
       "Stock de clôture rapporté aux achats consommés sur " + periodDays + " jours." +
+        (hasFinishedGoodsStock
+          ? " Des produits finis ou en-cours (V113) sont présents : leur coût de production n'est pas isolé dans les achats consommés de la balance. Le ratio global est indicatif et doit être vérifié."
+          : "") +
         (stockAssumptions.length ? " Postes déclarés absents traités à zéro : " + stockAssumptions.join(", ") + "." : ""),
     );
   }
