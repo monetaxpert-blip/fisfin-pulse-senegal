@@ -470,6 +470,25 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V105", "V106"]);
   });
 
+  it.each([
+    ["251", "Avances et acomptes versés sur immobilisations incorporelles"],
+    ["252", "Avances et acomptes versés sur immobilisations corporelles"],
+    ["2951", "Dépréciations des avances et acomptes versés sur immobilisations incorporelles"],
+    ["2952", "Dépréciations des avances et acomptes versés sur immobilisations corporelles"],
+  ])("affecte les avances sur immobilisations et leurs dépréciations à V124 : %s", (account, label) => {
+    const suggestion = suggestSyscohadaVariable(line(21, account, label));
+    expect(suggestion.suggestedVariableId).toBe("V124");
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("inclut les avances sur immobilisations dans l'actif immobilisé net", () => {
+    const result = deriveFinancialVariables({
+      V101: 10, V102: 20, V103: 0, V104: 0, V105: 0, V106: 0, V108: 5, V124: 7,
+    });
+    expect(result.variables["V107"]).toBe(20);
+    expect(result.variables["V109"]).toBe(42);
+  });
+
   it("exige une ventilation du compte 2939 entre bâtiments et installations en cours", () => {
     const suggestion = suggestSyscohadaVariable(line(18, "2939", "Dépréciations des bâtiments et installations en cours"));
     expect(suggestion.status).toBe("ambigue");
