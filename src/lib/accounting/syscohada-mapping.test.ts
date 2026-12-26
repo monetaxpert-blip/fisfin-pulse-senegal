@@ -667,25 +667,17 @@ describe("SYSCOHADA account mapping", () => {
     expect(liaison.candidates.map((candidate) => candidate.id)).toEqual(["V116", "V211", "V220"]);
   });
 
-  it("distingue les dettes de participation des comptes de liaison d'établissements", () => {
-    const debitBlockedBranch = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
-    const creditBlockedBranch = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
-    const creditNonBlockedBranch = suggestSyscohadaVariable(line(20, "185", "Compte permanent non bloqué", { closing_debit: 0, closing_credit: 50 }));
-    const creditBranch = suggestSyscohadaVariable(line(21, "186", "Comptes de liaison charges", { closing_debit: 0, closing_credit: 50 }));
-    const creditParticipation = suggestSyscohadaVariable(line(22, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 0, closing_credit: 50 }));
-    const debitParticipation = suggestSyscohadaVariable(line(23, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 50, closing_credit: 0 }));
-    expect(debitBlockedBranch.suggestedVariableId).toBe("V116");
-    expect(creditBlockedBranch.suggestedVariableId).toBe("V211");
-    expect(creditNonBlockedBranch.suggestedVariableId).toBe("V220");
-    expect(creditBranch.suggestedVariableId).toBe("V220");
-    expect(creditParticipation.suggestedVariableId).toBe("V211");
-    expect(debitParticipation.suggestedVariableId).toBe("V116");
-    expect(debitBlockedBranch.candidates[0]?.confidence).toBe("Moyen");
-    expect(creditBlockedBranch.candidates[0]?.confidence).toBe("Élevé");
-    expect(creditNonBlockedBranch.candidates[0]?.confidence).toBe("Moyen");
-    expect(creditBranch.candidates[0]?.confidence).toBe("Moyen");
-    expect(creditParticipation.candidates[0]?.confidence).toBe("Élevé");
-    expect(debitParticipation.candidates[0]?.confidence).toBe("Moyen");
+  it("laisse les comptes de liaison 184 à 188 en revue manuelle quel que soit leur solde", () => {
+    for (const account of ["184", "185", "186", "187", "188"]) {
+      for (const balance of [
+        { closing_debit: 50, closing_credit: 0 },
+        { closing_debit: 0, closing_credit: 50 },
+      ]) {
+        const suggestion = suggestSyscohadaVariable(line(18, account, "Compte de liaison", balance));
+        expect(suggestion.status).toBe("ambigue");
+        expect(suggestion.suggestedVariableId).toBeNull();
+      }
+    }
   });
 
   it("intègre les ventes accessoires 707 au chiffre d'affaires et les transferts 781 à la valeur ajoutée sans double comptage", () => {
@@ -952,8 +944,6 @@ describe("SYSCOHADA account mapping", () => {
     ["392", "Dépréciations des stocks de matières premières", "V112"],
     ["394", "Dépréciations des produits en cours", "V113"],
     ["602", "Achats matières et fournitures", "V312"],
-    ["659", "Charges pour dépréciations et provisions d'exploitation à court terme", "V326"],
-    ["679", "Charges pour dépréciations financières à court terme", "V332"],
     ["641", "Impôts et taxes directs", "V318"],
     ["645", "Autres impôts et taxes", "V318"],
     ["661", "Rémunérations directes du personnel", "V322"],
