@@ -416,7 +416,7 @@ export function calculateFinancialIndicators(
     out.IND023 = result(
       "IND023",
       (stockBase / consumedPurchases.value) * periodDays,
-      stockAssumptions.length === 0 ? "calcule" : "a_verifier",
+      stockAssumptions.length === 0 && current.openingBalancesComplete === true ? "calcule" : "a_verifier",
       ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"],
       "Stock de clôture rapporté aux achats consommés sur " + periodDays + " jours." +
         (stockAssumptions.length ? " Postes déclarés absents traités à zéro : " + stockAssumptions.join(", ") + "." : ""),
