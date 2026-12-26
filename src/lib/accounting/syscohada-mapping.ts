@@ -644,19 +644,6 @@ export function aggregateMappedBalanceLines(
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
-    const mappingSuggestion = suggestSyscohadaVariable(line);
-    if (mappingSuggestion.status === "ambigue" && /numéro.*libellé|numéro du compte correcteur.*libellé/i.test(mappingSuggestion.reason ?? "")) {
-      issues.push(`Ligne ${line.source_row} : conflit entre le compte ${line.account_number} et son libellé ; corrigez la source avant de valider une affectation.`);
-      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
-      continue;
-    }
-    const suggestedConfidence = mappingSuggestion.candidates[0]?.confidence;
-    if (mappingSuggestion.status === "proposition" && mappingSuggestion.suggestedVariableId
-      && suggestedConfidence === "Élevé" && variableId !== mappingSuggestion.suggestedVariableId) {
-      issues.push(`Ligne ${line.source_row} : l'affectation ${variableId} contredit la correspondance SYSCOHADA de confiance élevée ${mappingSuggestion.suggestedVariableId} pour le compte ${line.account_number}.`);
-      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
-      continue;
-    }
     if (DERIVED_SYSCOHADA_VARIABLE_IDS.has(variableId)) {
       issues.push(`Ligne ${line.source_row} : ${variableId} est un sous-total calculé par FISFIN et ne peut pas recevoir directement un compte de balance.`);
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
@@ -736,6 +723,19 @@ export function aggregateMappedBalanceLines(
       .sort((a, b) => b.prefix.length - a.prefix.length)[0];
     if (strictAccountRules && variableId !== strictAccountRules.id) {
       issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${strictAccountRules.id}, pas à ${variableId}.`);
+      continue;
+    }
+    const mappingSuggestion = suggestSyscohadaVariable(line);
+    if (mappingSuggestion.status === "ambigue" && /numéro.*libellé|numéro du compte correcteur.*libellé/i.test(mappingSuggestion.reason ?? "")) {
+      issues.push(`Ligne ${line.source_row} : conflit entre le compte ${line.account_number} et son libellé ; corrigez la source avant de valider une affectation.`);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
+      continue;
+    }
+    const suggestedConfidence = mappingSuggestion.candidates[0]?.confidence;
+    if (mappingSuggestion.status === "proposition" && mappingSuggestion.suggestedVariableId
+      && suggestedConfidence === "Élevé" && variableId !== mappingSuggestion.suggestedVariableId) {
+      issues.push(`Ligne ${line.source_row} : l'affectation ${variableId} contredit la correspondance SYSCOHADA de confiance élevée ${mappingSuggestion.suggestedVariableId} pour le compte ${line.account_number}.`);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
     variables[variableId] = (variables[variableId] ?? 0) + signed;
