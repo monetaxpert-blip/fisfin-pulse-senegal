@@ -7,6 +7,7 @@ import {
   calculateVerticalAnalysis,
   getFinancialIndicatorName,
   getReadableFinancialFormula,
+  isFinancialVariableAffectedByAssumptions,
   type FinancialPeriod,
 } from "./financial-engine";
 
@@ -84,6 +85,35 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.value).toBeNull();
     expect(indicators.IND023.status).toBe("non_calculable");
     expect(indicators.IND023.explanation).toContain("Solde créditeur anormal");
+  });
+
+  it("marque le délai de stockage à vérifier lorsque les produits finis ou en-cours sont présents", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      variables: { V111: 20, V112: 10, V113: 5, V302: 30, V303: 0, V312: 12, V313: 2, V314: 2, V315: 1 },
+    });
+    expect(indicators.IND023.value).toBeCloseTo((35 / 47) * 360, 6);
+    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.explanation).toContain("coût de production n'est pas isolé");
+  });
+
+  it("ne rend pas le délai de stockage provisoire uniquement parce que les soldes d'ouverture sont incomplets", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: false,
+      variables: { V111: 20, V112: 10, V113: 0, V302: 30, V303: 0, V312: 12, V313: 2, V314: 2, V315: 1 },
+    });
+    expect(indicators.IND023.status).toBe("calcule");
+  });
+
+  it("propage les hypothèses de postes optionnels dans les dépendances SIG et CAF", () => {
+    const period: FinancialPeriod = {
+      variables: {},
+      structurallyAbsentVariables: ["V351"],
+      derivedVariableIds: ["V321", "V323", "V327", "V333", "V334", "V339", "V342", "V401"],
+    };
+    expect(isFinancialVariableAffectedByAssumptions("V342", period)).toBe(true);
+    expect(isFinancialVariableAffectedByAssumptions("V401", period)).toBe(true);
   });
 
   it("calcule la rotation sur le stock de clôture même si le solde d'ouverture diffère", () => {
