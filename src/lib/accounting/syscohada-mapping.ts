@@ -271,7 +271,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "592", id: "V120", confidence: "Élevé" },
   { prefix: "593", id: "V120", confidence: "Élevé" },
   { prefix: "594", id: "V120", confidence: "Moyen" },
-  { prefix: "595", id: "V120", confidence: "Élevé" },
   { prefix: "599", id: "V220", confidence: "Moyen" },
   { prefix: "601", id: "V302", confidence: "Élevé" },
   { prefix: "602", id: "V312", confidence: "Élevé" },
@@ -723,7 +722,7 @@ export function aggregateMappedBalanceLines(
       { prefix: "566", id: "V223" }, { prefix: "590", id: "V118" },
       { prefix: "591", id: "V119" }, { prefix: "592", id: "V120" },
       { prefix: "593", id: "V120" }, { prefix: "594", id: "V120" },
-      { prefix: "595", id: "V120" }, { prefix: "599", id: "V220" },
+      { prefix: "599", id: "V220" },
     ].filter((rule) => line.account_number.startsWith(rule.prefix))
       .sort((a, b) => b.prefix.length - a.prefix.length)[0];
     if (strictAccountRules && variableId !== strictAccountRules.id) {
