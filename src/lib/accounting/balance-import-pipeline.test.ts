@@ -115,7 +115,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     };
 
     const indicators = calculateFinancialIndicators(period);
-    expect(FINANCIAL_ENGINE_VERSION).toBe("1.9.5");
+    expect(FINANCIAL_ENGINE_VERSION).toBe("1.9.6");
     expect(indicators.IND003.value).toBe(40);
     expect(indicators.IND008.value).toBe(40);
     expect(indicators.IND012.value).toBe(100);
