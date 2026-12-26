@@ -107,6 +107,7 @@ export function consolidateMonthlyFinancialSources(
   for (let index = 1; index < expectedSources.length; index += 1) {
     const previous = expectedSources[index - 1]!;
     const current = expectedSources[index]!;
+    if (monthIndex(current.periodEnd) !== monthIndex(previous.periodEnd) + 1) continue;
     if (current.openingBalancesComplete !== true || previous.ready === false || current.ready === false) continue;
 
     for (const id of directBalanceIds) {
