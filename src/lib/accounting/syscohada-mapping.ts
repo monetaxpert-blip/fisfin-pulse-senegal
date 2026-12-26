@@ -198,7 +198,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "2833", id: "V104", confidence: "Élevé" },
   { prefix: "2834", id: "V104", confidence: "Élevé" },
   { prefix: "2835", id: "V104", confidence: "Élevé" },
-  { prefix: "2836", id: "V104", confidence: "Élevé" },
   { prefix: "2837", id: "V103", confidence: "Élevé" },
   { prefix: "2838", id: "V104", confidence: "Élevé" },
   { prefix: "2841", id: "V105", confidence: "Élevé" },
@@ -207,6 +206,10 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "284", id: "V105", confidence: "Élevé" },
   { prefix: "291", id: "V101", confidence: "Élevé" },
   { prefix: "292", id: "V102", confidence: "Élevé" },
+  { prefix: "2933", id: "V104", confidence: "Élevé" },
+  { prefix: "2934", id: "V104", confidence: "Élevé" },
+  { prefix: "2935", id: "V104", confidence: "Élevé" },
+  { prefix: "2938", id: "V104", confidence: "Élevé" },
   { prefix: "293", id: "V103", confidence: "Élevé" },
   { prefix: "294", id: "V105", confidence: "Élevé" },
   
@@ -664,6 +667,20 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: definition.id,
       candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
       reason: "Compte correcteur d'actif : les dépréciations des comptes clients diminuent les créances clients et sont agrégées dans V115 pour présenter leur valeur nette.",
+    };
+  }
+  if (accountNumber.startsWith("2939")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: ["V103", "V104"].map((id) => {
+        const variable = VARIABLE_BY_ID.get(id)!;
+        return { id, label: variable.label, confidence: "Moyen" };
+      }),
+      reason: "Le compte 2939 concerne les dépréciations de bâtiments et installations en cours. Le poste dépend de la nature des immobilisations en cours ; le compte doit être ventilé.",
     };
   }
   if (accountNumber.startsWith("295")) {
