@@ -162,11 +162,11 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("intègre les ventes accessoires 707 au chiffre d'affaires et les transferts 781 à la valeur ajoutée sans double comptage", () => {
-    const derived = deriveFinancialVariables({V350: 0, 
+    const derived = deriveFinancialVariables({
       V301: 100, V302: 10, V303: 0,
       V305: 200, V306: 300, V307: 0, V308: 0, V309: 40, V320: 0, V343: 0,
       V325: 20, V344: 0, V345: 0, V349: 0, V312: 0, V313: 0, V314: 0, V315: 0,
-      V316: 0, V317: 0, V318: 0, V319: 0, V322: 100,
+      V316: 0, V317: 0, V318: 0, V319: 0, V322: 100, V350: 0,
       V324: 5, V326: 7,
     });
     expect(derived.variables["V310"]).toBe(640);
@@ -177,10 +177,10 @@ describe("SYSCOHADA account mapping", () => {
 
 
   it("calcule la CAF additive en neutralisant les cessions courantes et les éléments non encaissables", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V342: 1000, V326: 100, V332: 20, V347: 5,
       V324: 10, V329: 2, V346: 3, V337: 30, V345: 40,
-      V335: 20, V344: 15, V325: 11, V330: 12, V348: 13, V349: 14,
+      V335: 20, V344: 15, V325: 11, V330: 12, V348: 13, V349: 14, V350: 0,
     });
     expect(result.variables["V401"]).toBe(1095);
   });
@@ -314,18 +314,18 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it("preserves a supplied net-income balance on a monthly period", () => {
-    const withResult = deriveFinancialVariables({V350: 0,  V207: 25, V342: 10 }, [], "periodique");
+    const withResult = deriveFinancialVariables({ V207: 25, V342: 10 }, [], "periodique");
     expect(withResult.variables["V207"]).toBe(25);
     expect(withResult.missingIds).not.toContain("V207");
 
-    const withoutResult = deriveFinancialVariables({V350: 0,  V342: 10 }, [], "periodique");
+    const withoutResult = deriveFinancialVariables({ V342: 10 }, [], "periodique");
     expect(withoutResult.missingIds).toContain("V207");
   });
 
   it("calcule la CAF additive selon le référentiel maître FISFIN V1", () => {
-    const derived = deriveFinancialVariables({V350: 0, 
+    const derived = deriveFinancialVariables({
       V342: 100, V326: 10, V332: 5, V324: 2, V329: 1, V337: 3, V335: 4,
-      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0, V325: 0, V330: 0,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0, V350: 0, V325: 0, V330: 0,
     });
     expect(derived.variables["V401"]).toBe(111);
   });
@@ -609,17 +609,17 @@ describe("SYSCOHADA account mapping", () => {
 
 describe("SYSCOHADA derived variables", () => {
   it("reconstitue les sous-totaux bilan, SIG et CAF avec les formules du dictionnaire", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V101: 10, V102: 20, V103: 30, V104: 4, V105: 5, V106: 6, V108: 7,
       V110: 8, V111: 1, V112: 2, V113: 3, V114: 4, V115: 5, V116: 6,
       V118: 2, V119: 3, V120: 4, V122: 1,
       V201: 100, V202: 5, V203: 2, V204: 1, V205: 3, V206: -2, V207: 10, V208: 4, V209: 1,
       V211: 20, V212: 5, V213: 2, V216: 1, V217: 2, V218: 3, V219: 4, V220: 5,
       V222: 2, V223: 3, V225: 0,
-      V301: 100, V302: 40, V303: 5, V305: 20, V306: 30, V307: 5, V308: 2, V309: 3, V320: 2, V343: 0,
+      V301: 100, V302: 40, V303: 5, V305: 20, V306: 30, V307: 5, V308: 2, V309: 3, V320: 2, V343: 0, V350: 0,
       V312: 10, V313: 1, V314: 2, V315: 1, V316: 2, V317: 3, V318: 1, V319: 2, V322: 30,
       V324: 2, V325: 1, V326: 5, V328: 4, V329: 1, V330: 2, V331: 3, V332: 1,
-      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0,
+      V344: 0, V345: 0, V346: 0, V347: 0, V348: 0, V349: 0, V350: 0,
       V335: 10, V336: 5, V337: 3, V338: 2, V340: 2, V341: 3,
     });
 
@@ -649,7 +649,7 @@ describe("SYSCOHADA derived variables", () => {
   });
 
   it("classe les reprises 799 en résultat d'exploitation et non en résultat financier", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V323: 100, V324: 5, V325: 0, V326: 10, V349: 7,
       V328: 3, V329: 0, V330: 0, V331: 1, V332: 0,
     });
@@ -659,9 +659,9 @@ describe("SYSCOHADA derived variables", () => {
   });
 
   it("inclut les produits accessoires 707 dans le chiffre d'affaires et la valeur ajoutée", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V301: 100, V302: 40, V303: 5,
-      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0, V344: 0, V345: 0, V325: 0,
+      V305: 20, V306: 30, V307: 5, V308: 2, V309: 7, V320: 0, V343: 0, V344: 0, V345: 0, V350: 0, V325: 0,
       V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
     });
     expect(result.variables["V310"]).toBe(157);
@@ -669,14 +669,14 @@ describe("SYSCOHADA derived variables", () => {
   });
 
   it("ne remplace pas les composantes manquantes par zéro", () => {
-    const result = deriveFinancialVariables({V350: 0,  V301: 100, V302: 40 });
+    const result = deriveFinancialVariables({ V301: 100, V302: 40 });
     expect(result.variables["V304"]).toBeUndefined();
     expect(result.missingIds).toContain("V304");
     expect(result.missingIds).toContain("V109");
   });
 
   it("réintègre le résultat net calculé dans les capitaux propres si le compte 12 est absent", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V342: 75,
       V201: 100,
       V202: 0,
@@ -694,7 +694,7 @@ describe("SYSCOHADA derived variables", () => {
   });
 
   it("préserve les résultats et capitaux propres négatifs", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V201: 10, V202: 0, V203: 0, V204: 0, V205: 0, V206: -30, V207: -20, V208: 0, V209: 0,
       V211: 0, V212: 0, V213: 0,
       V301: 0, V302: 0, V303: 0, V305: 0, V306: 0, V307: 0, V308: 0, V309: 0, V320: 0, V343: 0,
@@ -711,7 +711,7 @@ describe("SYSCOHADA derived variables", () => {
 
 describe("Explicitly absent SYSCOHADA postes", () => {
   it("calcule un sous-total avec un poste déclaré absent et conserve la réserve", () => {
-    const result = deriveFinancialVariables({V350: 0, 
+    const result = deriveFinancialVariables({
       V101: 5,
       V103: 10,
       V104: 0,
@@ -752,7 +752,7 @@ describe("Normalisation des libellés de comptes", () => {
 
 describe("Monthly-period safeguards", () => {
   it("does not derive an annual balance-sheet result from one isolated monthly income statement", () => {
-    const result = deriveFinancialVariables({V350: 0,  V342: 75 }, [], "periodique");
+    const result = deriveFinancialVariables({ V342: 75 }, [], "periodique");
     expect(result.variables["V207"]).toBeUndefined();
     expect(result.variables["V210"]).toBeUndefined();
     expect(result.missingIds).toContain("V207");
@@ -847,96 +847,5 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[5]).toBe("V350");
     expect(result.assignments[6]).toBe("V344");
     expect(result.corrections).toHaveLength(4);
-  });
-});
-, [], "periodique");
-    expect(result.variables["V207"]).toBeUndefined();
-    expect(result.variables["V210"]).toBeUndefined();
-    expect(result.missingIds).toContain("V207");
-  });
-
-  it("reconstruit le résultat mensuel sans le confondre avec le résultat cumulé au bilan", () => {
-    const lines = [
-      line(2, "101", "Capital social", { closing_credit: 15_000_000 }),
-      line(3, "106", "Réserves", { closing_credit: 2_000_000 }),
-      line(4, "164", "Emprunts", { closing_credit: 8_000_000 }),
-      line(5, "211", "Terrains", { closing_debit: 5_000_000 }),
-      line(6, "244", "Matériel et outillage", { closing_debit: 10_000_000 }),
-      line(7, "311", "Marchandises", { closing_debit: 8_000_000 }),
-      line(8, "401", "Fournisseurs", { closing_credit: 3_658_000 }),
-      line(9, "411", "Clients", { closing_debit: 5_816_000 }),
-      line(10, "421", "Personnel", { closing_credit: 1_100_000 }),
-      line(11, "431", "Organismes sociaux", { closing_credit: 650_000 }),
-      line(12, "491", "Dépréciations clients", { closing_credit: 500_000 }),
-      line(13, "521", "Banques", { closing_debit: 6_475_000 }),
-      line(14, "571", "Caisse", { closing_debit: 550_000 }),
-      line(15, "601", "Achats marchandises", { period_debit: 3_000_000 }),
-      line(16, "605", "Autres achats", { period_debit: 100_000 }),
-      line(17, "622", "Locations", { period_debit: 300_000 }),
-      line(18, "631", "Frais bancaires", { period_debit: 25_000 }),
-      line(19, "661", "Rémunérations", { period_debit: 1_000_000 }),
-      line(20, "664", "Charges sociales", { period_debit: 150_000 }),
-      line(21, "681", "Dotations amortissements", { period_debit: 100_000 }),
-      line(22, "701", "Ventes marchandises", { period_credit: 5_250_000 }),
-      line(23, "706", "Services vendus", { period_credit: 1_200_000 }),
-      line(24, "2844", "Amortissements matériel", { closing_credit: 3_100_000 }),
-      line(25, "4431", "TVA facturée", { closing_credit: 1_116_000 }),
-      line(26, "4452", "TVA récupérable", { closing_debit: 1_058_000 }),
-    ];
-    const assignments: Record<number, string> = {
-      2: "V201", 3: "V205", 4: "V211", 5: "V102", 6: "V105", 7: "V111",
-      8: "V218", 9: "V115", 10: "V220", 11: "V219", 12: "V115", 13: "V120",
-      14: "V120", 15: "V302", 16: "V314", 17: "V317", 18: "V317", 19: "V322",
-      20: "V322", 21: "V326", 22: "V301", 23: "V306", 24: "V105", 25: "V219",
-      26: "V116",
-    };
-    const aggregation = aggregateMappedBalanceLines(lines, {
-      mapping: { ...closingMapping, period_debit: 3, period_credit: 4 },
-      assignments,
-      periodType: "periodique",
-      periodMonths: 1,
-    });
-    expect(aggregation.readyToCalculate).toBe(true);
-    expect(aggregation.variables["V105"]).toBe(6_900_000);
-    expect(aggregation.variables["V115"]).toBe(5_316_000);
-    expect(aggregation.variables["V120"]).toBe(7_025_000);
-
-    const derivedIds = new Set([
-      "V107", "V109", "V117", "V121", "V123", "V207", "V210", "V214", "V215",
-      "V221", "V224", "V226", "V304", "V310", "V311", "V321", "V323", "V327",
-      "V333", "V334", "V339", "V342", "V401",
-    ]);
-    const absent = SYSCOHADA_VARIABLES
-      .filter((item) => item.statement !== "TFT" && !derivedIds.has(item.id) && aggregation.variables[item.id] === undefined)
-      .map((item) => item.id);
-    const result = deriveFinancialVariables(aggregation.variables, absent, "periodique");
-
-    expect(result.variables["V304"]).toBe(2_250_000);
-    expect(result.variables["V310"]).toBe(6_450_000);
-    expect(result.variables["V321"]).toBe(3_025_000);
-    expect(result.variables["V323"]).toBe(1_875_000);
-    expect(result.variables["V342"]).toBe(1_775_000);
-    expect(result.variables["V207"]).toBeUndefined();
-    expect(result.missingIds).toContain("V207");
-    expect(result.variables["V226"]).toBeUndefined();
-  });
-});
-
-describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", () => {
-  it("réaffecte 777 vers V328 et 799 vers V349 sans toucher aux lignes exclues", () => {
-    const result = normalizeLegacySyscohadaAssignments([
-      line(2, "777", "Gains sur cessions de titres de placement"),
-      line(3, "799", "Reprises de subventions d'investissement"),
-      line(4, "799", "Reprises de subventions d'investissement"),
-    ], {
-      2: "V349",
-      3: "V324",
-      4: "V324",
-    }, [4]);
-
-    expect(result.assignments[2]).toBe("V328");
-    expect(result.assignments[3]).toBe("V349");
-    expect(result.assignments[4]).toBe("V324");
-    expect(result.corrections).toHaveLength(2);
   });
 });
