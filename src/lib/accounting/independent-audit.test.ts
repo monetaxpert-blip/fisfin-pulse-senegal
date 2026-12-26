@@ -59,8 +59,8 @@ const currVars: Record<string, number> = {
   V401: 160_000, V403: 132_000, V406: -52_000,
 };
 
-const prevPeriod: FinancialPeriod = { durationMonths: 12, tftProvided: true, variables: prevVars };
-const currPeriod: FinancialPeriod = { durationMonths: 12, tftProvided: true, variables: currVars };
+const prevPeriod: FinancialPeriod = { periodType: "annuelle", durationMonths: 12, tftProvided: true, variables: prevVars };
+const currPeriod: FinancialPeriod = { periodType: "annuelle", durationMonths: 12, tftProvided: true, variables: currVars };
 
 describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND030)", () => {
   it("vérifie chaque indicateur IND001 à IND030 contre son calcul arithmétique indépendant", () => {
