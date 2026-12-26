@@ -15,12 +15,12 @@ const MONTHLY_DEFERRED_MISSING_IDS = new Set(["V207", "V210", "V215", "V226"]);
  */
 export function isMonthlySourceReadyForConsolidation(
   aggregationReady: boolean,
-  blockingControlIds: string[],
+  blockingIssueIds: string[],
   missingDirectVariableIds: string[],
   missingDerivedVariableIds: string[],
 ): boolean {
   return aggregationReady
-    && blockingControlIds.length === 0
+    && blockingIssueIds.length === 0
     && missingDirectVariableIds.length === 0
     && missingDerivedVariableIds.every((id) => MONTHLY_DEFERRED_MISSING_IDS.has(id));
 }
