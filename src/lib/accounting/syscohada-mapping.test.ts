@@ -70,6 +70,13 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V105"]);
   });
 
+  it("signale le conflit entre un compte de la famille 21 et un libellé de terrain", () => {
+    const suggestion = suggestSyscohadaVariable(line(4, "211", "Terrains"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V101", "V102"]);
+  });
+
   it("classe les immobilisations incorporelles et les amortissements selon leur famille SYSCOHADA", () => {
     expect(suggestSyscohadaVariable(line(2, "213", "Logiciels")).suggestedVariableId).toBe("V101");
     expect(suggestSyscohadaVariable(line(3, "2813", "Amortissements des logiciels")).suggestedVariableId).toBe("V101");
