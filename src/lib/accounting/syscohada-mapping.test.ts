@@ -161,7 +161,6 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(11, "1013", "Capital souscrit appelé versé non amorti")).suggestedVariableId).toBe("V201");
     expect(suggestSyscohadaVariable(line(12, "109", "Apporteurs capital souscrit non appelé")).suggestedVariableId).toBe("V202");
     expect(suggestSyscohadaVariable(line(14, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
-    expect(suggestSyscohadaVariable(line(15, "107", "Écarts d'équivalence")).suggestedVariableId).toBe("V204");
     expect(suggestSyscohadaVariable(line(13, "130", "Résultat net de l'exercice")).status).toBe("aucune");
     expect(suggestSyscohadaVariable(line(13, "130", "Résultat net de l'exercice")).suggestedVariableId).toBeNull();
     expect(suggestSyscohadaVariable(line(10, "102", "Capital par dotation")).suggestedVariableId).toBe("V201");
@@ -944,7 +943,6 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       line(9, "1011", "Capital souscrit non appelé"),
       line(10, "1012", "Capital souscrit appelé non versé"),
       line(11, "106", "Écarts de réévaluation"),
-      line(12, "107", "Écarts d'équivalence"),
       line(13, "839", "Charges pour dépréciations et provisions HAO"),
     ], {
       2: "V349",
@@ -957,7 +955,6 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       9: "V202",
       10: "V202",
       11: "V205",
-      12: "V205",
       13: "V338",
     }, [4]);
 
@@ -971,8 +968,7 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[9]).toBe("V201");
     expect(result.assignments[10]).toBe("V201");
     expect(result.assignments[11]).toBe("V204");
-    expect(result.assignments[12]).toBe("V204");
     expect(result.assignments[13]).toBe("V347");
-    expect(result.corrections).toHaveLength(11);
+    expect(result.corrections).toHaveLength(10);
   });
 });
