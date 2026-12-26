@@ -499,6 +499,9 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const accountNumber = line.account_number.trim();
   const hasValidClosingSides = line.closing_debit !== null && line.closing_credit !== null
     && !(line.closing_debit > 0 && line.closing_credit > 0);
+  const closingNet = hasValidClosingSides
+    ? line.closing_debit! - line.closing_credit!
+    : null;
   if (accountNumber.startsWith("404") && hasValidClosingSides && line.closing_debit! > line.closing_credit!) {
     return {
       sourceRow: line.source_row,
