@@ -379,6 +379,14 @@ describe("SYSCOHADA account mapping", () => {
     }
   });
 
+  it("affecte les amortissements à caractère financier 687 au résultat financier, pas au résultat d'exploitation", () => {
+    const financial = suggestSyscohadaVariable(line(13, "687", "Dotations aux amortissements à caractère financier"));
+    expect(financial.suggestedVariableId).toBe("V332");
+    expect(financial.candidates[0]?.confidence).toBe("Élevé");
+    const operating = suggestSyscohadaVariable(line(14, "681", "Dotations aux amortissements d'exploitation"));
+    expect(operating.suggestedVariableId).toBe("V326");
+  });
+
   it("ne propose pas les instruments de trésorerie de la classe 54 comme disponibilités", () => {
     const suggestion = suggestSyscohadaVariable(line(7, "54", "Instruments de trésorerie"));
     expect(suggestion.status).toBe("aucune");
