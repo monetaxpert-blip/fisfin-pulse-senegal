@@ -92,6 +92,16 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
+  it.each([
+    "38", "39", "40", "41", "42", "43", "44", "48", "49", "52", "59",
+    "67", "68", "69", "70", "75", "77", "78", "79",
+  ])("bloque les comptes agrégés SYSCOHADA %s qui mélangent plusieurs rubriques", (account) => {
+    const suggestion = suggestSyscohadaVariable(line(2, account, "Compte collectif"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("sous-comptes");
+  });
+
   it("bloque le conflit entre le compte 106 et le libellé Réserves", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "106", "Réserves"));
     expect(suggestion.status).toBe("ambigue");
