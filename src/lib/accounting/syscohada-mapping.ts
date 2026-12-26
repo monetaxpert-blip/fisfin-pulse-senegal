@@ -340,10 +340,10 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const accountNumber = line.account_number.trim();
   const specialLabelConflict = (targetId: string): MappingSuggestion | null => {
     const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase())
-      && (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
-    const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel)
-      .replace(/^(?:amortissements?|depreciations?)\\s+/, "")
-      .replace(/^(?:des?|du|de la|de l)\\s+/, "");
+      && (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+    const label = normalizeAccountingLabel(hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\s\-–:/.]+/, "") : rawLabel)
+      .replace(/^(?:amortissements?|depreciations?)\s+/, "")
+      .replace(/^(?:des?|du|de la|de l)\s+/, "");
     const candidate = SYSCOHADA_VARIABLES.find((item) =>
       item.statement !== "TFT" && [item.label, ...item.aliases].some((alias) => normalizeAccountingLabel(alias) === label),
     );
