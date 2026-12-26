@@ -135,6 +135,15 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND025.value).toBeCloseTo((120 / 230) * 360, 6);
   });
 
+  it("exclut les provisions pour risques et charges de l'endettement financier", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      variables: { V210: 1_000, V211: 100, V212: 0, V213: 900, V214: 1_000, V401: 100 },
+    });
+    expect(indicators.IND021.value).toBe(10);
+    expect(indicators.IND022.value).toBe(1);
+  });
+
   it("adapte les délais de rotation et la capacité de remboursement à une période mensuelle", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 1,
