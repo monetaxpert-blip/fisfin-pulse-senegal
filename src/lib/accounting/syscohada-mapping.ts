@@ -354,7 +354,8 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       .replace(/^(?:amortissements?|depreciations?)\s+/, "")
       .replace(/^(?:des?|du|de la|de l)\s+/, "");
     const candidate = SYSCOHADA_VARIABLES.find((item) =>
-      item.statement !== "TFT" && [item.label, ...item.aliases].some((alias) => normalizeAccountingLabel(alias) === label),
+      item.statement !== "TFT" && !DERIVED_SYSCOHADA_VARIABLE_IDS.has(item.id)
+      && [item.label, ...item.aliases].some((alias) => normalizeAccountingLabel(alias) === label),
     );
     if (!candidate || candidate.id === targetId) return null;
     const target = VARIABLE_BY_ID.get(targetId)!;
@@ -469,6 +470,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     .replace(/^(?:des?|du|de la|de l)\s+/, "");
   const matches = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
+    !DERIVED_SYSCOHADA_VARIABLE_IDS.has(item.id) &&
     [item.label, ...item.aliases].some((candidate) => normalizeAccountingLabel(candidate) === labelForMatching),
   );
   const labelCandidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
