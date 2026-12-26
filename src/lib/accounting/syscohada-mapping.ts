@@ -386,6 +386,28 @@ const SHORT_TERM_MIXED_ACCOUNT_FAMILIES: Record<string, { allowed: string[]; can
   "849": { allowed: ["8491", "8493", "8494"], candidates: ["V346", "V353"] },
 };
 
+const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]; reason: string }> = {
+  "38": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 38 regroupe plusieurs catégories de stocks en transit ou en consignation. Le sous-compte et la nature du stock sont nécessaires." },
+  "39": { candidateIds: ["V111", "V112", "V113"], reason: "Le compte 39 regroupe les dépréciations de plusieurs catégories de stocks. Le poste d'actif concerné doit être identifié." },
+  "40": { candidateIds: ["V114", "V218"], reason: "Le compte 40 regroupe les dettes fournisseurs et les avances/acomptes débiteurs. Le détail est nécessaire pour éviter une compensation actif-passif." },
+  "41": { candidateIds: ["V115", "V217"], reason: "Le compte 41 regroupe les créances clients et les avances reçues créditeurs. Le détail est nécessaire pour éviter une compensation actif-passif." },
+  "42": { candidateIds: ["V116", "V220"], reason: "Le compte 42 regroupe les avances au personnel et les dettes envers le personnel. Le sous-compte est obligatoire." },
+  "43": { candidateIds: ["V116", "V219"], reason: "Le compte 43 comprend les dettes sociales et les produits à recevoir. Le sous-compte est obligatoire." },
+  "44": { candidateIds: ["V116", "V219"], reason: "Le compte 44 regroupe des créances fiscales et des dettes envers l'État. Le sous-compte est obligatoire." },
+  "48": { candidateIds: ["V110", "V216"], reason: "Le compte 48 regroupe les créances et les dettes hors activités ordinaires. Le sous-compte est obligatoire." },
+  "49": { candidateIds: ["V110", "V114", "V115", "V116", "V216", "V220"], reason: "Le compte 49 regroupe des dépréciations de plusieurs postes d'actif et des provisions pour risques à court terme. Le sous-compte est obligatoire." },
+  "52": { candidateIds: ["V120", "V223"], reason: "Le compte 52 peut regrouper des banques débitrices et des découverts créditeurs. Les soldes bancaires ne doivent pas être compensés." },
+  "59": { candidateIds: ["V118", "V119", "V120", "V220"], reason: "Le compte 59 regroupe des dépréciations de plusieurs postes de trésorerie et des provisions financières. Le sous-compte est obligatoire." },
+  "67": { candidateIds: ["V331", "V332", "V355"], reason: "Le compte 67 regroupe des frais financiers et des charges provisionnées financières. Le sous-compte est nécessaire pour calculer le résultat financier et la CAF." },
+  "68": { candidateIds: ["V326", "V332"], reason: "Le compte 68 distingue les amortissements d'exploitation (681) des amortissements à caractère financier (687)." },
+  "69": { candidateIds: ["V326", "V332"], reason: "Le compte 69 regroupe les dotations d'exploitation (691) et financières (697). Le sous-compte est nécessaire." },
+  "70": { candidateIds: ["V301", "V305", "V306", "V309"], reason: "Le compte 70 regroupe plusieurs natures de ventes et de produits accessoires. Le sous-compte est nécessaire pour calculer le chiffre d'affaires." },
+  "75": { candidateIds: ["V343", "V344", "V350", "V351"], reason: "Le compte 75 regroupe les autres produits, les cessions courantes et les reprises de provisions/dépréciations. Le sous-compte est nécessaire." },
+  "77": { candidateIds: ["V328", "V329", "V352"], reason: "Le compte 77 regroupe les revenus financiers et les reprises de provisions/dépréciations financières. Le sous-compte est nécessaire." },
+  "78": { candidateIds: ["V325", "V330"], reason: "Le compte 78 regroupe les transferts de charges d'exploitation et financiers. Le sous-compte est nécessaire." },
+  "79": { candidateIds: ["V324", "V329", "V349"], reason: "Le compte 79 regroupe plusieurs reprises de provisions, dépréciations et subventions. Le sous-compte est nécessaire." },
+};
+
 function shortTermMixedAccountFamily(accountNumber: string): string | null {
   const digits = accountNumber.replace(/\D/g, "").replace(/0+$/, "");
   for (const [family, definition] of Object.entries(SHORT_TERM_MIXED_ACCOUNT_FAMILIES)) {
@@ -399,6 +421,21 @@ function shortTermMixedAccountFamily(accountNumber: string): string | null {
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  const aggregateRule = SYSCOHADA_AGGREGATE_ACCOUNT_RULES[accountNumber];
+  if (aggregateRule) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: aggregateRule.candidateIds.map((id) => {
+        const variable = VARIABLE_BY_ID.get(id)!;
+        return { id, label: variable.label, confidence: "Moyen" };
+      }),
+      reason: aggregateRule.reason + " Détaillez la balance au niveau des sous-comptes avant de confirmer l'affectation.",
+    };
+  }
   const mixedFamily = shortTermMixedAccountFamily(accountNumber);
   if (mixedFamily) {
     const candidates = SHORT_TERM_MIXED_ACCOUNT_FAMILIES[mixedFamily]!.candidates
