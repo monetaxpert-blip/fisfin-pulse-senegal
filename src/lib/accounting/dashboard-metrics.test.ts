@@ -57,6 +57,8 @@ function makePeriod(revenue: number, netIncome: number, frngTarget: { v215: numb
       V219: 0,
       V220: 0,
       V221: 150_000,
+      V227: 0,
+      V228: 0,
       V224: cash.v224,
       V226: 2_000_000,
     },
@@ -156,8 +158,8 @@ describe("cockpit tableau de bord — métriques réelles", () => {
     expect(summary.sigBars.find((b) => b.key === "V323")?.value).toBe(150_000);
     expect(summary.sigBars.find((b) => b.key === "V342")?.value).toBe(120_000);
     expect(summary.latestSnapshot?.indicators.IND023.explanation).toContain("Stock de clôture");
-    expect(summary.latestSnapshot?.indicators.IND024.explanation).toContain("créances clients de clôture");
-    expect(summary.latestSnapshot?.indicators.IND025.explanation).toContain("dettes fournisseurs de clôture");
+    expect(summary.latestSnapshot?.indicators.IND024.explanation).toContain("encours client net");
+    expect(summary.latestSnapshot?.indicators.IND025.explanation).toContain("encours fournisseur net");
 
     expect(summary.cycleBars.map((b) => b.key)).toEqual(["IND023", "IND024", "IND025", "IND027"]);
     expect(summary.cycleBars.find((b) => b.key === "IND025")?.kind).toBe("fournisseurs");

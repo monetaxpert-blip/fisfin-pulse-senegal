@@ -1,4 +1,4 @@
-import { deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { deriveFinancialVariables, OPTIONAL_SYSCOHADA_VARIABLE_IDS, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 
 export interface MonthlyFinancialSource {
@@ -71,8 +71,15 @@ export function consolidateMonthlyFinancialSources(
     issues.push("La période cumulée dépasse les limites de l'exercice comptable.");
   }
 
+  const selectedIndex = monthIndex(selectedPeriodEnd);
+  // Une analyse arrêtée à un mois donné ne doit pas être bloquée par des imports
+  // ultérieurs (brouillons, doublons ou périodes encore en contrôle).
+  const relevantSources = sorted.filter((source) => {
+    const index = monthIndex(source.periodEnd);
+    return Number.isFinite(index) && index >= startIndex && index <= selectedIndex;
+  });
   const byMonth = new Map<number, MonthlyFinancialSource>();
-  for (const source of sorted) {
+  for (const source of relevantSources) {
     if (source.ready === false) {
       issues.push("La balance du " + source.periodEnd.slice(0, 7) + " n'a pas passé les contrôles de recalcul et ne peut pas être utilisée pour une analyse fiable.");
     }
@@ -92,7 +99,6 @@ export function consolidateMonthlyFinancialSources(
     }
   }
 
-  const selectedIndex = monthIndex(selectedPeriodEnd);
   const selected = byMonth.get(selectedIndex);
   if (!selected) issues.push("Aucune balance validée ne couvre le mois sélectionné.");
   const expectedSources: MonthlyFinancialSource[] = [];
@@ -159,7 +165,7 @@ export function consolidateMonthlyFinancialSources(
       if (typeof value === "number" && Number.isFinite(value)) {
         total += value;
         found = true;
-      } else if (!(source.assumedAbsentIds ?? []).includes(id)) {
+      } else if (!(source.assumedAbsentIds ?? []).includes(id) && !OPTIONAL_SYSCOHADA_VARIABLE_IDS.has(id)) {
         issues.push(id + " est absent de la balance du " + source.periodEnd.slice(0, 7) + " sans confirmation d'absence structurelle.");
       }
     }
