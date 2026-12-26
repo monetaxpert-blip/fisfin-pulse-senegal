@@ -377,15 +377,18 @@ export function calculateFinancialIndicators(
   out.IND019 = ratio("IND019", quickAssets, shortLiabilities, ["V117", "V111", "V112", "V113", "V121", "V221", "V224"], "positive");
   out.IND020 = ratio("IND020", get(current, "V121"), shortLiabilities, ["V121", "V221", "V224"], "positive");
   out.IND021 = ratio("IND021", get(current, "V214"), get(current, "V210"), ["V214", "V210"], "positive");
-  const annualizedCaf = current.durationMonths && current.durationMonths > 0 && get(current, "V401") !== null
-    ? get(current, "V401")! * 12 / current.durationMonths
+  const hasValidDuration = Number.isInteger(current.durationMonths)
+    && current.durationMonths! > 0
+    && current.durationMonths! <= 12;
+  const annualizedCaf = hasValidDuration && get(current, "V401") !== null
+    ? get(current, "V401")! * 12 / current.durationMonths!
     : null;
-  out.IND022 = current.durationMonths && current.durationMonths > 0
+  out.IND022 = hasValidDuration
     ? ratio("IND022", get(current, "V214"), annualizedCaf, ["V214", "V401"], "positive")
-    : unavailable("IND022", ["V214", "V401"], "La durée de la période est nécessaire pour annualiser la capacité d'autofinancement.");
+    : unavailable("IND022", ["V214", "V401"], "La durée doit être un nombre entier de mois compris entre 1 et 12 pour annualiser la capacité d'autofinancement.");
 
-  const periodDays = current.durationMonths && current.durationMonths > 0
-    ? current.durationMonths * 30
+  const periodDays = hasValidDuration
+    ? current.durationMonths! * 30
     : null;
   // Rotation des stocks : coût des stocks consommés, variations comprises.
   const consumedPurchases = sumRequired(current, ["V302", "V303", "V312", "V313", "V314", "V315"]);
