@@ -623,7 +623,7 @@ describe("SYSCOHADA account mapping", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "41", "Total clients", { closing_debit: 100 }),
     ], { mapping: closingMapping, assignments: { 2: "V117" }, periodType: "annuelle" });
-    expect(result.issues[0]).toContain("non importable");
+    expect(result.issues[0]).toContain("sous-total calculé");
     expect(result.readyToCalculate).toBe(false);
   });
 
