@@ -427,6 +427,7 @@ export function calculateFinancialIndicators(
   }
   const closingClients = get(current, "V115");
   const closingCustomerAdvances = get(current, "V217");
+  const hasAbnormalClientBalance = closingClients !== null && closingClients < 0;
   const closingNetClients = closingClients !== null && closingCustomerAdvances !== null
     ? closingClients - closingCustomerAdvances
     : null;
@@ -440,6 +441,7 @@ export function calculateFinancialIndicators(
       : closingNetClients;
   const closingSuppliers = get(current, "V218");
   const closingSupplierAdvances = get(current, "V114");
+  const hasAbnormalSupplierBalance = closingSuppliers !== null && closingSuppliers < 0;
   const closingNetSuppliers = closingSuppliers !== null && closingSupplierAdvances !== null
     ? closingSuppliers - closingSupplierAdvances
     : null;
@@ -455,7 +457,9 @@ export function calculateFinancialIndicators(
   const supplierDependencies = ["V218", "V114", "V302", "V312", "V314", "V316", "V317"];
   out.IND024 = periodDays === null
     ? unavailable("IND024", clientDependencies, "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
-    : closingNetClients === null || averageNetClients === null || get(current, "V310") === null
+    : hasAbnormalClientBalance
+      ? unavailable("IND024", clientDependencies, "Solde créditeur anormal sur les créances clients : reclasser le poste avant de calculer le délai.", "non_applicable")
+      : closingNetClients === null || averageNetClients === null || get(current, "V310") === null
       ? unavailable("IND024", clientDependencies, "Créances clients, avances reçues ou chiffre d'affaires manquants.")
       : averageNetClients <= 0
         ? unavailable("IND024", clientDependencies, "L'encours client net moyen est nul ou négatif après déduction des avances reçues.", "non_applicable")
@@ -474,7 +478,9 @@ export function calculateFinancialIndicators(
 
   out.IND025 = periodDays === null
     ? unavailable("IND025", supplierDependencies, "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
-    : closingNetSuppliers === null || averageNetSuppliers === null || supplierPurchases.value === null
+    : hasAbnormalSupplierBalance
+      ? unavailable("IND025", supplierDependencies, "Solde débiteur anormal sur les dettes fournisseurs : reclasser le poste avant de calculer le délai.", "non_applicable")
+      : closingNetSuppliers === null || averageNetSuppliers === null || supplierPurchases.value === null
       ? unavailable("IND025", supplierDependencies, "Dettes fournisseurs, avances versées ou achats et services manquants.")
       : averageNetSuppliers <= 0
         ? unavailable("IND025", supplierDependencies, "L'encours fournisseur net moyen est nul ou négatif après déduction des avances versées.", "non_applicable")
