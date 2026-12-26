@@ -49,7 +49,7 @@ describe("FISFIN financial statement controls", () => {
 
   it("contrôle la valeur ajoutée avec les postes TI (781), 754 et 654 du SIG SYSCOHADA", () => {
     const period: FinancialPeriod = { variables: {
-      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V325: 6,
+      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V350: 0, V325: 6,
       V312: 1, V313: 1, V314: 1, V315: 1, V316: 1, V317: 1, V318: 1, V319: 1, V345: 2,
       V321: 40,
     } };
