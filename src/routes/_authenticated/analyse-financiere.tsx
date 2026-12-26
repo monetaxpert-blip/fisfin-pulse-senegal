@@ -7,7 +7,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { formatDate } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { aggregateMappedBalanceLines, deriveFinancialVariables, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { aggregateMappedBalanceLines, deriveFinancialVariables, normalizeLegacySyscohadaAssignments, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
 import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, getFinancialVariableName, getReadableFinancialFormula, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
@@ -465,6 +465,8 @@ function FinancialAnalysisPage() {
       const storedExclusions = Array.isArray(imported.excluded_rows) ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }> : [];
       const excludedRows = storedExclusions.map((item) => Number(item.source_row)).filter(Number.isInteger);
       const exclusionReasons = Object.fromEntries(storedExclusions.map((item) => [Number(item.source_row), item.reason ?? ""]));
+      const legacyMapping = normalizeLegacySyscohadaAssignments(lines, assignments, excludedRows);
+      Object.assign(assignments, legacyMapping.assignments);
       const periodMonths = countInclusiveMonths(imported.period_start, imported.period_end) ?? 1;
       const mapping = Object.fromEntries(
         ["account_number", "account_label", "opening_debit", "opening_credit", "period_debit", "period_credit", "closing_debit", "closing_credit"]
@@ -488,7 +490,7 @@ function FinancialAnalysisPage() {
         : {};
       // A prior 1.3.1 analysis with an explicit list of absent posts and ready=true
       // records the user's whole-balance confirmation. Preserve that declaration
-      // for dictionary additions such as V343; never infer it from an empty list.
+      // for later dictionary additions; never infer it from an empty list.
       const completenessConfirmed = metadata["completenessConfirmed"] === true || (
         metadata["completenessConfirmed"] === undefined &&
         rawSnapshot["engineVersion"] === "1.3.1" &&
@@ -556,6 +558,7 @@ function FinancialAnalysisPage() {
           : null;
       const recalculatedReady = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && derived.missingIds.length === 0;
       const recalculatedIssues = [
+        ...legacyMapping.corrections,
         ...aggregation.issues,
         ...(completenessMessage ? [completenessMessage] : []),
         ...(derivedMissingMessage ? [derivedMissingMessage] : []),
