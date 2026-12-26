@@ -424,9 +424,9 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     };
   }
   const hasAccountPrefixForConflict = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase())
-    && (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+    && (rawLabel.length === accountNumber.length || /[\s\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
   const normalizedSourceLabel = normalizeAccountingLabel(
-    hasAccountPrefixForConflict ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel,
+    hasAccountPrefixForConflict ? rawLabel.slice(accountNumber.length).replace(/^[\s\-–:/.]+/, "") : rawLabel,
   );
   const accountLabelConflict = SYSCOHADA_ACCOUNT_LABEL_CONFLICTS.find((rule) =>
     accountNumber.startsWith(rule.accountPrefix)
