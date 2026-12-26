@@ -10,7 +10,7 @@ export interface SyscohadaVariable {
 }
 
 const RAW_MAPPING = [
-["V101","Immobilisations incorporelles (nettes)",["Immobilisations incorporelles","Actifs incorporels","Frais de développement","Logiciels et brevets","Fonds commercial"],"Bilan actif","Débiteur","Moyen"],
+["V101","Immobilisations incorporelles (nettes)",["Immobilisations incorporelles","Actifs incorporels","Frais de développement","Frais de recherche et de développement","Logiciels et brevets","Fonds commercial","Marques"],"Bilan actif","Débiteur","Moyen"],
 ["V102","Terrains",["Terrains","Terrains et aménagements de terrains (si non séparés de V104)"],"Bilan actif","Débiteur","Élevé"],
 ["V103","Bâtiments",["Bâtiments","Constructions","Bâtiments industriels et administratifs"],"Bilan actif","Débiteur","Élevé"],
 ["V104","Aménagements, agencements et installations",["Aménagements et installations","Agencements","Installations générales","Installations techniques"],"Bilan actif","Débiteur","Moyen"],
@@ -23,7 +23,7 @@ const RAW_MAPPING = [
 ["V113","En-cours et produits fabriqués (stocks)",["En-cours de production","Produits finis","Produits fabriqués en stock","Produits finis en cours de route"],"Bilan actif","Débiteur","Moyen"],
 ["V114","Fournisseurs, avances versées",["Avances fournisseurs","Acomptes versés sur commandes","Fournisseurs débiteurs"],"Bilan actif","Débiteur","Moyen"],
 ["V115","Clients",["Clients","Créances clients","Clients et comptes rattachés"],"Bilan actif","Débiteur","Élevé"],
-["V116","Autres créances",["Autres créances","Créances diverses","Débiteurs divers","État débiteur","Charges constatées d’avance","Charges payées d’avance"],"Bilan actif","Débiteur","Moyen"],
+["V116","Autres créances",["Autres créances","Créances diverses","Débiteurs divers","État débiteur","Charges constatées d’avance","Charges payées d’avance","Personnel, avances et acomptes","Avances et acomptes au personnel"],"Bilan actif","Débiteur","Moyen"],
 ["V118","Titres de placement",["Titres de placement","Valeurs mobilières de placement","VMP"],"Bilan actif","Débiteur","Élevé"],
 ["V119","Valeurs à encaisser",["Valeurs à encaisser","Effets à l'encaissement","Chèques à encaisser"],"Bilan actif","Débiteur","Moyen"],
 ["V120","Banques, chèques postaux, caisse",["Banques","Caisse","Disponibilités","Trésorerie disponible"],"Bilan actif","Débiteur","Élevé"],
@@ -37,7 +37,7 @@ const RAW_MAPPING = [
 ["V207","Résultat net de l'exercice (bilan)",["Résultat net de l'exercice","Résultat de l'exercice","Bénéfice net","Perte nette"],"Bilan passif","Créditeur ou débiteur selon signe","Élevé"],
 ["V208","Subventions d'investissement",["Subventions d'investissement","Subventions d'équipement"],"Bilan passif","Créditeur","Moyen"],
 ["V209","Provisions réglementées",["Provisions réglementées","Amortissements dérogatoires"],"Bilan passif","Créditeur","Moyen"],
-["V211","Emprunts et dettes financières diverses",["Emprunts","Dettes financières","Emprunts bancaires","Dettes de crédit-bail (si non isolées, cf. V212)"],"Bilan passif","Créditeur","Élevé"],
+["V211","Emprunts et dettes financières diverses",["Emprunts","Emprunts obligataires","Emprunts auprès des établissements de crédit","Dettes financières","Emprunts bancaires","Dettes de crédit-bail (si non isolées, cf. V212)"],"Bilan passif","Créditeur","Élevé"],
 ["V212","Dettes de location-acquisition",["Dettes de crédit-bail","Location-acquisition","Location financement"],"Bilan passif","Créditeur","Variable"],
 ["V213","Provisions pour risques et charges (financières)",["Provisions pour risques et charges","Provisions pour litiges"],"Bilan passif","Créditeur","Moyen"],
 ["V216","Dettes circulantes HAO",["Dettes circulantes HAO","Dettes HAO"],"Bilan passif","Créditeur","Moyen"],
@@ -637,16 +637,33 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       accountLabel: line.account_label,
       status: "proposition",
       suggestedVariableId: codeDefinition.id,
-      candidates: [{ id: codeDefinition.id, label: codeDefinition.label, confidence: codeRule.confidence }],
+      candidates: [{
+        id: codeDefinition.id,
+        label: codeDefinition.label,
+        confidence: !rawLabel || (labelCandidates.length === 1 && labelCandidates[0]!.id === codeRule.id)
+          ? codeRule.confidence
+          : "Moyen",
+      }],
     };
   }
 
+  if (labelCandidates.length === 1) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: [{ ...labelCandidates[0]!, confidence: "Moyen" }],
+      reason: "Le libellé correspond à une rubrique, mais le numéro de compte n'est pas reconnu dans le référentiel SYSCOHADA révisé. Une confirmation manuelle est nécessaire.",
+    };
+  }
   return {
     sourceRow: line.source_row,
     accountNumber: line.account_number,
     accountLabel: line.account_label,
-    status: labelCandidates.length === 1 ? "proposition" : labelCandidates.length > 1 ? "ambigue" : "aucune",
-    suggestedVariableId: labelCandidates.length === 1 ? labelCandidates[0]!.id : null,
+    status: labelCandidates.length > 1 ? "ambigue" : "aucune",
+    suggestedVariableId: null,
     candidates: labelCandidates,
   };
 }
