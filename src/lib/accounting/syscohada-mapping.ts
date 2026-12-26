@@ -10,11 +10,11 @@ export interface SyscohadaVariable {
 }
 
 const RAW_MAPPING = [
-["V101","Immobilisations incorporelles (nettes)",["Immobilisations incorporelles","Actifs incorporels","Frais de développement","Frais de recherche et de développement","Logiciels et brevets","Fonds commercial","Marques"],"Bilan actif","Débiteur","Moyen"],
-["V102","Terrains",["Terrains","Terrains et aménagements de terrains (si non séparés de V104)"],"Bilan actif","Débiteur","Élevé"],
-["V103","Bâtiments",["Bâtiments","Constructions","Bâtiments industriels et administratifs"],"Bilan actif","Débiteur","Élevé"],
-["V104","Aménagements, agencements et installations",["Aménagements et installations","Agencements","Installations générales","Installations techniques"],"Bilan actif","Débiteur","Moyen"],
-["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage","Matériel et outillage industriel","Matériel de bureau","Mobilier de bureau","Matériel informatique","Actifs biologiques"],"Bilan actif","Débiteur","Élevé"],
+["V101","Immobilisations incorporelles (nettes)",["Immobilisations incorporelles","Actifs incorporels","Frais de développement","Frais de recherche et de développement","Brevets, licences, concessions et droits similaires","Logiciels et brevets","Logiciels et sites internet","Fonds commercial","Droit au bail","Investissements de création","Autres droits et valeurs incorporels","Marques"],"Bilan actif","Débiteur","Moyen"],
+["V102","Terrains",["Terrains","Terrains et aménagements de terrains (si non séparés de V104)","Travaux de mise en valeur des terrains"],"Bilan actif","Débiteur","Élevé"],
+["V103","Bâtiments",["Bâtiments","Constructions","Bâtiments industriels et administratifs","Bâtiments industriels, agricoles, administratifs et commerciaux sur sol propre","Bâtiments industriels, agricoles, administratifs et commerciaux sur sol d’autrui","Ouvrages d’infrastructure","Bâtiments industriels, agricoles et commerciaux mis en concession"],"Bilan actif","Débiteur","Élevé"],
+["V104","Aménagements, agencements et installations",["Aménagements et installations","Agencements","Installations générales","Installations techniques","Aménagements, agencements et installations techniques","Aménagements de bureaux","Autres installations et agencements"],"Bilan actif","Débiteur","Moyen"],
+["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage","Matériel et outillage industriel","Matériel et outillage industriel et commercial","Matériel et outillage agricole","Matériel d’emballage récupérable et identifiable","Matériel de bureau","Mobilier de bureau","Matériel informatique","Actifs biologiques","Agencements et aménagements du matériel et des actifs biologiques","Autres matériels"],"Bilan actif","Débiteur","Élevé"],
 ["V106","Matériel de transport",["Matériel de transport","Véhicules","Matériel roulant"],"Bilan actif","Débiteur","Élevé"],
 ["V108","Immobilisations financières",["Immobilisations financières","Titres de participation","Prêts et créances non courants","Dépôts et cautionnements"],"Bilan actif","Débiteur","Moyen"],
 ["V110","Actif circulant HAO",["Actif circulant HAO","Actif HAO"],"Bilan actif","Débiteur","Moyen"],
