@@ -81,8 +81,8 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / nombre de mois)", unit: "années" },
   IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / coût des stocks consommés (V302 + V303 + V312 + V313 + V314 + V315) × (30 × nombre de mois)", unit: "jours" },
-  IND024: { name: "Délai de recouvrement des créances clients", formula: "Créances clients de clôture / chiffre d’affaires HT × (30 × nombre de mois)", unit: "jours" },
-  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs de clôture / achats et services facturés (V302 + V312 + V314 + V316 + V317) × (30 × nombre de mois)", unit: "jours" },
+  IND024: { name: "Délai de recouvrement des créances clients", formula: "Créances clients nettes moyennes (clients − avances reçues) / chiffre d’affaires HT × (30 × nombre de mois)", unit: "jours" },
+  IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs nettes moyennes (fournisseurs − avances versées) / achats et services HT × (30 × nombre de mois)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
   IND027: { name: "Cycle de conversion de trésorerie", formula: "IND026 − IND025", unit: "jours" },
   IND028: { name: "Taux de conversion du résultat net en trésorerie", formula: "V403 / V342", unit: "x" },
@@ -426,39 +426,65 @@ export function calculateFinancialIndicators(
     );
   }
   const closingClients = get(current, "V115");
-  const hasAbnormalClientBalance = closingClients !== null && closingClients < 0;
+  const closingCustomerAdvances = get(current, "V217");
+  const closingNetClients = closingClients !== null && closingCustomerAdvances !== null
+    ? closingClients - closingCustomerAdvances
+    : null;
+  const openingClients = current.openingBalancesComplete ? current.openingVariables?.V115 : null;
+  const openingCustomerAdvances = current.openingBalancesComplete ? current.openingVariables?.V217 : null;
+  const hasOpeningClientNet = isNumber(openingClients) && isNumber(openingCustomerAdvances);
+  const averageNetClients = closingNetClients !== null
+    ? hasOpeningClientNet ? (openingClients - openingCustomerAdvances + closingNetClients) / 2 : closingNetClients
+    : null;
+  const closingSuppliers = get(current, "V218");
+  const closingSupplierAdvances = get(current, "V114");
+  const closingNetSuppliers = closingSuppliers !== null && closingSupplierAdvances !== null
+    ? closingSuppliers - closingSupplierAdvances
+    : null;
+  const openingSuppliers = current.openingBalancesComplete ? current.openingVariables?.V218 : null;
+  const openingSupplierAdvances = current.openingBalancesComplete ? current.openingVariables?.V114 : null;
+  const hasOpeningSupplierNet = isNumber(openingSuppliers) && isNumber(openingSupplierAdvances);
+  const averageNetSuppliers = closingNetSuppliers !== null
+    ? hasOpeningSupplierNet ? (openingSuppliers - openingSupplierAdvances + closingNetSuppliers) / 2 : closingNetSuppliers
+    : null;
+  const clientDependencies = ["V115", "V217", "V310"];
+  const supplierDependencies = ["V218", "V114", "V302", "V312", "V314", "V316", "V317"];
   out.IND024 = periodDays === null
-    ? unavailable("IND024", ["V115", "V310"], "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
-    : hasAbnormalClientBalance
-      ? unavailable("IND024", ["V115", "V310"], "Solde créditeur détecté sur les créances clients de clôture : le poste doit être reclassé en avance reçue avant de calculer un délai de recouvrement.", "non_applicable")
-      : closingClients === null || get(current, "V310") === null
-        ? unavailable("IND024", ["V115", "V310"], "Créances clients ou chiffre d'affaires manquants.")
+    ? unavailable("IND024", clientDependencies, "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
+    : closingNetClients === null || averageNetClients === null || get(current, "V310") === null
+      ? unavailable("IND024", clientDependencies, "Créances clients, avances reçues ou chiffre d'affaires manquants.")
+      : averageNetClients <= 0
+        ? unavailable("IND024", clientDependencies, "L'encours client net moyen est nul ou négatif après déduction des avances reçues.", "non_applicable")
         : get(current, "V310")! <= 0
-          ? unavailable("IND024", ["V115", "V310"], "Chiffre d'affaires nul ou négatif.", "non_applicable")
+          ? unavailable("IND024", clientDependencies, "Chiffre d'affaires nul ou négatif.", "non_applicable")
           : result(
               "IND024",
-              (closingClients / get(current, "V310")!) * periodDays,
+              (averageNetClients / get(current, "V310")!) * periodDays,
               "a_verifier",
-              ["V115", "V310"],
-              "Délai calculé sur les créances clients de clôture et le chiffre d'affaires HT ; vérifier l'effet de la TVA.",
+              clientDependencies,
+              (hasOpeningClientNet
+                ? "Délai calculé sur l'encours client net moyen (créances clients moins avances reçues), ouverture et clôture."
+                : "Délai calculé sur l'encours client net de clôture faute de soldes d'ouverture complets.") +
+                " Le chiffre d'affaires disponible est HT ; le ratio définitif exige un chiffre d'affaires TTC comparable.",
             );
 
-  const closingSuppliers = get(current, "V218");
-  const hasAbnormalSupplierBalance = closingSuppliers !== null && closingSuppliers < 0;
   out.IND025 = periodDays === null
-    ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "La durée couverte par les achats consommés est nécessaire pour calculer le délai fournisseurs.")
-    : hasAbnormalSupplierBalance
-      ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Solde débiteur détecté sur les dettes fournisseurs de clôture : le poste doit être reclassé en avance versée avant de calculer un délai de règlement.", "non_applicable")
-      : supplierPurchases.value === null || closingSuppliers === null
-        ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Achats consommés ou dettes fournisseurs manquants.")
+    ? unavailable("IND025", supplierDependencies, "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
+    : closingNetSuppliers === null || averageNetSuppliers === null || supplierPurchases.value === null
+      ? unavailable("IND025", supplierDependencies, "Dettes fournisseurs, avances versées ou achats et services manquants.")
+      : averageNetSuppliers <= 0
+        ? unavailable("IND025", supplierDependencies, "L'encours fournisseur net moyen est nul ou négatif après déduction des avances versées.", "non_applicable")
         : supplierPurchases.value <= 0
-          ? unavailable("IND025", ["V218", "V302", "V312", "V314", "V316", "V317"], "Achats consommés nuls ou négatifs.", "non_applicable")
+          ? unavailable("IND025", supplierDependencies, "Achats et services nuls ou négatifs.", "non_applicable")
           : result(
               "IND025",
-              (closingSuppliers / supplierPurchases.value) * periodDays,
+              (averageNetSuppliers / supplierPurchases.value) * periodDays,
               "a_verifier",
-              ["V218", "V302", "V312", "V314", "V316", "V317"],
-              "Délai calculé sur les dettes fournisseurs de clôture et les achats consommés HT ; vérifier l'effet de la TVA.",
+              supplierDependencies,
+              (hasOpeningSupplierNet
+                ? "Délai calculé sur l'encours fournisseur net moyen (dettes fournisseurs moins avances versées), ouverture et clôture."
+                : "Délai calculé sur l'encours fournisseur net de clôture faute de soldes d'ouverture complets.") +
+                " Les achats et services disponibles sont HT ; le ratio définitif exige des achats et services TTC comparables.",
             );
 
   if (out.IND023.status === "non_pertinent" && out.IND024.value !== null) {
