@@ -1556,3 +1556,52 @@ describe("Contrôle des valeurs nettes des immobilisations", () => {
   });
 
 });
+
+
+describe("Contrôle des comptes de passage de trésorerie SYSCOHADA", () => {
+  it.each(["585", "588"])("bloque un solde de clôture non nul sur le compte de passage %s", (account) => {
+    const result = aggregateMappedBalanceLines([
+      line(2, account, "Virements internes", { closing_debit: 100_000, closing_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V120" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V120).toBeUndefined();
+    expect(result.issues.some((issue) => issue.includes("compte de passage") && issue.includes("solde de clôture non nul"))).toBe(true);
+    expect(result.readyToCalculate).toBe(false);
+  });
+
+  it("accepte une régie d'avance 581 avec un solde débiteur justifié", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "581", "Régies d'avance", { closing_debit: 100_000, closing_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V120" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V120).toBe(100_000);
+    expect(result.issues).toEqual([]);
+    expect(result.readyToCalculate).toBe(true);
+  });
+
+  it("accepte les comptes 585 et 588 lorsqu'ils sont soldés à la clôture", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "585", "Virements de fonds", { closing_debit: 0, closing_credit: 0 }),
+      line(3, "588", "Autres virements internes", { closing_debit: 0, closing_credit: 0 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V120", 3: "V120" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V120).toBe(0);
+    expect(result.issues).toEqual([]);
+    expect(result.readyToCalculate).toBe(true);
+  });
+});
