@@ -19,5 +19,7 @@ describe("monthly source readiness for fiscal-year consolidation", () => {
   it("blocks failed aggregation and critical accounting controls", () => {
     expect(isMonthlySourceReadyForConsolidation(false, [], [], ["V207"])).toBe(false);
     expect(isMonthlySourceReadyForConsolidation(true, ["CTRL001"], [], ["V207"])).toBe(false);
+    expect(isMonthlySourceReadyForConsolidation(true, ["L02"], [], ["V207"])).toBe(false);
+    expect(isMonthlySourceReadyForConsolidation(true, ["N07"], [], ["V207"])).toBe(false);
   });
 });
