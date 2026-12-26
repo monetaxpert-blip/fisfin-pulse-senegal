@@ -257,7 +257,13 @@ export function evaluateReferenceIntegrity(input: ReferenceIntegrityInput): Fina
 }
 
 export function evaluatePeriodComparability(current: FinancialPeriod, previous?: FinancialPeriod): FinancialControl {
+  const hasValidPeriod = (period: FinancialPeriod) => period.periodType !== undefined
+    && Number.isInteger(period.durationMonths)
+    && period.durationMonths! > 0
+    && period.durationMonths! <= 12;
   const comparable = !!previous
+    && hasValidPeriod(current)
+    && hasValidPeriod(previous)
     && current.periodType === previous.periodType
     && current.durationMonths === previous.durationMonths;
   return {
