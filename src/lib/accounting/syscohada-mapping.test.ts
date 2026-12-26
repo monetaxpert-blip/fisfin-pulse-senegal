@@ -57,6 +57,18 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "106", "Réserves")).suggestedVariableId).toBe("V205");
   });
 
+  it("reconnaît le report à nouveau créditeur 110 sans le confondre avec les réserves", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "110", "Report à nouveau créditeur"));
+    expect(suggestion.suggestedVariableId).toBe("V206");
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("rattache le compte 2814 aux immobilisations corporelles de matériel, et non aux incorporelles", () => {
+    const suggestion = suggestSyscohadaVariable(line(3, "2814", "Amortissements du matériel et outillage"));
+    expect(suggestion.suggestedVariableId).toBe("V105");
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("classe les immobilisations incorporelles et les amortissements selon leur famille SYSCOHADA", () => {
     expect(suggestSyscohadaVariable(line(2, "213", "Logiciels")).suggestedVariableId).toBe("V101");
     expect(suggestSyscohadaVariable(line(3, "2813", "Amortissements des logiciels")).suggestedVariableId).toBe("V101");
