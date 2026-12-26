@@ -5,6 +5,25 @@ import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAl
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 
+const MONTHLY_DEFERRED_MISSING_IDS = new Set(["V207", "V210", "V215", "V226"]);
+
+/**
+ * A periodic monthly balance may legitimately omit account 12 and the balance
+ * totals that depend on it. Those values are rebuilt after the monthly 6/7
+ * movements have been consolidated across the fiscal year.
+ */
+export function isMonthlySourceReadyForConsolidation(
+  aggregationReady: boolean,
+  blockingControlIds: string[],
+  missingDirectVariableIds: string[],
+  missingDerivedVariableIds: string[],
+): boolean {
+  return aggregationReady
+    && blockingControlIds.length === 0
+    && missingDirectVariableIds.length === 0
+    && missingDerivedVariableIds.every((id) => MONTHLY_DEFERRED_MISSING_IDS.has(id));
+}
+
 export interface FinancialImportForRecalculation {
   id: string;
   column_mapping: Record<string, unknown> | null;
@@ -130,8 +149,7 @@ export async function recalculateFinancialImport(
   const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
   const controls = evaluateFinancialControls(financialPeriod, indicators);
   const blockingControls = controls.filter((control) =>
-    control.severity === "critique" &&
-    (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
+    control.severity === "critique" && control.status === "ecart",
   );
   const missingDirectVariables = SYSCOHADA_VARIABLES.filter((item) =>
     item.statement !== "TFT" &&
@@ -142,12 +160,16 @@ export async function recalculateFinancialImport(
   const completenessMessage = missingDirectVariables.length > 0
     ? "Postes SYSCOHADA non présents et non confirmés comme absents : " + missingDirectVariables.map((item) => item.label).join(", ") + "."
     : null;
-  const derivedMissingMessage = derived.missingIds.includes("V207")
-    ? "Le résultat cumulé de l’exercice (compte 12) n’est pas présent. FISFIN ne le remplace pas par le résultat du seul mois ; les ratios de capitaux propres et le FRNG restent masqués."
-    : derived.missingIds.length > 0
-      ? "Certains sous-totaux du bilan ne peuvent pas être reconstitués à partir des postes disponibles."
-      : null;
-  const ready = aggregation.readyToCalculate && blockingControls.length === 0 && missingDirectVariables.length === 0 && derived.missingIds.length === 0;
+  const unexpectedMissingDerivedIds = derived.missingIds.filter((id) => !MONTHLY_DEFERRED_MISSING_IDS.has(id));
+  const derivedMissingMessage = unexpectedMissingDerivedIds.length > 0
+    ? "Certains sous-totaux ne peuvent pas être reconstitués à partir des postes disponibles : " + unexpectedMissingDerivedIds.join(", ") + "."
+    : null;
+  const ready = isMonthlySourceReadyForConsolidation(
+    aggregation.readyToCalculate,
+    blockingControls.map((control) => control.id),
+    missingDirectVariables.map((item) => item.id),
+    derived.missingIds,
+  );
   return {
     engineVersion: FINANCIAL_ENGINE_VERSION,
     durationMonths: aggregation.durationMonths,
