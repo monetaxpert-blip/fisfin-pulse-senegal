@@ -672,13 +672,20 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
     const conflict = specialLabelConflict("V124");
     if (conflict) return conflict;
     const definition = VARIABLE_BY_ID.get("V124")!;
+    const hasAccountPrefix = rawLabel.toLowerCase().startsWith(accountNumber.toLowerCase())
+      && (rawLabel.length === accountNumber.length || /[\\s\\-–:/.]/.test(rawLabel[accountNumber.length] ?? ""));
+    const normalizedLabel = normalizeAccountingLabel(
+      hasAccountPrefix ? rawLabel.slice(accountNumber.length).replace(/^[\\s\\-–:/.]+/, "") : rawLabel,
+    ).replace(/^(?:amortissements?|depreciations?)\\s+/, "").replace(/^(?:des?|du|de la|de l)\\s+/, "");
+    const exactLabel = [definition.label, ...definition.aliases]
+      .some((alias) => normalizeAccountingLabel(alias) === normalizedLabel);
     return {
       sourceRow: line.source_row,
       accountNumber: line.account_number,
       accountLabel: line.account_label,
       status: "proposition",
       suggestedVariableId: definition.id,
-      candidates: [{ id: definition.id, label: definition.label, confidence: "Élevé" }],
+      candidates: [{ id: definition.id, label: definition.label, confidence: !rawLabel || exactLabel ? "Élevé" : "Moyen" }],
       reason: "Compte correcteur d'actif : les dépréciations des avances sur immobilisations diminuent les avances versées et sont agrégées dans V124 pour présenter leur valeur nette.",
     };
   }
