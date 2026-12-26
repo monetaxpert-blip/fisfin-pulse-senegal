@@ -354,9 +354,17 @@ export function calculateFinancialIndicators(
     out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
   }
 
-  const bfrHao = get(current, "V110") !== null && get(current, "V216") !== null && get(current, "V227") !== null
-    ? result("IND015", get(current, "V110")! - get(current, "V216")! - get(current, "V227")!, "calcule", ["V110", "V216", "V227"], "Actif circulant HAO diminué des dettes circulantes HAO et des provisions financières à court terme.")
-    : unavailable("IND015", ["V110", "V216", "V227"], "V110, V216 ou V227 manquant.");
+  const nonOperatingLiabilities = sumRequired(current, ["V216", "V227"]);
+  const bfrHao = get(current, "V110") !== null && nonOperatingLiabilities.value !== null
+    ? result(
+        "IND015",
+        get(current, "V110")! - nonOperatingLiabilities.value,
+        nonOperatingLiabilities.assumed.length ? "a_verifier" : "calcule",
+        ["V110", "V216", "V227"],
+        "Actif circulant HAO diminué des dettes circulantes HAO et des provisions financières à court terme." +
+          (nonOperatingLiabilities.assumed.length ? " Postes explicitement déclarés absents traités à zéro : " + nonOperatingLiabilities.assumed.join(", ") + "." : ""),
+      )
+    : unavailable("IND015", ["V110", "V216", "V227"], "V110 ou les dettes circulantes hors exploitation sont manquants.");
   out.IND015 = bfrHao;
 
   out.IND016 = out.IND014.value !== null && out.IND015.value !== null
