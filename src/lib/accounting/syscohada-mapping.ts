@@ -1182,6 +1182,18 @@ export function aggregateMappedBalanceLines(
     }
   }
 
+  // Une immobilisation nette ne peut pas être négative : cela signale généralement
+  // un amortissement/dépréciation sans valeur brute correspondante, une mauvaise
+  // affectation ou une balance incomplète. On bloque au niveau de la rubrique nette.
+  const FIXED_ASSET_NET_VARIABLE_IDS = ["V101", "V102", "V103", "V104", "V105", "V106", "V108"];
+  for (const variableId of FIXED_ASSET_NET_VARIABLE_IDS) {
+    const amount = variables[variableId];
+    if (amount !== undefined && amount < -0.000001) {
+      const label = VARIABLE_BY_ID.get(variableId)?.label ?? variableId;
+      issues.push(`Immobilisations : la valeur nette de ${label} (${variableId}) est négative (${amount.toLocaleString("fr-FR")}). Vérifiez les comptes bruts, amortissements et dépréciations, ainsi que leur affectation. La balance ne peut pas être validée en l'état.`);
+    }
+  }
+
   return {
     variables,
     openingVariables,
