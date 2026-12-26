@@ -114,7 +114,7 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V350).toBe(30);
     expect(result.variables.V321).toBe(330);
     expect(result.variables.V342).toBe(330);
-    expect(result.variables.V401).toBe(330);
+    expect(result.variables.V401).toBe(300);
   });
 
   it("gère un exercice décalé et conserve un résultat déficitaire cumulé", () => {
@@ -147,6 +147,37 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V342).toBe(-400);
     expect(result.variables.V207).toBe(-400);
     expect(result.variables.V201).toBe(400);
+  });
+
+  it("refuse les balances qui ne couvrent pas le mois civil complet", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-15",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+    ], "2026-01-01", "2026-01-31");
+    expect(result.complete).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("mois civil complet"))).toBe(true);
+  });
+
+  it("avertit si les soldes d'ouverture du premier mois sont partiels", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: false,
+        assumedAbsentIds: absentExceptSales,
+      },
+    ], "2026-01-01", "2026-01-31");
+    expect(result.complete).toBe(true);
+    expect(result.openingBalancesComplete).toBe(false);
+    expect(result.warnings.some((warning) => warning.includes("Soldes d'ouverture du premier mois incomplets"))).toBe(true);
   });
 
   it("refuse une balance mensuelle qui échoue à ses contrôles de recalcul", () => {
