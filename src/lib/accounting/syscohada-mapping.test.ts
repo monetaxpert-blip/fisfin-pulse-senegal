@@ -433,6 +433,28 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
   });
 
+  it.each([
+    ["2941", "Dépréciations du matériel et outillage industriel et commercial", "V105"],
+    ["2942", "Dépréciations du matériel et outillage agricole", "V105"],
+    ["2943", "Dépréciations du matériel d'emballage récupérable et identifiable", "V105"],
+    ["2944", "Dépréciations du matériel et mobilier", "V105"],
+    ["2945", "Dépréciations du matériel de transport", "V106"],
+    ["2946", "Dépréciations des actifs biologiques", "V105"],
+    ["2947", "Dépréciations des agencements et aménagements du matériel et des actifs biologiques", "V105"],
+    ["2948", "Dépréciations des autres matériels", "V105"],
+  ])("affecte les dépréciations du matériel au bon poste : %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(19, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
+  it("exige une ventilation du compte 2949 entre matériel et transport en cours", () => {
+    const suggestion = suggestSyscohadaVariable(line(20, "2949", "Dépréciations du matériel en cours"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V105", "V106"]);
+  });
+
   it("exige une ventilation du compte 2939 entre bâtiments et installations en cours", () => {
     const suggestion = suggestSyscohadaVariable(line(18, "2939", "Dépréciations des bâtiments et installations en cours"));
     expect(suggestion.status).toBe("ambigue");
