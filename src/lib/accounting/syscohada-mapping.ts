@@ -152,7 +152,6 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "101", id: "V201", confidence: "Élevé" },
   { prefix: "102", id: "V201", confidence: "Élevé" },
   { prefix: "103", id: "V201", confidence: "Élevé" },
-  { prefix: "104", id: "V201", confidence: "Élevé" },
   { prefix: "181", id: "V211", confidence: "Élevé" },
   { prefix: "182", id: "V211", confidence: "Élevé" },
   { prefix: "183", id: "V211", confidence: "Élevé" },
@@ -246,8 +245,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "40", id: "V218", confidence: "Élevé" },
   { prefix: "419", id: "V217", confidence: "Élevé" },
   { prefix: "41", id: "V115", confidence: "Élevé" },
-  { prefix: "425", id: "V116", confidence: "Élevé" },
   { prefix: "4287", id: "V116", confidence: "Élevé" },
+  { prefix: "425", id: "V220", confidence: "Moyen" },
   { prefix: "421", id: "V116", confidence: "Élevé" },
   { prefix: "42", id: "V220", confidence: "Élevé" },
   { prefix: "4387", id: "V116", confidence: "Élevé" },
@@ -256,6 +255,8 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "444", id: "V219", confidence: "Élevé" },
   { prefix: "445", id: "V116", confidence: "Élevé" },
   { prefix: "447", id: "V219", confidence: "Élevé" },
+  { prefix: "4449", id: "V116", confidence: "Élevé" },
+  { prefix: "4487", id: "V116", confidence: "Élevé" },
   { prefix: "4492", id: "V116", confidence: "Élevé" },
   { prefix: "4493", id: "V116", confidence: "Élevé" },
   { prefix: "4494", id: "V116", confidence: "Élevé" },
@@ -425,6 +426,17 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       reason: "Le compte " + mixedFamily + " agrège des dépréciations non décaissables et des provisions pour risques à court terme. Le détail du sous-compte est indispensable pour calculer la CAF sans approximation.",
     };
   }
+  if (accountNumber.startsWith("104")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: [{ id: "V201", label: VARIABLE_BY_ID.get("V201")!.label, confidence: "Moyen" }],
+      reason: "Le compte 104 est un compte temporaire de l'exploitant, soldé à la clôture vers le capital personnel. Il ne doit pas être assimilé automatiquement au capital en cours d'exercice ; confirmez son traitement selon la forme de l'entité et la période.",
+    };
+  }
   if (accountNumber.startsWith("110")) {
     return {
       sourceRow: line.source_row,
@@ -434,6 +446,30 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       suggestedVariableId: null,
       candidates: [{ id: "V206", label: VARIABLE_BY_ID.get("V206")!.label, confidence: "Moyen" }],
       reason: "Le numéro du compte et son libellé ne correspondent pas au SYSCOHADA révisé : le report à nouveau créditeur utilise le compte 121 et le report à nouveau débiteur le compte 129. Corrigez la balance source.",
+    };
+  }
+  if (/^(?:387[12]?|388|398)/.test(accountNumber)) {
+    const candidates = ["V111", "V112", "V113"].map((id) => VARIABLE_BY_ID.get(id)!)
+      .map((variable) => ({ id: variable.id, label: variable.label, confidence: "Moyen" }));
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates,
+      reason: "Le compte de stocks en consignation, issu d'immobilisations hors service ou de dépréciation des stocks en transit ne permet pas d'identifier seul la catégorie de stock. Ventilez selon la nature réelle du stock avant affectation.",
+    };
+  }
+  if (accountNumber.startsWith("54")) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Les instruments de trésorerie de la classe 54 ne disposent pas d'une rubrique directe dédiée dans le dictionnaire financier actuel. Ne les assimilez pas automatiquement aux titres de placement ou aux disponibilités.",
     };
   }
   if (accountNumber.startsWith("13")) {
