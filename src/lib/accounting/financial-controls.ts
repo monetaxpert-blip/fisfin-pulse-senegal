@@ -160,19 +160,21 @@ export function evaluateFinancialControls(
         : "Les soldes des postes de stocks disponibles sont débiteurs ou nuls.",
   });
   const abnormalTreasuryBalances = [
-    ...(v("V120") !== null && v("V120")! < 0 ? ["trésorerie-actif (banque/caisse)"] : []),
-    ...(v("V223") !== null && v("V223")! < 0 ? ["découverts bancaires"] : []),
+    ...(v("V118") !== null && v("V118")! < 0 ? ["titres de placement"] : []),
+    ...(v("V119") !== null && v("V119")! < 0 ? ["valeurs à encaisser"] : []),
+    ...(v("V120") !== null && v("V120")! < 0 ? ["banques, établissements financiers et caisse"] : []),
+    ...(v("V223") !== null && v("V223")! < 0 ? ["crédits de trésorerie et découverts"] : []),
   ];
   controls.push({
     id: "CTRL037",
     name: "Sens des soldes de trésorerie",
-    severity: "attention",
-    status: v("V120") === null || v("V223") === null
+    severity: "critique",
+    status: ["V118", "V119", "V120", "V223"].some((key) => v(key) === null)
       ? "non_calculable"
       : abnormalTreasuryBalances.length > 0 ? "ecart" : "ok",
     message: abnormalTreasuryBalances.length > 0
-      ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Vérifiez l'affectation des comptes bancaires et de caisse.`
-      : "Les soldes agrégés de trésorerie respectent leur sens comptable attendu.",
+      ? `Solde de sens anormal détecté sur : ${abnormalTreasuryBalances.join(", ")}. Reclassifiez les soldes créditeurs d'actif ou débiteurs de passif avant validation.`
+      : "Les postes de trésorerie actif et passif respectent leur sens comptable attendu.",
   });
   const openingClientBalance = period.openingBalancesComplete ? period.openingVariables?.V115 ?? null : null;
   const abnormalClientBalance = (v("V115") !== null && v("V115")! < 0) || (openingClientBalance !== null && openingClientBalance < 0);
