@@ -88,7 +88,7 @@ describe("SYSCOHADA account mapping", () => {
     const suggestion = suggestSyscohadaVariable(line(2, account, label));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
-    expect(suggestion.reason).toContain("Incohérence entre le numéro de compte et son intitulé");
+    expect(suggestion.reason).toContain("Le numéro du compte et son libellé sont incohérents");
   });
 
   it.each([
@@ -253,6 +253,36 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V110");
     expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V116");
   });
+  it("bloque au contrôle serveur une affectation manuelle malgré un conflit code-libellé", () => {
+    const result = aggregateMappedBalanceLines([
+      line(30, "421", "Personnel, rémunérations dues", {
+        opening_debit: 0, opening_credit: 0,
+        closing_debit: 0, closing_credit: 0,
+      }),
+    ], {
+      mapping: {
+        opening_debit: 0, opening_credit: 1,
+        closing_debit: 2, closing_credit: 3,
+      },
+      assignments: { 30: "V220" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.some((item) => item.includes("numéro du compte et son libellé"))).toBe(true);
+  });
+
+  it.each([
+    ["4287", "Personnel, produits à recevoir", "V116"],
+    ["4387", "Organismes sociaux, produits à recevoir", "V116"],
+    ["4492", "État, avances et acomptes versés sur impôts", "V116"],
+    ["4495", "État, subventions d'exploitation à recevoir", "V116"],
+  ])("classe les créances à recevoir de la classe 4 : %s", (account, label, expectedId) => {
+    const suggestion = suggestSyscohadaVariable(line(31, account, label));
+    expect(suggestion.suggestedVariableId).toBe(expectedId);
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("refuse les affectations entre classes comptables et états financiers incompatibles", () => {
     const result = aggregateMappedBalanceLines([
       line(30, "401", "Fournisseurs", { closing_debit: 0, closing_credit: 100 }),
