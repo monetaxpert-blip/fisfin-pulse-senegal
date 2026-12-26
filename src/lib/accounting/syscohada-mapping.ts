@@ -28,7 +28,7 @@ const RAW_MAPPING = [
 ["V119","Valeurs à encaisser",["Valeurs à encaisser","Effets à l'encaissement","Chèques à encaisser"],"Bilan actif","Débiteur","Moyen"],
 ["V120","Banques, chèques postaux, caisse",["Banques","Caisse","Disponibilités","Trésorerie disponible"],"Bilan actif","Débiteur","Élevé"],
 ["V122","Écart de conversion-actif",["Écart de conversion actif","Perte de change latente"],"Bilan actif","Débiteur","Faible variance mais rare"],
-["V201","Capital",["Capital","Capital social"],"Bilan passif","Créditeur","Élevé"],
+["V201","Capital",["Capital","Capital social","Capital souscrit non appelé","Capital souscrit appelé non versé"],"Bilan passif","Créditeur","Élevé"],
 ["V202","Apporteurs, capital non appelé",["Capital non appelé","Actionnaires, capital souscrit non appelé"],"Bilan passif","Débiteur (soustractif)","Moyen"],
 ["V203","Primes liées au capital social",["Primes d'émission","Primes liées au capital"],"Bilan passif","Créditeur","Élevé"],
 ["V204","Écarts de réévaluation et d'équivalence",["Écarts de réévaluation","Écarts d'équivalence"],"Bilan passif","Créditeur","Moyen"],
