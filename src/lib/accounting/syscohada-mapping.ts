@@ -16,6 +16,7 @@ const RAW_MAPPING = [
 ["V104","Aménagements, agencements et installations",["Aménagements et installations","Agencements","Installations générales","Installations techniques","Ouvrages d’infrastructure","Ouvrages d’infrastructures","Aménagements, agencements et installations techniques","Aménagements de bureaux","Autres installations et agencements"],"Bilan actif","Débiteur","Moyen"],
 ["V105","Matériel, mobilier et actifs biologiques",["Matériel et mobilier","Matériel et outillage","Matériel et outillage industriel","Matériel et outillage industriel et commercial","Matériel et outillage agricole","Matériel d’emballage récupérable et identifiable","Matériel de bureau","Mobilier de bureau","Matériel informatique","Actifs biologiques","Agencements et aménagements du matériel et des actifs biologiques","Autres matériels"],"Bilan actif","Débiteur","Élevé"],
 ["V106","Matériel de transport",["Matériel de transport","Véhicules","Matériel roulant"],"Bilan actif","Débiteur","Élevé"],
+["V124","Avances et acomptes versés sur immobilisations",["Avances et acomptes versés sur immobilisations","Avances et acomptes versés sur immobilisations incorporelles","Avances et acomptes versés sur immobilisations corporelles"],"Bilan actif","Débiteur","Élevé"],
 ["V108","Immobilisations financières",["Immobilisations financières","Titres de participation","Prêts et créances non courants","Dépôts et cautionnements"],"Bilan actif","Débiteur","Moyen"],
 ["V110","Actif circulant HAO",["Actif circulant HAO","Actif HAO"],"Bilan actif","Débiteur","Moyen"],
 ["V111","Stocks de marchandises",["Stocks de marchandises","Marchandises en stock","Marchandises en cours de route"],"Bilan actif","Débiteur","Élevé"],
@@ -171,6 +172,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "129", id: "V206", confidence: "Élevé" },
   { prefix: "109", id: "V202", confidence: "Élevé" },
   { prefix: "22", id: "V102", confidence: "Élevé" },
+  { prefix: "25", id: "V124", confidence: "Élevé" },
   { prefix: "213", id: "V101", confidence: "Élevé" },
   { prefix: "211", id: "V101", confidence: "Élevé" },
   { prefix: "21", id: "V101", confidence: "Élevé" },
@@ -234,6 +236,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "2946", id: "V105", confidence: "Élevé" },
   { prefix: "2947", id: "V105", confidence: "Élevé" },
   { prefix: "2948", id: "V105", confidence: "Élevé" },
+  { prefix: "295", id: "V124", confidence: "Élevé" },
   
   { prefix: "296", id: "V108", confidence: "Élevé" },
   { prefix: "297", id: "V108", confidence: "Élevé" },
@@ -517,17 +520,6 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
         return { id, label: variable.label, confidence: "Moyen" };
       }),
       reason: "Les comptes 184 à 188 sont des comptes de liaison entre établissements ou sociétés en participation. Leur traitement dépend des comptes réciproques et de la consolidation ; le seul sens du solde ne suffit pas à les classer.",
-    };
-  }
-  if (accountNumber.startsWith("25") || accountNumber.startsWith("295")) {
-    return {
-      sourceRow: line.source_row,
-      accountNumber: line.account_number,
-      accountLabel: line.account_label,
-      status: "aucune",
-      suggestedVariableId: null,
-      candidates: [],
-      reason: "Les avances et acomptes versés sur immobilisations (25) et leurs dépréciations (295) ne disposent pas d'une variable directe dans le dictionnaire financier actuel. Ne les assimilez pas automatiquement aux immobilisations financières ; une extension du dictionnaire est nécessaire.",
     };
   }
   if (accountNumber.startsWith("1962")) {
@@ -1045,7 +1037,7 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594") || line.account_number.trim().startsWith("2936") || line.account_number.trim().startsWith("25") || line.account_number.trim().startsWith("295")) {
+    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594") || line.account_number.trim().startsWith("2936")) {
       issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} ne dispose pas d'une variable financière directe prise en charge par le référentiel FISFIN. Il doit être exclu avec justification ou faire l'objet d'une évolution du dictionnaire avant calcul.`);
       continue;
     }
@@ -1112,6 +1104,7 @@ export function aggregateMappedBalanceLines(
       }
     }
     const strictAccountRules = [
+      { prefix: "25", id: "V124" }, { prefix: "295", id: "V124" },
       { prefix: "381", id: "V111" }, { prefix: "382", id: "V112" }, { prefix: "383", id: "V112" }, { prefix: "386", id: "V113" },
       { prefix: "6591", id: "V354" }, { prefix: "6593", id: "V326" }, { prefix: "6594", id: "V326" },
       { prefix: "6791", id: "V355" }, { prefix: "6795", id: "V332" },
@@ -1227,7 +1220,7 @@ export function deriveFinancialVariables(
   };
 
   derive("V107", ["V102", "V103", "V104", "V105", "V106"]);
-  derive("V109", ["V101", "V107", "V108"]);
+  derive("V109", ["V101", "V107", "V108", "V124"]);
   derive("V117", ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]);
   derive("V121", ["V118", "V119", "V120"]);
   derive("V123", ["V109", "V117", "V121", "V122"]);
