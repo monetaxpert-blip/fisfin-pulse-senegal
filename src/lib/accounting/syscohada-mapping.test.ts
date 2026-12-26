@@ -1589,6 +1589,21 @@ describe("Contrôle des comptes de passage de trésorerie SYSCOHADA", () => {
     expect(result.readyToCalculate).toBe(true);
   });
 
+
+  it("bloque aussi un compte de passage avec des montants simultanés au débit et au crédit", () => {
+    const result = aggregateMappedBalanceLines([
+      line(2, "585", "Virements de fonds", { closing_debit: 100_000, closing_credit: 100_000 }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V120" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+
+    expect(result.variables.V120).toBeUndefined();
+    expect(result.issues.some((issue) => issue.includes("compte de passage") && issue.includes("montant en solde de clôture"))).toBe(true);
+    expect(result.readyToCalculate).toBe(false);
+  });
   it("accepte les comptes 585 et 588 lorsqu'ils sont soldés à la clôture", () => {
     const result = aggregateMappedBalanceLines([
       line(2, "585", "Virements de fonds", { closing_debit: 0, closing_credit: 0 }),
