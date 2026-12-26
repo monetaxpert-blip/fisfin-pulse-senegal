@@ -347,9 +347,43 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
     { prefix: "89", id: "V341", confidence: "Élevé" },
 ];
 
+const SHORT_TERM_MIXED_ACCOUNT_FAMILIES: Record<string, { allowed: string[]; candidates: string[] }> = {
+  "659": { allowed: ["6591", "6593", "6594"], candidates: ["V326", "V354"] },
+  "679": { allowed: ["6791", "6795"], candidates: ["V332", "V355"] },
+  "839": { allowed: ["8391", "8393", "8394"], candidates: ["V347", "V356"] },
+  "759": { allowed: ["7591", "7593", "7594"], candidates: ["V350", "V351"] },
+  "779": { allowed: ["7791", "7795"], candidates: ["V329", "V352"] },
+  "849": { allowed: ["8491", "8493", "8494"], candidates: ["V346", "V353"] },
+};
+
+function shortTermMixedAccountFamily(accountNumber: string): string | null {
+  const digits = accountNumber.replace(/\\D/g, "").replace(/0+$/, "");
+  for (const [family, definition] of Object.entries(SHORT_TERM_MIXED_ACCOUNT_FAMILIES)) {
+    if (digits === family || (digits.startsWith(family) && !definition.allowed.some((allowed) => digits.startsWith(allowed)))) {
+      return family;
+    }
+  }
+  return null;
+}
+
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  const mixedFamily = shortTermMixedAccountFamily(accountNumber);
+  if (mixedFamily) {
+    const candidates = SHORT_TERM_MIXED_ACCOUNT_FAMILIES[mixedFamily]!.candidates
+      .map((id) => VARIABLE_BY_ID.get(id)!)
+      .map((variable) => ({ id: variable.id, label: variable.label, confidence: "Moyen" }));
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates,
+      reason: "Le compte " + mixedFamily + " agrège des dépréciations non décaissables et des provisions pour risques à court terme. Le détail du sous-compte est indispensable pour calculer la CAF sans approximation.",
+    };
+  }
   if (accountNumber.startsWith("13")) {
     return {
       sourceRow: line.source_row,
@@ -663,6 +697,11 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
+    const mixedFamily = shortTermMixedAccountFamily(line.account_number);
+    if (mixedFamily) {
+      issues.push(`Ligne ${line.source_row} : le compte agrégé ${line.account_number} doit être détaillé par sous-compte (4 chiffres minimum) avant validation. Les provisions à court terme et les dépréciations ne se traitent pas de la même manière dans la CAF.`);
+      continue;
+    }
     const accountClass = line.account_number.trim().charAt(0);
     const balanceAccountClass = /^[1-5]$/.test(accountClass);
     const incomeAccountClass = /^[678]$/.test(accountClass);
@@ -702,9 +741,11 @@ export function aggregateMappedBalanceLines(
     if (line.account_number.startsWith("75")) {
       const expectedVariableId = line.account_number.startsWith("754")
         ? "V344"
-        : line.account_number.startsWith("759")
-          ? "V350"
-          : "V343";
+        : line.account_number.startsWith("7591")
+          ? "V351"
+          : line.account_number.startsWith("7593") || line.account_number.startsWith("7594")
+            ? "V350"
+            : "V343";
       if (variableId !== expectedVariableId) {
         issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${expectedVariableId}, pas à ${variableId}.`);
         continue;
