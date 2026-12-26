@@ -66,7 +66,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
   it("vérifie chaque indicateur IND001 à IND030 contre son calcul arithmétique indépendant", () => {
     const out = calculateFinancialIndicators(currPeriod, prevPeriod);
 
-    const achats = 220_000 + 20_000 + 80_000 + 0 + 25_000 + 0; // 345 000, variation de stock de marchandises incluse
+    const achats = 220_000 + 80_000 + 0 + 25_000 + 0; // 325 000, achats consommés V1 hors variation de stock des marchandises
     const stocks = 50_000 + 25_000 + 20_000; // 95 000
     const bfro = (50_000 + 25_000 + 20_000 + 5_000 + 120_000 + 10_000) - (12_000 + 80_000 + 30_000 + 20_000); // 230 000 - 142 000 = 88 000
     const bfrHao = 10_000 - 8_000; // 2 000
@@ -75,7 +75,7 @@ describe("audit indépendant complet — 30 indicateurs SYSCOHADA (IND001–IND0
     const tn = 60_000 - 30_000; // 30 000
     const stockDays = (stocks / achats) * 360;
     const clientDays = (120_000 / 775_000) * 360;
-    const achatsFournisseurs = 220_000 + 80_000 + 25_000 + 20_000 + 55_000;
+    const achatsFournisseurs = 220_000 + 80_000 + 0 + 25_000 + 0;
     const supplierDays = (80_000 / achatsFournisseurs) * 360;
 
     const expected: Record<IndicatorId, number> = {
