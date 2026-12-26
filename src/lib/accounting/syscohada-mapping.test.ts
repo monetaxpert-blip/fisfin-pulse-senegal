@@ -1570,7 +1570,7 @@ describe("Contrôle des comptes de passage de trésorerie SYSCOHADA", () => {
     });
 
     expect(result.variables.V120).toBeUndefined();
-    expect(result.issues.some((issue) => issue.includes("compte de passage") && issue.includes("solde de clôture non nul"))).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("compte de passage") && issue.includes("montant en solde de clôture"))).toBe(true);
     expect(result.readyToCalculate).toBe(false);
   });
 
