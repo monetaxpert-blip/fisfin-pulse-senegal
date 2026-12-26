@@ -15,7 +15,7 @@ const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 0, V317: 0,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
   V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V214: 150,
-  V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V224: 20, V226: 1000,
+  V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V227: 0, V224: 20, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
 
@@ -76,6 +76,19 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND026.status).toBe("a_verifier");
     expect(indicators.IND027.status).toBe("a_verifier");
     expect(Object.entries(indicators).filter(([id]) => !["IND010", "IND023", "IND024", "IND025", "IND026", "IND027"].includes(id)).every(([, indicator]) => indicator.status === "calcule")).toBe(true);
+  });
+
+  it("intègre les provisions financières à court terme au BFR hors exploitation, pas au BFR d'exploitation", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: {
+        V110: 100, V216: 10, V227: 20,
+        V111: 0, V112: 0, V113: 0, V114: 0, V115: 0, V116: 0,
+        V217: 0, V218: 0, V219: 0, V220: 0,
+      },
+    });
+    expect(indicators.IND014.value).toBe(0);
+    expect(indicators.IND015.value).toBe(70);
+    expect(indicators.IND016.value).toBe(70);
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
@@ -233,6 +246,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(getFinancialIndicatorName("IND003")).toBe("Taux de marge commerciale");
     expect(getReadableFinancialFormula("IND003")).toBe("Marge commerciale / Ventes de marchandises");
     expect(getReadableFinancialFormula("IND016")).toContain("Besoin en fonds de roulement d'exploitation");
+    expect(getReadableFinancialFormula("IND015")).toContain("Provisions financières à court terme");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice courant)");
     expect(getReadableFinancialFormula("IND001")).toContain("Chiffre d'affaires (exercice précédent)");
     for (const id of Object.keys(calculateFinancialIndicators(current)) as Array<Parameters<typeof getReadableFinancialFormula>[0]>) {
