@@ -595,9 +595,13 @@ export function aggregateMappedBalanceLines(
     // Elles doivent donc conserver le sens débit - crédit, contrairement aux produits variables (ex. production stockée).
     const signed = definition.nature.startsWith("Débiteur") || DEBIT_NATURE_VARIABLE_IDS.has(variableId) ? debit - credit : credit - debit;
     if (line.account_number.startsWith("75")) {
-      const expectedVariableId = line.account_number.startsWith("759") ? "V324" : "V343";
+      const expectedVariableId = line.account_number.startsWith("754")
+        ? "V344"
+        : line.account_number.startsWith("759")
+          ? "V324"
+          : "V343";
       if (variableId !== expectedVariableId) {
-        issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} relève des produits des activités ordinaires et doit être affecté à ${expectedVariableId}, pas à ${variableId}.`);
+        issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${expectedVariableId}, pas à ${variableId}.`);
         continue;
       }
     }
