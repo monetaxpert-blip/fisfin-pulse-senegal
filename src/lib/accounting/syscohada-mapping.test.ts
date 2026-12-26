@@ -216,13 +216,19 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.issues.some((item) => item.includes("classe 7"))).toBe(true);
   });
 
-  it("classe les comptes de liaison selon leur solde débiteur ou créditeur", () => {
-    const debitSuggestion = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
-    const creditSuggestion = suggestSyscohadaVariable(line(19, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }));
-    expect(debitSuggestion.suggestedVariableId).toBe("V116");
-    expect(creditSuggestion.suggestedVariableId).toBe("V220");
-    expect(debitSuggestion.candidates[0]?.confidence).toBe("Moyen");
-    expect(creditSuggestion.candidates[0]?.confidence).toBe("Moyen");
+  it("distingue les dettes de participation des comptes de liaison d'établissements", () => {
+    const debitBranch = suggestSyscohadaVariable(line(18, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }));
+    const creditBranch = suggestSyscohadaVariable(line(19, "186", "Comptes de liaison charges", { closing_debit: 0, closing_credit: 50 }));
+    const creditParticipation = suggestSyscohadaVariable(line(20, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 0, closing_credit: 50 }));
+    const debitParticipation = suggestSyscohadaVariable(line(21, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 50, closing_credit: 0 }));
+    expect(debitBranch.suggestedVariableId).toBe("V116");
+    expect(creditBranch.suggestedVariableId).toBe("V220");
+    expect(creditParticipation.suggestedVariableId).toBe("V211");
+    expect(debitParticipation.suggestedVariableId).toBe("V116");
+    expect(debitBranch.candidates[0]?.confidence).toBe("Moyen");
+    expect(creditBranch.candidates[0]?.confidence).toBe("Moyen");
+    expect(creditParticipation.candidates[0]?.confidence).toBe("Élevé");
+    expect(debitParticipation.candidates[0]?.confidence).toBe("Moyen");
   });
 
   it("intègre les ventes accessoires 707 au chiffre d'affaires et les transferts 781 à la valeur ajoutée sans double comptage", () => {
