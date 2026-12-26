@@ -234,7 +234,7 @@ describe("SYSCOHADA account mapping", () => {
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
-    for (const account of ["2836", "2936", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
+    for (const account of ["2819", "2822", "2823", "2836", "2849", "2936", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
       const suggestion = suggestSyscohadaVariable(line(4, account, "Compte absent du plan SYSCOHADA révisé"));
       expect(suggestion.suggestedVariableId).toBeNull();
     }
