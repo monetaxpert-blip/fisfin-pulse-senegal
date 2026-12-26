@@ -4,6 +4,7 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
+import { validateBalanceControls } from "@/lib/accounting/balance-validation";
 
 const MONTHLY_DEFERRED_MISSING_IDS = new Set(["V207", "V210", "V215", "V226"]);
 
@@ -100,6 +101,10 @@ export async function recalculateFinancialImport(
       .map((key) => [key, metadata[key]]),
   ) as BalanceColumnMapping;
 
+  const balanceValidation = validateBalanceControls(lines, mapping, excludedRows);
+  const blockingBalanceIssues = balanceValidation.issues.filter((issue) =>
+    issue.severity === "bloquant" || issue.code === "L02" || issue.code === "N07",
+  );
   const aggregation = aggregateMappedBalanceLines(lines, {
     mapping,
     assignments,
@@ -165,8 +170,8 @@ export async function recalculateFinancialImport(
     ? "Certains sous-totaux ne peuvent pas être reconstitués à partir des postes disponibles : " + unexpectedMissingDerivedIds.join(", ") + "."
     : null;
   const ready = isMonthlySourceReadyForConsolidation(
-    aggregation.readyToCalculate,
-    blockingControls.map((control) => control.id),
+    aggregation.readyToCalculate && blockingBalanceIssues.length === 0,
+    [...blockingControls.map((control) => control.id), ...blockingBalanceIssues.map((issue) => issue.code)],
     missingDirectVariables.map((item) => item.id),
     derived.missingIds,
   );
@@ -185,6 +190,7 @@ export async function recalculateFinancialImport(
     ready,
     issues: [
       ...legacyMapping.corrections,
+      ...balanceValidation.issues.map((issue) => issue.message),
       ...aggregation.issues,
       ...(completenessMessage ? [completenessMessage] : []),
       ...(derivedMissingMessage ? [derivedMissingMessage] : []),
