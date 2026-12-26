@@ -807,11 +807,11 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.issues.join(" ")).toContain("doit être affecté à V343");
   });
 
-  it.each(["111", "112", "118"])("classe les réserves %s en V205", (accountNumber) => {
+  it.each(["111", "112", "113", "118"])("classe les réserves %s en V205", (accountNumber) => {
     expect(suggestSyscohadaVariable(line(2, accountNumber, "Réserves")).suggestedVariableId).toBe("V205");
   });
 
-  it.each(["120", "129"])("classe le compte de report à nouveau %s en V206", (accountNumber) => {
+  it.each(["121", "129"])("classe le compte de report à nouveau %s en V206", (accountNumber) => {
     const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Report à nouveau"));
     expect(suggestion.status).toBe("proposition");
     expect(suggestion.suggestedVariableId).toBe("V206");
@@ -964,9 +964,11 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBeNull();
   });
 
-  it("reconnaît le report à nouveau par son libellé lorsque le numéro source est non standard", () => {
+  it("refuse le numéro 110 non conforme malgré un libellé de report à nouveau", () => {
     const suggestion = suggestSyscohadaVariable(line(6, "110", "Report à nouveau créditeur"));
-    expect(suggestion.suggestedVariableId).toBe("V206");
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("compte 121");
   });
 
   it("ne force pas de correspondance pour un compte d'attente 471 non détaillé", () => {
