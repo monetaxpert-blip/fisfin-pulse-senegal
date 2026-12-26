@@ -53,8 +53,8 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "105", "Primes liées au capital")).suggestedVariableId).toBe("V203");
   });
 
-  it("classe les réserves 106 en V205", () => {
-    expect(suggestSyscohadaVariable(line(2, "106", "Réserves")).suggestedVariableId).toBe("V205");
+  it("classe les écarts de réévaluation 106 en V204", () => {
+    expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
   });
 
   it("reconnaît le report à nouveau créditeur 110 sans le confondre avec les réserves", () => {
@@ -118,16 +118,20 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(8, "839", "Charges pour dépréciations et provisions HAO")).suggestedVariableId).toBe("V347");
   });
 
-  it("ne donne pas une confiance élevée à un compte 64 dont le libellé indique des charges de personnel", () => {
+  it("signale le conflit entre la classe 64 et un libellé de rémunérations du personnel", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "641", "Rémunérations du personnel"));
-    expect(suggestion.suggestedVariableId).toBe("V322");
-    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V318");
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V322");
   });
 
-  it("traite aussi les charges sociales non standard en proposition à confirmer", () => {
+  it("signale le conflit entre la classe 64 et un libellé de charges sociales", () => {
     const suggestion = suggestSyscohadaVariable(line(5, "645", "Charges sociales"));
-    expect(suggestion.suggestedVariableId).toBe("V322");
-    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V318");
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toContain("V322");
   });
 
   it("reconnaît les charges de personnel SYSCOHADA dans la famille 66", () => {
@@ -436,10 +440,11 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V206");
   });
 
-  it.each(["130", "139"])("classe le résultat net %s en V207", (accountNumber) => {
+  it.each(["130", "139"])("ne propose pas le compte de résultat %s comme source directe de V207", (accountNumber) => {
     const suggestion = suggestSyscohadaVariable(line(3, accountNumber, "Résultat net de l'exercice"));
-    expect(suggestion.status).toBe("proposition");
-    expect(suggestion.suggestedVariableId).toBe("V207");
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("recalculé par FISFIN");
   });
 
   it("classe les constructions en immobilisations corporelles et les logiciels en incorporelles", () => {
@@ -864,7 +869,7 @@ describe("Monthly-period safeguards", () => {
   it("reconstruit le résultat mensuel sans le confondre avec le résultat cumulé au bilan", () => {
     const lines = [
       line(2, "101", "Capital social", { closing_credit: 15_000_000 }),
-      line(3, "106", "Réserves", { closing_credit: 2_000_000 }),
+      line(3, "106", "Écarts de réévaluation", { closing_credit: 2_000_000 }),
       line(4, "164", "Emprunts", { closing_credit: 8_000_000 }),
       line(5, "211", "Terrains", { closing_debit: 5_000_000 }),
       line(6, "244", "Matériel et outillage", { closing_debit: 10_000_000 }),
@@ -890,7 +895,7 @@ describe("Monthly-period safeguards", () => {
       line(26, "4452", "TVA récupérable", { closing_debit: 1_058_000 }),
     ];
     const assignments: Record<number, string> = {
-      2: "V201", 3: "V205", 4: "V211", 5: "V102", 6: "V105", 7: "V111",
+      2: "V201", 3: "V204", 4: "V211", 5: "V102", 6: "V105", 7: "V111",
       8: "V218", 9: "V115", 10: "V220", 11: "V219", 12: "V115", 13: "V120",
       14: "V120", 15: "V302", 16: "V314", 17: "V317", 18: "V317", 19: "V322",
       20: "V322", 21: "V326", 22: "V301", 23: "V306", 24: "V105", 25: "V219",
