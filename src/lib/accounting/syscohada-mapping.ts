@@ -465,11 +465,10 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const labelCandidates = matches.map(({ id, label: name, confidence }) => ({ id, label: name, confidence }));
   const codeDefinition = codeRule ? VARIABLE_BY_ID.get(codeRule.id) : undefined;
 
-  // Les préfixes génériques (deux chiffres) peuvent être affinés par un libellé
-  // exact. Les règles de comptes spécifiques (trois chiffres ou plus) restent
-  // prioritaires pour éviter qu'un intitulé imprécis détourne un compte connu.
+  // Un libellé exact qui contredit le plan de comptes est une anomalie de source,
+  // même sur un préfixe de deux chiffres : aucune des deux rubriques ne doit être choisie automatiquement.
   if (codeRule && codeDefinition) {
-    if (labelCandidates.length === 1 && labelCandidates[0]!.id !== codeRule.id && codeRule.prefix.length >= 3) {
+    if (labelCandidates.length === 1 && labelCandidates[0]!.id !== codeRule.id) {
       const labelCandidate = labelCandidates[0]!;
       return {
         sourceRow: line.source_row,
@@ -614,6 +613,19 @@ export function aggregateMappedBalanceLines(
     const variableId = options.assignments[line.source_row];
     if (!variableId) {
       unmappedRows.push(line.source_row);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
+      continue;
+    }
+    const mappingSuggestion = suggestSyscohadaVariable(line);
+    if (mappingSuggestion.status === "ambigue" && /numéro.*libellé|numéro du compte correcteur.*libellé/i.test(mappingSuggestion.reason ?? "")) {
+      issues.push(`Ligne ${line.source_row} : conflit entre le compte ${line.account_number} et son libellé ; corrigez la source avant de valider une affectation.`);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
+      continue;
+    }
+    const suggestedConfidence = mappingSuggestion.candidates[0]?.confidence;
+    if (mappingSuggestion.status === "proposition" && mappingSuggestion.suggestedVariableId
+      && suggestedConfidence === "Élevé" && variableId !== mappingSuggestion.suggestedVariableId) {
+      issues.push(`Ligne ${line.source_row} : l'affectation ${variableId} contredit la correspondance SYSCOHADA de confiance élevée ${mappingSuggestion.suggestedVariableId} pour le compte ${line.account_number}.`);
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
