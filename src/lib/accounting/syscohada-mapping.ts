@@ -50,6 +50,7 @@ const RAW_MAPPING = [
 ["V223","Banques, crédits de trésorerie et découverts",["Découverts bancaires","Crédits de trésorerie","Concours bancaires courants"],"Bilan passif","Créditeur","Élevé"],
 ["V225","Écart de conversion-passif",["Écart de conversion passif","Gain de change latent"],"Bilan passif","Créditeur","Faible variance mais rare"],
 ["V227","Provisions pour risques à court terme à caractère financier (599)",["Provisions pour risques à court terme à caractère financier","Provisions financières à court terme"],"Bilan passif","Créditeur","Moyen"],
+["V228","Provisions pour risques à court terme d'exploitation (4991)",["Provisions pour risques à court terme d'exploitation","Provisions pour risques d'exploitation à court terme"],"Bilan passif","Créditeur","Moyen"],
 ["V301","Ventes de marchandises",["Ventes de marchandises","Chiffre d'affaires négoce"],"Compte de résultat","Créditeur","Élevé"],
 ["V302","Achats de marchandises",["Achats de marchandises"],"Compte de résultat","Débiteur","Élevé"],
 ["V303","Variation de stocks de marchandises",["Variation de stocks de marchandises"],"Compte de résultat","Débiteur ou créditeur selon signe","Moyen"],
@@ -128,7 +129,7 @@ const DEBIT_NATURE_VARIABLE_IDS = new Set(["V303", "V313", "V315"]);
 // Ces sous-comptes spécialisés peuvent être absents d'une balance complète.
 // Leur absence signifie zéro ; les comptes agrégés 3 chiffres restent bloqués car
 // ils mélangent provisions à court terme et dépréciations.
-export const OPTIONAL_SYSCOHADA_VARIABLE_IDS = new Set(["V227", "V351", "V352", "V353", "V354", "V355", "V356"]);
+export const OPTIONAL_SYSCOHADA_VARIABLE_IDS = new Set(["V227", "V228", "V351", "V352", "V353", "V354", "V355", "V356"]);
 
 export function normalizeAccountingLabel(value: string): string {
   return value
@@ -272,7 +273,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "397", id: "V113", confidence: "Élevé" },
   { prefix: "409", id: "V114", confidence: "Élevé" },
   { prefix: "490", id: "V114", confidence: "Élevé" },
-  { prefix: "4991", id: "V220", confidence: "Élevé" },
+  { prefix: "4991", id: "V228", confidence: "Élevé" },
   { prefix: "4998", id: "V216", confidence: "Élevé" },
   { prefix: "492", id: "V116", confidence: "Élevé" },
   { prefix: "493", id: "V116", confidence: "Élevé" },
@@ -463,10 +464,10 @@ const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]
   "438": { candidateIds: ["V116", "V219"], reason: "Le compte 438 regroupe les charges à payer et les produits à recevoir des organismes sociaux. Le sous-compte est obligatoire." },
   "444": { candidateIds: ["V116", "V219"], reason: "Le compte 444 distingue la TVA due (4441) du crédit de TVA à reporter (4449). Le sous-compte est obligatoire." },
   "449": { candidateIds: ["V116", "V219"], reason: "Le compte 449 regroupe des créances et dettes diverses envers l'État. Le sous-compte est obligatoire." },
-  "499": { candidateIds: ["V216", "V220"], reason: "Le compte 499 regroupe les provisions à court terme d'exploitation (4991) et HAO (4998), qui ne relèvent pas du même poste du passif." },
+  "499": { candidateIds: ["V216", "V228"], reason: "Le compte 499 regroupe les provisions à court terme d'exploitation (4991) et HAO (4998), qui ne relèvent pas du même poste du passif. Le sous-compte est obligatoire." },
   "56": { candidateIds: ["V222", "V223"], reason: "Le compte 56 regroupe les crédits de trésorerie et les crédits d'escompte. Le sous-compte est nécessaire." },
   "58": { candidateIds: ["V120"], reason: "Le compte 58 regroupe les régies d'avances, accréditifs et virements internes. Vérifiez le détail et les soldes de transit avant de les intégrer aux disponibilités." },
-  "49": { candidateIds: ["V110", "V114", "V115", "V116", "V216", "V220"], reason: "Le compte 49 regroupe des dépréciations de plusieurs postes d'actif et des provisions pour risques à court terme. Le sous-compte est obligatoire." },
+  "49": { candidateIds: ["V110", "V114", "V115", "V116", "V216", "V220", "V228"], reason: "Le compte 49 regroupe des dépréciations de plusieurs postes d'actif et des provisions pour risques à court terme. Le sous-compte est obligatoire." },
   "52": { candidateIds: ["V120", "V223"], reason: "Le compte 52 peut regrouper des banques débitrices et des découverts créditeurs. Les soldes bancaires ne doivent pas être compensés." },
   "59": { candidateIds: ["V118", "V119", "V120", "V227"], reason: "Le compte 59 regroupe des dépréciations de plusieurs postes de trésorerie et les provisions financières à court terme (599). Le sous-compte est obligatoire." },
   "67": { candidateIds: ["V331", "V332", "V355"], reason: "Le compte 67 regroupe des frais financiers et des charges provisionnées financières. Le sous-compte est nécessaire pour calculer le résultat financier et la CAF." },
@@ -932,7 +933,10 @@ export function normalizeLegacySyscohadaAssignments(
     const accountNumber = line.account_number.trim();
     const currentVariable = normalized[line.source_row];
 
-    if (accountNumber.startsWith("599") && currentVariable !== "V227") {
+    if (accountNumber.startsWith("4991") && currentVariable !== "V228") {
+      normalized[line.source_row] = "V228";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique ${currentVariable ?? "non définie"} corrigée vers V228 (provision pour risque à court terme d'exploitation, distincte des autres dettes).`);
+    } else if (accountNumber.startsWith("599") && currentVariable !== "V227") {
       normalized[line.source_row] = "V227";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique ${currentVariable ?? "non définie"} corrigée vers V227 (provisions financières à court terme, passif circulant, distinctes des autres dettes).`);
     } else if ((accountNumber.startsWith("1011") || accountNumber.startsWith("1012")) && currentVariable === "V202") {
@@ -1153,7 +1157,7 @@ export function aggregateMappedBalanceLines(
       { prefix: "7591", id: "V351" }, { prefix: "7593", id: "V350" }, { prefix: "7594", id: "V350" },
       { prefix: "7791", id: "V352" }, { prefix: "7795", id: "V329" },
       { prefix: "8491", id: "V353" }, { prefix: "8493", id: "V346" }, { prefix: "8494", id: "V346" },
-      { prefix: "4991", id: "V220" },
+      { prefix: "4991", id: "V228" },
       { prefix: "4998", id: "V216" },
       { prefix: "53", id: "V120" }, { prefix: "55", id: "V120" },
       { prefix: "58", id: "V120" },
@@ -1305,7 +1309,7 @@ export function deriveFinancialVariables(
   derive("V210", ["V201", "V202", "V203", "V204", "V205", "V206", "V207", "V208", "V209"], [1, -1, 1, 1, 1, 1, 1, 1, 1]);
   derive("V214", ["V211", "V212", "V213"]);
   derive("V215", ["V210", "V214"]);
-  derive("V221", ["V216", "V217", "V218", "V219", "V220", "V227"]);
+  derive("V221", ["V216", "V217", "V218", "V219", "V220", "V227", "V228"]);
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
   // CAF additive retenue par le référentiel maître FISFIN V1.
