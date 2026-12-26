@@ -41,10 +41,29 @@ export function consolidateMonthlyFinancialSources(
     return { variables: {}, openingVariables: {}, openingBalancesComplete: false, derivedIds: [], assumedAbsentIds: [], durationMonths: 0, complete: false, issues: ["Aucune balance mensuelle validée n'est disponible."], warnings: [] };
   }
 
-  const monthIndex = (date: string) => {
-    const [year, month] = date.slice(0, 7).split("-").map(Number);
-    return year * 12 + month - 1;
+  const parseCalendarDate = (value: string) => {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(value);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (!Number.isInteger(year) || month < 1 || month > 12 || day < 1) return null;
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() + 1 !== month || parsed.getUTCDate() !== day) return null;
+    return { year, month, day, daysInMonth: new Date(Date.UTC(year, month, 0)).getUTCDate() };
   };
+  const monthIndex = (date: string) => {
+    const parsed = parseCalendarDate(date);
+    return parsed ? parsed.year * 12 + parsed.month - 1 : Number.NaN;
+  };
+  const fiscalStart = parseCalendarDate(fiscalYearStart);
+  const selectedEnd = parseCalendarDate(selectedPeriodEnd);
+  if (!fiscalStart || fiscalStart.day !== 1) {
+    issues.push("La date de début d'exercice doit correspondre au premier jour d'un mois civil.");
+  }
+  if (!selectedEnd || selectedEnd.day !== selectedEnd.daysInMonth) {
+    issues.push("La date de fin sélectionnée doit correspondre au dernier jour d'un mois civil.");
+  }
   const startIndex = monthIndex(fiscalYearStart);
   const endIndex = monthIndex(selectedPeriodEnd);
   const expectedCount = endIndex - startIndex + 1;
@@ -65,8 +84,11 @@ export function consolidateMonthlyFinancialSources(
     const index = monthIndex(source.periodEnd);
     if (byMonth.has(index)) issues.push("Plusieurs balances de référence couvrent le même mois : " + source.periodEnd.slice(0, 7) + ".");
     else byMonth.set(index, source);
-    if (monthIndex(source.periodStart) !== index) {
-      issues.push("La balance du " + source.periodEnd.slice(0, 7) + " ne couvre pas un mois civil complet.");
+    const sourceStart = parseCalendarDate(source.periodStart);
+    const sourceEnd = parseCalendarDate(source.periodEnd);
+    if (!sourceStart || !sourceEnd || sourceStart.day !== 1 || sourceEnd.day !== sourceEnd.daysInMonth
+      || monthIndex(source.periodStart) !== index) {
+      issues.push("La balance du " + source.periodEnd.slice(0, 7) + " ne couvre pas exactement un mois civil complet, du premier au dernier jour.");
     }
   }
 
@@ -171,8 +193,10 @@ export function consolidateMonthlyFinancialSources(
     }
   }
 
-  if (!firstSource || Object.keys(openingVariables).length === 0) {
-    issues.push("Les soldes d'ouverture du premier mois ne sont pas disponibles ; les ratios utilisant des moyennes d'actifs ou de passifs restent à vérifier.");
+  if (!firstSource) {
+    issues.push("Les soldes d'ouverture du premier mois ne sont pas disponibles.");
+  } else if (firstSource.openingBalancesComplete !== true || Object.keys(openingVariables).length === 0) {
+    warnings.push("Soldes d'ouverture du premier mois incomplets : les ratios utilisant des moyennes d'actifs ou de passifs seront provisoires et marqués à vérifier.");
   }
   const durationMonths = Math.max(0, Math.min(12, expectedCount));
   const complete = issues.length === 0 && expectedSources.length === expectedCount && derived.missingIds.length === 0;
