@@ -7,6 +7,8 @@ export interface MonthlyFinancialSource {
   openingVariables: Record<string, number>;
   openingBalancesComplete?: boolean;
   assumedAbsentIds?: string[];
+  ready?: boolean;
+  sourceIssues?: string[];
 }
 
 export interface MonthlyConsolidationResult {
@@ -49,6 +51,12 @@ export function consolidateMonthlyFinancialSources(
 
   const byMonth = new Map<number, MonthlyFinancialSource>();
   for (const source of sorted) {
+    if (source.ready === false) {
+      issues.push("La balance du " + source.periodEnd.slice(0, 7) + " n'a pas passé les contrôles de recalcul et ne peut pas être utilisée pour une analyse fiable.");
+    }
+    for (const sourceIssue of source.sourceIssues ?? []) {
+      issues.push("" + source.periodEnd.slice(0, 7) + " : " + sourceIssue);
+    }
     const index = monthIndex(source.periodEnd);
     if (byMonth.has(index)) issues.push("Plusieurs balances de référence couvrent le même mois : " + source.periodEnd.slice(0, 7) + ".");
     else byMonth.set(index, source);
