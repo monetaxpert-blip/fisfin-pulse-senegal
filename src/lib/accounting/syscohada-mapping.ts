@@ -547,7 +547,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
 }
 
 /**
- * Corrige les affectations historiques 754, 759, 777, 779, 799 et 849 créées par les anciennes règles FISFIN.
+ * Corrige les affectations historiques connues qui faussaient les capitaux propres, les SIG, la CAF et le classement des dettes.
  * Les lignes explicitement exclues restent inchangées.
  */
 export function normalizeLegacySyscohadaAssignments(
@@ -573,6 +573,9 @@ export function normalizeLegacySyscohadaAssignments(
     } else if (accountNumber.startsWith("839") && currentVariable === "V338") {
       normalized[line.source_row] = "V347";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V338 corrigée vers V347 (charges provisionnées HAO à réintégrer dans la CAF).`);
+    } else if (accountNumber.startsWith("404") && currentVariable === "V218") {
+      normalized[line.source_row] = "V216";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V218 corrigée vers V216 (fournisseurs d'immobilisations HAO).`);
     } else if (accountNumber.startsWith("759") && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
