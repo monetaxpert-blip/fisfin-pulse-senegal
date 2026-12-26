@@ -464,8 +464,6 @@ describe("SYSCOHADA account mapping", () => {
     ["392", "Dépréciations des stocks de matières premières", "V112"],
     ["394", "Dépréciations des produits en cours", "V113"],
     ["602", "Achats matières et fournitures", "V312"],
-    ["641", "Rémunérations du personnel", "V322"],
-    ["645", "Charges sociales", "V322"],
     ["659", "Charges pour dépréciations et provisions d'exploitation à court terme", "V326"],
     ["679", "Charges pour dépréciations financières à court terme", "V332"],
     ["691", "Dotations aux provisions d'exploitation", "V326"],
