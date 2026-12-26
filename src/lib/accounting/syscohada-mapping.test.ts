@@ -987,6 +987,9 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       line(11, "106", "Écarts de réévaluation"),
       line(13, "839", "Charges pour dépréciations et provisions HAO"),
       line(14, "404", "Fournisseurs d'immobilisations"),
+      line(15, "184", "Compte permanent bloqué", { closing_debit: 0, closing_credit: 50 }),
+      line(16, "188", "Comptes de liaison des sociétés en participation", { closing_debit: 0, closing_credit: 50 }),
+      line(17, "184", "Compte permanent bloqué", { closing_debit: 50, closing_credit: 0 }),
     ], {
       2: "V349",
       3: "V324",
@@ -1000,6 +1003,9 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       11: "V205",
       13: "V338",
       14: "V218",
+      15: "V220",
+      16: "V220",
+      17: "V220",
     }, [4]);
 
     expect(result.assignments[2]).toBe("V328");
@@ -1014,6 +1020,9 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[11]).toBe("V204");
     expect(result.assignments[13]).toBe("V347");
     expect(result.assignments[14]).toBe("V216");
-    expect(result.corrections).toHaveLength(11);
+    expect(result.assignments[15]).toBe("V211");
+    expect(result.assignments[16]).toBe("V211");
+    expect(result.assignments[17]).toBe("V116");
+    expect(result.corrections).toHaveLength(14);
   });
 });
