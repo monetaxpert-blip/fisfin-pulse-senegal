@@ -373,6 +373,7 @@ function FinancialAnalysisPage() {
             ready,
             issues: [
               ...consolidated.issues,
+              ...consolidated.warnings,
               ...blockingControls.map((control) => control.message),
               ...(!consolidated.openingBalancesComplete ? ["Les ratios reposant sur les soldes moyens d'ouverture et de clôture ne sont pas pleinement fiables."] : []),
             ],
