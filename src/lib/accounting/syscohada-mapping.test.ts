@@ -93,7 +93,7 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it.each([
-    "10", "18", "20", "196", "23", "24", "28", "29", "30", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "52", "56", "58", "59", "60", "80", "83", "84", "428", "438", "444", "449", "499",
+    "10", "18", "20", "196", "23", "293", "24", "28", "29", "30", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "52", "56", "58", "59", "60", "80", "83", "84", "428", "438", "444", "449", "499",
     "67", "68", "69", "70", "75", "77", "78", "79",
   ])("bloque les comptes agrégés SYSCOHADA %s qui mélangent plusieurs rubriques", (account) => {
     const suggestion = suggestSyscohadaVariable(line(2, account, "Compte collectif"));
@@ -234,7 +234,7 @@ describe("SYSCOHADA account mapping", () => {
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
-    for (const account of ["2836", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
+    for (const account of ["2836", "2936", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
       const suggestion = suggestSyscohadaVariable(line(4, account, "Compte absent du plan SYSCOHADA révisé"));
       expect(suggestion.suggestedVariableId).toBeNull();
     }
