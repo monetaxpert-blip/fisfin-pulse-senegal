@@ -826,21 +826,27 @@ describe("Monthly-period safeguards", () => {
 });
 
 describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", () => {
-  it("réaffecte 777 vers V328 et 799 vers V349 sans toucher aux lignes exclues", () => {
+  it("réaffecte 754, 759, 777 et 799 selon les rubriques SYSCOHADA sans toucher aux lignes exclues", () => {
     const result = normalizeLegacySyscohadaAssignments([
       line(2, "777", "Gains sur cessions de titres de placement"),
       line(3, "799", "Reprises de subventions d'investissement"),
       line(4, "799", "Reprises de subventions d'investissement"),
+      line(5, "759", "Reprises de provisions d'exploitation"),
+      line(6, "754", "Produits des cessions courantes"),
     ], {
       2: "V349",
       3: "V324",
       4: "V324",
+      5: "V324",
+      6: "V343",
     }, [4]);
 
     expect(result.assignments[2]).toBe("V328");
     expect(result.assignments[3]).toBe("V349");
     expect(result.assignments[4]).toBe("V324");
-    expect(result.corrections).toHaveLength(2);
+    expect(result.assignments[5]).toBe("V350");
+    expect(result.assignments[6]).toBe("V344");
+    expect(result.corrections).toHaveLength(4);
   });
 });
 , [], "periodique");
