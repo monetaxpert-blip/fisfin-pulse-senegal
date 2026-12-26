@@ -80,7 +80,7 @@ const RAW_MAPPING = [
 ["V338","Autres charges HAO",["Autres charges HAO","Charges exceptionnelles"],"Compte de résultat","Débiteur","Moyen"],
 ["V340","Participation des travailleurs",["Participation des travailleurs","Intéressement"],"Compte de résultat","Débiteur","Faible variance mais rare"],
 ["V341","Impôts sur le résultat",["Impôts sur les bénéfices","Impôt sur les sociétés","IS"],"Compte de résultat","Débiteur","Élevé"],
-["V343","Autres produits des activités ordinaires (comptes 75 hors 754)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
+["V343","Autres produits des activités ordinaires (comptes 75 hors 754 et 759)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
 ["V344","Produits des cessions courantes d'immobilisations (754)",["Produits des cessions courantes d'immobilisations"],"Compte de résultat","Créditeur","Élevé"],
 ["V345","Valeurs comptables des cessions courantes d'immobilisations (654)",["Valeurs comptables des cessions courantes d'immobilisations"],"Compte de résultat","Débiteur","Élevé"],
 ["V346","Reprises HAO (849 et 86)",["Reprises de charges provisionnées HAO","Reprises HAO"],"Compte de résultat","Créditeur","Moyen"],
@@ -286,7 +286,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "756", id: "V343", confidence: "Élevé" },
   { prefix: "757", id: "V343", confidence: "Élevé" },
   { prefix: "758", id: "V343", confidence: "Élevé" },
-  { prefix: "759", id: "V324", confidence: "Élevé" },
+  { prefix: "759", id: "V350", confidence: "Élevé" },
   { prefix: "779", id: "V329", confidence: "Élevé" },
   { prefix: "799", id: "V349", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
@@ -598,7 +598,7 @@ export function aggregateMappedBalanceLines(
       const expectedVariableId = line.account_number.startsWith("754")
         ? "V344"
         : line.account_number.startsWith("759")
-          ? "V324"
+          ? "V350"
           : "V343";
       if (variableId !== expectedVariableId) {
         issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} doit être affecté à ${expectedVariableId}, pas à ${variableId}.`);
