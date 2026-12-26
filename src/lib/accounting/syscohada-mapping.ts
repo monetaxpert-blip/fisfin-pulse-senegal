@@ -858,6 +858,10 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
+    if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594")) {
+      issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} ne dispose pas d'une variable financière directe prise en charge par le référentiel FISFIN. Il doit être exclu avec justification ou faire l'objet d'une évolution du dictionnaire avant calcul.`);
+      continue;
+    }
     const mixedFamily = shortTermMixedAccountFamily(line.account_number);
     if (mixedFamily) {
       issues.push(`Ligne ${line.source_row} : le compte agrégé ${line.account_number} doit être détaillé par sous-compte (4 chiffres minimum) avant validation. Les provisions à court terme et les dépréciations ne se traitent pas de la même manière dans la CAF.`);
@@ -926,9 +930,9 @@ export function aggregateMappedBalanceLines(
       { prefix: "7791", id: "V352" }, { prefix: "7795", id: "V329" },
       { prefix: "8491", id: "V353" }, { prefix: "8493", id: "V346" }, { prefix: "8494", id: "V346" },
       { prefix: "4991", id: "V220" },
-      { prefix: "4997", id: "V220" }, { prefix: "4998", id: "V216" },
+      { prefix: "4998", id: "V216" },
       { prefix: "53", id: "V120" }, { prefix: "55", id: "V120" },
-      { prefix: "58", id: "V120" }, { prefix: "545", id: "V118" },
+      { prefix: "58", id: "V120" },
       { prefix: "561", id: "V223" },
       { prefix: "564", id: "V222" }, { prefix: "565", id: "V222" },
       { prefix: "566", id: "V223" }, { prefix: "590", id: "V118" },
