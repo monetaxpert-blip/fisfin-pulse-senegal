@@ -115,6 +115,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V350");
     expect(suggestSyscohadaVariable(line(6, "779", "Reprises de charges provisionnées financières")).suggestedVariableId).toBe("V329");
     expect(suggestSyscohadaVariable(line(7, "849", "Reprises de charges provisionnées HAO")).suggestedVariableId).toBe("V346");
+    expect(suggestSyscohadaVariable(line(8, "839", "Charges pour dépréciations et provisions HAO")).suggestedVariableId).toBe("V347");
   });
 
   it("ne donne pas une confiance élevée à un compte 64 dont le libellé indique des charges de personnel", () => {
@@ -364,6 +365,15 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables["V323"]).toBe(120);
     expect(derived.variables["V327"]).toBe(123);
     expect(derived.variables["V401"]).toBe(80);
+  });
+
+  it("réintègre les charges HAO non décaissables 839 dans la CAF additive", () => {
+    const derived = deriveFinancialVariables({
+      V342: 100, V347: 25, V326: 0, V332: 0, V324: 0, V329: 0,
+      V346: 0, V350: 0, V337: 0, V345: 0, V335: 0, V344: 0,
+      V325: 0, V330: 0, V348: 0, V349: 0,
+    });
+    expect(derived.variables["V401"]).toBe(125);
   });
 
   it("neutralise les reprises 779 et 849 dans la CAF sans les confondre avec les produits financiers et HAO", () => {
