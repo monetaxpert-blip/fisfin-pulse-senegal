@@ -237,7 +237,7 @@ describe("SYSCOHADA account mapping", () => {
   it("isole les autres produits ordinaires de la classe 75 sans les classer en subventions ou en HAO", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
-    for (const account of ["25", "2819", "2822", "2823", "2836", "2849", "2936", "295", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
+    for (const account of ["2819", "2822", "2823", "2836", "2849", "2936", "6034", "6035", "708", "7091", "7092", "7095", "7098"]) {
       const suggestion = suggestSyscohadaVariable(line(4, account, "Compte absent du plan SYSCOHADA révisé"));
       expect(suggestion.suggestedVariableId).toBeNull();
     }
@@ -479,8 +479,6 @@ describe("SYSCOHADA account mapping", () => {
 
   it.each([
     ["541", "Options de taux d'intérêt", "V120"],
-    ["25", "Avances et acomptes versés sur immobilisations", "V108"],
-    ["295", "Dépréciations des avances sur immobilisations", "V108"],
     ["594", "Dépréciations des comptes d'instruments de trésorerie", "V120"],
     ["2936", "Dépréciations des autres installations", "V104"],
   ])("bloque une affectation manuelle d'un compte non pris en charge : %s", (account, label, variableId) => {
@@ -1170,7 +1168,7 @@ describe("SYSCOHADA account mapping", () => {
 describe("SYSCOHADA derived variables", () => {
   it("reconstitue les sous-totaux bilan, SIG et CAF avec les formules du dictionnaire", () => {
     const result = deriveFinancialVariables({
-      V101: 10, V102: 20, V103: 30, V104: 4, V105: 5, V106: 6, V108: 7,
+      V101: 10, V102: 20, V103: 30, V104: 4, V105: 5, V106: 6, V108: 7, V124: 0,
       V110: 8, V111: 1, V112: 2, V113: 3, V114: 4, V115: 5, V116: 6,
       V118: 2, V119: 3, V120: 4, V122: 1,
       V201: 100, V202: 5, V203: 2, V204: 1, V205: 3, V206: -2, V207: 10, V208: 4, V209: 1,
@@ -1274,6 +1272,7 @@ describe("Explicitly absent SYSCOHADA postes", () => {
     const result = deriveFinancialVariables({
       V101: 5,
       V103: 10,
+      V124: 0,
       V104: 0,
       V105: 0,
       V106: 0,
