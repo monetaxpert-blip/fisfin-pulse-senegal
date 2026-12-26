@@ -315,7 +315,7 @@ export function calculateFinancialIndicators(
   if (out.IND009.value !== null && Number(out.IND009.value) > 100) {
     out.IND009 = { ...out.IND009, explanation: "Ratio supérieur à 100 % : le résultat HAO dépasse le résultat net en valeur absolue. Il existe un effet de compensation entre le résultat des activités ordinaires et le résultat HAO ; ce ratio ne doit pas être lu comme une part ordinaire d’un tout." };
   }
-  // Référentiel maître FISFIN V1 : ROE sur capitaux propres de clôture, ROA sur actif total de clôture.
+  // ROE : capitaux propres moyens lorsque N-1 annuel comparable est disponible, sinon capitaux propres de clôture N (à vérifier). ROA : actif total de clôture.
   const currentEquity = get(current, "V210");
   const hasComparablePriorYear = !!previous && current.periodType === "annuelle" && previous.periodType === "annuelle"
     && current.durationMonths === 12 && previous.durationMonths === 12;
