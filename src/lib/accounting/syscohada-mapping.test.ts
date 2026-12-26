@@ -156,6 +156,8 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(10, "1012", "Capital souscrit appelé non versé")).suggestedVariableId).toBe("V201");
     expect(suggestSyscohadaVariable(line(11, "1013", "Capital souscrit appelé versé non amorti")).suggestedVariableId).toBe("V201");
     expect(suggestSyscohadaVariable(line(12, "109", "Apporteurs capital souscrit non appelé")).suggestedVariableId).toBe("V202");
+    expect(suggestSyscohadaVariable(line(14, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
+    expect(suggestSyscohadaVariable(line(15, "107", "Écarts d'équivalence")).suggestedVariableId).toBe("V204");
     expect(suggestSyscohadaVariable(line(13, "130", "Résultat net de l'exercice")).status).toBe("aucune");
     expect(suggestSyscohadaVariable(line(13, "130", "Résultat net de l'exercice")).suggestedVariableId).toBeNull();
     expect(suggestSyscohadaVariable(line(10, "102", "Capital par dotation")).suggestedVariableId).toBe("V201");
