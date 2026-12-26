@@ -72,6 +72,26 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "106", "Écarts de réévaluation")).suggestedVariableId).toBe("V204");
   });
 
+  it("ne propose pas une affectation à confiance élevée à partir du seul libellé si le compte est inconnu", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "9999", "Clients"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+  });
+
+  it("réduit la confiance lorsque le code est connu mais que le libellé ne correspond pas au référentiel", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "521", "Compte bancaire principal"));
+    expect(suggestion.status).toBe("proposition");
+    expect(suggestion.suggestedVariableId).toBe("V120");
+    expect(suggestion.candidates[0]?.confidence).toBe("Moyen");
+  });
+
+  it("reconnaît le compte 161 correctement libellé comme emprunt obligataire", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "161", "Emprunts obligataires"));
+    expect(suggestion.suggestedVariableId).toBe("V211");
+    expect(suggestion.candidates[0]?.confidence).toBe("Élevé");
+  });
+
   it("bloque le conflit entre le compte 106 et le libellé Réserves", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "106", "Réserves"));
     expect(suggestion.status).toBe("ambigue");
