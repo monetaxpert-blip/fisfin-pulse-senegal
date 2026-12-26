@@ -49,7 +49,7 @@ describe("FISFIN financial statement controls", () => {
 
   it("contrôle la valeur ajoutée avec les postes TI (781), 754 et 654 du SIG SYSCOHADA", () => {
     const period: FinancialPeriod = { variables: {
-      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V350: 0, V325: 6,
+      V304: 10, V311: 20, V309: 2, V320: 3, V343: 4, V344: 5, V350: 0, V351: 0, V325: 6,
       V312: 1, V313: 1, V314: 1, V315: 1, V316: 1, V317: 1, V318: 1, V319: 1, V345: 2,
       V321: 40,
     } };
@@ -128,12 +128,25 @@ describe("FISFIN financial statement controls", () => {
       variables: {
         V304: 60, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V345: 0, V325: 10,
         V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0,
-        V321: 70, V322: 0, V323: 70, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0, V350: 0,
+        V321: 70, V322: 0, V323: 70, V324: 0, V325: 10, V326: 0, V327: 70, V349: 0, V350: 0, V354: 0,
       },
     };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL011")?.status).toBe("ok");
     expect(controls.find((item) => item.id === "CTRL013")?.status).toBe("ok");
+  });
+
+  it("contrôle les sous-totaux financier, HAO et la CAF additive avec les comptes de provisions détaillés", () => {
+    const period: FinancialPeriod = { variables: {
+      V328: 10, V329: 3, V330: 2, V352: 4, V331: 5, V332: 1, V355: 2, V333: 11,
+      V335: 10, V336: 5, V346: 2, V348: 1, V353: 4, V337: 3, V338: 2, V347: 1, V356: 1, V339: 15,
+      V342: 100, V326: 20, V332: 5, V347: 3, V324: 10, V329: 2, V346: 1, V350: 4,
+      V337: 2, V345: 6, V335: 3, V344: 1, V325: 2, V330: 1, V348: 1, V349: 2, V401: 109,
+    } };
+    const controls = evaluateFinancialControls(period, indicators);
+    expect(controls.find((item) => item.id === "CTRL040")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL041")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL042")?.status).toBe("ok");
   });
 
   it("contrôle aussi les soldes d'ouverture anormaux des stocks, clients et fournisseurs", () => {
