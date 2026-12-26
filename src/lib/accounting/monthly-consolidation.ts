@@ -54,8 +54,10 @@ export function consolidateMonthlyFinancialSources(
     if (source.ready === false) {
       issues.push("La balance du " + source.periodEnd.slice(0, 7) + " n'a pas passé les contrôles de recalcul et ne peut pas être utilisée pour une analyse fiable.");
     }
-    for (const sourceIssue of source.sourceIssues ?? []) {
-      issues.push("" + source.periodEnd.slice(0, 7) + " : " + sourceIssue);
+    if (source.ready === false) {
+      for (const sourceIssue of source.sourceIssues ?? []) {
+        issues.push(source.periodEnd.slice(0, 7) + " : " + sourceIssue);
+      }
     }
     const index = monthIndex(source.periodEnd);
     if (byMonth.has(index)) issues.push("Plusieurs balances de référence couvrent le même mois : " + source.periodEnd.slice(0, 7) + ".");
