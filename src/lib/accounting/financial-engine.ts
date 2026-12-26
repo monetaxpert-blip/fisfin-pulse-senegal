@@ -100,7 +100,7 @@ const FINANCIAL_VARIABLE_LABELS: Record<string, string> = {
   V205: "Réserves", V206: "Report à nouveau", V207: "Résultat net au bilan", V208: "Subventions d'investissement",
   V209: "Provisions réglementées", V210: "Capitaux propres", V211: "Emprunts et dettes financières", V214: "Dettes financières",
   V215: "Ressources stables", V216: "Dettes circulantes HAO", V217: "Avances clients", V218: "Dettes fournisseurs",
-  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V227: "Provisions financières à court terme", V228: "Provisions pour risques à court terme d'exploitation", V224: "Trésorerie-passif", V226: "Total passif",
+  V219: "Dettes fiscales et sociales", V220: "Autres dettes", V221: "Passif circulant", V227: "Provisions financières à court terme (4997, 599)", V228: "Provisions pour risques à court terme d'exploitation", V224: "Trésorerie-passif", V226: "Total passif",
   V301: "Ventes de marchandises", V302: "Achats de marchandises", V303: "Variation des stocks de marchandises",
   V304: "Marge commerciale", V305: "Ventes de produits fabriqués", V306: "Travaux et services vendus",
   V307: "Production stockée", V308: "Production immobilisée", V309: "Produits accessoires", V310: "Chiffre d'affaires",
