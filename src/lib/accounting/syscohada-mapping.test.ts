@@ -73,7 +73,7 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(2, "711", "Subventions d'exploitation")).suggestedVariableId).toBe("V320");
     expect(suggestSyscohadaVariable(line(3, "754", "Produits des cessions courantes d'immobilisations")).suggestedVariableId).toBe("V344");
     expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
-    expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V324");
+    expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V350");
     expect(suggestSyscohadaVariable(line(6, "779", "Reprises de provisions financières")).suggestedVariableId).toBe("V329");
   });
 
@@ -288,7 +288,7 @@ describe("SYSCOHADA account mapping", () => {
       line(4, "7593", "Reprise de dépréciation des stocks", { period_debit: 0, period_credit: 30 }),
     ], {
       mapping: { period_debit: 0, period_credit: 1 },
-      assignments: { 2: "V344", 3: "V343", 4: "V324" },
+      assignments: { 2: "V344", 3: "V343", 4: "V350" },
       periodType: "annuelle",
       periodMonths: 12,
     });
@@ -296,8 +296,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.readyToCalculate).toBe(true);
     expect(aggregation.variables["V344"]).toBe(120);
     expect(aggregation.variables["V343"]).toBe(80);
-    expect(aggregation.variables["V324"]).toBe(30);
+    expect(aggregation.variables["V350"]).toBe(30);
     expect(aggregation.issues).toHaveLength(0);
+  });
+
+  it("reclasse les reprises 759 dans la valeur ajoutée et les neutralise dans la CAF additive", () => {
+    const derived = deriveFinancialVariables({
+      V304: 100, V311: 0, V309: 0, V320: 0, V343: 0, V344: 0, V350: 30, V325: 0,
+      V312: 0, V313: 0, V314: 0, V315: 0, V316: 0, V317: 0, V318: 0, V319: 0, V345: 0,
+      V322: 10, V324: 5, V349: 0, V326: 2, V333: 0, V339: 0, V340: 0, V341: 0,
+      V342: 113, V332: 0, V347: 0, V329: 0, V346: 0, V337: 0, V335: 0, V330: 0, V348: 0,
+    });
+    expect(derived.variables["V321"]).toBe(130);
+    expect(derived.variables["V323"]).toBe(120);
+    expect(derived.variables["V327"]).toBe(123);
+    expect(derived.variables["V401"]).toBe(90);
   });
 
   it("preserves a supplied net-income balance on a monthly period", () => {
