@@ -445,7 +445,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       status: "ambigue",
       suggestedVariableId: null,
       candidates,
-      reason: `Incohérence entre le numéro de compte et son intitulé : ${accountLabelConflict.description} Corrigez la balance source avant de confirmer l'affectation.`,
+      reason: `Le numéro du compte et son libellé sont incohérents : ${accountLabelConflict.description} Corrigez la balance source avant de confirmer l'affectation.`,
     };
   }
   const specialLabelConflict = (targetId: string): MappingSuggestion | null => {
