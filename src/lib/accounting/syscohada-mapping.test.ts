@@ -112,10 +112,10 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(7, "7095", "RRR accordés sur travaux et services")).suggestedVariableId).toBe("V306");
     expect(suggestSyscohadaVariable(line(8, "7098", "RRR accordés sur autres ventes")).suggestedVariableId).toBe("V309");
     expect(suggestSyscohadaVariable(line(4, "758", "Produits divers")).suggestedVariableId).toBe("V343");
-    expect(suggestSyscohadaVariable(line(5, "759", "Reprises de provisions d'exploitation")).suggestedVariableId).toBe("V350");
-    expect(suggestSyscohadaVariable(line(6, "779", "Reprises de charges provisionnées financières")).suggestedVariableId).toBe("V329");
-    expect(suggestSyscohadaVariable(line(7, "849", "Reprises de charges provisionnées HAO")).suggestedVariableId).toBe("V346");
-    expect(suggestSyscohadaVariable(line(8, "839", "Charges pour dépréciations et provisions HAO")).suggestedVariableId).toBe("V347");
+    expect(suggestSyscohadaVariable(line(5, "7591", "Reprises de provisions pour risques d'exploitation à court terme")).suggestedVariableId).toBe("V351");
+    expect(suggestSyscohadaVariable(line(6, "7791", "Reprises de provisions pour risques financières à court terme")).suggestedVariableId).toBe("V352");
+    expect(suggestSyscohadaVariable(line(7, "8491", "Reprises de provisions pour risques HAO à court terme")).suggestedVariableId).toBe("V353");
+    expect(suggestSyscohadaVariable(line(8, "8391", "Charges pour provisions pour risques HAO à court terme")).suggestedVariableId).toBe("V356");
   });
 
   it("signale le conflit entre la classe 64 et un libellé de rémunérations du personnel", () => {
@@ -494,7 +494,7 @@ describe("SYSCOHADA account mapping", () => {
     ["791", "Reprises de provisions d'exploitation", "V324"],
     ["7591", "Reprises de provisions pour risques d'exploitation à court terme", "V351"],
     ["7593", "Reprises de dépréciations des stocks", "V350"],
-    ["7791", "Reprises de charges provisionnées financières", "V329"],
+    ["7795", "Reprises de dépréciations financières", "V329"],
     ["848", "Transferts de charges HAO", "V348"],
     ["8491", "Reprises de provisions pour risques HAO à court terme", "V353"],
     ["8493", "Reprises de dépréciations HAO", "V346"],
@@ -506,7 +506,7 @@ describe("SYSCOHADA account mapping", () => {
     ["754", "Produits des cessions courantes d'immobilisations", "V344"],
     ["777", "Gains sur cessions de titres de placement", "V328"],
     ["799", "Reprises de subventions d’investissement", "V349"],
-    ["849", "Reprises de charges provisionnées HAO", "V346"],
+    ["8493", "Reprises de dépréciations HAO", "V346"],
     ["797", "Reprises de provisions financières", "V329"],
     ["811", "Valeurs comptables des cessions", "V337"],
     ["822", "Produits des cessions d'immobilisations", "V335"],
@@ -985,15 +985,21 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       line(2, "777", "Gains sur cessions de titres de placement"),
       line(3, "799", "Reprises de subventions d'investissement"),
       line(4, "799", "Reprises de subventions d'investissement"),
-      line(5, "759", "Reprises de provisions d'exploitation"),
+      line(5, "7593", "Reprises de dépréciations d'exploitation"),
       line(6, "754", "Produits des cessions courantes"),
-      line(7, "779", "Reprises de charges provisionnées financières"),
-      line(8, "849", "Reprises de charges provisionnées HAO"),
+      line(7, "7795", "Reprises de dépréciations financières"),
+      line(8, "8493", "Reprises de dépréciations HAO"),
       line(9, "1011", "Capital souscrit non appelé"),
       line(10, "1012", "Capital souscrit appelé non versé"),
       line(11, "106", "Écarts de réévaluation"),
       line(12, "107", "Écarts d'équivalence"),
-      line(13, "839", "Charges pour dépréciations et provisions HAO"),
+      line(13, "8393", "Charges pour dépréciations HAO"),
+      line(14, "7591", "Reprises de provisions pour risques d'exploitation"),
+      line(15, "7791", "Reprises de provisions pour risques financières"),
+      line(16, "8491", "Reprises de provisions pour risques HAO"),
+      line(17, "6591", "Charges pour provisions pour risques d'exploitation"),
+      line(18, "6791", "Charges pour provisions pour risques financières"),
+      line(19, "8391", "Charges pour provisions pour risques HAO"),
     ], {
       2: "V349",
       3: "V324",
@@ -1007,6 +1013,12 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       11: "V205",
       12: "V205",
       13: "V338",
+      14: "V350",
+      15: "V329",
+      16: "V346",
+      17: "V326",
+      18: "V332",
+      19: "V347",
     }, [4]);
 
     expect(result.assignments[2]).toBe("V328");
