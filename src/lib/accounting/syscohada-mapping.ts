@@ -603,22 +603,22 @@ export function normalizeLegacySyscohadaAssignments(
     } else if ((accountNumber.startsWith("106") || accountNumber.startsWith("107")) && currentVariable === "V205") {
       normalized[line.source_row] = "V204";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V205 corrigée vers V204 (écarts de réévaluation ou d'équivalence).`);
-    } else if (accountNumber.startsWith("6591") && currentVariable === "V326") {
+    } else if (accountNumber.startsWith("6591") && currentVariable !== "V354") {
       normalized[line.source_row] = "V354";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V326 corrigée vers V354 (provision d'exploitation à court terme, non assimilable à une dépréciation non décaissable).`);
-    } else if (accountNumber.startsWith("6791") && currentVariable === "V332") {
+    } else if (accountNumber.startsWith("6791") && currentVariable !== "V355") {
       normalized[line.source_row] = "V355";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V332 corrigée vers V355 (provision financière à court terme).`);
-    } else if (accountNumber.startsWith("8391") && currentVariable === "V347") {
+    } else if (accountNumber.startsWith("8391") && currentVariable !== "V356") {
       normalized[line.source_row] = "V356";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V347 corrigée vers V356 (provision HAO à court terme).`);
-    } else if (accountNumber.startsWith("7591") && currentVariable === "V350") {
+    } else if (accountNumber.startsWith("7591") && currentVariable !== "V351") {
       normalized[line.source_row] = "V351";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V350 corrigée vers V351 (reprise de provision d'exploitation à court terme).`);
-    } else if (accountNumber.startsWith("7791") && currentVariable === "V329") {
+    } else if (accountNumber.startsWith("7791") && currentVariable !== "V352") {
       normalized[line.source_row] = "V352";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V329 corrigée vers V352 (reprise de provision financière à court terme).`);
-    } else if (accountNumber.startsWith("8491") && currentVariable === "V346") {
+    } else if (accountNumber.startsWith("8491") && currentVariable !== "V353") {
       normalized[line.source_row] = "V353";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V346 corrigée vers V353 (reprise de provision HAO à court terme).`);
     } else if (accountNumber.startsWith("839") && currentVariable === "V338") {
