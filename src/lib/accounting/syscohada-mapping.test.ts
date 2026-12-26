@@ -93,13 +93,22 @@ describe("SYSCOHADA account mapping", () => {
   });
 
   it.each([
-    "10", "18", "20", "23", "24", "28", "29", "30", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "52", "56", "58", "59", "60", "80", "83", "84", "428", "438", "444", "449", "499",
+    "10", "18", "20", "196", "23", "24", "28", "29", "30", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "52", "56", "58", "59", "60", "80", "83", "84", "428", "438", "444", "449", "499",
     "67", "68", "69", "70", "75", "77", "78", "79",
   ])("bloque les comptes agrégés SYSCOHADA %s qui mélangent plusieurs rubriques", (account) => {
     const suggestion = suggestSyscohadaVariable(line(2, account, "Compte collectif"));
     expect(suggestion.status).toBe("ambigue");
     expect(suggestion.suggestedVariableId).toBeNull();
     expect(suggestion.reason).toContain("sous-compte");
+  });
+
+  it("ne confond pas l'actif du régime de retraite 1962 avec les provisions pour pensions", () => {
+    const asset = suggestSyscohadaVariable(line(21, "1962", "Actif du régime de retraite"));
+    expect(asset.status).toBe("ambigue");
+    expect(asset.suggestedVariableId).toBeNull();
+    expect(asset.candidates.map((candidate) => candidate.id)).toEqual(["V108", "V213"]);
+    const provision = suggestSyscohadaVariable(line(22, "1961", "Provisions pour pensions et obligations similaires"));
+    expect(provision.suggestedVariableId).toBe("V213");
   });
 
   it("bloque le conflit entre le compte 106 et le libellé Réserves", () => {
