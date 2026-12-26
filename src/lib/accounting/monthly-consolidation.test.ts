@@ -36,6 +36,30 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V207).toBe(300);
   });
 
+  it("avertit lorsque les soldes d'ouverture d'un mois empêchent le contrôle de continuité", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: absentExceptSales,
+      },
+      {
+        periodStart: "2026-02-01",
+        periodEnd: "2026-02-28",
+        variables: { V301: 200, V201: 140 },
+        openingVariables: {},
+        openingBalancesComplete: false,
+        assumedAbsentIds: absentExceptSales,
+      },
+    ], "2026-01-01", "2026-02-28");
+
+    expect(result.complete).toBe(true);
+    expect(result.warnings.some((warning) => warning.includes("2026-02"))).toBe(true);
+  });
+
   it("signale une rupture entre la clôture d'un mois et l'ouverture du suivant", () => {
     const result = consolidateMonthlyFinancialSources([
       {
