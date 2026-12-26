@@ -107,6 +107,14 @@ export const SYSCOHADA_VARIABLES: SyscohadaVariable[] = RAW_MAPPING.map(([id, la
 }));
 
 const VARIABLE_BY_ID = new Map(SYSCOHADA_VARIABLES.map((item) => [item.id, item]));
+
+// Ces rubriques sont des sous-totaux ou indicateurs calculés par FISFIN.
+// Une ligne de balance ne doit jamais les alimenter directement.
+const DERIVED_SYSCOHADA_VARIABLE_IDS = new Set([
+  "V107", "V109", "V117", "V121", "V123",
+  "V304", "V310", "V311", "V321", "V323", "V327", "V333", "V334", "V339", "V342",
+  "V207", "V210", "V214", "V215", "V221", "V224", "V226", "V401",
+]);
 const DEBIT_NATURE_VARIABLE_IDS = new Set(["V303", "V313", "V315"]);
 
 export function normalizeAccountingLabel(value: string): string {
@@ -627,6 +635,11 @@ export function aggregateMappedBalanceLines(
     if (mappingSuggestion.status === "proposition" && mappingSuggestion.suggestedVariableId
       && suggestedConfidence === "Élevé" && variableId !== mappingSuggestion.suggestedVariableId) {
       issues.push(`Ligne ${line.source_row} : l'affectation ${variableId} contredit la correspondance SYSCOHADA de confiance élevée ${mappingSuggestion.suggestedVariableId} pour le compte ${line.account_number}.`);
+      if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
+      continue;
+    }
+    if (DERIVED_SYSCOHADA_VARIABLE_IDS.has(variableId)) {
+      issues.push(`Ligne ${line.source_row} : ${variableId} est un sous-total calculé par FISFIN et ne peut pas recevoir directement un compte de balance.`);
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
