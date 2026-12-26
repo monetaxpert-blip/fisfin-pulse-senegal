@@ -217,6 +217,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "395", id: "V113", confidence: "Élevé" },
   { prefix: "396", id: "V113", confidence: "Élevé" },
   { prefix: "397", id: "V113", confidence: "Élevé" },
+  { prefix: "404", id: "V216", confidence: "Élevé" },
   { prefix: "409", id: "V114", confidence: "Élevé" },
   { prefix: "490", id: "V114", confidence: "Élevé" },
   { prefix: "4991", id: "V220", confidence: "Élevé" },
@@ -344,6 +345,17 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  if (accountNumber.startsWith("404") && closingNet !== null && closingNet > 0) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "aucune",
+      suggestedVariableId: null,
+      candidates: [],
+      reason: "Un solde débiteur du compte 404 est anormal pour un fournisseur d'immobilisations ; vérifiez l'écriture et utilisez le compte 25 adapté pour les avances sur immobilisations.",
+    };
+  }
   if (accountNumber.startsWith("13")) {
     return {
       sourceRow: line.source_row,
@@ -430,7 +442,7 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
   const oppositeSideVariable = closingNet === null ? null
     : accountNumber.startsWith("409") ? (closingNet < 0 ? "V218" : "V114")
     : accountNumber.startsWith("419") ? (closingNet > 0 ? "V115" : "V217")
-    : accountNumber.startsWith("40") ? (closingNet > 0 ? "V114" : "V218")
+    : accountNumber.startsWith("40") && !accountNumber.startsWith("404") ? (closingNet > 0 ? "V114" : "V218")
     : accountNumber.startsWith("41") ? (closingNet < 0 ? "V217" : "V115")
     : accountNumber.startsWith("52") ? (closingNet < 0 ? "V223" : "V120")
     : accountNumber.startsWith("42") ? (closingNet > 0 ? "V116" : "V220")
@@ -644,6 +656,13 @@ export function aggregateMappedBalanceLines(
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
+    const closingBalanceDebit = line.closing_debit ?? 0;
+    const closingBalanceCredit = line.closing_credit ?? 0;
+    if (line.account_number.trim().startsWith("404") && closingBalanceDebit - closingBalanceCredit > 0) {
+      issues.push(`Ligne ${line.source_row} : le compte 404 fournisseur d'immobilisations présente un solde débiteur ; reclassifiez l'avance sur immobilisation au compte 25 adapté avant validation.`);
+      openingBalancesComplete = false;
+      continue;
+    }
     if (DERIVED_SYSCOHADA_VARIABLE_IDS.has(variableId)) {
       issues.push(`Ligne ${line.source_row} : ${variableId} est un sous-total calculé par FISFIN et ne peut pas recevoir directement un compte de balance.`);
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
@@ -709,7 +728,7 @@ export function aggregateMappedBalanceLines(
       { prefix: "7092", id: "V305" }, { prefix: "7095", id: "V306" },
       { prefix: "7098", id: "V309" }, { prefix: "779", id: "V329" },
       { prefix: "849", id: "V346" }, { prefix: "839", id: "V347" },
-      { prefix: "4991", id: "V220" },
+      { prefix: "404", id: "V216" }, { prefix: "4991", id: "V220" },
       { prefix: "4997", id: "V220" }, { prefix: "4998", id: "V216" },
       { prefix: "53", id: "V120" }, { prefix: "55", id: "V120" },
       { prefix: "58", id: "V120" }, { prefix: "545", id: "V118" },
