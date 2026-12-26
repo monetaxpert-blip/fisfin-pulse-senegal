@@ -379,7 +379,7 @@ describe("SYSCOHADA account mapping", () => {
   it("neutralise les reprises 779 et 849 dans la CAF sans les confondre avec les produits financiers et HAO", () => {
     const derived = deriveFinancialVariables({
       V327: 0, V328: 12, V329: 16, V331: 0, V332: 0,
-      V336: 8, V346: 10, V338: 0, V347: 0, V337: 0, V335: 0, V348: 0,
+      V336: 8, V346: 10, V338: 0, V347: 0, V350: 0, V337: 0, V335: 0, V348: 0,
       V340: 0, V341: 0, V324: 0, V326: 0, V344: 0, V345: 0, V325: 0, V330: 0, V349: 0,
     });
 
