@@ -318,7 +318,7 @@ describe("SYSCOHADA account mapping", () => {
   it("classe les dépréciations et créances HAO dans les postes d'actif correspondants", () => {
     expect(suggestSyscohadaVariable(line(12, "490", "Dépréciations des comptes fournisseurs")).suggestedVariableId).toBe("V114");
     expect(suggestSyscohadaVariable(line(13, "492", "Dépréciations des comptes personnel")).suggestedVariableId).toBe("V116");
-    expect(suggestSyscohadaVariable(line(14, "4991", "Provisions pour risques d'exploitation à court terme")).suggestedVariableId).toBe("V220");
+    expect(suggestSyscohadaVariable(line(14, "4991", "Provisions pour risques d'exploitation à court terme")).suggestedVariableId).toBe("V228");
     expect(suggestSyscohadaVariable(line(15, "4998", "Provisions pour risques HAO à court terme")).suggestedVariableId).toBe("V216");
     expect(suggestSyscohadaVariable(line(16, "531", "Chèques postaux")).suggestedVariableId).toBe("V120");
     expect(suggestSyscohadaVariable(line(17, "552", "Monnaie électronique")).suggestedVariableId).toBe("V120");
@@ -1466,6 +1466,7 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       line(18, "6791", "Charges pour provisions pour risques financières"),
       line(19, "8391", "Charges pour provisions pour risques HAO"),
       line(20, "599", "Provisions pour risques financiers à court terme"),
+      line(21, "4991", "Provisions pour risques d'exploitation à court terme"),
     ], {
       2: "V349",
       3: "V324",
@@ -1486,6 +1487,7 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       18: "V332",
       19: "V347",
       20: "V220",
+      21: "V220",
     }, [4]);
 
     expect(result.assignments[2]).toBe("V328");
@@ -1507,7 +1509,8 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[18]).toBe("V355");
     expect(result.assignments[19]).toBe("V356");
     expect(result.assignments[20]).toBe("V227");
-    expect(result.corrections).toHaveLength(18);
+    expect(result.assignments[21]).toBe("V228");
+    expect(result.corrections).toHaveLength(19);
   });
   it.each([
     ["118", "Autres réserves", "V205"],
