@@ -84,7 +84,7 @@ const RAW_MAPPING = [
 ["V344","Produits des cessions courantes d'immobilisations (754)",["Produits des cessions courantes d'immobilisations"],"Compte de résultat","Créditeur","Élevé"],
 ["V345","Valeurs comptables des cessions courantes d'immobilisations (654)",["Valeurs comptables des cessions courantes d'immobilisations"],"Compte de résultat","Débiteur","Élevé"],
 ["V346","Reprises de provisions et dépréciations HAO (86, 849)",["Reprises HAO","Reprises de provisions HAO","Reprises de charges provisionnées HAO"],"Compte de résultat","Créditeur","Moyen"],
-["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
+["V347","Dotations et charges provisionnées HAO (85, 839)",["Dotations HAO","Charges pour dépréciations et provisions HAO"],"Compte de résultat","Débiteur","Moyen"],
 ["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V349","Reprises de subventions d'investissement (799)",["Reprises de subventions d'investissement","Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Élevé"],
 ["V350","Reprises de charges provisionnées d'exploitation (759)",["Reprises de charges provisionnées d'exploitation","Reprises de dépréciations d'exploitation à court terme"],"Compte de résultat","Créditeur","Élevé"],
@@ -323,6 +323,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "798", id: "V324", confidence: "Élevé" },
   { prefix: "81", id: "V337", confidence: "Élevé" },
   { prefix: "82", id: "V335", confidence: "Élevé" },
+  { prefix: "839", id: "V347", confidence: "Élevé" },
   { prefix: "83", id: "V338", confidence: "Élevé" },
   { prefix: "848", id: "V348", confidence: "Élevé" },
   { prefix: "849", id: "V346", confidence: "Élevé" },
@@ -675,7 +676,8 @@ export function aggregateMappedBalanceLines(
       { prefix: "708", id: "V309" }, { prefix: "7091", id: "V301" },
       { prefix: "7092", id: "V305" }, { prefix: "7095", id: "V306" },
       { prefix: "7098", id: "V309" }, { prefix: "779", id: "V329" },
-      { prefix: "849", id: "V346" }, { prefix: "4991", id: "V220" },
+      { prefix: "849", id: "V346" }, { prefix: "839", id: "V347" },
+      { prefix: "4991", id: "V220" },
       { prefix: "4997", id: "V220" }, { prefix: "4998", id: "V216" },
       { prefix: "53", id: "V120" }, { prefix: "55", id: "V120" },
       { prefix: "58", id: "V120" }, { prefix: "545", id: "V118" },
@@ -779,7 +781,7 @@ export function deriveFinancialVariables(
   derive("V311", ["V305", "V306", "V307", "V308"]);
   // SYSCOHADA : les comptes 75, dont les reprises 759 (V350), entrent dans la valeur ajoutée.
   // Les reprises 759, 779 et 849 sont des produits calculés non encaissables : elles sont neutralisées dans la CAF.
-  // Les reprises classiques 791/798 (V324), 797 (V329), 86 (V346) et 799 (V349) sont neutralisées dans la CAF.
+  // Les reprises 759 (V350), 779/797 (V329), 849/86 (V346), 791/798 (V324) et 799 (V349) sont neutralisées dans la CAF ; les charges non décaissables 659/679/839 sont réintégrées.
   derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
   derive("V327", ["V323", "V324", "V349", "V326"], [1, 1, 1, -1]);
