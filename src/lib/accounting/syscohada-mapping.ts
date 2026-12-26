@@ -429,6 +429,7 @@ const SYSCOHADA_AGGREGATE_ACCOUNT_RULES: Record<string, { candidateIds: string[]
   "45": { candidateIds: ["V116", "V220"], reason: "Le compte 45 peut présenter des créances ou des dettes envers les organismes internationaux. Le sous-compte est obligatoire." },
   "46": { candidateIds: ["V116", "V220"], reason: "Le compte 46 regroupe des créances et des dettes envers les apporteurs, associés et le groupe. Le sous-compte est obligatoire." },
   "47": { candidateIds: ["V116", "V220"], reason: "Le compte 47 regroupe des débiteurs et créditeurs divers. Le sous-compte est obligatoire." },
+  "65": { candidateIds: ["V319", "V326", "V354"], reason: "Le compte 65 regroupe les autres charges et les charges provisionnées/dépréciations à court terme du compte 659. Le sous-compte est obligatoire." },
   "60": { candidateIds: ["V302", "V312", "V314"], reason: "Le compte 60 regroupe plusieurs catégories d'achats. Le sous-compte est obligatoire." },
   "80": { candidateIds: ["V335", "V336", "V337", "V338", "V340", "V341", "V346", "V347", "V348", "V349"], reason: "La classe 8 regroupe plusieurs natures de charges et produits HAO. Le sous-compte est obligatoire." },
   "83": { candidateIds: ["V338", "V347", "V356"], reason: "Le compte 83 regroupe les autres charges HAO et les charges pour dépréciations/provisions HAO. Le sous-compte est obligatoire." },
