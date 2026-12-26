@@ -138,10 +138,9 @@ describe("FISFIN financial statement controls", () => {
 
   it("contrôle les sous-totaux financier, HAO et la CAF additive avec les comptes de provisions détaillés", () => {
     const period: FinancialPeriod = { variables: {
-      V328: 10, V329: 3, V330: 2, V352: 4, V331: 5, V332: 1, V355: 2, V333: 11,
-      V335: 10, V336: 5, V346: 2, V348: 1, V353: 4, V337: 3, V338: 2, V347: 1, V356: 1, V339: 15,
-      V342: 100, V326: 20, V332: 5, V347: 3, V324: 10, V329: 2, V346: 1, V350: 4,
-      V337: 2, V345: 6, V335: 3, V344: 1, V325: 2, V330: 1, V348: 1, V349: 2, V401: 109,
+      V328: 10, V329: 3, V330: 2, V352: 4, V331: 5, V332: 5, V355: 2, V333: 7,
+      V335: 10, V336: 5, V346: 1, V348: 1, V353: 4, V337: 2, V338: 2, V347: 3, V356: 1, V339: 13,
+      V342: 100, V326: 20, V324: 10, V350: 4, V345: 6, V344: 1, V325: 2, V349: 2, V401: 100,
     } };
     const controls = evaluateFinancialControls(period, indicators);
     expect(controls.find((item) => item.id === "CTRL040")?.status).toBe("ok");
