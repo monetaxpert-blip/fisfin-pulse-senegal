@@ -464,10 +464,14 @@ describe("SYSCOHADA account mapping", () => {
     ["392", "Dépréciations des stocks de matières premières", "V112"],
     ["394", "Dépréciations des produits en cours", "V113"],
     ["602", "Achats matières et fournitures", "V312"],
-    ["641", "Rémunérations du personnel", "V322"],
-    ["645", "Charges sociales", "V322"],
-    ["659", "Charges pour dépréciations et provisions d'exploitation à court terme", "V326"],
-    ["679", "Charges pour dépréciations financières à court terme", "V332"],
+    ["641", "Impôts et taxes directs", "V318"],
+    ["645", "Autres impôts et taxes", "V318"],
+    ["661", "Rémunérations directes du personnel", "V322"],
+    ["664", "Charges sociales", "V322"],
+    ["6591", "Charges pour provisions pour risques à court terme d'exploitation", "V354"],
+    ["6593", "Charges pour dépréciations des stocks", "V326"],
+    ["6791", "Charges pour provisions pour risques financières à court terme", "V355"],
+    ["6795", "Charges pour dépréciations financières", "V332"],
     ["691", "Dotations aux provisions d'exploitation", "V326"],
     ["697", "Dotations aux provisions financières", "V332"],
     ["231", "Bâtiments", "V103"],
@@ -485,12 +489,17 @@ describe("SYSCOHADA account mapping", () => {
     ["736", "Variation des stocks de produits finis", "V307"],
     ["781", "Transferts de charges d'exploitation", "V325"],
     ["787", "Transferts de charges financières", "V330"],
-    ["779", "Reprises de charges provisionnées financières", "V329"],
+    ["7791", "Reprises de provisions pour risques financières à court terme", "V352"],
+    ["7795", "Reprises de dépréciations financières", "V329"],
     ["791", "Reprises de provisions d'exploitation", "V324"],
-    ["7591", "Reprises de charges provisionnées d'exploitation", "V350"],
+    ["7591", "Reprises de provisions pour risques d'exploitation à court terme", "V351"],
+    ["7593", "Reprises de dépréciations des stocks", "V350"],
     ["7791", "Reprises de charges provisionnées financières", "V329"],
     ["848", "Transferts de charges HAO", "V348"],
-    ["849", "Reprises de charges provisionnées HAO", "V346"],
+    ["8491", "Reprises de provisions pour risques HAO à court terme", "V353"],
+    ["8493", "Reprises de dépréciations HAO", "V346"],
+    ["8391", "Charges pour provisions pour risques HAO à court terme", "V356"],
+    ["8393", "Charges pour dépréciations HAO", "V347"],
     ["851", "Dotations HAO", "V347"],
     ["861", "Reprises HAO", "V346"],
     ["654", "Valeurs comptables des cessions courantes", "V345"],
@@ -508,6 +517,43 @@ describe("SYSCOHADA account mapping", () => {
   ])("reconnaît le compte SYSCOHADA %s vers %s", (accountNumber, accountLabel, variableId) => {
     const suggestion = suggestSyscohadaVariable(line(7, accountNumber, accountLabel));
     expect(suggestion.suggestedVariableId).toBe(variableId);
+  });
+
+  it.each([
+    ["659", ["V326", "V354"]],
+    ["679", ["V332", "V355"]],
+    ["839", ["V347", "V356"]],
+    ["759", ["V350", "V351"]],
+    ["779", ["V329", "V352"]],
+    ["849", ["V346", "V353"]],
+  ])("refuse le compte agrégé %s sans détail du sous-compte pour la CAF", (accountNumber, expectedCandidates) => {
+    const suggestion = suggestSyscohadaVariable(line(2, accountNumber, "Compte agrégé de dépréciations et provisions"));
+    expect(suggestion.status).toBe("ambigue");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(expectedCandidates);
+    expect(suggestion.reason).toContain("sous-compte");
+  });
+
+  it("refuse une affectation manuelle d'un compte provisionné agrégé à trois chiffres", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "659", "Charges pour dépréciations et provisions", { period_debit: 100, period_credit: 0 }),
+    ], {
+      mapping: { period_debit: 0, period_credit: 1 },
+      assignments: { 2: "V326" },
+      periodType: "annuelle",
+      periodMonths: 12,
+    });
+    expect(aggregation.readyToCalculate).toBe(false);
+    expect(aggregation.issues.join(" ")).toContain("détaillé par sous-compte");
+  });
+
+  it("ne confond pas les comptes de personnel français avec les comptes SYSCOHADA de taxes", () => {
+    for (const [accountNumber, label] of [["641", "Rémunérations du personnel"], ["645", "Charges sociales"]]) {
+      const suggestion = suggestSyscohadaVariable(line(2, accountNumber, label));
+      expect(suggestion.status).toBe("ambigue");
+      expect(suggestion.suggestedVariableId).toBeNull();
+      expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V318", "V322"]);
+    }
   });
 
   it("explique les affectations nettes des comptes correcteurs 2844 et 491", () => {
