@@ -313,6 +313,19 @@ describe("SYSCOHADA account mapping", () => {
     expect(derived.variables["V401"]).toBe(110);
   });
 
+  it("conserve les reprises 779 et 849 dans la CAF comme encaissements probables", () => {
+    const derived = deriveFinancialVariables({
+      V327: 0, V328: 12, V329: 4, V331: 0, V332: 0,
+      V336: 8, V346: 2, V338: 0, V347: 0, V337: 0, V335: 0, V348: 0,
+      V340: 0, V341: 0, V324: 0, V326: 0, V344: 0, V345: 0, V325: 0, V330: 0, V349: 0,
+    });
+
+    expect(derived.variables["V333"]).toBe(16);
+    expect(derived.variables["V339"]).toBe(10);
+    expect(derived.variables["V342"]).toBe(26);
+    expect(derived.variables["V401"]).toBe(20);
+  });
+
   it("preserves a supplied net-income balance on a monthly period", () => {
     const withResult = deriveFinancialVariables({ V207: 25, V342: 10 }, [], "periodique");
     expect(withResult.variables["V207"]).toBe(25);
