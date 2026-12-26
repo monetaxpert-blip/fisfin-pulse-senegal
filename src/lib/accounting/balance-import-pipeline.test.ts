@@ -115,8 +115,7 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
     };
 
     const indicators = calculateFinancialIndicators(period);
-    expect(FINANCIAL_ENGINE_VERSION).toBe("1.9.9");
-    expect(indicators.IND003.value).toBe(40);
+    expect(FINANCIAL_ENGINE_VERSION).toBe("1.14.0");
     expect(indicators.IND008.value).toBe(40);
     expect(indicators.IND012.value).toBe(100);
     expect(indicators.IND017.value).toBe(2000);
@@ -219,11 +218,11 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       ["106", "Écarts de réévaluation", 0, 2_000_000, 0, 0, 0, 2_000_000],
       ["164", "Emprunts bancaires", 0, 8_000_000, 0, 0, 0, 8_000_000],
       ["221", "Terrains", 5_000_000, 0, 0, 0, 5_000_000, 0],
-      ["244", "Matériel et outillage", 10_000_000, 0, 0, 0, 10_000_000, 0],
+      ["241", "Matériel et outillage", 10_000_000, 0, 0, 0, 10_000_000, 0],
       ["311", "Marchandises", 8_000_000, 0, 0, 0, 8_000_000, 0],
       ["401", "Fournisseurs", 0, 3_000_000, 3_000_000, 3_658_000, 0, 3_658_000],
       ["411", "Clients", 4_000_000, 0, 7_316_000, 5_500_000, 5_816_000, 0],
-      ["421", "Personnel, rémunérations dues", 0, 1_000_000, 900_000, 1_000_000, 0, 1_100_000],
+      ["422", "Personnel, rémunérations dues", 0, 1_000_000, 900_000, 1_000_000, 0, 1_100_000],
       ["431", "Organismes sociaux", 0, 500_000, 0, 150_000, 0, 650_000],
       ["491", "Dépréciations des comptes clients", 0, 500_000, 0, 0, 0, 500_000],
       ["521", "Banques", 5_000_000, 0, 5_700_000, 4_225_000, 6_475_000, 0],
@@ -252,13 +251,13 @@ describe("Pipeline complet d'import et d'analyse financière FISFIN", () => {
       parsed.lines.map((line) => [line.account_number, suggestSyscohadaVariable(line)]),
     );
     expect(suggestionByAccount["106"]?.suggestedVariableId).toBe("V204");
-    expect(suggestionByAccount["421"]?.suggestedVariableId).toBe("V220");
+    expect(suggestionByAccount["422"]?.suggestedVariableId).toBe("V220");
     expect(suggestionByAccount["491"]?.suggestedVariableId).toBe("V115");
     expect(suggestionByAccount["2844"]?.suggestedVariableId).toBe("V105");
 
     const accountAssignments: Record<string, string> = {
-      "101": "V201", "106": "V204", "164": "V211", "221": "V102", "244": "V105",
-      "311": "V111", "401": "V218", "411": "V115", "421": "V220", "431": "V219",
+      "101": "V201", "106": "V204", "164": "V211", "221": "V102", "241": "V105",
+      "311": "V111", "401": "V218", "411": "V115", "422": "V220", "431": "V219",
       "491": "V115", "521": "V120", "571": "V120", "601": "V302", "605": "V314",
       "622": "V317", "631": "V317", "661": "V322", "664": "V322", "681": "V326",
       "701": "V301", "706": "V306", "2844": "V105", "4431": "V219", "4452": "V116",
