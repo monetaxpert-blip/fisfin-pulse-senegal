@@ -434,6 +434,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(result.issues.some((issue) => issue.includes("ne dispose pas d'une variable financière directe"))).toBe(true);
   });
 
+  it("bloque un solde débiteur anormal d'un crédit de trésorerie", () => {
+    const result = aggregateMappedBalanceLines([
+      line(16, "561", "Crédits de trésorerie", {
+        closing_debit: 50, closing_credit: 0,
+      }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 16: "V223" },
+      periodType: "periodique",
+      periodMonths: 1,
+    });
+    expect(result.readyToCalculate).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("solde débiteur anormal"))).toBe(true);
+  });
+
   it("bloque un solde créditeur anormal de caisse au lieu de le compenser avec la banque", () => {
     const result = aggregateMappedBalanceLines([
       line(10, "521", "Banque", { closing_debit: 100, closing_credit: 0 }),
