@@ -270,7 +270,9 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestSyscohadaVariable(line(18, "476", "Charges constatées d'avance")).suggestedVariableId).toBe("V116");
     expect(suggestSyscohadaVariable(line(18, "4712", "Créditeurs divers")).suggestedVariableId).toBe("V220");
     expect(suggestSyscohadaVariable(line(19, "4781", "Différences de conversion actif")).suggestedVariableId).toBe("V122");
-    expect(suggestSyscohadaVariable(line(20, "4782", "Différences de conversion passif")).suggestedVariableId).toBe("V225");
+    expect(suggestSyscohadaVariable(line(20, "4782", "Augmentation des dettes - écart de conversion actif")).suggestedVariableId).toBe("V122");
+    expect(suggestSyscohadaVariable(line(21, "4791", "Augmentation des créances - écart de conversion passif")).suggestedVariableId).toBe("V225");
+    expect(suggestSyscohadaVariable(line(22, "4792", "Diminution des dettes - écart de conversion passif")).suggestedVariableId).toBe("V225");
   });
 
   it("signale un conflit lorsque le compte 486 porte à tort le libellé des charges constatées d’avance", () => {
