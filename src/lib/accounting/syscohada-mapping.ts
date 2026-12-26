@@ -69,7 +69,7 @@ const RAW_MAPPING = [
 ["V324","Reprises d'amortissements, de provisions et de dépréciations d'exploitation (791, 798)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
-["V328","Revenus financiers",["Revenus financiers","Produits financiers","Intérêts reçus"],"Compte de résultat","Créditeur","Élevé"],
+["V328","Revenus financiers et reprises de charges provisionnées financières (779)",["Revenus financiers","Produits financiers","Intérêts reçus","Reprises de charges provisionnées financières"],"Compte de résultat","Créditeur","Élevé"],
 ["V329","Reprises de provisions et dépréciations financières (797)",["Reprises financières","Reprises de provisions financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V330","Transferts de charges financières",["Transferts de charges financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V331","Frais financiers",["Frais financiers","Charges financières","Intérêts d'emprunts","Agios"],"Compte de résultat","Débiteur","Élevé"],
