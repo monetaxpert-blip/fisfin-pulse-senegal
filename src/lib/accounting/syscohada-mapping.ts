@@ -345,6 +345,11 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
 export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggestion {
   const rawLabel = (line.account_label ?? "").trim();
   const accountNumber = line.account_number.trim();
+  const hasUnambiguousClosingSide = line.closing_debit !== null && line.closing_credit !== null
+    && !(line.closing_debit > 0 && line.closing_credit > 0);
+  const closingNet = hasUnambiguousClosingSide
+    ? line.closing_debit! - line.closing_credit!
+    : null;
   if (accountNumber.startsWith("404") && closingNet !== null && closingNet > 0) {
     return {
       sourceRow: line.source_row,
@@ -434,11 +439,6 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       reason: "Le compte 295 concerne les dépréciations des avances et acomptes versés sur immobilisations ; aucune affectation automatique sûre n'est disponible dans le référentiel actuel.",
     };
   }
-  const hasUnambiguousClosingSide = line.closing_debit !== null && line.closing_credit !== null
-    && !(line.closing_debit > 0 && line.closing_credit > 0);
-  const closingNet = hasUnambiguousClosingSide
-    ? line.closing_debit! - line.closing_credit!
-    : null;
   const oppositeSideVariable = closingNet === null ? null
     : accountNumber.startsWith("409") ? (closingNet < 0 ? "V218" : "V114")
     : accountNumber.startsWith("419") ? (closingNet > 0 ? "V115" : "V217")
