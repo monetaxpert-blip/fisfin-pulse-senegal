@@ -473,6 +473,20 @@ export function suggestSyscohadaVariable(line: BalanceLineDraft): MappingSuggest
       reason: "Le compte " + mixedFamily + " agrège des dépréciations non décaissables et des provisions pour risques à court terme. Le détail du sous-compte est indispensable pour calculer la CAF sans approximation.",
     };
   }
+  if (/^18[4-8]/.test(accountNumber)) {
+    return {
+      sourceRow: line.source_row,
+      accountNumber: line.account_number,
+      accountLabel: line.account_label,
+      status: "ambigue",
+      suggestedVariableId: null,
+      candidates: ["V116", "V211", "V220"].map((id) => {
+        const variable = VARIABLE_BY_ID.get(id)!;
+        return { id, label: variable.label, confidence: "Moyen" };
+      }),
+      reason: "Les comptes 184 à 188 sont des comptes de liaison entre établissements ou sociétés en participation. Leur traitement dépend des comptes réciproques et de la consolidation ; le seul sens du solde ne suffit pas à les classer.",
+    };
+  }
   if (accountNumber.startsWith("104")) {
     return {
       sourceRow: line.source_row,
