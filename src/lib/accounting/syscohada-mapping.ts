@@ -1060,6 +1060,19 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
+    const accountCode = line.account_number.trim();
+    if (isBalance && (accountCode.startsWith("585") || accountCode.startsWith("588"))) {
+      if (line.closing_debit === null || line.closing_credit === null) {
+        issues.push(`Ligne ${line.source_row} : le compte de passage ${accountCode} doit disposer de soldes de clôture vérifiables et être soldé avant validation.`);
+        openingBalancesComplete = false;
+        continue;
+      }
+      if (Math.abs(line.closing_debit - line.closing_credit) > 0.000001) {
+        issues.push(`Ligne ${line.source_row} : le compte de passage ${accountCode} présente un solde de clôture non nul. Les virements internes doivent être soldés après régularisation ; vérifiez les écritures avant de l'intégrer à la trésorerie.`);
+        openingBalancesComplete = false;
+        continue;
+      }
+    }
     if (line.account_number.trim().startsWith("54") || line.account_number.trim().startsWith("594") || line.account_number.trim().startsWith("2936")) {
       issues.push(`Ligne ${line.source_row} : le compte ${line.account_number} ne dispose pas d'une variable financière directe prise en charge par le référentiel FISFIN. Il doit être exclu avec justification ou faire l'objet d'une évolution du dictionnaire avant calcul.`);
       continue;
