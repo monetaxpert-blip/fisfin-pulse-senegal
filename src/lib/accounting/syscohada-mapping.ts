@@ -1009,6 +1009,10 @@ export function aggregateMappedBalanceLines(
     }
     const debit = debitRaw ?? 0;
     const credit = creditRaw ?? 0;
+    if (line.account_number.trim().startsWith("56") && debit > credit) {
+      issues.push(`Ligne ${line.source_row} : le compte de crédit de trésorerie ${line.account_number} présente un solde débiteur anormal. Vérifiez le compte source avant de calculer l'endettement de trésorerie.`);
+      continue;
+    }
     if (/^(?:50|51|53|55|57)/.test(line.account_number.trim()) && credit > debit) {
       issues.push(`Ligne ${line.source_row} : le compte de trésorerie ${line.account_number} présente un solde créditeur anormal. Il ne doit pas être compensé avec les autres disponibilités ; vérifiez le compte source ou reclassez l'opération selon le SYSCOHADA.`);
       continue;
