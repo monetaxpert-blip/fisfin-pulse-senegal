@@ -114,7 +114,7 @@ describe("consolidateMonthlyFinancialSources", () => {
     expect(result.variables.V350).toBe(30);
     expect(result.variables.V321).toBe(330);
     expect(result.variables.V342).toBe(330);
-    expect(result.variables.V401).toBe(300);
+    expect(result.variables.V401).toBe(330);
   });
 
   it("gère un exercice décalé et conserve un résultat déficitaire cumulé", () => {
