@@ -907,8 +907,8 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
       4: "V324",
       5: "V324",
       6: "V343",
-      7: "V329",
-      8: "V346",
+      7: "V328",
+      8: "V336",
     }, [4]);
 
     expect(result.assignments[2]).toBe("V328");
@@ -918,6 +918,6 @@ describe("Corrections de compatibilité des anciennes affectations SYSCOHADA", (
     expect(result.assignments[6]).toBe("V344");
     expect(result.assignments[7]).toBe("V329");
     expect(result.assignments[8]).toBe("V346");
-    expect(result.corrections).toHaveLength(4);
+    expect(result.corrections).toHaveLength(6);
   });
 });
