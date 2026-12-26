@@ -21,6 +21,7 @@ export interface MonthlyConsolidationResult {
   durationMonths: number;
   complete: boolean;
   issues: string[];
+  warnings: string[];
 }
 
 /**
@@ -34,9 +35,10 @@ export function consolidateMonthlyFinancialSources(
   selectedPeriodEnd: string,
 ): MonthlyConsolidationResult {
   const issues: string[] = [];
+  const warnings: string[] = [];
   const sorted = [...sources].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
   if (sorted.length === 0) {
-    return { variables: {}, openingVariables: {}, openingBalancesComplete: false, derivedIds: [], assumedAbsentIds: [], durationMonths: 0, complete: false, issues: ["Aucune balance mensuelle validée n'est disponible."] };
+    return { variables: {}, openingVariables: {}, openingBalancesComplete: false, derivedIds: [], assumedAbsentIds: [], durationMonths: 0, complete: false, issues: ["Aucune balance mensuelle validée n'est disponible."], warnings: [] };
   }
 
   const monthIndex = (date: string) => {
@@ -105,7 +107,11 @@ export function consolidateMonthlyFinancialSources(
     const previous = expectedSources[index - 1]!;
     const current = expectedSources[index]!;
     if (monthIndex(current.periodEnd) !== monthIndex(previous.periodEnd) + 1) continue;
-    if (current.openingBalancesComplete !== true || previous.ready === false || current.ready === false) continue;
+    if (previous.ready === false || current.ready === false) continue;
+    if (current.openingBalancesComplete !== true) {
+      warnings.push("Continuité du bilan non vérifiable pour " + current.periodEnd.slice(0, 7) + " : les soldes d'ouverture sont incomplets.");
+      continue;
+    }
 
     for (const id of directBalanceIds) {
       const previousClosing = knownBalanceValue(previous.variables, id, previous.assumedAbsentIds);
@@ -179,5 +185,6 @@ export function consolidateMonthlyFinancialSources(
     durationMonths,
     complete,
     issues: [...issues, ...(derived.missingIds.length ? ["Sous-totaux non reconstituables : " + derived.missingIds.join(", ") + "."] : [])],
+    warnings,
   };
 }
