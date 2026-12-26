@@ -69,13 +69,13 @@ const RAW_MAPPING = [
 ["V324","Reprises d'amortissements, de provisions et de dépréciations d'exploitation (791, 798)",["Reprises de provisions","Reprises d'amortissements"],"Compte de résultat","Créditeur","Moyen"],
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
-["V328","Revenus financiers et reprises de charges provisionnées financières (779)",["Revenus financiers","Produits financiers","Intérêts reçus","Reprises de charges provisionnées financières"],"Compte de résultat","Créditeur","Élevé"],
-["V329","Reprises de provisions et dépréciations financières (797)",["Reprises financières","Reprises de provisions financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V328","Revenus financiers",["Revenus financiers","Produits financiers","Intérêts reçus"],"Compte de résultat","Créditeur","Élevé"],
+["V329","Reprises financières (779, 797)",["Reprises financières","Reprises de provisions financières","Reprises de charges provisionnées financières"],"Compte de résultat","Créditeur","Moyen"],
 ["V330","Transferts de charges financières",["Transferts de charges financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V331","Frais financiers",["Frais financiers","Charges financières","Intérêts d'emprunts","Agios"],"Compte de résultat","Débiteur","Élevé"],
 ["V332","Dotations aux provisions et dépréciations financières",["Dotations financières"],"Compte de résultat","Débiteur","Faible variance mais rare"],
 ["V335","Produits des cessions d'immobilisations",["Produits de cession d'immobilisations","Plus-values de cession"],"Compte de résultat","Créditeur","Moyen"],
-["V336","Produits HAO (84, y compris les reprises de charges provisionnées 849)",["Autres produits HAO","Produits exceptionnels","Reprises de charges provisionnées HAO"],"Compte de résultat","Créditeur","Moyen"],
+["V336","Autres produits HAO (84)",["Autres produits HAO","Produits exceptionnels"],"Compte de résultat","Créditeur","Moyen"],
 ["V337","Valeurs comptables des cessions d'immobilisations",["Valeur comptable des cessions","VNC des immobilisations cédées"],"Compte de résultat","Débiteur","Moyen"],
 ["V338","Autres charges HAO",["Autres charges HAO","Charges exceptionnelles"],"Compte de résultat","Débiteur","Moyen"],
 ["V340","Participation des travailleurs",["Participation des travailleurs","Intéressement"],"Compte de résultat","Débiteur","Faible variance mais rare"],
@@ -83,7 +83,7 @@ const RAW_MAPPING = [
 ["V343","Autres produits des activités ordinaires (comptes 75 hors 754 et 759)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
 ["V344","Produits des cessions courantes d'immobilisations (754)",["Produits des cessions courantes d'immobilisations"],"Compte de résultat","Créditeur","Élevé"],
 ["V345","Valeurs comptables des cessions courantes d'immobilisations (654)",["Valeurs comptables des cessions courantes d'immobilisations"],"Compte de résultat","Débiteur","Élevé"],
-["V346","Reprises de provisions et dépréciations HAO (86)",["Reprises HAO","Reprises de provisions HAO"],"Compte de résultat","Créditeur","Moyen"],
+["V346","Reprises de provisions et dépréciations HAO (86, 849)",["Reprises HAO","Reprises de provisions HAO","Reprises de charges provisionnées HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
 ["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V349","Reprises de subventions d'investissement (799)",["Reprises de subventions d'investissement","Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Élevé"],
@@ -536,6 +536,12 @@ export function normalizeLegacySyscohadaAssignments(
     if (accountNumber.startsWith("759") && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
+    } else if (accountNumber.startsWith("779") && currentVariable === "V328") {
+      normalized[line.source_row] = "V329";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V328 corrigée vers V329 (reprises financières à neutraliser dans la CAF).`);
+    } else if (accountNumber.startsWith("849") && currentVariable === "V336") {
+      normalized[line.source_row] = "V346";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V336 corrigée vers V346 (reprises HAO à neutraliser dans la CAF).`);
     } else if (accountNumber.startsWith("754") && currentVariable === "V343") {
       normalized[line.source_row] = "V344";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V343 corrigée vers V344 (cessions courantes d'immobilisations).`);
@@ -671,7 +677,9 @@ export function aggregateMappedBalanceLines(
       { prefix: "7098", id: "V309" }, { prefix: "779", id: "V329" },
       { prefix: "849", id: "V346" }, { prefix: "4991", id: "V220" },
       { prefix: "4997", id: "V220" }, { prefix: "4998", id: "V216" },
-      { prefix: "545", id: "V118" }, { prefix: "561", id: "V223" },
+      { prefix: "53", id: "V120" }, { prefix: "55", id: "V120" },
+      { prefix: "58", id: "V120" }, { prefix: "545", id: "V118" },
+      { prefix: "561", id: "V223" },
       { prefix: "564", id: "V222" }, { prefix: "565", id: "V222" },
       { prefix: "566", id: "V223" }, { prefix: "590", id: "V118" },
       { prefix: "591", id: "V119" }, { prefix: "592", id: "V120" },
