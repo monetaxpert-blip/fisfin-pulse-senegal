@@ -70,12 +70,12 @@ const RAW_MAPPING = [
 ["V325","Transferts de charges d'exploitation",["Transferts de charges d'exploitation"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V326","Dotations aux amortissements, provisions et dépréciations (exploitation)",["Dotations aux amortissements","Dotations aux provisions","DAP"],"Compte de résultat","Débiteur","Élevé"],
 ["V328","Revenus financiers",["Revenus financiers","Produits financiers","Intérêts reçus"],"Compte de résultat","Créditeur","Élevé"],
-["V329","Reprises de provisions et dépréciations financières",["Reprises financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
+["V329","Reprises de provisions et dépréciations financières (797)",["Reprises financières","Reprises de provisions financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V330","Transferts de charges financières",["Transferts de charges financières"],"Compte de résultat","Créditeur","Faible variance mais rare"],
 ["V331","Frais financiers",["Frais financiers","Charges financières","Intérêts d'emprunts","Agios"],"Compte de résultat","Débiteur","Élevé"],
 ["V332","Dotations aux provisions et dépréciations financières",["Dotations financières"],"Compte de résultat","Débiteur","Faible variance mais rare"],
 ["V335","Produits des cessions d'immobilisations",["Produits de cession d'immobilisations","Plus-values de cession"],"Compte de résultat","Créditeur","Moyen"],
-["V336","Autres produits HAO",["Autres produits HAO","Produits exceptionnels"],"Compte de résultat","Créditeur","Moyen"],
+["V336","Produits HAO (84, y compris les reprises de charges provisionnées 849)",["Autres produits HAO","Produits exceptionnels","Reprises de charges provisionnées HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V337","Valeurs comptables des cessions d'immobilisations",["Valeur comptable des cessions","VNC des immobilisations cédées"],"Compte de résultat","Débiteur","Moyen"],
 ["V338","Autres charges HAO",["Autres charges HAO","Charges exceptionnelles"],"Compte de résultat","Débiteur","Moyen"],
 ["V340","Participation des travailleurs",["Participation des travailleurs","Intéressement"],"Compte de résultat","Débiteur","Faible variance mais rare"],
@@ -83,7 +83,7 @@ const RAW_MAPPING = [
 ["V343","Autres produits des activités ordinaires (comptes 75 hors 754 et 759)",["Autres produits ordinaires","Produits divers de gestion courante","Autres produits"],"Compte de résultat","Créditeur","Moyen"],
 ["V344","Produits des cessions courantes d'immobilisations (754)",["Produits des cessions courantes d'immobilisations"],"Compte de résultat","Créditeur","Élevé"],
 ["V345","Valeurs comptables des cessions courantes d'immobilisations (654)",["Valeurs comptables des cessions courantes d'immobilisations"],"Compte de résultat","Débiteur","Élevé"],
-["V346","Reprises HAO (849 et 86)",["Reprises de charges provisionnées HAO","Reprises HAO"],"Compte de résultat","Créditeur","Moyen"],
+["V346","Reprises de provisions et dépréciations HAO (86)",["Reprises HAO","Reprises de provisions HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V347","Dotations HAO (85)",["Dotations HAO"],"Compte de résultat","Débiteur","Moyen"],
 ["V348","Transferts de charges HAO (848)",["Transferts de charges HAO"],"Compte de résultat","Créditeur","Moyen"],
 ["V349","Reprises de subventions d'investissement (799)",["Reprises de subventions d'investissement","Quote-part de subventions d'investissement virée au résultat"],"Compte de résultat","Créditeur","Élevé"],
@@ -288,7 +288,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "757", id: "V343", confidence: "Élevé" },
   { prefix: "758", id: "V343", confidence: "Élevé" },
   { prefix: "759", id: "V350", confidence: "Élevé" },
-  { prefix: "779", id: "V329", confidence: "Élevé" },
+  { prefix: "779", id: "V328", confidence: "Élevé" },
   { prefix: "799", id: "V349", confidence: "Élevé" },
   { prefix: "77", id: "V328", confidence: "Élevé" },
   { prefix: "781", id: "V325", confidence: "Élevé" },
@@ -300,7 +300,7 @@ const SYSCOHADA_ACCOUNT_CODE_RULES: Array<{ prefix: string; id: string; confiden
   { prefix: "82", id: "V335", confidence: "Élevé" },
   { prefix: "83", id: "V338", confidence: "Élevé" },
   { prefix: "848", id: "V348", confidence: "Élevé" },
-  { prefix: "849", id: "V346", confidence: "Élevé" },
+  { prefix: "849", id: "V336", confidence: "Élevé" },
   { prefix: "84", id: "V336", confidence: "Élevé" },
   { prefix: "85", id: "V347", confidence: "Élevé" },
   { prefix: "86", id: "V346", confidence: "Élevé" },
@@ -483,6 +483,12 @@ export function normalizeLegacySyscohadaAssignments(
     if (accountNumber.startsWith("759") && currentVariable === "V324") {
       normalized[line.source_row] = "V350";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V324 corrigée vers V350 (reprises 759 à intégrer à la valeur ajoutée).`);
+    } else if (accountNumber.startsWith("779") && currentVariable === "V329") {
+      normalized[line.source_row] = "V328";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V329 corrigée vers V328 (reprises financières à inclure dans les revenus financiers et la CAF).`);
+    } else if (accountNumber.startsWith("849") && currentVariable === "V346") {
+      normalized[line.source_row] = "V336";
+      corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V346 corrigée vers V336 (reprises de charges provisionnées HAO à inclure dans les produits HAO et la CAF).`);
     } else if (accountNumber.startsWith("754") && currentVariable === "V343") {
       normalized[line.source_row] = "V344";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V343 corrigée vers V344 (cessions courantes d'immobilisations).`);
@@ -698,9 +704,9 @@ export function deriveFinancialVariables(
   // Le chiffre d’affaires SYSCOHADA regroupe les ventes 701 à 707 dans le chiffre d’affaires, dont les produits accessoires V309.
   derive("V310", ["V301", "V305", "V306", "V309"]);
   derive("V311", ["V305", "V306", "V307", "V308"]);
-  // SYSCOHADA : les autres produits 75 (dont les reprises 759) et les transferts 781 entrent dans la valeur ajoutée.
-  // Les cessions courantes 754 sont isolées en V344 ; les reprises 759 sont isolées en V350 pour neutralisation dans la CAF.
-  // Les reprises 791/798 (V324) et 799 (V349) interviennent après l'EBE dans le résultat d'exploitation.
+  // SYSCOHADA : les comptes 75, dont les reprises 759 (V350), entrent dans la valeur ajoutée.
+  // Les reprises 759, 779 et 849 sont des encaissements probables : elles restent incluses dans la CAF.
+  // Les reprises classiques 791/798 (V324), 797 (V329), 86 (V346) et 799 (V349) sont neutralisées dans la CAF.
   derive("V321", ["V304", "V311", "V309", "V320", "V343", "V344", "V350", "V325", "V312", "V313", "V314", "V315", "V316", "V317", "V318", "V319", "V345"], [1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   derive("V323", ["V321", "V322"], [1, -1]);
   derive("V327", ["V323", "V324", "V349", "V326"], [1, 1, 1, -1]);
@@ -721,7 +727,7 @@ export function deriveFinancialVariables(
   derive("V224", ["V222", "V223"]);
   derive("V226", ["V215", "V221", "V224", "V225"]);
   // CAF additive retenue par le référentiel maître FISFIN V1.
-  derive("V401", ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349", "V350"], [1, 1, 1, 1, -1, -1, -1, 1, 1, -1, -1, -1, -1, -1, -1, -1]);
+  derive("V401", ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V337", "V345", "V335", "V344", "V325", "V330", "V348", "V349"], [1, 1, 1, 1, -1, -1, -1, 1, 1, -1, -1, -1, -1, -1, -1]);
 
   return { variables, derivedIds, missingIds, assumedAbsentIds: [...absent] };
 }
