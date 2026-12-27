@@ -327,7 +327,11 @@ function Dashboard() {
   const frngTrend = change(frng, previous?.frng ?? null);
   const bfrTrend = change(bfr, previous?.bfr ?? null);
   const debtTrend = null;
+  const indicatorValues = Object.values(ind ?? {});
+  const indicatorsToVerifyCount = indicatorValues.filter((item) => item.status === "a_verifier").length;
+  const unavailableIndicatorsCount = indicatorValues.filter((item) => item.status === "non_calculable").length;
   const isHealthy = latest?.status === "valide" && latest.is_reference === true
+    && indicatorsToVerifyCount === 0
     && net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
   const lastUpdated = latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : dateLabel(latest?.period_end);
   const cards = [
@@ -340,18 +344,22 @@ function Dashboard() {
     { label: "Liquidité", sub: "Ratio de liquidité générale", value: liquidity === null ? "Non disponible" : fmt(liquidity, 2), animatedValue: liquidity, formatAnimated: (v: number) => fmt(v, 2), icon: Droplets, trend: null, spark: [], inverse: false },
     { label: "Endettement", sub: debt === null ? (ind?.IND021?.explanation ?? "Données nécessaires au calcul indisponibles.") : "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, animatedValue: debt, formatAnimated: (v: number) => `${fmt(v, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
   ];
-  const alertItems = (snapshot?.alerts ?? []).slice(0, 3).map(a => ({ title: a.name, detail: a.message, severity: a.severity }));
-  const diagnostics = (snapshot?.diagnostics ?? []).filter(d => d.severity !== "info").slice(0, 3);
-  const attention = alertItems.length ? alertItems : diagnostics.map(d => ({ title: d.name, detail: d.message, severity: d.severity }));
+  const alertItems = (snapshot?.alerts ?? []).map(a => ({ title: a.name, detail: a.message, severity: a.severity }));
+  const diagnostics = (snapshot?.diagnostics ?? []).filter(d => d.severity !== "info")
+    .map(d => ({ title: d.name, detail: d.message, severity: d.severity }));
+  const attention = [...alertItems, ...diagnostics];
+  if (indicatorsToVerifyCount > 0) {
+    attention.push({
+      title: "Fiabilité des indicateurs",
+      detail: `${indicatorsToVerifyCount} indicateurs chiffrés restent à vérifier.`,
+      severity: "attention",
+    });
+  }
   const customerDelay = n(ind?.IND024?.value);
   if (attention.length < 3 && customerDelay !== null && customerDelay > 45) attention.push({ title: "Créances clients", detail: `Délai moyen de recouvrement : ${fmt(customerDelay, 0)} jours.`, severity: "attention" });
-  const operating = revenue !== null && n(vars.V327) !== null ? revenue - (n(vars.V327) as number) : null;
-  const financial = n(vars.V331) !== null && n(vars.V332) !== null && n(vars.V328) !== null ? (n(vars.V331) as number) + (n(vars.V332) as number) - (n(vars.V328) as number) : null;
-  const tax = n(vars.V341), distribution = [operating, financial, tax, net];
-  const distTotal = distribution.every(v => v !== null) ? (distribution as number[]).reduce((a, b) => a + b, 0) : null;
-  const distributionValid = revenue !== null && revenue > 0 && distTotal !== null && distribution.every(v => v >= 0) && Math.abs(distTotal - revenue) / revenue < 0.05;
-  const distributionParts = distributionValid ? (distribution as number[]).map((v, i) => ({ label: ["Charges d'exploitation", "Charges financières nettes", "Impôts", "Résultat net"][i], value: v / (distTotal as number) * 100 })) : [];
-  const donut = distributionParts.length ? `conic-gradient(#102D66 0% ${distributionParts[0]!.value}%, #174B9B ${distributionParts[0]!.value}% ${distributionParts[0]!.value + distributionParts[1]!.value}%, #8BB0E2 ${distributionParts[0]!.value + distributionParts[1]!.value}% ${distributionParts[0]!.value + distributionParts[1]!.value + distributionParts[2]!.value}%, #C8D9F0 ${distributionParts[0]!.value + distributionParts[1]!.value + distributionParts[2]!.value}% 100%)` : "conic-gradient(#E8EDF5 0% 100%)";
+  const marginDonut = marginNet !== null && marginNet >= 0 && marginNet <= 100
+    ? `conic-gradient(#174B9B 0% ${marginNet}%, #E8EDF5 ${marginNet}% 100%)`
+    : "conic-gradient(#E8EDF5 0% 100%)";
   const chartValues = points.map(p => p.revenue);
   const chartMax = Math.max(0, ...chartValues.filter((v): v is number => v !== null)) * 1.12;
   const initials = profileName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
@@ -434,8 +442,8 @@ function Dashboard() {
           <div className="pointer-events-none absolute -right-8 -top-14 h-48 w-64 rotate-[-24deg] border-l border-white/10 opacity-60" />
           <div className="relative flex min-w-0 items-center gap-4">
             <ShieldCheck className="h-[42px] w-[42px] shrink-0 text-white" strokeWidth={1.8} />
-            <div><h2 className="text-[19px] font-bold leading-tight">{loading ? "Analyse en cours" : latest?.status === "analyse" ? "Résultats provisoires" : isHealthy ? "Situation saine" : net === null || treasury === null ? "Situation à compléter" : "Situation à surveiller"}</h2>
-              <p className="mt-1 max-w-[420px] text-[12px] leading-[18px] text-[#D1DDF1]">{latest?.status === "analyse" ? "Les indicateurs sont calculés sur la balance sélectionnée, mais celle-ci n'est pas encore validée." : net === null || treasury === null ? "Les indicateurs disponibles ne permettent pas encore de confirmer la situation financière." : isHealthy ? `Votre entreprise présente des indicateurs financiers équilibrés en ${periodText}.` : "Certains indicateurs nécessitent une attention particulière pour sécuriser l'équilibre financier."}</p>
+            <div><h2 className="text-[19px] font-bold leading-tight">{loading ? "Analyse en cours" : latest?.status === "analyse" ? "Résultats provisoires" : indicatorsToVerifyCount > 0 && net !== null && net > 0 && treasury !== null && treasury >= 0 ? "Situation positive à confirmer" : isHealthy ? "Situation saine" : net === null || treasury === null ? "Situation à compléter" : "Situation à surveiller"}</h2>
+              <p className="mt-1 max-w-[420px] text-[12px] leading-[18px] text-[#D1DDF1]">{latest?.status === "analyse" ? "Les indicateurs sont calculés sur la balance sélectionnée, mais celle-ci n'est pas encore validée." : indicatorsToVerifyCount > 0 ? `${indicatorsToVerifyCount} indicateurs restent à vérifier ; les données financières sont positives, mais leur fiabilité complète n'est pas encore établie.` : net === null || treasury === null ? "Les indicateurs disponibles ne permettent pas encore de confirmer la situation financière." : isHealthy ? `Votre entreprise présente des indicateurs financiers équilibrés en ${periodText}.` : "Certains indicateurs nécessitent une attention particulière pour sécuriser l'équilibre financier."}</p>
             </div>
           </div>
           <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
@@ -478,32 +486,33 @@ function Dashboard() {
                     <span className="mt-[4px] whitespace-nowrap text-[9px] capitalize text-[#6D7889]">{p.label.replace(" ", ".")}</span>
                   </div>)}
                   {points.length === 0 && <p className="mb-8 text-[11px] text-[#8994A5]">Aucune donnée mensuelle disponible</p>}
+                  {points.length === 1 && <p className="mb-1 text-center text-[9px] text-[#8994A5]">Une seule période validée : tendance indisponible.</p>}
                 </div>
               </div>
             </div>
           </article>
 
           <article className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[10px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
-            <h2 className="text-[12px] font-bold text-[#172849]">Répartition du résultat</h2><p className="mt-1 text-[10px] text-[#6D7889]">En % du CA • {periodText}</p>
+            <h2 className="text-[12px] font-bold text-[#172849]">Marge nette</h2><p className="mt-1 text-[10px] text-[#6D7889]">Résultat net rapporté au CA • {periodText}</p>
             <div className="mt-[9px] flex items-center gap-3">
-              <div className="fisfin-result-donut relative flex h-[116px] w-[116px] shrink-0 items-center justify-center rounded-full" style={{ background: donut }}>
-                <div className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full bg-white text-center"><strong className="text-[17px] leading-tight text-[#132B5B]">{marginNet === null ? "—" : `${fmt(marginNet, 1)} %`}</strong><span className="mt-0.5 text-[8px] text-[#53627A]">Marge nette</span></div>
+              <div className="fisfin-result-donut relative flex h-[116px] w-[116px] shrink-0 items-center justify-center rounded-full" style={{ background: marginDonut }}>
+                <div className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full bg-white text-center"><strong className="text-[17px] leading-tight text-[#132B5B]">{marginNet === null ? "Non dispo." : `${fmt(marginNet, 1)} %`}</strong><span className="mt-0.5 text-[8px] text-[#53627A]">Marge nette</span></div>
               </div>
               <div className="min-w-0 flex-1 space-y-[8px]">
-                {distributionValid ? distributionParts.map((part, i) => <div key={part.label} className="flex items-center gap-1.5 text-[9px]"><i className={`h-[8px] w-[8px] shrink-0 rounded-full ${["bg-[#102D66]","bg-[#174B9B]","bg-[#8BB0E2]","bg-[#C8D9F0]"][i]}`} /><span className="min-w-0 flex-1 truncate text-[#53627A]">{part.label}</span><b className="text-[#263957]">{fmt(part.value, 1)} %</b></div>) : <p className="text-[10px] leading-4 text-[#8793A5]">Répartition détaillée indisponible avec les données importées.</p>}
+                <p className="text-[10px] leading-4 text-[#53627A]">{marginNet === null ? "Le résultat net ou le chiffre d'affaires manque pour calculer la marge." : marginNet < 0 || marginNet > 100 ? "La marge nette sort de l'intervalle habituel d'un ratio rapporté au chiffre d'affaires ; vérification nécessaire." : `Pour 100 FCFA de chiffre d'affaires, ${fmt(marginNet, 1)} FCFA correspondent au résultat net de la période.`}</p>
               </div>
             </div>
           </article>
 
           <article id="fisfin-attention" className="min-h-[187px] rounded-[10px] border border-[#E5EAF2] bg-white px-[12px] pb-[9px] pt-[10px] shadow-[0_2px_7px_rgba(22,47,87,.04)]">
-            <div className="flex items-center justify-between gap-2"><div><h2 className="text-[12px] font-bold text-[#172849]">Points d'attention</h2><p className="mt-1 text-[10px] text-[#6D7889]">À surveiller</p></div><span className="rounded-[6px] bg-[#0D3478] px-2 py-1 text-[9px] font-semibold text-white">{attention.length} alerte{attention.length > 1 ? "s" : ""}</span></div>
+            <div className="flex items-center justify-between gap-2"><div><h2 className="text-[12px] font-bold text-[#172849]">Points d'attention</h2><p className="mt-1 text-[10px] text-[#6D7889]">À surveiller</p></div><span className="rounded-[6px] bg-[#0D3478] px-2 py-1 text-[9px] font-semibold text-white">{attention.length} point{attention.length > 1 ? "s" : ""}</span></div>
             <div className="mt-[8px] space-y-[6px]">
               {attention.slice(0, 2).map((item, i) => <div key={item.title + i} className="flex items-center gap-2 rounded-[7px] border border-[#E9EDF4] bg-[#FBFCFE] px-2 py-[7px]">
                 <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#EAF1FC] text-[#28599B]"><CircleAlert className="h-[13px] w-[13px]" /></span>
                 <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-[#263957]">{item.title}</p><p className="truncate text-[9px] text-[#758196]">{item.detail}</p></div>
                 <span className={`shrink-0 rounded px-1.5 py-1 text-[9px] font-semibold ${item.severity === "critique" ? "bg-[#FCEBEC] text-[#B74750]" : "bg-[#E7F5EF] text-[#2A9671]"}`}>{item.severity === "critique" ? "Critique" : "À suivre"}</span>
               </div>)}
-              {attention.length === 0 && <div className="flex items-center gap-2 rounded-[7px] bg-[#F5F8FC] px-2 py-3 text-[10px] text-[#53627A]"><CircleCheck className="h-4 w-4 text-[#26956D]" />Aucune alerte prioritaire détectée.</div>}
+              {attention.length === 0 && <div className="flex items-center gap-2 rounded-[7px] bg-[#F5F8FC] px-2 py-3 text-[10px] text-[#53627A]"><CircleCheck className="h-4 w-4 text-[#26956D]" />Aucun risque prioritaire détecté.</div>}
             </div>
             <Link to="/analyse-financiere" className="mt-[7px] flex h-[28px] items-center justify-between rounded-[7px] border border-[#DCE4F0] bg-[#F2F6FC] px-2.5 text-[10px] font-semibold text-[#193A70] hover:bg-[#E8F0FB]">Voir le rapport complet <ArrowRight className="h-3.5 w-3.5" /></Link>
           </article>
