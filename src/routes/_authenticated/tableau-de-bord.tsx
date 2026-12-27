@@ -113,16 +113,15 @@ function Dashboard() {
   useEffect(() => {
     let active = true;
     const companyId = ws.activeCompany?.id;
-    const fiscalYearId = ws.activeFiscalYear?.id;
     async function load() {
-      if (!companyId || !fiscalYearId) { setImports([]); setLoadError(null); setLoading(false); return; }
+      if (!companyId || !ws.activeFiscalYear?.start_date || !ws.activeFiscalYear?.end_date) { setImports([]); setLoadError(null); setLoading(false); return; }
       setLoading(true); setLoadError(null);
       const all: DashboardImportRow[] = [];
       let offset = 0;
       while (active) {
         const { data, error } = await supabase.from("balance_imports")
           .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary, column_mapping, excluded_rows")
-          .eq("company_id", companyId).eq("fiscal_year_id", fiscalYearId)
+          .eq("company_id", companyId)
           .eq("balance_type", "mensuelle").eq("amount_basis", "periodique")
           .in("status", ["brouillon", "analyse", "valide"])
           .order("period_end", { ascending: false }).range(offset, offset + 499);
@@ -142,26 +141,28 @@ function Dashboard() {
           .subscribe()
       : null;
     return () => { active = false; if (channel) void supabase.removeChannel(channel); };
-  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
+  }, [ws.activeCompany?.id, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
 
   const availablePeriods = useMemo(() => {
     const byPeriod = new Map<string, DashboardRecalculationRow>();
     imports
-      .filter((item) => item.status === "valide" && item.is_reference || item.status === "analyse")
+      .filter((item) => item.period_start >= (ws.activeFiscalYear?.start_date ?? "") && item.period_end <= (ws.activeFiscalYear?.end_date ?? "9999-12-31"))
+      .filter((item) => (item.status === "valide" && item.is_reference) || item.status === "analyse")
       .sort((a, b) => a.period_end.localeCompare(b.period_end) || Number(b.status === "valide") - Number(a.status === "valide"))
       .forEach((item) => { if (!byPeriod.has(item.period_end)) byPeriod.set(item.period_end, item); });
     return [...byPeriod.keys()].sort().map((periodEnd) => ({ periodEnd, label: shortMonth(periodEnd) }));
-  }, [imports]);
+  }, [imports, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const effectivePeriodEnd = selectedPeriodEnd && availablePeriods.some((item) => item.periodEnd === selectedPeriodEnd)
     ? selectedPeriodEnd
     : availablePeriods[availablePeriods.length - 1]?.periodEnd ?? "";
   const periodImports = useMemo(() => {
     if (!effectivePeriodEnd) return [];
     return imports.filter((item) =>
-      item.period_end < effectivePeriodEnd && item.status === "valide" && item.is_reference
-      || item.period_end === effectivePeriodEnd && (item.status === "valide" && item.is_reference || item.status === "analyse")
+      item.period_start >= (ws.activeFiscalYear?.start_date ?? "") && item.period_end <= effectivePeriodEnd && item.period_end <= (ws.activeFiscalYear?.end_date ?? "9999-12-31")
+      && ((item.period_end < effectivePeriodEnd && item.status === "valide" && item.is_reference)
+      || (item.period_end === effectivePeriodEnd && ((item.status === "valide" && item.is_reference) || item.status === "analyse")))
     ).sort((a, b) => a.period_end.localeCompare(b.period_end));
-  }, [imports, effectivePeriodEnd]);
+  }, [imports, effectivePeriodEnd, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
 
   // Même recalcul et consolidation que la page Analyse : les anciens snapshots
   // stockés ne doivent jamais rendre les indicateurs du tableau de bord indisponibles.
