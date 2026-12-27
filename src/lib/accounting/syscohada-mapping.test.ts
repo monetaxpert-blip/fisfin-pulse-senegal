@@ -183,6 +183,15 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.candidates.map((candidate) => candidate.id)).toEqual(["V204", "V205"]);
   });
 
+  it("ne force pas V204 sur un compte 106 dont le libellé indique explicitement des réserves", () => {
+    const normalized = normalizeLegacySyscohadaAssignments(
+      [line(2, "106", "Réserves")],
+      { 2: "V205" },
+    );
+    expect(normalized.assignments[2]).toBe("V205");
+    expect(normalized.corrections).toEqual([]);
+  });
+
   it.each([
     ["161", "Emprunts auprès des établissements de crédit"],
     ["244", "Matériel et outillage"],
