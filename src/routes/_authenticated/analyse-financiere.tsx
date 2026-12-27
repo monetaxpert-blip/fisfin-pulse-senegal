@@ -838,8 +838,10 @@ function FinancialAnalysisPage() {
   const profitabilityAppreciation = netMarginValue===null ? "La rentabilité ne peut pas être appréciée complètement avec les données disponibles." : netMarginValue<0 ? "La marge nette est négative. L’analyse des charges et des produits doit être prioritaire." : "La marge nette est positive à " + netMarginValue.toLocaleString("fr-FR",{maximumFractionDigits:2}) + " %. L’entreprise conserve une part de son chiffre d’affaires en résultat.";
   const balanceMax = Math.max(1,...[frngValue,bfrValue,treasuryValue].filter((v):v is number=>v!==null).map(v=>Math.abs(v)));
   const diagnosticStrength = strongItems[0]?.message ?? "Aucun point fort ne peut être confirmé avec les indicateurs disponibles.";
-  const diagnosticAttention = attentionItems[0]?.message ?? "Aucun point d’attention prioritaire n’a été détecté.";
-  const diagnosticVerify = verificationItems[0] ? verificationItems[0].name + " : " + (verificationItems[0].explanation || "données à vérifier.") : "Aucun indicateur n’est actuellement signalé à vérifier.";
+  const diagnosticAttention = attentionItems[0]?.message ?? "Aucun risque financier prioritaire n’a été détecté sur la période. Cette conclusion ne préjuge pas de la fiabilité des indicateurs à vérifier.";
+  const diagnosticVerify = verificationItems[0]
+    ? verificationItems[0].name + " : " + (verificationItems[0].explanation || "données à vérifier.") + (verificationItems[0].id === "IND003" ? " Formule : marge commerciale (V304) / ventes de marchandises (V301). Vérifier les comptes de marchandises et leurs affectations : tout poste déclaré absent est provisoirement assimilé à zéro." : "") + ` ${toVerifyCount} indicateurs à vérifier et ${unavailableCount} non calculables au total.`
+    : "Aucun indicateur n’est actuellement signalé à vérifier.";
   const revenue = cardValue("V310");
   const netResult = cardValue("V342");
   const netMargin = netMarginValue;
@@ -1225,7 +1227,7 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head"><h2 className="fa-section-title"><AlertTriangle style={{color:"#E8871A"}}/>Diagnostic des risques</h2></div>
           <div className="fa-diagnostic-content">
             {[
-              {title:"Point d’attention",detail:diagnosticAttention,tone:attentionItems.length?"red":"green",label:attentionItems.length?"À traiter":"RAS"},
+              {title:"Risque financier prioritaire",detail:diagnosticAttention,tone:attentionItems.length?"red":"green",label:attentionItems.length?"À traiter":"Aucun détecté"},
               {title:"Fiabilité des indicateurs",detail:diagnosticVerify,tone:verificationItems.length?"blue":"green",label:verificationItems.length?"À vérifier":"Conforme"},
               {title:"Point fort",detail:diagnosticStrength,tone:"green",label:strongItems.length?"Identifié":"Non confirmé"},
             ].map((item,index)=><div className="fa-diagnostic-row" key={item.title}>{index===0?<AlertTriangle style={{color:item.tone==="red"?"#E5484D":"#159947"}}/>:index===1?<Info style={{color:"#2E7DE0"}}/>:<CheckCircle2 style={{color:"#159947"}}/>}<div><strong>{item.title}</strong><p>{item.detail}</p></div><span className={"fa-risk-badge "+item.tone}>{item.label}</span></div>)}
@@ -1241,7 +1243,7 @@ function FinancialAnalysisPage() {
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
           
-          <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {recommendation??"Poursuivre le suivi mensuel des indicateurs pour confirmer les tendances."}</p></div>
+          <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {toVerifyCount>0?`${toVerifyCount} indicateurs restent à vérifier : ces constats financiers sont donc à confirmer.`:"Les indicateurs calculés ne présentent pas de réserve signalée."} {recommendation??"Poursuivre le suivi mensuel des indicateurs pour confirmer les tendances."}</p></div>
         </section>
         <section className="fa-section fa-methodology">
           <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
