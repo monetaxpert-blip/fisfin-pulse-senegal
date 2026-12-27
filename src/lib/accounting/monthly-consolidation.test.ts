@@ -30,34 +30,39 @@ function month(
   };
 }
 
-describe("consolidateMonthlyFinancialSources — période mensuelle stricte", () => {
-  it("utilise uniquement les mouvements du mois sélectionné et le dernier bilan", () => {
+describe("consolidateMonthlyFinancialSources — résultat mensuel et résultat YTD du bilan", () => {
+  it("garde le compte de résultat du mois et calcule le résultat cumulé dans les capitaux propres", () => {
     const result = consolidateMonthlyFinancialSources([
       month("2026-01-01", "2026-01-31", { V301: 100, V201: 120 }, { openingVariables: { V201: 100 } }),
       month("2026-02-01", "2026-02-28", { V301: 200, V201: 140 }, { openingVariables: { V201: 120 } }),
     ], "2026-01-01", "2026-02-28");
 
     expect(result.variables.V301).toBe(200);
+    expect(result.variables.V342).toBe(200);
+    expect(result.variables.V207).toBe(300);
+    expect(result.yearToDateNetIncome).toBe(300);
     expect(result.variables.V201).toBe(140);
     expect(result.openingVariables.V201).toBe(120);
     expect(result.durationMonths).toBe(1);
     expect(result.complete).toBe(true);
-    expect(result.variables.V342).toBe(200);
-    expect(result.variables.V207).toBe(200);
   });
 
-  it("analyse un mois sans exiger les balances des mois précédents", () => {
+  it("conserve le résultat mensuel mais bloque le bilan YTD si un mois précédent manque", () => {
     const result = consolidateMonthlyFinancialSources([
       month("2026-03-01", "2026-03-31", { V301: 300, V201: 150 }),
     ], "2026-01-01", "2026-03-31");
 
-    expect(result.complete).toBe(true);
     expect(result.variables.V301).toBe(300);
+    expect(result.variables.V342).toBe(300);
+    expect(result.variables.V207).toBeUndefined();
+    expect(result.yearToDateNetIncome).toBeNull();
     expect(result.durationMonths).toBe(1);
-    expect(result.issues).toEqual([]);
+    expect(result.complete).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("2026-01"))).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("2026-02"))).toBe(true);
   });
 
-  it("n'est pas bloqué par une balance ultérieure invalide lorsque l'analyse vise un mois antérieur", () => {
+  it("ignore les imports ultérieurs invalides lorsque l'analyse vise un mois antérieur", () => {
     const result = consolidateMonthlyFinancialSources([
       month("2026-01-01", "2026-01-31", { V301: 100, V201: 120 }),
       month("2026-02-01", "2026-02-28", { V301: 200, V201: 140 }, {
@@ -69,26 +74,29 @@ describe("consolidateMonthlyFinancialSources — période mensuelle stricte", ()
 
     expect(result.complete).toBe(true);
     expect(result.variables.V301).toBe(100);
+    expect(result.variables.V342).toBe(100);
+    expect(result.variables.V207).toBe(100);
     expect(result.issues).toEqual([]);
     expect(result.durationMonths).toBe(1);
   });
 
-  it("n'additionne pas les mouvements d'un mois précédent même si celui-ci est disponible", () => {
+  it("ne cumule pas les ventes et charges du mois précédent dans le compte de résultat sélectionné", () => {
     const result = consolidateMonthlyFinancialSources([
       month("2026-07-01", "2026-07-31", { V301: 100, V302: 300, V201: 450 }),
-      month("2026-08-01", "2026-08-31", { V301: 250, V302: 80, V201: 400 }),
+      month("2026-08-01", "2026-08-31", { V301: 100, V302: 300, V201: 400 }),
     ], "2026-07-01", "2026-08-31");
 
     expect(result.complete).toBe(true);
     expect(result.durationMonths).toBe(1);
-    expect(result.variables.V301).toBe(250);
-    expect(result.variables.V302).toBe(80);
-    expect(result.variables.V342).toBe(170);
-    expect(result.variables.V207).toBe(170);
+    expect(result.variables.V301).toBe(100);
+    expect(result.variables.V302).toBe(300);
+    expect(result.variables.V342).toBe(-200);
+    expect(result.variables.V207).toBe(-400);
+    expect(result.yearToDateNetIncome).toBe(-400);
     expect(result.variables.V201).toBe(400);
   });
 
-  it("conserve les postes explicitement absents du seul mois sélectionné", () => {
+  it("calcule les reprises de la CAF sur le seul mois tout en conservant le résultat YTD au bilan", () => {
     const absentExceptSalesAndReprises = SYSCOHADA_VARIABLES
       .filter((item) => !["V201", "V301", "V350"].includes(item.id))
       .map((item) => item.id);
@@ -107,6 +115,7 @@ describe("consolidateMonthlyFinancialSources — période mensuelle stricte", ()
     expect(result.variables.V321).toBe(220);
     expect(result.variables.V342).toBe(220);
     expect(result.variables.V401).toBe(200);
+    expect(result.variables.V207).toBe(330);
   });
 
   it("refuse les périodes qui ne couvrent pas le mois civil complet", () => {
@@ -120,11 +129,11 @@ describe("consolidateMonthlyFinancialSources — période mensuelle stricte", ()
 
   it("avertit si les soldes d'ouverture du mois sélectionné sont partiels", () => {
     const result = consolidateMonthlyFinancialSources([
-      month("2026-02-01", "2026-02-28", { V301: 100, V201: 120 }, {
+      month("2026-01-01", "2026-01-31", { V301: 100, V201: 120 }, {
         openingVariables: { V201: 100 },
         openingBalancesComplete: false,
       }),
-    ], "2026-01-01", "2026-02-28");
+    ], "2026-01-01", "2026-01-31");
 
     expect(result.complete).toBe(true);
     expect(result.openingBalancesComplete).toBe(false);
@@ -160,5 +169,22 @@ describe("consolidateMonthlyFinancialSources — période mensuelle stricte", ()
 
     expect(result.complete).toBe(false);
     expect(result.issues.some((issue) => issue.includes("douze mois de l'exercice"))).toBe(true);
+  });
+
+  it("refuse de reconstituer le résultat YTD lorsqu'un poste manque sans absence confirmée", () => {
+    const result = consolidateMonthlyFinancialSources([
+      {
+        periodStart: "2026-01-01",
+        periodEnd: "2026-01-31",
+        variables: { V301: 100, V201: 120 },
+        openingVariables: { V201: 100 },
+        openingBalancesComplete: true,
+        assumedAbsentIds: [],
+      },
+    ], "2026-01-01", "2026-01-31");
+
+    expect(result.complete).toBe(false);
+    expect(result.yearToDateNetIncome).toBeNull();
+    expect(result.issues.some((issue) => issue.includes("est absent de la balance 2026-01 sans confirmation"))).toBe(true);
   });
 });
