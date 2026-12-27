@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDynamicAnalysis,
+  buildFunctionalEquilibriumBreakdown,
   buildHorizontalAnalysis,
   buildVerticalAnalysis,
   findComparableHistoryPoint,
@@ -9,6 +10,20 @@ import {
 } from "./financial-analysis-methods";
 
 describe("financial analysis methods", () => {
+  it("décompose le FRNG en BFR et trésorerie nette sans compter le FRNG comme une troisième part", () => {
+    const parts = buildFunctionalEquilibriumBreakdown(34_920_000, 4_640_000, 30_280_000);
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toMatchObject({ label: "BFR", value: 4_640_000 });
+    expect(parts[1]).toMatchObject({ label: "Trésorerie nette", value: 30_280_000 });
+    expect(parts[0]!.share + parts[1]!.share).toBeCloseTo(100, 8);
+  });
+
+  it("refuse une décomposition du FRNG si l'identité comptable ou les signes sont incohérents", () => {
+    expect(buildFunctionalEquilibriumBreakdown(100, 40, 50)).toEqual([]);
+    expect(buildFunctionalEquilibriumBreakdown(100, -10, 110)).toEqual([]);
+    expect(buildFunctionalEquilibriumBreakdown(null, 40, 60)).toEqual([]);
+  });
+
   it("finds only the exact comparable prior-year period", () => {
     const current: ComparableFinancialPeriod = {
       periodStart: "2025-01-01",
