@@ -84,8 +84,13 @@ export function evaluateFinancialControls(
   const controls: FinancialControl[] = [];
   const v = (id: string) => variable(period, id);
   const i = (id: keyof FinancialIndicatorSet) => indicator(indicators, id);
+  // En mensuel, V207 au bilan porte le résultat cumulé depuis l'ouverture
+  // de l'exercice, distinct du résultat du seul mois (V342).
+  const balanceSheetNetIncome = period.periodType === "periodique"
+    ? (number(period.yearToDateNetIncome) ? period.yearToDateNetIncome : null)
+    : v("V342");
 
-  controls.push(compare("CTRL001", "Équilibre Actif = Passif", "critique", v("V123"), v("V226"), "Bilan déséquilibré : rejeter le jeu de données et signaler la source.", 1));
+  controls.push(compare("CTRL001", "Équilibre Actif = Passif", "critique", v("V123"), period.periodType === "periodique" && balanceSheetNetIncome === null ? null : v("V226"), "Bilan déséquilibré : rejeter le jeu de données et signaler la source.", 1));
   controls.push(compare("CTRL002", "Sous-total actif immobilisé", "attention", v("V109"), sum(period, ["V101", "V102", "V103", "V104", "V105", "V106", "V108", "V124"]), "Sous-total actif immobilisé incohérent."));
   controls.push(compare("CTRL003", "Sous-total actif circulant", "attention", v("V117"), sum(period, ["V110", "V111", "V112", "V113", "V114", "V115", "V116"]), "Sous-total actif circulant incohérent."));
   controls.push(compare("CTRL004", "Sous-total trésorerie-actif", "attention", v("V121"), sum(period, ["V118", "V119", "V120"]), "Sous-total trésorerie-actif incohérent."));
@@ -105,7 +110,7 @@ export function evaluateFinancialControls(
   controls.push(compare("CTRL041", "Cohérence SIG — résultat HAO", "attention", v("V339"), sum(period, ["V335", "V336", "V346", "V348", "V353", "V337", "V338", "V347", "V356"], [1, 1, 1, 1, 1, -1, -1, -1, -1]), "Résultat HAO incohérent avec les produits, reprises, transferts et charges HAO."));
   controls.push(compare("CTRL042", "Cohérence CAF — méthode additive", "attention", v("V401"), sum(period, ["V342", "V326", "V332", "V347", "V324", "V329", "V346", "V350", "V337", "V345", "V335", "V344", "V349"], [1, 1, 1, 1, -1, -1, -1, -1, 1, 1, -1, -1, -1]), "CAF additive incohérente avec le résultat net et les retraitements non décaissables."));
 
-  controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), v("V342"), "Le résultat net du bilan diffère de celui du compte de résultat.", 1));
+  controls.push(compare("CTRL016", "Cohérence résultat net bilan / compte de résultat", "critique", v("V207"), balanceSheetNetIncome, "Le résultat net du bilan diffère du résultat cumulé de référence.", 1));
   controls.push(compare("CTRL017", "Cohérence FRNG — signe et calcul", "attention", i("IND013"), v("V215") !== null && v("V109") !== null ? v("V215")! - v("V109")! : null, "FRNG affiché incohérent avec le recalcul direct."));
   controls.push(compare("CTRL018", "Cohérence BFR global — double méthode", "attention", i("IND016"), v("V117") !== null && v("V221") !== null ? v("V117")! - v("V221")! : null, "Les deux méthodes de calcul du BFR global divergent."));
   controls.push(compare("CTRL019", "Cohérence trésorerie nette — double méthode", "critique", i("IND017"), i("IND013") !== null && i("IND016") !== null ? i("IND013")! - i("IND016")! : null, "Incohérence entre la trésorerie nette de bas de bilan et celle issue du FRNG − BFR."));
