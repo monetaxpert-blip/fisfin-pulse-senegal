@@ -215,7 +215,11 @@ export function evaluateFinancialDiagnostics(
   const equityRatio = numeric(currentIndicators.IND012);
   const currentNetIncome = variable(current, "V342");
   const priorNetIncome = variable(previous, "V342");
-  if (equityRatio !== null && equityRatio <= 0 && currentNetIncome !== null && currentNetIncome < 0 && priorNetIncome !== null && priorNetIncome < 0) {
+  const hasTwoComparableFiscalYears = current.periodType !== "periodique"
+    && previous.periodType !== "periodique"
+    && current.durationMonths === 12
+    && previous.durationMonths === 12;
+  if (hasTwoComparableFiscalYears && equityRatio !== null && equityRatio <= 0 && currentNetIncome !== null && currentNetIncome < 0 && priorNetIncome !== null && priorNetIncome < 0) {
     out.push(diagnostic(
       "DR008",
       "Risque de continuité d'exploitation",
