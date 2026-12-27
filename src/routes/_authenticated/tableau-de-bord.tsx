@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
-import { buildDashboardSummary, type DashboardImportRow } from "@/lib/accounting/dashboard-metrics";
+import { buildDashboardSummary, type DashboardImportRow, type StoredDashboardSnapshot } from "@/lib/accounting/dashboard-metrics";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
 import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
 import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialPeriod } from "@/lib/accounting/financial-engine";
@@ -102,6 +102,7 @@ function Dashboard() {
   const [recalculatedImports, setRecalculatedImports] = useState<DashboardImportRow[]>([]);
   const [recalculationLoading, setRecalculationLoading] = useState(false);
   const [recalculationError, setRecalculationError] = useState<string | null>(null);
+  const [selectedFinancialSnapshot, setSelectedFinancialSnapshot] = useState<StoredDashboardSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -112,16 +113,15 @@ function Dashboard() {
   useEffect(() => {
     let active = true;
     const companyId = ws.activeCompany?.id;
-    const fiscalYearId = ws.activeFiscalYear?.id;
     async function load() {
-      if (!companyId || !fiscalYearId) { setImports([]); setLoadError(null); setLoading(false); return; }
+      if (!companyId || !ws.activeFiscalYear?.start_date || !ws.activeFiscalYear?.end_date) { setImports([]); setLoadError(null); setLoading(false); return; }
       setLoading(true); setLoadError(null);
       const all: DashboardImportRow[] = [];
       let offset = 0;
       while (active) {
         const { data, error } = await supabase.from("balance_imports")
           .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary, column_mapping, excluded_rows")
-          .eq("company_id", companyId).eq("fiscal_year_id", fiscalYearId)
+          .eq("company_id", companyId)
           .eq("balance_type", "mensuelle").eq("amount_basis", "periodique")
           .in("status", ["brouillon", "analyse", "valide"])
           .order("period_end", { ascending: false }).range(offset, offset + 499);
@@ -141,26 +141,28 @@ function Dashboard() {
           .subscribe()
       : null;
     return () => { active = false; if (channel) void supabase.removeChannel(channel); };
-  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
+  }, [ws.activeCompany?.id, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
 
   const availablePeriods = useMemo(() => {
     const byPeriod = new Map<string, DashboardRecalculationRow>();
     imports
-      .filter((item) => item.status === "valide" && item.is_reference || item.status === "analyse")
+      .filter((item) => item.period_start >= (ws.activeFiscalYear?.start_date ?? "") && item.period_end <= (ws.activeFiscalYear?.end_date ?? "9999-12-31"))
+      .filter((item) => (item.status === "valide" && item.is_reference) || item.status === "analyse")
       .sort((a, b) => a.period_end.localeCompare(b.period_end) || Number(b.status === "valide") - Number(a.status === "valide"))
       .forEach((item) => { if (!byPeriod.has(item.period_end)) byPeriod.set(item.period_end, item); });
     return [...byPeriod.keys()].sort().map((periodEnd) => ({ periodEnd, label: shortMonth(periodEnd) }));
-  }, [imports]);
+  }, [imports, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
   const effectivePeriodEnd = selectedPeriodEnd && availablePeriods.some((item) => item.periodEnd === selectedPeriodEnd)
     ? selectedPeriodEnd
     : availablePeriods[availablePeriods.length - 1]?.periodEnd ?? "";
   const periodImports = useMemo(() => {
     if (!effectivePeriodEnd) return [];
     return imports.filter((item) =>
-      item.period_end < effectivePeriodEnd && item.status === "valide" && item.is_reference
-      || item.period_end === effectivePeriodEnd && (item.status === "valide" && item.is_reference || item.status === "analyse")
+      item.period_start >= (ws.activeFiscalYear?.start_date ?? "") && item.period_end <= effectivePeriodEnd && item.period_end <= (ws.activeFiscalYear?.end_date ?? "9999-12-31")
+      && ((item.period_end < effectivePeriodEnd && item.status === "valide" && item.is_reference)
+      || (item.period_end === effectivePeriodEnd && ((item.status === "valide" && item.is_reference) || item.status === "analyse")))
     ).sort((a, b) => a.period_end.localeCompare(b.period_end));
-  }, [imports, effectivePeriodEnd]);
+  }, [imports, effectivePeriodEnd, ws.activeFiscalYear?.start_date, ws.activeFiscalYear?.end_date]);
 
   // Même recalcul et consolidation que la page Analyse : les anciens snapshots
   // stockés ne doivent jamais rendre les indicateurs du tableau de bord indisponibles.
@@ -169,10 +171,12 @@ function Dashboard() {
     async function recalculateSelectedPeriod() {
       if (!effectivePeriodEnd || !ws.activeFiscalYear?.start_date || periodImports.length === 0) {
         setRecalculatedImports([]);
+        setSelectedFinancialSnapshot(null);
         setRecalculationError(null);
         return;
       }
       setRecalculationLoading(true);
+      setSelectedFinancialSnapshot(null);
       setRecalculationError(null);
       try {
         const recalculated = await Promise.all(periodImports.map(async (item) => ({
@@ -228,7 +232,7 @@ function Dashboard() {
         const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
         const controls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
         const blockingControls = controls.filter((control) => control.severity === "critique" && (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")));
-        const financialSnapshot = {
+        const financialSnapshot: StoredDashboardSnapshot = {
           engineVersion: FINANCIAL_ENGINE_VERSION,
           durationMonths: consolidated.durationMonths,
           variables: consolidated.variables,
@@ -270,10 +274,14 @@ function Dashboard() {
           };
           return { ...item, summary: { ...(item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : {}), financialSnapshot: historicalSnapshot } };
         });
-        if (active) setRecalculatedImports(result);
+        if (active) {
+          setRecalculatedImports(result);
+          setSelectedFinancialSnapshot(financialSnapshot);
+        }
       } catch (error) {
         if (active) {
           setRecalculatedImports([]);
+          setSelectedFinancialSnapshot(null);
           setRecalculationError(error instanceof Error ? error.message : "Le recalcul du tableau de bord a échoué.");
         }
       } finally {
@@ -285,7 +293,7 @@ function Dashboard() {
   }, [effectivePeriodEnd, periodImports, ws.activeFiscalYear?.start_date]);
 
   const summary = useMemo(() => buildDashboardSummary(recalculatedImports), [recalculatedImports]);
-  const snapshot = summary.latestSnapshot;
+  const snapshot = selectedFinancialSnapshot ?? summary.latestSnapshot;
   const vars = snapshot?.variables ?? {};
   const ind = snapshot?.indicators;
   const revenue = n(vars.V310), net = n(vars.V342);
@@ -293,7 +301,7 @@ function Dashboard() {
   const treasury = n(ind?.IND017?.value);
   const frng = n(ind?.IND013?.value), bfr = n(ind?.IND016?.value);
   const liquidity = n(ind?.IND018?.value), debt = n(ind?.IND021?.value);
-  const latest = summary.latestFinancialImport;
+  const latest = recalculatedImports.find((item) => item.period_end === effectivePeriodEnd) ?? summary.latestFinancialImport;
   const latestValidated = summary.latestValidated;
   const period = latest?.period_end ?? null;
   const periodText = shortMonth(period);
@@ -406,6 +414,10 @@ function Dashboard() {
             </div>
           </div>
         </header>
+
+        {(loadError || recalculationError || recalculationLoading) && <div role="status" className={`mt-3 rounded-lg border px-4 py-3 text-xs ${loadError || recalculationError ? "border-amber-200 bg-amber-50 text-amber-900" : "border-blue-100 bg-blue-50 text-blue-900"}`}>
+          {loadError ? loadError : recalculationError ? `Les indicateurs du tableau de bord n'ont pas pu être recalculés : ${recalculationError}` : "Recalcul des indicateurs de la période sélectionnée…"}
+        </div>}
 
         <section className="relative mt-[10px] flex min-h-[95px] flex-col justify-between gap-4 overflow-hidden rounded-[11px] bg-gradient-to-r from-[#09265B] via-[#071F51] to-[#0D3478] px-[22px] py-[15px] text-white shadow-[0_2px_5px_rgba(8,31,78,.12)] sm:flex-row sm:items-center">
           <div className="pointer-events-none absolute -right-8 -top-14 h-48 w-64 rotate-[-24deg] border-l border-white/10 opacity-60" />

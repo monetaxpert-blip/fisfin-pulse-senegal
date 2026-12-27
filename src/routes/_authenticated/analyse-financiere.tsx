@@ -799,6 +799,11 @@ function FinancialAnalysisPage() {
   const frngValue = typeof analysis.indicators.IND013.value === "number" ? analysis.indicators.IND013.value : null;
   const bfrValue = typeof analysis.indicators.IND016.value === "number" ? analysis.indicators.IND016.value : null;
   const treasuryValue = typeof analysis.indicators.IND017.value === "number" ? analysis.indicators.IND017.value : null;
+  const equilibriumTotal = frngValue === null || bfrValue === null ? null : Math.abs(frngValue) + Math.abs(bfrValue);
+  const frngShare = equilibriumTotal && equilibriumTotal > 0 && frngValue !== null ? Math.abs(frngValue) / equilibriumTotal * 100 : 50;
+  const equilibriumDonut = equilibriumTotal === null
+    ? "conic-gradient(#E8EDF5 0% 100%)"
+    : `conic-gradient(#0A2A5E 0% ${frngShare}%, #9CC8F5 ${frngShare}% 100%)`;
   const liquidityValue = typeof analysis.indicators.IND018.value === "number" ? analysis.indicators.IND018.value : null;
   const readingItems = [
     { label: "Marge nette", value: formatFinancialValue(netMarginValue, "%", currencyLabel), tone: netMarginValue === null ? "muted" : netMarginValue < 0 ? "warning" : "positive",
@@ -932,9 +937,7 @@ function FinancialAnalysisPage() {
         .fa-balance-section,.fa-diagnostic-section{min-width:0}
         .fa-balance-grid{display:grid;grid-template-columns:1fr;padding:14px 16px 8px}
         .fa-balance-card{display:none}
-        .fa-balance-section .fa-section-head:after{content:"7,03 M FCFA";margin-left:auto;color:#0A2A5E;font-size:20px;font-weight:900}
-        .fa-balance-section .fa-section-head{padding-left:18px}
-        .fa-balance-section .fa-section-head:before{content:"";width:92px;height:92px;position:absolute;margin-left:0;border-radius:50%;background:conic-gradient(#1450B4 0 76%,#9CC8F5 76% 100%);transform:translateY(78px)}
+        .fa-balance-section .fa-section-head:after,.fa-balance-section .fa-section-head:before{content:none}
         .fa-balance-insight{margin:6px 14px 14px;padding:12px;border:1px solid #dceafa;border-radius:10px;background:#EFF6FF;color:#31547D;font-size:11px;line-height:1.5}
         .fa-balance-insight:before{content:"BFR  "+ " ";font-weight:800}
         .fa-diagnostic-content{padding:5px 16px}
@@ -1187,9 +1190,11 @@ function FinancialAnalysisPage() {
       <div className="fa-balance-diagnostic">
         <section className="fa-section fa-balance-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale/>Équilibre financier</h2></div>
-          <div className="fa-balance-grid"><div style={{display:"grid",gap:12,padding:"14px 8px 10px",fontSize:11,color:"#5B6B82"}}>
-            {[{label:"FRNG",value:frngValue,color:"#0A2A5E"},{label:"BFR",value:bfrValue,color:"#2E7DE0"}].map((item)=>{const scale=Math.max(Math.abs(frngValue??0),Math.abs(bfrValue??0),1);const width=item.value===null?0:Math.abs(item.value)/scale*100;return <div key={item.label} style={{display:"grid",gridTemplateColumns:"44px minmax(0,1fr) 112px",alignItems:"center",gap:8}}><strong>{item.label}</strong><div style={{height:12,background:"#EDF2F8",borderRadius:8,overflow:"hidden"}}><div style={{height:"100%",width:width+"%",background:item.color,borderRadius:8}}/></div><strong style={{textAlign:"right",color:"#0A2A5E"}}>{item.value===null?"Non calculable":displayMoney(item.value)}</strong></div>})}
-            <div style={{borderTop:"1px solid #E6ECF4",paddingTop:9,display:"flex",justifyContent:"space-between",gap:8}}><span>Trésorerie nette calculée (FRNG − BFR)</span><strong style={{color:treasuryValue!==null&&treasuryValue<0?"#C6535B":"#159947"}}>{displayMoney(treasuryValue)}</strong></div>
+          <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
+            <div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:treasuryValue!==null&&treasuryValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{treasuryValue===null?"Non calculable":(treasuryValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
+            <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
+              {[{label:"FRNG",value:frngValue,color:"#0A2A5E"},{label:"BFR",value:bfrValue,color:"#9CC8F5"},{label:"Trésorerie nette",value:treasuryValue,color:"#159947"}].map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label}</span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>)}
+            </div>
           </div></div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
         </section>
