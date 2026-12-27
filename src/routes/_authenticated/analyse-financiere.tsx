@@ -753,6 +753,8 @@ function FinancialAnalysisPage() {
     .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation }));
   const calculatedCount = Object.values(analysis.indicators).filter((item) => item.status === "calcule").length;
   const toVerifyCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier").length;
+  const calculatedWithReservationsCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier" && item.value !== null).length;
+  const reviewWithoutValueCount = toVerifyCount - calculatedWithReservationsCount;
   const unavailableCount = Object.values(analysis.indicators).filter((item) => item.status === "non_calculable").length;
   const anomalyCount = analysis.controls.filter((item) => item.status === "ecart").length;
   const financialStatus = (id: string, value: number | null) => value === null ? "Non disponible" : id === "IND016" ? (value > 0 ? "À surveiller" : "Favorable") : id === "IND013" ? (value > 0 ? "Équilibré" : "À surveiller") : id === "IND017" ? (value > 0 ? "Confortable" : "À surveiller") : value >= 0 ? "Favorable" : "À surveiller";
@@ -840,7 +842,7 @@ function FinancialAnalysisPage() {
   const diagnosticStrength = strongItems[0]?.message ?? "Aucun point fort ne peut être confirmé avec les indicateurs disponibles.";
   const diagnosticAttention = attentionItems[0]?.message ?? "Aucun risque financier prioritaire n’a été détecté sur la période. Cette conclusion ne préjuge pas de la fiabilité des indicateurs à vérifier.";
   const diagnosticVerify = verificationItems[0]
-    ? verificationItems[0].name + " : " + (verificationItems[0].explanation || "données à vérifier.") + (verificationItems[0].id === "IND003" ? " Formule : marge commerciale (V304) / ventes de marchandises (V301). Vérifier les comptes de marchandises et leurs affectations : tout poste déclaré absent est provisoirement assimilé à zéro." : "") + ` ${toVerifyCount} indicateurs à vérifier et ${unavailableCount} non calculables au total.`
+    ? `${calculatedWithReservationsCount} indicateurs disposent d’une valeur calculée avec réserve ; ${reviewWithoutValueCount} restent à résoudre et ${unavailableCount} sont non calculables. Exemple de réserve — ` + verificationItems[0].name + " : " + (verificationItems[0].explanation || "données à vérifier.") + (verificationItems[0].id === "IND003" ? " Formule : V304 / V301. Les comptes de marchandises et leurs affectations doivent être vérifiés ; les postes déclarés absents sont traités à zéro." : "")
     : "Aucun indicateur n’est actuellement signalé à vérifier.";
   const revenue = cardValue("V310");
   const netResult = cardValue("V342");
@@ -1201,7 +1203,7 @@ function FinancialAnalysisPage() {
           <h2><Lightbulb/>Synthèse de l’analyste</h2>
           <h3>{netMarginValue===null?"Une rentabilité à préciser avec les données disponibles.":netMarginValue>=0?"Une rentabilité positive à consolider.":"Une rentabilité négative à redresser."}</h3>
           <p>{profitabilityAppreciation} {bfrValue===null?"Le BFR ne peut pas être apprécié avec les postes actuellement disponibles.":bfrValue>0?"Le BFR mobilise des ressources dans le cycle d’exploitation et doit être suivi.":"Le BFR ne fait pas apparaître de besoin positif sur la période."}</p>
-          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{calculatedCount} calculés sans réserve · {toVerifyCount} à vérifier · {unavailableCount} non calculables</span></div>
+          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables</span></div>
         </section>
       </div>
 
@@ -1247,8 +1249,8 @@ function FinancialAnalysisPage() {
         </section>
         <section className="fa-section fa-methodology">
           <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
-          <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les statuts ci-dessous distinguent les indicateurs calculés, ceux à vérifier et ceux que les données disponibles ne permettent pas de calculer.</p>
-          <p>{calculatedCount} calculés · {toVerifyCount} à vérifier · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
+          <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les indicateurs sont répartis entre calculs sans réserve, calculs assortis de réserves méthodologiques ou de postes déclarés absents, valeurs à résoudre et données non calculables.</p>
+          <p>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
           <span className={`fa-method-status ${toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "warning" : ""}`}>{toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "Fiabilité à confirmer" : "Fiabilité contrôlée"}</span>
         </section>
       </div>
