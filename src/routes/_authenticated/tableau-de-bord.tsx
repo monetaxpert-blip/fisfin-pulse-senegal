@@ -327,7 +327,7 @@ function Dashboard() {
     { label: "FRNG", sub: "Fonds de roulement net global", value: money(frng), animatedValue: frng, formatAnimated: (v: number) => money(v), icon: Layers3, trend: frngTrend, spark: points.map(p => p.frng), inverse: false },
     { label: "BFR", sub: "Besoin en fonds de roulement", value: money(bfr), animatedValue: bfr, formatAnimated: (v: number) => money(v), icon: Activity, trend: bfrTrend, spark: points.map(p => p.bfr), inverse: true },
     { label: "Liquidité", sub: "Ratio de liquidité générale", value: liquidity === null ? "Non disponible" : fmt(liquidity, 2), animatedValue: liquidity, formatAnimated: (v: number) => fmt(v, 2), icon: Droplets, trend: null, spark: [], inverse: false },
-    { label: "Endettement", sub: "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, animatedValue: debt, formatAnimated: (v: number) => `${fmt(v, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
+    { label: "Endettement", sub: debt === null ? (ind?.IND021?.explanation ?? "Données nécessaires au calcul indisponibles.") : "Ratio d'endettement financier", value: debt === null ? "Non disponible" : `${fmt(debt, 1)} %`, animatedValue: debt, formatAnimated: (v: number) => `${fmt(v, 1)} %`, icon: Landmark, trend: debtTrend, spark: [], inverse: true },
   ];
   const alertItems = (snapshot?.alerts ?? []).slice(0, 3).map(a => ({ title: a.name, detail: a.message, severity: a.severity }));
   const diagnostics = (snapshot?.diagnostics ?? []).filter(d => d.severity !== "info").slice(0, 3);

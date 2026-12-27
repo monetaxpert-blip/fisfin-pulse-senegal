@@ -14,8 +14,8 @@ import {
 const currentVariables: Record<string, number> = {
   V301: 500, V302: 100, V303: 0, V304: 200, V310: 1000, V312: 10, V313: 10, V314: 10, V315: 10, V316: 0, V317: 0,
   V321: 400, V322: 200, V323: 150, V327: 100, V339: 10, V342: 50,
-  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V211: 120, V212: 30, V213: 0, V214: 150, V222: 0, V223: 20,
-  V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V227: 0, V228: 0, V224: 20, V226: 1000,
+  V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5, V122: 370,   V117: 80, V121: 50, V123: 1000, V201: 100, V206: 150, V207: 0, V210: 250, V211: 120, V212: 30, V213: 0, V214: 150, V222: 0, V223: 2,
+  V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V227: 0, V228: 0, V224: 2, V226: 1000,
   V215: 600, V401: 30, V403: 60, V406: -20,
 };
 
@@ -57,10 +57,10 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND014.value).toBe(50);
     expect(indicators.IND015.value).toBe(2);
     expect(indicators.IND016.value).toBe(52);
-    expect(indicators.IND017.value).toBe(30);
-    expect(indicators.IND018.value).toBeCloseTo(130 / 120, 6);
-    expect(indicators.IND019.value).toBeCloseTo(95 / 120, 6);
-    expect(indicators.IND020.value).toBeCloseTo(50 / 120, 6);
+    expect(indicators.IND017.value).toBe(48);
+    expect(indicators.IND018.value).toBeCloseTo(130 / 102, 6);
+    expect(indicators.IND019.value).toBeCloseTo(95 / 102, 6);
+    expect(indicators.IND020.value).toBeCloseTo(50 / 102, 6);
     expect(indicators.IND021.value).toBe(60);
     expect(indicators.IND022.value).toBe(5);
     expect(indicators.IND023.value).toBe(90);
@@ -76,6 +76,31 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND026.status).toBe("a_verifier");
     expect(indicators.IND027.status).toBe("a_verifier");
     expect(Object.entries(indicators).filter(([id]) => !["IND010", "IND023", "IND024", "IND025", "IND026", "IND027"].includes(id)).every(([, indicator]) => indicator.status === "calcule")).toBe(true);
+  });
+
+  it("refuse une trésorerie nette incohérente entre trésorerie directe et FRNG moins BFR", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: {
+        V109: 500, V110: 0, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
+        V117: 80, V121: 50, V122: 370, V201: 100, V206: 150, V207: 0, V210: 250,
+        V211: 120, V212: 30, V213: 0, V214: 150, V215: 600,
+        V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V222: 0, V223: 20,
+        V224: 20, V226: 1000,
+      },
+    });
+    expect(indicators.IND013.value).toBe(100);
+    expect(indicators.IND016.value).toBe(52);
+    expect(indicators.IND017.value).toBeNull();
+    expect(indicators.IND017.status).toBe("a_verifier");
+    expect(indicators.IND017.explanation).toContain("réconciliation");
+  });
+
+  it("ne calcule pas le ratio d'endettement si les dettes financières ou les capitaux propres sont incomplets", () => {
+    const indicators = calculateFinancialIndicators({
+      variables: { V210: 25_000_000 },
+    });
+    expect(indicators.IND021.value).toBeNull();
+    expect(indicators.IND021.status).toBe("non_calculable");
   });
 
   it("intègre les provisions financières à court terme au BFR hors exploitation, pas au BFR d'exploitation", () => {
