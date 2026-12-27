@@ -329,6 +329,10 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
       periodType: data.periodType,
+      yearToDateNetIncome: visibleImport.period_start === fiscalYear.start_date
+        && typeof derivedVariables.variables.V342 === "number"
+        ? derivedVariables.variables.V342
+        : null,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
