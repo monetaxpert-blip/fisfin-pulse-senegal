@@ -189,8 +189,11 @@ function BalanceImportPage() {
       structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
       periodType,
+      yearToDateNetIncome: periodMonths === 1 && typeof derivedVariables.variables.V342 === "number"
+        ? derivedVariables.variables.V342
+        : null,
     };
-  }, [derivedVariables, aggregation, periodType]);
+  }, [derivedVariables, aggregation, periodType, periodMonths]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
