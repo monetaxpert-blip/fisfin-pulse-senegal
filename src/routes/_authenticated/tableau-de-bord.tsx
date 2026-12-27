@@ -143,16 +143,24 @@ function Dashboard() {
     return () => { active = false; if (channel) void supabase.removeChannel(channel); };
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
-  const availablePeriods = useMemo(() => imports
-    .filter((item) => item.status === "valide" && item.is_reference)
-    .sort((a, b) => a.period_end.localeCompare(b.period_end))
-    .map((item) => ({ periodEnd: item.period_end, label: shortMonth(item.period_end) })), [imports]);
+  const availablePeriods = useMemo(() => {
+    const byPeriod = new Map<string, DashboardRecalculationRow>();
+    imports
+      .filter((item) => item.status === "valide" && item.is_reference || item.status === "analyse")
+      .sort((a, b) => a.period_end.localeCompare(b.period_end) || Number(b.status === "valide") - Number(a.status === "valide"))
+      .forEach((item) => { if (!byPeriod.has(item.period_end)) byPeriod.set(item.period_end, item); });
+    return [...byPeriod.keys()].sort().map((periodEnd) => ({ periodEnd, label: shortMonth(periodEnd) }));
+  }, [imports]);
   const effectivePeriodEnd = selectedPeriodEnd && availablePeriods.some((item) => item.periodEnd === selectedPeriodEnd)
     ? selectedPeriodEnd
     : availablePeriods[availablePeriods.length - 1]?.periodEnd ?? "";
-  const periodImports = useMemo(() => effectivePeriodEnd
-    ? imports.filter((item) => item.period_end <= effectivePeriodEnd && item.status === "valide" && item.is_reference)
-    : [], [imports, effectivePeriodEnd]);
+  const periodImports = useMemo(() => {
+    if (!effectivePeriodEnd) return [];
+    return imports.filter((item) =>
+      item.period_end < effectivePeriodEnd && item.status === "valide" && item.is_reference
+      || item.period_end === effectivePeriodEnd && (item.status === "valide" && item.is_reference || item.status === "analyse")
+    ).sort((a, b) => a.period_end.localeCompare(b.period_end));
+  }, [imports, effectivePeriodEnd]);
 
   // Même recalcul et consolidation que la page Analyse : les anciens snapshots
   // stockés ne doivent jamais rendre les indicateurs du tableau de bord indisponibles.
