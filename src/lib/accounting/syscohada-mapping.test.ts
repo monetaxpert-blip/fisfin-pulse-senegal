@@ -44,6 +44,43 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
+  it("vérifie les 26 correspondances du jeu de balance de janvier 2026", () => {
+    const expected: Array<[string, string, string]> = [
+      ["101", "Capital social", "V201"],
+      ["118", "Autres réserves", "V205"],
+      ["121", "Report à nouveau créditeur", "V206"],
+      ["162", "Emprunts auprès des établissements de crédit", "V211"],
+      ["222", "Terrains nus", "V102"],
+      ["241", "Matériel et outillage", "V105"],
+      ["2841", "Amortissements du matériel et outillage", "V105"],
+      ["2848", "Amortissements des autres matériels", "V105"],
+      ["311", "Stocks de marchandises", "V111"],
+      ["401", "Fournisseurs", "V218"],
+      ["411", "Clients", "V115"],
+      ["422", "Personnel, rémunérations dues", "V220"],
+      ["431", "Organismes sociaux", "V219"],
+      ["4431", "TVA facturée", "V219"],
+      ["4452", "TVA récupérable sur achats", "V116"],
+      ["521", "Banques", "V120"],
+      ["571", "Caisse", "V120"],
+      ["601", "Achats de marchandises", "V302"],
+      ["622", "Locations et charges locatives", "V317"],
+      ["631", "Frais bancaires", "V317"],
+      ["661", "Rémunérations directes", "V322"],
+      ["664", "Charges sociales", "V322"],
+      ["671", "Intérêts des emprunts", "V331"],
+      ["681", "Dotations aux amortissements", "V326"],
+      ["701", "Ventes de marchandises", "V301"],
+      ["706", "Services vendus", "V306"],
+    ];
+    expect(expected).toHaveLength(26);
+    for (const [account, label, variableId] of expected) {
+      const suggestion = suggestSyscohadaVariable(line(2, account, label));
+      expect(suggestion.status, account).toBe("proposition");
+      expect(suggestion.suggestedVariableId, account).toBe(variableId);
+    }
+  });
+
   it("ne mappe pas directement le compte 13 car le résultat est reconstruit depuis les flux mensuels", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "131", "Résultat net : bénéfice reporté des périodes antérieures"));
     expect(suggestion.status).toBe("aucune");
