@@ -336,6 +336,7 @@ function FinancialAnalysisPage() {
           structurallyAbsentVariables: consolidated.assumedAbsentIds,
           derivedVariableIds: consolidated.derivedIds,
           periodType: "periodique",
+          yearToDateNetIncome: consolidated.yearToDateNetIncome,
         };
         const indicators = calculateFinancialIndicators(financialPeriod);
         const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
