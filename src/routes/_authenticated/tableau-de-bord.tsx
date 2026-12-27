@@ -414,6 +414,10 @@ function Dashboard() {
           </div>
         </header>
 
+        {(loadError || recalculationError || recalculationLoading) && <div role="status" className={`mt-3 rounded-lg border px-4 py-3 text-xs ${loadError || recalculationError ? "border-amber-200 bg-amber-50 text-amber-900" : "border-blue-100 bg-blue-50 text-blue-900"}`}>
+          {loadError ? loadError : recalculationError ? `Les indicateurs du tableau de bord n'ont pas pu être recalculés : ${recalculationError}` : "Recalcul des indicateurs de la période sélectionnée…"}
+        </div>}
+
         <section className="relative mt-[10px] flex min-h-[95px] flex-col justify-between gap-4 overflow-hidden rounded-[11px] bg-gradient-to-r from-[#09265B] via-[#071F51] to-[#0D3478] px-[22px] py-[15px] text-white shadow-[0_2px_5px_rgba(8,31,78,.12)] sm:flex-row sm:items-center">
           <div className="pointer-events-none absolute -right-8 -top-14 h-48 w-64 rotate-[-24deg] border-l border-white/10 opacity-60" />
           <div className="relative flex min-w-0 items-center gap-4">
