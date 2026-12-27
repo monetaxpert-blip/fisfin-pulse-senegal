@@ -329,6 +329,7 @@ function Dashboard() {
   const debtTrend = null;
   const indicatorValues = Object.values(ind ?? {});
   const indicatorsToVerifyCount = indicatorValues.filter((item) => item.status === "a_verifier").length;
+  const calculatedWithReservationsCount = indicatorValues.filter((item) => item.status === "a_verifier" && item.value !== null).length;
   const unavailableIndicatorsCount = indicatorValues.filter((item) => item.status === "non_calculable").length;
   const isHealthy = latest?.status === "valide" && latest.is_reference === true
     && indicatorsToVerifyCount === 0
@@ -351,7 +352,7 @@ function Dashboard() {
   if (indicatorsToVerifyCount > 0) {
     attention.push({
       title: "Fiabilité des indicateurs",
-      detail: `${indicatorsToVerifyCount} indicateurs chiffrés à vérifier ; ${unavailableIndicatorsCount} non calculables.`,
+      detail: `${calculatedWithReservationsCount} indicateurs calculés avec réserves ; ${indicatorsToVerifyCount - calculatedWithReservationsCount} à résoudre ; ${unavailableIndicatorsCount} non calculables.`,
       severity: "attention",
     });
   }
