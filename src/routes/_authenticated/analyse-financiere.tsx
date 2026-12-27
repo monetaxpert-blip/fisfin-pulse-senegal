@@ -799,11 +799,23 @@ function FinancialAnalysisPage() {
   const frngValue = typeof analysis.indicators.IND013.value === "number" ? analysis.indicators.IND013.value : null;
   const bfrValue = typeof analysis.indicators.IND016.value === "number" ? analysis.indicators.IND016.value : null;
   const treasuryValue = typeof analysis.indicators.IND017.value === "number" ? analysis.indicators.IND017.value : null;
-  const equilibriumTotal = frngValue === null || bfrValue === null ? null : Math.abs(frngValue) + Math.abs(bfrValue);
-  const frngShare = equilibriumTotal && equilibriumTotal > 0 && frngValue !== null ? Math.abs(frngValue) / equilibriumTotal * 100 : 50;
-  const equilibriumDonut = equilibriumTotal === null
-    ? "conic-gradient(#E8EDF5 0% 100%)"
-    : `conic-gradient(#0A2A5E 0% ${frngShare}%, #9CC8F5 ${frngShare}% 100%)`;
+  // Comparaison circulaire des trois indicateurs d'équilibre.
+  // Les parts sont calculées sur les valeurs absolues pour préserver le signe
+  // réel dans les libellés (un FRNG/BFR/TN négatif reste affiché négatif).
+  const equilibriumValues = [frngValue, bfrValue, treasuryValue];
+  const equilibriumTotal = equilibriumValues.every((value) => value !== null)
+    ? equilibriumValues.reduce((total, value) => total + Math.abs(value as number), 0)
+    : null;
+  const equilibriumParts = equilibriumTotal !== null && equilibriumTotal > 0
+    ? [
+        { label: "FRNG", value: frngValue as number, color: "#0A2A5E" },
+        { label: "BFR", value: bfrValue as number, color: "#9CC8F5" },
+        { label: "Trésorerie nette", value: treasuryValue as number, color: "#159947" },
+      ].map((part) => ({ ...part, share: Math.abs(part.value) / equilibriumTotal * 100 }))
+    : [];
+  const equilibriumDonut = equilibriumParts.length === 3
+    ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}%, ${equilibriumParts[2]!.color} ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}% 100%)`
+    : "conic-gradient(#E8EDF5 0% 100%)";
   const liquidityValue = typeof analysis.indicators.IND018.value === "number" ? analysis.indicators.IND018.value : null;
   const readingItems = [
     { label: "Marge nette", value: formatFinancialValue(netMarginValue, "%", currencyLabel), tone: netMarginValue === null ? "muted" : netMarginValue < 0 ? "warning" : "positive",
@@ -850,8 +862,23 @@ function FinancialAnalysisPage() {
   const bfrText = bfrValue === null ? "Non calculable" : displayMoney(bfrValue);
   const frngText = frngValue === null ? "—" : displayMoney(frngValue);
   const treasuryText = displayMoney(treasuryValue);
+  // Structure du passif calculée à partir des montants réels du bilan.
+  const equityAmount = typeof analysis.variables.V210 === "number" && Number.isFinite(analysis.variables.V210) ? analysis.variables.V210 : null;
+  const totalLiabilitiesAmount = typeof analysis.variables.V226 === "number" && Number.isFinite(analysis.variables.V226) ? analysis.variables.V226 : null;
+  const otherLiabilitiesAmount = equityAmount !== null && totalLiabilitiesAmount !== null ? totalLiabilitiesAmount - equityAmount : null;
+  const structureTotal = equityAmount !== null && otherLiabilitiesAmount !== null && equityAmount >= 0 && otherLiabilitiesAmount >= 0
+    ? equityAmount + otherLiabilitiesAmount : null;
+  const structureParts = structureTotal !== null && structureTotal > 0
+    ? [
+        { label: "Capitaux propres", amount: equityAmount as number, color: "#0A2A5E" },
+        { label: "Autres passifs", amount: otherLiabilitiesAmount as number, color: "#9CC8F5" },
+      ].map((part) => ({ ...part, share: part.amount / structureTotal * 100 }))
+    : [];
+  const structureDonut = structureParts.length === 2
+    ? `conic-gradient(${structureParts[0]!.color} 0% ${structureParts[0]!.share}%, ${structureParts[1]!.color} ${structureParts[0]!.share}% 100%)`
+    : "conic-gradient(#E8EDF5 0% 100%)";
   const autonomyValue = autonomy === null ? 0 : Math.max(0, Math.min(100, autonomy));
-  const structureValue = autonomy === null ? 0 : autonomyValue;
+  const structureValue = structureParts.length === 2 ? structureParts[0]!.share : autonomyValue;
   const chartRows = activityChartData;
   const ratioRows = [
     { label: "Marge nette", actual: netMargin, previous: previousValue("IND008") },
@@ -1193,7 +1220,7 @@ function FinancialAnalysisPage() {
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
             <div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:treasuryValue!==null&&treasuryValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{treasuryValue===null?"Non calculable":(treasuryValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
             <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
-              {[{label:"FRNG",value:frngValue,color:"#0A2A5E"},{label:"BFR",value:bfrValue,color:"#9CC8F5"},{label:"Trésorerie nette",value:treasuryValue,color:"#159947"}].map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label}</span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>)}
+              {equilibriumParts.length === 3 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} %)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Parts non calculables : les trois indicateurs ne sont pas tous disponibles.</span>}
             </div>
           </div></div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
@@ -1201,7 +1228,7 @@ function FinancialAnalysisPage() {
 
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><PieChart/>Structure financière</h2></div>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div style={{width:112,height:112,flex:"none",borderRadius:"50%",background:"conic-gradient(#0A2A5E 0 "+structureValue+"%,#9CC8F5 "+structureValue+"% 100%)",display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{displayRate(autonomy)}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}><div><b style={{color:"#0A2A5E"}}>●</b> Capitaux propres <strong>{displayRate(autonomy)}</strong></div><div><b style={{color:"#9CC8F5"}}>●</b> Dettes <strong>{autonomy===null?"—":displayRate(100-autonomy)}</strong></div></div></div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div style={{width:112,height:112,flex:"none",borderRadius:"50%",background:structureDonut,display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{structureParts.length===2?displayRate(structureParts[0]!.share):"—"}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}>{structureParts.length===2?structureParts.map((part)=><div key={part.label}><b style={{color:part.color}}>●</b> {part.label} <strong>{formatFinancialValue(part.amount,"FCFA",currencyLabel)} · {displayRate(part.share)}</strong></div>):<div>Structure non calculable : montants du passif absents ou incohérents.</div>}</div></div>
           <div className="fa-balance-insight">{autonomy===null?"L’autonomie financière n’est pas calculable avec les données disponibles.":autonomy<30?"L’autonomie financière est limitée : surveiller la dépendance aux financements externes.":"L’entreprise finance une part significative de ses actifs par ses capitaux propres."}</div>
         </section>
 

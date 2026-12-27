@@ -245,7 +245,10 @@ function Dashboard() {
           alerts,
           diagnostics,
           controls,
-          ready: latest.item.status === "valide" && latest.item.is_reference && consolidated.complete && blockingControls.length === 0,
+          // Même critère de calcul que la page Analyse : ready décrit la
+          // complétude du calcul, pas le statut métier de validation.
+          // Le statut de validation reste contrôlé séparément pour le bandeau.
+          ready: consolidated.complete && blockingControls.length === 0,
           issues: [
             ...consolidated.issues,
             ...consolidated.warnings,
