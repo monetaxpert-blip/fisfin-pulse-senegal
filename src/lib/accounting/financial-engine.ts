@@ -372,10 +372,38 @@ export function calculateFinancialIndicators(
     ? result("IND016", Number(out.IND014.value) + Number(out.IND015.value), out.IND014.status === "a_verifier" || out.IND015.status === "a_verifier" ? "a_verifier" : "calcule", ["IND014", "IND015"], "BFR global calculé par addition indépendante du BFR d'exploitation et du BFR HAO.")
     : unavailable("IND016", ["IND014", "IND015"], "Les deux composantes indépendantes du BFR global doivent être calculables.");
 
-  const tn = get(current, "V121") !== null && get(current, "V224") !== null
-    ? result("IND017", get(current, "V121")! - get(current, "V224")!, "calcule", ["V121", "V224"], "Trésorerie-actif moins trésorerie-passif.")
-    : unavailable("IND017", ["V121", "V224"], "V121 ou V224 manquant.");
-  out.IND017 = tn;
+  // La trésorerie nette doit être cohérente selon les deux lectures SYSCOHADA :
+  // trésorerie-actif − trésorerie-passif = FRNG − BFR global.
+  // Si une des composantes fonctionnelles manque, ne pas publier une TN isolée
+  // qui pourrait contredire le FRNG/BFR affiché dans les autres écrans.
+  const cashAssets = get(current, "V121");
+  const cashLiabilities = get(current, "V224");
+  const directTreasury = cashAssets !== null && cashLiabilities !== null
+    ? cashAssets - cashLiabilities
+    : null;
+  const functionalTreasury = out.IND013.value !== null && out.IND016.value !== null
+    ? Number(out.IND013.value) - Number(out.IND016.value)
+    : null;
+  if (directTreasury === null || functionalTreasury === null) {
+    out.IND017 = unavailable(
+      "IND017",
+      ["V121", "V224", "IND013", "IND016"],
+      "La trésorerie nette exige la trésorerie actif/passif ainsi qu'un FRNG et un BFR global calculables.",
+    );
+  } else {
+    const reconciliationGap = directTreasury - functionalTreasury;
+    const tolerance = Math.max(1, Math.max(Math.abs(directTreasury), Math.abs(functionalTreasury)) * 0.000001);
+    out.IND017 = Math.abs(reconciliationGap) <= tolerance
+      ? result("IND017", functionalTreasury, out.IND013.status === "a_verifier" || out.IND016.status === "a_verifier" ? "a_verifier" : "calcule",
+          ["V121", "V224", "IND013", "IND016"],
+          "Trésorerie nette réconciliée : trésorerie-actif − trésorerie-passif = FRNG − BFR global.")
+      : {
+          ...unavailable("IND017", ["V121", "V224", "IND013", "IND016"],
+            "Écart de réconciliation entre trésorerie directe et équilibre fonctionnel : " +
+            reconciliationGap.toLocaleString("fr-FR") + " FCFA. Vérifier les classements et soldes des postes de bilan."),
+          status: "a_verifier",
+        };
+  }
 
   const shortLiabilities = get(current, "V221") !== null && get(current, "V224") !== null ? get(current, "V221")! + get(current, "V224")! : null;
   const currentAssets = get(current, "V117") !== null && get(current, "V121") !== null ? get(current, "V117")! + get(current, "V121")! : null;
