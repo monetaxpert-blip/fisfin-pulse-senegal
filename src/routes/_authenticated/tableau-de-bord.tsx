@@ -197,8 +197,13 @@ function Dashboard() {
           openingVariables: snapshot.openingVariables,
           openingBalancesComplete: snapshot.openingBalancesComplete,
           assumedAbsentIds: snapshot.assumedAbsentIds,
-          ready: snapshot.ready,
-          sourceIssues: snapshot.ready ? [] : snapshot.issues,
+          // Comme la page Analyse, une balance sélectionnée au statut "analyse"
+          // peut produire une prévisualisation chiffrée. Elle reste explicitement
+          // provisoire et ne devient jamais une référence validée.
+          ready: item.period_end === effectivePeriodEnd && item.status === "analyse" ? true : snapshot.ready,
+          sourceIssues: item.period_end === effectivePeriodEnd && item.status === "analyse"
+            ? []
+            : snapshot.ready ? [] : snapshot.issues,
         })), ws.activeFiscalYear.start_date, effectivePeriodEnd);
         const financialPeriod: FinancialPeriod = {
           variables: consolidated.variables,
@@ -240,8 +245,13 @@ function Dashboard() {
           alerts,
           diagnostics,
           controls,
-          ready: consolidated.complete && blockingControls.length === 0,
-          issues: [...consolidated.issues, ...consolidated.warnings, ...blockingControls.map((control) => control.message)],
+          ready: latest.item.status === "valide" && latest.item.is_reference && consolidated.complete && blockingControls.length === 0,
+          issues: [
+            ...consolidated.issues,
+            ...consolidated.warnings,
+            ...(latest.item.status === "analyse" ? ["La balance sélectionnée est encore en analyse : les indicateurs sont provisoires et ne constituent pas une situation validée."] : []),
+            ...blockingControls.map((control) => control.message),
+          ],
           comparisonStatus: previousMonth ? "compare" as const : "aucune_periode_comparable" as const,
           comparisonPeriodEnd: previousMonth?.item.period_end ?? null,
         };
@@ -317,7 +327,8 @@ function Dashboard() {
   const frngTrend = change(frng, previous?.frng ?? null);
   const bfrTrend = change(bfr, previous?.bfr ?? null);
   const debtTrend = null;
-  const isHealthy = net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
+  const isHealthy = latest?.status === "valide" && latest.is_reference === true
+    && net !== null && net > 0 && treasury !== null && treasury >= 0 && (liquidity === null || liquidity >= 1);
   const lastUpdated = latestValidated?.validated_at ? new Date(latestValidated.validated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : dateLabel(latest?.period_end);
   const cards = [
     { label: "CA", sub: "Chiffre d'affaires", value: money(revenue), animatedValue: revenue, formatAnimated: (v: number) => money(v), icon: BriefcaseBusiness, trend: revenueTrend, spark: points.map(p => p.revenue), inverse: false },
