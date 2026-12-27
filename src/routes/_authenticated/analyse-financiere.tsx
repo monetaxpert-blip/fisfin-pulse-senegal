@@ -862,8 +862,23 @@ function FinancialAnalysisPage() {
   const bfrText = bfrValue === null ? "Non calculable" : displayMoney(bfrValue);
   const frngText = frngValue === null ? "—" : displayMoney(frngValue);
   const treasuryText = displayMoney(treasuryValue);
+  // Structure du passif calculée à partir des montants réels du bilan.
+  const equityAmount = typeof analysis.variables.V210 === "number" && Number.isFinite(analysis.variables.V210) ? analysis.variables.V210 : null;
+  const totalLiabilitiesAmount = typeof analysis.variables.V226 === "number" && Number.isFinite(analysis.variables.V226) ? analysis.variables.V226 : null;
+  const otherLiabilitiesAmount = equityAmount !== null && totalLiabilitiesAmount !== null ? totalLiabilitiesAmount - equityAmount : null;
+  const structureTotal = equityAmount !== null && otherLiabilitiesAmount !== null && equityAmount >= 0 && otherLiabilitiesAmount >= 0
+    ? equityAmount + otherLiabilitiesAmount : null;
+  const structureParts = structureTotal !== null && structureTotal > 0
+    ? [
+        { label: "Capitaux propres", amount: equityAmount as number, color: "#0A2A5E" },
+        { label: "Autres passifs", amount: otherLiabilitiesAmount as number, color: "#9CC8F5" },
+      ].map((part) => ({ ...part, share: part.amount / structureTotal * 100 }))
+    : [];
+  const structureDonut = structureParts.length === 2
+    ? `conic-gradient(${structureParts[0]!.color} 0% ${structureParts[0]!.share}%, ${structureParts[1]!.color} ${structureParts[0]!.share}% 100%)`
+    : "conic-gradient(#E8EDF5 0% 100%)";
   const autonomyValue = autonomy === null ? 0 : Math.max(0, Math.min(100, autonomy));
-  const structureValue = autonomy === null ? 0 : autonomyValue;
+  const structureValue = structureParts.length === 2 ? structureParts[0]!.share : autonomyValue;
   const chartRows = activityChartData;
   const ratioRows = [
     { label: "Marge nette", actual: netMargin, previous: previousValue("IND008") },
@@ -1213,7 +1228,7 @@ function FinancialAnalysisPage() {
 
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><PieChart/>Structure financière</h2></div>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div style={{width:112,height:112,flex:"none",borderRadius:"50%",background:"conic-gradient(#0A2A5E 0 "+structureValue+"%,#9CC8F5 "+structureValue+"% 100%)",display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{displayRate(autonomy)}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}><div><b style={{color:"#0A2A5E"}}>●</b> Capitaux propres <strong>{displayRate(autonomy)}</strong></div><div><b style={{color:"#9CC8F5"}}>●</b> Dettes <strong>{autonomy===null?"—":displayRate(100-autonomy)}</strong></div></div></div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div style={{width:112,height:112,flex:"none",borderRadius:"50%",background:structureDonut,display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{structureParts.length===2?displayRate(structureParts[0]!.share):"—"}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}>{structureParts.length===2?structureParts.map((part)=><div key={part.label}><b style={{color:part.color}}>●</b> {part.label} <strong>{formatFinancialValue(part.amount,"FCFA",currencyLabel)} · {displayRate(part.share)}</strong></div>):<div>Structure non calculable : montants du passif absents ou incohérents.</div>}</div></div>
           <div className="fa-balance-insight">{autonomy===null?"L’autonomie financière n’est pas calculable avec les données disponibles.":autonomy<30?"L’autonomie financière est limitée : surveiller la dépendance aux financements externes.":"L’entreprise finance une part significative de ses actifs par ses capitaux propres."}</div>
         </section>
 
