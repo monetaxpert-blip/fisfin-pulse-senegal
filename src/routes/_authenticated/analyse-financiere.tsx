@@ -834,7 +834,6 @@ function FinancialAnalysisPage() {
     { id: "IND008", label: "Marge nette", value: netMargin, unit: "%", icon: CircleDollarSign, tone: "purple", change: previousValue("IND008") },
     { id: "IND017", label: "Trésorerie nette", value: treasuryValue, unit: "FCFA", icon: ShieldCheck, tone: "teal", change: previousValue("IND017") },
   ];
-  const periodMonth = new Date(analysis.periodEnd + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
   return (
     <main className="fisfin-analysis fa-dashboard">
       <style>{String.raw`
