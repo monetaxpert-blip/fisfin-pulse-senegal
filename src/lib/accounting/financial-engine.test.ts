@@ -97,10 +97,10 @@ describe("FISFIN financial indicator engine", () => {
 
   it("ne calcule pas le ratio d'endettement si les dettes financières ou les capitaux propres sont incomplets", () => {
     const indicators = calculateFinancialIndicators({
-      variables: { V211: 12_000_000, V210: 0 },
+      variables: { V210: 25_000_000 },
     });
     expect(indicators.IND021.value).toBeNull();
-    expect(indicators.IND021.status).toBe("non_applicable");
+    expect(indicators.IND021.status).toBe("non_calculable");
   });
 
   it("intègre les provisions financières à court terme au BFR hors exploitation, pas au BFR d'exploitation", () => {
