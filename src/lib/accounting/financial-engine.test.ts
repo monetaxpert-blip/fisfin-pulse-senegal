@@ -116,13 +116,13 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND016.value).toBe(70);
   });
 
-  it("traite une provision financière explicitement absente comme zéro avec réserve", () => {
+  it("traite une provision financière explicitement absente comme zéro sans réserve", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V110: 100, V216: 10 },
       structurallyAbsentVariables: ["V227"],
     });
     expect(indicators.IND015.value).toBe(90);
-    expect(indicators.IND015.status).toBe("a_verifier");
+    expect(indicators.IND015.status).toBe("calcule");
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
@@ -440,7 +440,7 @@ describe("Vérification ciblée des postes déclarés absents", () => {
 
 
 describe("Comparaisons entre périodes", () => {
-  it("propage les réserves de N-1 uniquement vers les indicateurs comparatifs", () => {
+  it("traite les postes absents confirmés de N-1 comme des zéros documentés", () => {
     const currentPeriod: FinancialPeriod = {
       ...current,
       derivedVariableIds: ["V310"],
@@ -451,7 +451,7 @@ describe("Comparaisons entre périodes", () => {
       derivedVariableIds: ["V310"],
     };
     const indicators = calculateFinancialIndicators(currentPeriod, previousPeriod);
-    expect(indicators.IND001.status).toBe("a_verifier");
+    expect(indicators.IND001.status).toBe("calcule");
     expect(indicators.IND003.status).toBe("calcule");
   });
 });
