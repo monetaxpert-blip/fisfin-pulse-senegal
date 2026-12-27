@@ -214,6 +214,8 @@ function FinancialAnalysisPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [selectedPeriodEnd, setSelectedPeriodEnd] = useState("");
+  const [availablePeriods, setAvailablePeriods] = useState<Array<{ periodEnd: string; label: string }>>([]);
   const [activityRange, setActivityRange] = useState<3 | 6 | 12>(12);
   const [profitabilityScope, setProfitabilityScope] = useState<"all" | "margins" | "returns">("all");
   const [structureRange, setStructureRange] = useState<3 | 6 | 12>(12);
@@ -263,11 +265,28 @@ function FinancialAnalysisPage() {
         .sort((a, b) => a.period_end.localeCompare(b.period_end));
       const latestValidated = currentYearValidated[currentYearValidated.length - 1] ?? null;
       const latestAnalyzed = analyzedImports[analyzedImports.length - 1] ?? null;
-      // A newer analysis, including a proposed replacement for the same month,
-      // is shown as a preview. It never changes the validated reference.
-      const imported = latestAnalyzed && (!latestValidated || latestAnalyzed.period_end >= latestValidated.period_end)
-        ? latestAnalyzed
-        : latestValidated;
+      const periodOptions = currentYearValidated.map((item) => ({
+        periodEnd: item.period_end,
+        label: new Date(item.period_end + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }),
+      }));
+      if (active) {
+        setAvailablePeriods(periodOptions);
+        if (!selectedPeriodEnd && (latestValidated || latestAnalyzed)) {
+          setSelectedPeriodEnd((latestValidated ?? latestAnalyzed)!.period_end);
+        }
+      }
+      // La période choisie filtre l'analyse ; à défaut, conserver la dernière période disponible.
+      const selectedValidated = selectedPeriodEnd
+        ? currentYearValidated.find((item) => item.period_end === selectedPeriodEnd) ?? null
+        : null;
+      const selectedAnalyzed = selectedPeriodEnd
+        ? analyzedImports.find((item) => item.period_end === selectedPeriodEnd) ?? null
+        : null;
+      const imported = selectedValidated ?? selectedAnalyzed ?? (
+        latestAnalyzed && (!latestValidated || latestAnalyzed.period_end >= latestValidated.period_end)
+          ? latestAnalyzed
+          : latestValidated
+      );
       if (!imported) {
         if (active) setLoading(false);
         return;
@@ -612,7 +631,7 @@ function FinancialAnalysisPage() {
       setLoading(false);
     });
     return () => { active = false; };
-  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id, reload]);
+  }, [ws.activeCompany?.id, ws.activeFiscalYear?.id, reload, selectedPeriodEnd]);
 
   if (ws.loading || loading) return <div className="space-y-4"><PageHeader title="Analyse financière" subtitle="Chargement des données comptables…" /><Panel><p className="text-sm text-muted-foreground">Lecture de la balance de référence et recalcul des indicateurs.</p></Panel></div>;
 
@@ -1041,6 +1060,8 @@ function FinancialAnalysisPage() {
         @media(max-width:700px){.fa-dashboard{padding:14px;gap:11px}.fa-kpi-card{min-height:88px;padding:10px}.fa-kpi-card-value{font-size:18px}.fa-chart-area,.fa-activity-section .fa-chart-area{height:190px}.fa-conclusion{padding:14px}.fa-profitability-chart{height:200px;min-height:200px}.fa-filterable-head{flex-wrap:wrap}.fa-performance-legend{flex-wrap:wrap}}
 
         .fa-chart-period-note{margin:2px 12px 8px;color:#64748b;font-size:10px;line-height:1.4;text-align:center}
+        .fa-period-filter{gap:8px;cursor:pointer}.fa-period-filter-label{font-size:11px;color:#64748b;font-weight:600}.fa-period-select{max-width:135px;min-width:105px;border:0;outline:0;background:transparent;color:#0A2A5E;font:inherit;font-size:12px;font-weight:800;text-transform:capitalize;cursor:pointer}.fa-period-select option{background:#fff;color:#0A2A5E}
+        @media(max-width:700px){.fa-period-filter{min-width:0}.fa-period-select{max-width:120px}}
         .fa-performance-legend{align-items:center;gap:20px}
         .fa-performance-legend span{display:inline-flex;align-items:center;gap:7px;font-weight:650;color:#334155}
         .fa-performance-legend .fa-chart-dot{display:inline-block;width:18px;height:4px;min-width:18px;border-radius:999px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
@@ -1104,7 +1125,9 @@ function FinancialAnalysisPage() {
         <div className="fa-exec-meta">
           <div className="fa-meta-item"><BarChart3/><span><strong>{ws.activeCompany.name}</strong></span></div>
           <div className="fa-meta-item"><Info/><span><strong>Exercice {ws.activeFiscalYear.label}</strong></span></div>
-          <div className="fa-meta-item"><CalendarDays/><span><strong>{periodMonth}</strong></span></div>
+          <label className="fa-meta-item fa-period-filter"><CalendarDays/><span className="fa-period-filter-label">Période</span><select aria-label="Filtrer l’analyse par mois" value={selectedPeriodEnd || analysis.periodEnd} onChange={(event) => setSelectedPeriodEnd(event.target.value)} className="fa-period-select">
+            {availablePeriods.map((period) => <option key={period.periodEnd} value={period.periodEnd}>{period.label}</option>)}
+          </select></label>
           <button type="button" className="fa-meta-item" onClick={exportFinancialPdf}><Download/><span><strong>Exporter</strong></span></button>
         </div>
       </header>
