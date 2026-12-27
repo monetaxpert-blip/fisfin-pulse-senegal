@@ -146,6 +146,11 @@ export function consolidateMonthlyFinancialSources(
   const incomeStatementIds = SYSCOHADA_VARIABLES
     .filter((item) => item.statement === "Compte de résultat")
     .map((item) => item.id);
+  // Certains sous-totaux calculés (SIG et résultat net) ne sont pas des postes
+  // importables du dictionnaire ; ils doivent néanmoins être remplacés par leur
+  // valeur mensuelle après la reconstitution YTD du bilan.
+  const monthlyDerivedIncomeIds = ["V304", "V310", "V311", "V321", "V323", "V327", "V333", "V334", "V339", "V342"];
+  const monthlyIncomeIds = [...new Set([...incomeStatementIds, ...monthlyDerivedIncomeIds])];
   const directIncomeIds = incomeStatementIds.filter((id) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(id));
   const directIncomeSet = new Set(directIncomeIds);
 
