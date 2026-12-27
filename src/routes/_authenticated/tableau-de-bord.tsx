@@ -8,6 +8,11 @@ import {
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
 import { buildDashboardSummary, type DashboardImportRow } from "@/lib/accounting/dashboard-metrics";
+import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
+import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialPeriod } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Logo } from "@/components/brand/Logo";
@@ -89,9 +94,14 @@ function AnimatedDashboardValue({ value, formatValue }: { value: number | null; 
   return <>{value === null ? "Non disponible" : formatValue(display)}</>;
 }
 
+type DashboardRecalculationRow = DashboardImportRow & { column_mapping?: Record<string, unknown> | null; excluded_rows?: unknown };
+
 function Dashboard() {
   const ws = useWorkspace();
-  const [imports, setImports] = useState<DashboardImportRow[]>([]);
+  const [imports, setImports] = useState<DashboardRecalculationRow[]>([]);
+  const [recalculatedImports, setRecalculatedImports] = useState<DashboardImportRow[]>([]);
+  const [recalculationLoading, setRecalculationLoading] = useState(false);
+  const [recalculationError, setRecalculationError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -110,7 +120,7 @@ function Dashboard() {
       let offset = 0;
       while (active) {
         const { data, error } = await supabase.from("balance_imports")
-          .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary")
+          .select("id, file_name, status, version, is_reference, period_start, period_end, validated_at, summary, column_mapping, excluded_rows")
           .eq("company_id", companyId).eq("fiscal_year_id", fiscalYearId)
           .eq("balance_type", "mensuelle").eq("amount_basis", "periodique")
           .in("status", ["brouillon", "analyse", "valide"])
@@ -141,9 +151,90 @@ function Dashboard() {
     ? selectedPeriodEnd
     : availablePeriods[availablePeriods.length - 1]?.periodEnd ?? "";
   const periodImports = useMemo(() => effectivePeriodEnd
-    ? imports.filter((item) => item.period_end <= effectivePeriodEnd)
-    : imports, [imports, effectivePeriodEnd]);
-  const summary = useMemo(() => buildDashboardSummary(periodImports), [periodImports]);
+    ? imports.filter((item) => item.period_end <= effectivePeriodEnd && item.status === "valide" && item.is_reference)
+    : [], [imports, effectivePeriodEnd]);
+
+  // Même recalcul et consolidation que la page Analyse : les anciens snapshots
+  // stockés ne doivent jamais rendre les indicateurs du tableau de bord indisponibles.
+  useEffect(() => {
+    let active = true;
+    async function recalculateSelectedPeriod() {
+      if (!effectivePeriodEnd || !ws.activeFiscalYear?.start_date || periodImports.length === 0) {
+        setRecalculatedImports([]);
+        setRecalculationError(null);
+        return;
+      }
+      setRecalculationLoading(true);
+      setRecalculationError(null);
+      try {
+        const recalculated = await Promise.all(periodImports.map(async (item) => ({
+          item,
+          snapshot: await recalculateFinancialImport({
+            id: item.id,
+            column_mapping: item.column_mapping ?? null,
+            excluded_rows: item.excluded_rows,
+            period_start: item.period_start,
+            period_end: item.period_end,
+            summary: item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : null,
+          }),
+        })));
+        const consolidated = consolidateMonthlyFinancialSources(recalculated.map(({ item, snapshot }) => ({
+          periodStart: item.period_start,
+          periodEnd: item.period_end,
+          variables: snapshot.variables,
+          openingVariables: snapshot.openingVariables,
+          openingBalancesComplete: snapshot.openingBalancesComplete,
+          assumedAbsentIds: snapshot.assumedAbsentIds,
+          ready: snapshot.ready,
+          sourceIssues: snapshot.ready ? [] : snapshot.issues,
+        })), ws.activeFiscalYear.start_date, effectivePeriodEnd);
+        const financialPeriod: FinancialPeriod = {
+          variables: consolidated.variables,
+          openingVariables: consolidated.openingVariables,
+          openingBalancesComplete: consolidated.openingBalancesComplete,
+          durationMonths: consolidated.durationMonths,
+          tftProvided: false,
+          structurallyAbsentVariables: consolidated.assumedAbsentIds,
+          derivedVariableIds: consolidated.derivedIds,
+          periodType: "periodique",
+          yearToDateNetIncome: consolidated.yearToDateNetIncome,
+        };
+        const indicators = calculateFinancialIndicators(financialPeriod);
+        const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
+        const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
+        const controls = evaluateFinancialControls(financialPeriod, indicators);
+        const blockingControls = controls.filter((control) => control.severity === "critique" && (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")));
+        const latest = recalculated.find(({ item }) => item.period_end === effectivePeriodEnd);
+        if (!latest) throw new Error("La balance validée du mois sélectionné est introuvable.");
+        const financialSnapshot = {
+          engineVersion: FINANCIAL_ENGINE_VERSION,
+          durationMonths: consolidated.durationMonths,
+          variables: consolidated.variables,
+          indicators,
+          alerts,
+          diagnostics,
+          controls,
+          ready: consolidated.complete && blockingControls.length === 0,
+          issues: [...consolidated.issues, ...consolidated.warnings, ...blockingControls.map((control) => control.message)],
+        };
+        const result: DashboardImportRow[] = periodImports.map((item) => item.id === latest.item.id
+          ? { ...item, summary: { ...(item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : {}), financialSnapshot } }
+          : item);
+        if (active) setRecalculatedImports(result);
+      } catch (error) {
+        if (active) {
+          setRecalculatedImports([]);
+          setRecalculationError(error instanceof Error ? error.message : "Le recalcul du tableau de bord a échoué.");
+        }
+      } finally {
+        if (active) setRecalculationLoading(false);
+      }
+    }
+    void recalculateSelectedPeriod();
+    return () => { active = false; };
+  }, [effectivePeriodEnd, periodImports, ws.activeFiscalYear?.start_date]);
+
+  const summary = useMemo(() => buildDashboardSummary(recalculatedImports), [recalculatedImports]);
   const snapshot = summary.latestSnapshot;
   const vars = snapshot?.variables ?? {};
   const ind = snapshot?.indicators;
