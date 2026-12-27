@@ -111,110 +111,85 @@ export function consolidateMonthlyFinancialSources(
     } else expectedSources.push(source);
   }
 
-  const incomeIds = SYSCOHADA_VARIABLES
-    .filter((item) => item.statement === "Compte de résultat")
-    .map((item) => item.id);
-  const balanceIds = SYSCOHADA_VARIABLES
-    .filter((item) => item.statement === "Bilan actif" || item.statement === "Bilan passif")
-    .map((item) => item.id);
-  const derivedIds = DERIVED_FINANCIAL_VARIABLE_IDS;
-  const directBalanceIds = balanceIds.filter((id) => !derivedIds.has(id));
-  const knownBalanceValue = (
-    values: Record<string, number>,
-    id: string,
-    assumedAbsentIds: string[] = [],
-  ): number | null => {
-    const value = values[id];
-    if (typeof value === "number" && Number.isFinite(value)) return value;
-    return assumedAbsentIds.includes(id) ? 0 : null;
-  };
+  const selectedIndex = monthIndex(selectedPeriodEnd);
+  const fiscalStartIndex = monthIndex(fiscalYearStart);
+  const fiscalMonthNumber = selectedIndex - fiscalStartIndex + 1;
+  if (!Number.isInteger(fiscalMonthNumber) || fiscalMonthNumber < 1 || fiscalMonthNumber > 12) {
+    issues.push("Le mois sélectionné se situe en dehors des douze mois de l'exercice comptable.");
+  }
 
-  // Vérifie la continuité entre la clôture du mois précédent et l'ouverture du mois courant.
-  // Le contrôle est effectué uniquement lorsque les colonnes d'ouverture sont complètes.
-  for (let index = 1; index < expectedSources.length; index += 1) {
-    const previous = expectedSources[index - 1]!;
-    const current = expectedSources[index]!;
-    if (monthIndex(current.periodEnd) !== monthIndex(previous.periodEnd) + 1) continue;
-    if (previous.ready === false || current.ready === false) continue;
-    if (current.openingBalancesComplete !== true) {
-      warnings.push("Continuité du bilan non vérifiable pour " + current.periodEnd.slice(0, 7) + " : les soldes d'ouverture sont incomplets.");
-      continue;
+  // Une balance FISFIN est strictement mensuelle : le compte de résultat
+  // provient des mouvements du mois sélectionné, jamais d'un cumul YTD.
+  // Les autres mois servent à l'historique/comparaison, pas à recalculer ce mois.
+  const selectedSources = sorted.filter((source) => monthIndex(source.periodEnd) === selectedIndex);
+  if (selectedSources.length === 0) {
+    issues.push("Aucune balance validée ne couvre le mois sélectionné.");
+  } else if (selectedSources.length > 1) {
+    issues.push("Plusieurs balances de référence couvrent le même mois : " + selectedPeriodEnd.slice(0, 7) + ".");
+  }
+
+  const selected = selectedSources[0];
+  if (selected) {
+    const sourceStart = parseCalendarDate(selected.periodStart);
+    const sourceEnd = parseCalendarDate(selected.periodEnd);
+    if (!sourceStart || !sourceEnd || sourceStart.day !== 1 || sourceEnd.day !== sourceEnd.daysInMonth
+      || monthIndex(selected.periodStart) !== selectedIndex) {
+      issues.push("La balance du " + selected.periodEnd.slice(0, 7) + " ne couvre pas exactement un mois civil complet, du premier au dernier jour.");
     }
-
-    for (const id of directBalanceIds) {
-      const previousClosing = knownBalanceValue(previous.variables, id, previous.assumedAbsentIds);
-      const currentOpening = knownBalanceValue(current.openingVariables, id, current.assumedAbsentIds);
-      if (previousClosing === null || currentOpening === null) continue;
-      if (Math.abs(previousClosing - currentOpening) >= 1) {
-        issues.push(
-          "Rupture de continuité du bilan : " + id + " — clôture " + previous.periodEnd.slice(0, 7) +
-          " (" + previousClosing + ") différente de l'ouverture " + current.periodEnd.slice(0, 7) +
-          " (" + currentOpening + "). Vérifiez les soldes d'ouverture et de clôture.",
-        );
+    if (selected.ready === false) {
+      issues.push("La balance du " + selected.periodEnd.slice(0, 7) + " n'a pas passé les contrôles de recalcul et ne peut pas être utilisée pour une analyse fiable.");
+      for (const sourceIssue of selected.sourceIssues ?? []) {
+        issues.push(selected.periodEnd.slice(0, 7) + " : " + sourceIssue);
       }
     }
   }
 
-  const cumulative: Record<string, number> = {};
-  for (const id of incomeIds) {
-    if (derivedIds.has(id)) continue;
-    let found = false;
-    let total = 0;
-    for (const source of expectedSources) {
-      const value = source.variables[id];
-      if (typeof value === "number" && Number.isFinite(value)) {
-        total += value;
-        found = true;
-      } else if (!(source.assumedAbsentIds ?? []).includes(id) && !OPTIONAL_SYSCOHADA_VARIABLE_IDS.has(id)) {
-        issues.push(id + " est absent de la balance du " + source.periodEnd.slice(0, 7) + " sans confirmation d'absence structurelle.");
-      }
-    }
-    if (found) cumulative[id] = total;
+  if (!selected) {
+    return {
+      variables: {},
+      openingVariables: {},
+      openingBalancesComplete: false,
+      derivedIds: [],
+      assumedAbsentIds: [],
+      durationMonths: 1,
+      complete: false,
+      issues,
+      warnings,
+    };
   }
 
-  const closing = selected?.variables ?? {};
+  const absentIds = [...new Set(selected.assumedAbsentIds ?? [])];
   const combined: Record<string, number> = {};
-  for (const id of balanceIds) {
-    if (derivedIds.has(id)) continue;
-    const value = closing[id];
+  for (const [id, value] of Object.entries(selected.variables)) {
     if (typeof value === "number" && Number.isFinite(value)) combined[id] = value;
   }
-  Object.assign(combined, cumulative);
 
-  const absentSets = expectedSources.map((source) => new Set(source.assumedAbsentIds ?? []));
-  const assumedAbsentIds = absentSets.length
-    ? [...absentSets[0]!].filter((id) => absentSets.every((set) => set.has(id)))
-    : [];
-  // Le résultat de l'exercice est toujours recalculé depuis les mouvements 6/7 cumulés.
-  // Un éventuel solde 12 de la balance de clôture ne doit pas écraser ce résultat intermédiaire.
+  // Le résultat de l'exercice (V207) est recalculé à partir des mouvements
+  // des seules classes 6/7/8 du mois courant, sans reprendre un solde antérieur.
   delete combined.V207;
-  const derived = deriveFinancialVariables(combined, assumedAbsentIds, "cumulee");
+  const derived = deriveFinancialVariables(combined, absentIds, "periodique");
+
   const openingVariables: Record<string, number> = {};
-  const firstSource = expectedSources[0];
-  if (firstSource) {
-    for (const id of balanceIds) {
-      if (derivedIds.has(id)) continue;
-      const value = firstSource.openingVariables[id];
-      if (typeof value === "number" && Number.isFinite(value)) openingVariables[id] = value;
-    }
+  for (const [id, value] of Object.entries(selected.openingVariables ?? {})) {
+    if (typeof value === "number" && Number.isFinite(value)) openingVariables[id] = value;
+  }
+  if (selected.openingBalancesComplete !== true) {
+    warnings.push("Soldes d'ouverture incomplets : les ratios nécessitant des encours moyens sont provisoires ou non calculables.");
   }
 
-  if (!firstSource) {
-    issues.push("Les soldes d'ouverture du premier mois ne sont pas disponibles.");
-  } else if (firstSource.openingBalancesComplete !== true || Object.keys(openingVariables).length === 0) {
-    warnings.push("Soldes d'ouverture du premier mois incomplets : les ratios utilisant des moyennes d'actifs ou de passifs seront provisoires et marqués à vérifier.");
-  }
-  const durationMonths = Number.isInteger(expectedCount) ? Math.max(0, Math.min(12, expectedCount)) : 0;
-  const complete = issues.length === 0 && expectedSources.length === expectedCount && derived.missingIds.length === 0;
+  const complete = issues.length === 0 && derived.missingIds.length === 0;
   return {
     variables: derived.variables,
     openingVariables,
-    openingBalancesComplete: Boolean(firstSource?.openingBalancesComplete),
+    openingBalancesComplete: selected.openingBalancesComplete === true,
     derivedIds: derived.derivedIds,
     assumedAbsentIds: derived.assumedAbsentIds,
-    durationMonths,
+    durationMonths: 1,
     complete,
-    issues: [...issues, ...(derived.missingIds.length ? ["Sous-totaux non reconstituables : " + derived.missingIds.join(", ") + "."] : [])],
+    issues: [
+      ...issues,
+      ...(derived.missingIds.length ? ["Sous-totaux non reconstituables : " + derived.missingIds.join(", ") + "."] : []),
+    ],
     warnings,
   };
 }
