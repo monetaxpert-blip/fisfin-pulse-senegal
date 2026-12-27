@@ -171,6 +171,64 @@ describe("consolidateMonthlyFinancialSources — résultat mensuel et résultat 
     expect(result.issues.some((issue) => issue.includes("douze mois de l'exercice"))).toBe(true);
   });
 
+  it("reproduit les équilibres des balances de test janvier à mars sans cumuler le compte de résultat mensuel", () => {
+    const completeMonth = (
+      periodStart: string,
+      periodEnd: string,
+      variables: Record<string, number>,
+    ) => month(periodStart, periodEnd, variables, {
+      assumedAbsentIds: SYSCOHADA_VARIABLES
+        .filter((item) => item.statement !== "TFT" && !Object.prototype.hasOwnProperty.call(variables, item.id))
+        .map((item) => item.id),
+    });
+
+    const sources = [
+      completeMonth("2026-01-01", "2026-01-31", {
+        V201: 40_000_000, V205: 5_000_000, V206: 2_000_000, V211: 10_000_000,
+        V102: 10_000_000, V105: 19_750_000, V111: 12_000_000, V115: 14_000_000,
+        V116: 3_000_000, V120: 30_280_000, V218: 19_000_000, V219: 4_360_000, V220: 1_000_000,
+        V301: 10_000_000, V302: 7_000_000, V306: 8_000_000, V317: 840_000,
+        V322: 2_160_000, V326: 250_000, V331: 80_000,
+      }),
+      completeMonth("2026-02-01", "2026-02-28", {
+        V201: 40_000_000, V205: 5_000_000, V206: 2_000_000, V211: 10_000_000,
+        V102: 10_000_000, V105: 19_500_000, V111: 12_000_000, V115: 16_500_000,
+        V116: 3_000_000, V120: 36_460_000, V218: 22_000_000, V219: 4_740_000, V220: 1_000_000,
+        V301: 11_500_000, V302: 8_000_000, V306: 6_000_000, V317: 845_000,
+        V322: 2_280_000, V326: 250_000, V331: 75_000,
+      }),
+      completeMonth("2026-03-01", "2026-03-31", {
+        V201: 40_000_000, V205: 5_000_000, V206: 2_000_000, V211: 10_000_000,
+        V102: 10_000_000, V105: 19_250_000, V111: 12_000_000, V115: 19_500_000,
+        V116: 3_000_000, V120: 44_490_000, V218: 25_000_000, V219: 5_140_000, V220: 1_000_000,
+        V301: 13_000_000, V302: 9_000_000, V306: 7_000_000, V317: 900_000,
+        V322: 2_400_000, V326: 250_000, V331: 70_000,
+      }),
+    ];
+
+    const january = consolidateMonthlyFinancialSources(sources, "2026-01-01", "2026-01-31");
+    const february = consolidateMonthlyFinancialSources(sources, "2026-01-01", "2026-02-28");
+    const march = consolidateMonthlyFinancialSources(sources, "2026-01-01", "2026-03-31");
+
+    expect(january.complete).toBe(true);
+    expect(january.variables.V342).toBe(7_670_000);
+    expect(january.variables.V207).toBe(7_670_000);
+    expect(january.variables.V123).toBe(89_030_000);
+    expect(january.variables.V226).toBe(89_030_000);
+
+    expect(february.complete).toBe(true);
+    expect(february.variables.V342).toBe(6_050_000);
+    expect(february.variables.V207).toBe(13_720_000);
+    expect(february.variables.V123).toBe(98_460_000);
+    expect(february.variables.V226).toBe(98_460_000);
+
+    expect(march.complete).toBe(true);
+    expect(march.variables.V342).toBe(7_380_000);
+    expect(march.variables.V207).toBe(21_100_000);
+    expect(march.variables.V123).toBe(109_240_000);
+    expect(march.variables.V226).toBe(109_240_000);
+  });
+
   it("refuse de reconstituer le résultat YTD lorsqu'un poste manque sans absence confirmée", () => {
     const result = consolidateMonthlyFinancialSources([
       {
