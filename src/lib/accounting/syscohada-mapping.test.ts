@@ -806,15 +806,20 @@ describe("SYSCOHADA account mapping", () => {
       closing_debit: 6, closing_credit: 7,
     };
     const aggregation = aggregateMappedBalanceLines([
-      line(2, "131", "Résultat net : bénéfice reporté des périodes antérieures", {
+      line(2, "101", "Capital social", {
+        opening_debit: 0, opening_credit: 40_000_000,
+        period_debit: 0, period_credit: 0,
+        closing_debit: 0, closing_credit: 40_000_000,
+      }),
+      line(3, "131", "Résultat net : bénéfice reporté des périodes antérieures", {
         opening_debit: 0, opening_credit: 7_670_000,
         period_debit: 0, period_credit: 0,
         closing_debit: 0, closing_credit: 7_670_000,
       }),
     ], {
-      mapping, assignments: {},
-      excludedSourceRows: [2],
-      exclusionReasons: { 2: "Résultat net reconstitué depuis les mouvements mensuels" },
+      mapping, assignments: { 2: "V201" },
+      excludedSourceRows: [3],
+      exclusionReasons: { 3: "Résultat net reconstitué depuis les mouvements mensuels" },
       periodType: "periodique", periodMonths: 1,
     });
 
