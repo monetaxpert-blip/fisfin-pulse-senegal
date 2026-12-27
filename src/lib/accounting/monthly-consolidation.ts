@@ -1,4 +1,9 @@
-import { deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
+import {
+  deriveFinancialVariables,
+  OPTIONAL_SYSCOHADA_VARIABLE_IDS,
+  SYSCOHADA_VARIABLES,
+} from "@/lib/accounting/syscohada-mapping";
+import { DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 
 export interface MonthlyFinancialSource {
   periodStart: string;
@@ -18,15 +23,19 @@ export interface MonthlyConsolidationResult {
   derivedIds: string[];
   assumedAbsentIds: string[];
   durationMonths: number;
+  yearToDateNetIncome: number | null;
   complete: boolean;
   issues: string[];
   warnings: string[];
 }
 
 /**
- * Consolide des balances qui contiennent uniquement les mouvements de leur mois.
- * Les soldes de bilan et les mouvements du compte de résultat proviennent
- * exclusivement de la balance du mois sélectionné.
+ * Construit une analyse mensuelle sans mélanger les périodes :
+ * - les postes du compte de résultat et la CAF proviennent du seul mois sélectionné ;
+ * - les soldes du bilan proviennent de la clôture du mois sélectionné ;
+ * - seul le résultat net porté aux capitaux propres (V207) est reconstitué en cumul
+ *   depuis l'ouverture de l'exercice, car il représente le résultat acquis à date.
+ * Le cumul YTD exige une source validée pour chaque mois écoulé de l'exercice.
  */
 export function consolidateMonthlyFinancialSources(
   sources: MonthlyFinancialSource[],
@@ -35,13 +44,25 @@ export function consolidateMonthlyFinancialSources(
 ): MonthlyConsolidationResult {
   const issues: string[] = [];
   const warnings: string[] = [];
-  const sorted = [...sources].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
-  if (sorted.length === 0) {
-    return { variables: {}, openingVariables: {}, openingBalancesComplete: false, derivedIds: [], assumedAbsentIds: [], durationMonths: 1, complete: false, issues: ["Aucune balance mensuelle validée n'est disponible."], warnings: [] };
+  const emptyResult = (): MonthlyConsolidationResult => ({
+    variables: {},
+    openingVariables: {},
+    openingBalancesComplete: false,
+    derivedIds: [],
+    assumedAbsentIds: [],
+    durationMonths: 1,
+    yearToDateNetIncome: null,
+    complete: false,
+    issues,
+    warnings,
+  });
+  if (sources.length === 0) {
+    issues.push("Aucune balance mensuelle validée n'est disponible.");
+    return emptyResult();
   }
 
   const parseCalendarDate = (value: string) => {
-    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(value);
     if (!match) return null;
     const year = Number(match[1]);
     const month = Number(match[2]);
@@ -51,10 +72,11 @@ export function consolidateMonthlyFinancialSources(
     if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() + 1 !== month || parsed.getUTCDate() !== day) return null;
     return { year, month, day, daysInMonth: new Date(Date.UTC(year, month, 0)).getUTCDate() };
   };
-  const monthIndex = (date: string) => {
-    const parsed = parseCalendarDate(date);
+  const monthIndex = (value: string) => {
+    const parsed = parseCalendarDate(value);
     return parsed ? parsed.year * 12 + parsed.month - 1 : Number.NaN;
   };
+
   const fiscalStart = parseCalendarDate(fiscalYearStart);
   const selectedEnd = parseCalendarDate(selectedPeriodEnd);
   if (!fiscalStart || fiscalStart.day !== 1) {
@@ -63,63 +85,154 @@ export function consolidateMonthlyFinancialSources(
   if (!selectedEnd || selectedEnd.day !== selectedEnd.daysInMonth) {
     issues.push("La date de fin sélectionnée doit correspondre au dernier jour d'un mois civil.");
   }
-  const selectedIndex = monthIndex(selectedPeriodEnd);
+
   const fiscalStartIndex = monthIndex(fiscalYearStart);
-  const fiscalMonthNumber = selectedIndex - fiscalStartIndex + 1;
-  if (!Number.isInteger(fiscalMonthNumber) || fiscalMonthNumber < 1 || fiscalMonthNumber > 12) {
+  const selectedIndex = monthIndex(selectedPeriodEnd);
+  const expectedCount = selectedIndex - fiscalStartIndex + 1;
+  if (!Number.isInteger(expectedCount) || expectedCount < 1 || expectedCount > 12) {
     issues.push("Le mois sélectionné se situe en dehors des douze mois de l'exercice comptable.");
   }
 
-  // Une balance FISFIN est strictement mensuelle : le compte de résultat
-  // provient des mouvements du mois sélectionné, jamais d'un cumul YTD.
-  // Les autres mois servent à l'historique/comparaison, pas à recalculer ce mois.
-  const selectedSources = sorted.filter((source) => monthIndex(source.periodEnd) === selectedIndex);
-  if (selectedSources.length === 0) {
-    issues.push("Aucune balance validée ne couvre le mois sélectionné.");
-  } else if (selectedSources.length > 1) {
-    issues.push("Plusieurs balances de référence couvrent le même mois : " + selectedPeriodEnd.slice(0, 7) + ".");
-  }
+  const relevantSources = sources
+    .filter((source) => {
+      const index = monthIndex(source.periodEnd);
+      return Number.isFinite(index) && index >= fiscalStartIndex && index <= selectedIndex;
+    })
+    .sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
 
-  const selected = selectedSources[0];
-  if (selected) {
-    const sourceStart = parseCalendarDate(selected.periodStart);
-    const sourceEnd = parseCalendarDate(selected.periodEnd);
-    if (!sourceStart || !sourceEnd || sourceStart.day !== 1 || sourceEnd.day !== sourceEnd.daysInMonth
-      || monthIndex(selected.periodStart) !== selectedIndex) {
-      issues.push("La balance du " + selected.periodEnd.slice(0, 7) + " ne couvre pas exactement un mois civil complet, du premier au dernier jour.");
+  const byMonth = new Map<number, MonthlyFinancialSource>();
+  for (const source of relevantSources) {
+    const index = monthIndex(source.periodEnd);
+    if (byMonth.has(index)) {
+      issues.push("Plusieurs balances de référence couvrent le même mois : " + source.periodEnd.slice(0, 7) + ".");
+      continue;
     }
-    if (selected.ready === false) {
-      issues.push("La balance du " + selected.periodEnd.slice(0, 7) + " n'a pas passé les contrôles de recalcul et ne peut pas être utilisée pour une analyse fiable.");
-      for (const sourceIssue of selected.sourceIssues ?? []) {
-        issues.push(selected.periodEnd.slice(0, 7) + " : " + sourceIssue);
+    byMonth.set(index, source);
+
+    const sourceStart = parseCalendarDate(source.periodStart);
+    const sourceEnd = parseCalendarDate(source.periodEnd);
+    if (!sourceStart || !sourceEnd || sourceStart.day !== 1 || sourceEnd.day !== sourceEnd.daysInMonth
+      || monthIndex(source.periodStart) !== index) {
+      issues.push("La balance du " + source.periodEnd.slice(0, 7) + " ne couvre pas exactement un mois civil complet, du premier au dernier jour.");
+    }
+    if (source.ready === false) {
+      issues.push("La balance du " + source.periodEnd.slice(0, 7) + " n'a pas passé les contrôles de recalcul et ne peut pas être utilisée pour une analyse fiable.");
+      for (const sourceIssue of source.sourceIssues ?? []) {
+        issues.push(source.periodEnd.slice(0, 7) + " : " + sourceIssue);
       }
     }
   }
 
+  const expectedSources: MonthlyFinancialSource[] = [];
+  if (Number.isInteger(expectedCount) && expectedCount >= 1 && expectedCount <= 12) {
+    for (let index = fiscalStartIndex; index <= selectedIndex; index += 1) {
+      const source = byMonth.get(index);
+      if (!source) {
+        const year = Math.floor(index / 12);
+        const month = (index % 12) + 1;
+        issues.push("Balance mensuelle validée manquante : " + String(year) + "-" + String(month).padStart(2, "0") + ".");
+      } else {
+        expectedSources.push(source);
+      }
+    }
+  }
+
+  const selected = byMonth.get(selectedIndex);
   if (!selected) {
-    return {
-      variables: {},
-      openingVariables: {},
-      openingBalancesComplete: false,
-      derivedIds: [],
-      assumedAbsentIds: [],
-      durationMonths: 1,
-      complete: false,
-      issues,
-      warnings,
-    };
+    issues.push("Aucune balance validée ne couvre le mois sélectionné.");
+    return emptyResult();
   }
 
-  const absentIds = [...new Set(selected.assumedAbsentIds ?? [])];
-  const combined: Record<string, number> = {};
-  for (const [id, value] of Object.entries(selected.variables)) {
-    if (typeof value === "number" && Number.isFinite(value)) combined[id] = value;
+  const incomeStatementIds = SYSCOHADA_VARIABLES
+    .filter((item) => item.statement === "Compte de résultat")
+    .map((item) => item.id);
+  const directIncomeIds = incomeStatementIds.filter((id) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(id));
+  const directIncomeSet = new Set(directIncomeIds);
+
+  // Résultat du seul mois : on repart des postes directs, sans reprendre les anciens sous-totaux.
+  const monthlyInput = Object.fromEntries(
+    Object.entries(selected.variables).filter(([id, value]) =>
+      !DERIVED_FINANCIAL_VARIABLE_IDS.has(id) && Number.isFinite(value),
+    ),
+  );
+  const monthlyDerived = deriveFinancialVariables(monthlyInput, selected.assumedAbsentIds ?? [], "periodique");
+
+  // Résultat cumulé nécessaire au bilan : additionner uniquement les mouvements 6/7/8
+  // de chaque mois écoulé. Un mois manquant ou un poste non expliqué interdit le contrôle.
+  const ytdIncomeVariables: Record<string, number> = {};
+  const ytdAssumedAbsent = new Set<string>();
+  let ytdInputsComplete = expectedSources.length === expectedCount && issues.length === 0;
+
+  for (const id of directIncomeIds) {
+    let total = 0;
+    let hasValue = false;
+    let hasAssumedAbsence = false;
+    for (const source of expectedSources) {
+      const value = source.variables[id];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        total += value;
+        hasValue = true;
+      } else if ((source.assumedAbsentIds ?? []).includes(id)) {
+        hasAssumedAbsence = true;
+      } else if (OPTIONAL_SYSCOHADA_VARIABLE_IDS.has(id)) {
+        hasAssumedAbsence = true;
+      } else {
+        ytdInputsComplete = false;
+        issues.push(id + " est absent de la balance " + source.periodEnd.slice(0, 7) + " sans confirmation d'absence structurelle.");
+      }
+    }
+    if (hasValue || hasAssumedAbsence) ytdIncomeVariables[id] = total;
+    if (hasAssumedAbsence) ytdAssumedAbsent.add(id);
   }
 
-  // Le résultat de l'exercice (V207) est recalculé à partir des mouvements
-  // des seules classes 6/7/8 du mois courant, sans reprendre un solde antérieur.
-  delete combined.V207;
-  const derived = deriveFinancialVariables(combined, absentIds, "periodique");
+  const selectedBalanceInputs = Object.fromEntries(
+    Object.entries(selected.variables).filter(([id, value]) =>
+      !DERIVED_FINANCIAL_VARIABLE_IDS.has(id) && !directIncomeSet.has(id) && Number.isFinite(value),
+    ),
+  );
+  const ytdInput = { ...selectedBalanceInputs, ...ytdIncomeVariables };
+  const ytdAbsentIds = [...new Set([...(selected.assumedAbsentIds ?? []), ...ytdAssumedAbsent])];
+  const ytdDerived = deriveFinancialVariables(ytdInput, ytdAbsentIds, "cumulee");
+  const ytdNetIncome = ytdInputsComplete && typeof ytdDerived.variables.V342 === "number"
+    && Number.isFinite(ytdDerived.variables.V342)
+    ? ytdDerived.variables.V342
+    : null;
+
+  // Le bilan reprend les postes de clôture sélectionnés et le résultat YTD.
+  // Le compte de résultat et la CAF affichés restent strictement mensuels.
+  const variables: Record<string, number> = { ...ytdDerived.variables };
+  for (const id of incomeStatementIds) {
+    const value = monthlyDerived.variables[id];
+    if (typeof value === "number" && Number.isFinite(value)) variables[id] = value;
+    else delete variables[id];
+  }
+  if (typeof monthlyDerived.variables.V401 === "number" && Number.isFinite(monthlyDerived.variables.V401)) {
+    variables.V401 = monthlyDerived.variables.V401;
+  } else {
+    delete variables.V401;
+  }
+
+  if (ytdNetIncome === null) {
+    delete variables.V207;
+    delete variables.V210;
+    delete variables.V215;
+    delete variables.V226;
+  } else {
+    variables.V207 = ytdNetIncome;
+  }
+
+  const deferredMonthlyMissing = new Set(["V207", "V210", "V215", "V226"]);
+  const monthlyMissing = monthlyDerived.missingIds.filter((id) => !deferredMonthlyMissing.has(id));
+  if (monthlyMissing.length > 0) {
+    issues.push("Sous-totaux mensuels non reconstituables : " + monthlyMissing.join(", ") + ".");
+  }
+  const ytdMissing = ytdDerived.missingIds.filter((id) => id !== "V207" || ytdNetIncome === null);
+  if (ytdMissing.length > 0) {
+    issues.push("Sous-totaux nécessaires au bilan non reconstituables : " + ytdMissing.join(", ") + ".");
+  }
+  if (ytdNetIncome === null && !issues.some((issue) => issue.includes("Balance mensuelle validée manquante"))) {
+    issues.push("Le résultat net cumulé ne peut pas être reconstitué à partir des mouvements mensuels disponibles.");
+  }
 
   const openingVariables: Record<string, number> = {};
   for (const [id, value] of Object.entries(selected.openingVariables ?? {})) {
@@ -129,19 +242,22 @@ export function consolidateMonthlyFinancialSources(
     warnings.push("Soldes d'ouverture incomplets : les ratios nécessitant des encours moyens sont provisoires ou non calculables.");
   }
 
-  const complete = issues.length === 0 && derived.missingIds.length === 0;
+  const assumedAbsentIds = [...new Set([
+    ...(selected.assumedAbsentIds ?? []),
+    ...ytdAssumedAbsent,
+  ])];
+  const derivedIds = [...new Set([...monthlyDerived.derivedIds, ...ytdDerived.derivedIds])];
+  const complete = issues.length === 0 && ytdNetIncome !== null;
   return {
-    variables: derived.variables,
+    variables,
     openingVariables,
     openingBalancesComplete: selected.openingBalancesComplete === true,
-    derivedIds: derived.derivedIds,
-    assumedAbsentIds: derived.assumedAbsentIds,
+    derivedIds,
+    assumedAbsentIds,
     durationMonths: 1,
+    yearToDateNetIncome: ytdNetIncome,
     complete,
-    issues: [
-      ...issues,
-      ...(derived.missingIds.length ? ["Sous-totaux non reconstituables : " + derived.missingIds.join(", ") + "."] : []),
-    ],
+    issues,
     warnings,
   };
 }
