@@ -465,10 +465,8 @@ export function buildDashboardSummary(rows: DashboardImportRow[]): DashboardData
   if (readySnapshot) {
     const frng = finiteOrNull(readySnapshot.indicators.IND013?.value);
     const bfr = finiteOrNull(readySnapshot.indicators.IND016?.value);
-    const tn = finiteOrNull(readySnapshot.indicators.IND017?.value);
     if (frng !== null) equilibriumBars.push({ name: "FRNG", value: frng });
     if (bfr !== null) equilibriumBars.push({ name: "BFR global", value: bfr });
-    if (tn !== null) equilibriumBars.push({ name: "Trésorerie nette", value: tn });
   }
 
   const sigBars: DashboardSigBar[] = [];
