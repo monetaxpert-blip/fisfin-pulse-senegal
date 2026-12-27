@@ -97,6 +97,7 @@ function Dashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [periodRange, setPeriodRange] = useState("6");
+  const [selectedPeriodEnd, setSelectedPeriodEnd] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -132,7 +133,17 @@ function Dashboard() {
     return () => { active = false; if (channel) void supabase.removeChannel(channel); };
   }, [ws.activeCompany?.id, ws.activeFiscalYear?.id]);
 
-  const summary = useMemo(() => buildDashboardSummary(imports), [imports]);
+  const availablePeriods = useMemo(() => imports
+    .filter((item) => item.status === "valide" && item.is_reference)
+    .sort((a, b) => a.period_end.localeCompare(b.period_end))
+    .map((item) => ({ periodEnd: item.period_end, label: shortMonth(item.period_end) })), [imports]);
+  const effectivePeriodEnd = selectedPeriodEnd && availablePeriods.some((item) => item.periodEnd === selectedPeriodEnd)
+    ? selectedPeriodEnd
+    : availablePeriods[availablePeriods.length - 1]?.periodEnd ?? "";
+  const periodImports = useMemo(() => effectivePeriodEnd
+    ? imports.filter((item) => item.period_end <= effectivePeriodEnd)
+    : imports, [imports, effectivePeriodEnd]);
+  const summary = useMemo(() => buildDashboardSummary(periodImports), [periodImports]);
   const snapshot = summary.latestSnapshot;
   const vars = snapshot?.variables ?? {};
   const ind = snapshot?.indicators;
@@ -233,6 +244,12 @@ function Dashboard() {
               <p className="text-[10px] text-[#75839A]">Accueil&nbsp; / &nbsp;<span className="font-semibold text-[#263957]">Tableau de bord</span></p>
               <h1 className="mt-[5px] truncate text-[24px] font-bold leading-[1.12] tracking-[-.5px] text-[#10244C]">Bonjour, {company}</h1>
               <p className="mt-[6px] text-[11px] text-[#64748B]">Vue d'ensemble&nbsp; • &nbsp;<span className="capitalize">{periodText}</span></p>
+              <label className="mt-2 inline-flex h-[32px] items-center gap-2 rounded-[8px] border border-[#D6DEEA] bg-white px-3 text-[11px] font-semibold text-[#29446E] shadow-[0_1px_2px_rgba(16,36,76,.03)]">
+                <span className="text-[#75839A]">Période</span>
+                <select aria-label="Filtrer le tableau de bord par mois" value={effectivePeriodEnd} onChange={(event) => setSelectedPeriodEnd(event.target.value)} className="max-w-[150px] bg-transparent capitalize text-[#102B5A] outline-none">
+                  {availablePeriods.map((item) => <option key={item.periodEnd} value={item.periodEnd}>{item.label}</option>)}
+                </select>
+              </label>
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-[10px]">
