@@ -197,13 +197,10 @@ function Dashboard() {
           openingVariables: snapshot.openingVariables,
           openingBalancesComplete: snapshot.openingBalancesComplete,
           assumedAbsentIds: snapshot.assumedAbsentIds,
-          // Comme la page Analyse, une balance sélectionnée au statut "analyse"
-          // peut produire une prévisualisation chiffrée. Elle reste explicitement
-          // provisoire et ne devient jamais une référence validée.
-          ready: item.period_end === effectivePeriodEnd && item.status === "analyse" ? true : snapshot.ready,
-          sourceIssues: item.period_end === effectivePeriodEnd && item.status === "analyse"
-            ? []
-            : snapshot.ready ? [] : snapshot.issues,
+          // Même règle que la page Analyse : un statut "analyse" peut être prévisualisé,
+          // mais ne neutralise jamais les anomalies de mapping ou de contrôle.
+          ready: snapshot.ready,
+          sourceIssues: snapshot.ready ? [] : snapshot.issues,
         })), ws.activeFiscalYear.start_date, effectivePeriodEnd);
         const financialPeriod: FinancialPeriod = {
           variables: consolidated.variables,
