@@ -17,6 +17,11 @@ export function hasExplicitCompletenessConfirmation(metadata: Record<string, unk
   return metadata?.completenessConfirmed === true;
 }
 
+export function getConfirmedStructurallyAbsentVariables(metadata: Record<string, unknown> | null | undefined): string[] {
+  if (!hasExplicitCompletenessConfirmation(metadata) || !Array.isArray(metadata?.structurallyAbsentVariables)) return [];
+  return metadata.structurallyAbsentVariables.filter((value): value is string => typeof value === "string");
+}
+
 export function isMonthlySourceReadyForConsolidation(
   aggregationReady: boolean,
   blockingIssueIds: string[],
@@ -86,9 +91,7 @@ export async function recalculateFinancialImport(
   const assignmentsSource = (metadata.variableAssignments ?? {}) as Record<string, string>;
   const assignments = Object.fromEntries(Object.entries(assignmentsSource).map(([row, variable]) => [Number(row), variable]));
   const completenessConfirmed = hasExplicitCompletenessConfirmation(metadata);
-  const structurallyAbsent: string[] = completenessConfirmed && Array.isArray(metadata.structurallyAbsentVariables)
-    ? metadata.structurallyAbsentVariables.filter((value): value is string => typeof value === "string")
-    : [];
+  const structurallyAbsent = getConfirmedStructurallyAbsentVariables(metadata);
   const storedExclusions = Array.isArray(imported.excluded_rows)
     ? imported.excluded_rows as Array<{ source_row?: number; reason?: string }>
     : [];
