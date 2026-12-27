@@ -751,7 +751,7 @@ function FinancialAnalysisPage() {
   const verificationItems = Object.entries(analysis.indicators)
     .filter(([, item]) => item.status === "a_verifier")
     .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation }));
-  const availableCount = Object.values(analysis.indicators).filter((item) => item.value !== null && item.status !== "non_calculable").length;
+  const calculatedCount = Object.values(analysis.indicators).filter((item) => item.status === "calcule").length;
   const toVerifyCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier").length;
   const unavailableCount = Object.values(analysis.indicators).filter((item) => item.status === "non_calculable").length;
   const anomalyCount = analysis.controls.filter((item) => item.status === "ecart").length;
@@ -799,19 +799,16 @@ function FinancialAnalysisPage() {
   const frngValue = typeof analysis.indicators.IND013.value === "number" ? analysis.indicators.IND013.value : null;
   const bfrValue = typeof analysis.indicators.IND016.value === "number" ? analysis.indicators.IND016.value : null;
   const treasuryValue = typeof analysis.indicators.IND017.value === "number" ? analysis.indicators.IND017.value : null;
-  // Comparaison circulaire des trois indicateurs d'équilibre.
-  // Les parts sont calculées sur les valeurs absolues pour préserver le signe
-  // réel dans les libellés (un FRNG/BFR/TN négatif reste affiché négatif).
-  const equilibriumValues = [frngValue, bfrValue, treasuryValue];
-  const equilibriumTotal = equilibriumValues.every((value) => value !== null)
-    ? equilibriumValues.reduce((total, value) => total + Math.abs(value as number), 0)
-    : null;
-  const equilibriumParts = equilibriumTotal !== null && equilibriumTotal > 0
+  // Le FRNG se décompose en BFR + trésorerie nette : il ne doit jamais
+  // apparaître comme une troisième part du même diagramme.
+  const equilibriumIsConsistent = frngValue !== null && bfrValue !== null && treasuryValue !== null
+    && frngValue > 0 && bfrValue >= 0 && treasuryValue >= 0
+    && Math.abs(frngValue - (bfrValue + treasuryValue)) <= Math.max(1, Math.abs(frngValue) * 0.000001);
+  const equilibriumParts = equilibriumIsConsistent
     ? [
-        { label: "FRNG", value: frngValue as number, color: "#0A2A5E" },
         { label: "BFR", value: bfrValue as number, color: "#9CC8F5" },
         { label: "Trésorerie nette", value: treasuryValue as number, color: "#159947" },
-      ].map((part) => ({ ...part, share: Math.abs(part.value) / equilibriumTotal * 100 }))
+      ].map((part) => ({ ...part, share: part.value / (frngValue as number) * 100 }))
     : [];
   const equilibriumDonut = equilibriumParts.length === 3
     ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}%, ${equilibriumParts[2]!.color} ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}% 100%)`
@@ -995,6 +992,7 @@ function FinancialAnalysisPage() {
         .fa-methodology{display:flex;flex-direction:column;justify-content:space-between;padding:18px}
         .fa-methodology p{color:#5B6B82;font-size:13px;line-height:1.65}
         .fa-methodology .fa-method-status{align-self:flex-end;padding:7px 12px;border-radius:999px;background:#DDF7E8;color:#159947;font-size:11px;font-weight:800}
+        .fa-methodology .fa-method-status.warning{background:#FFF2D9;color:#9A5B00}
         .fa-risk-badge{align-self:center;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}.fa-risk-badge.red{background:#FDE8E8;color:#C9353D}.fa-risk-badge.blue{background:#E7F1FF;color:#245FAE}.fa-risk-badge.green{background:#E2F7EA;color:#138444}
         .fa-recommendation-list{display:grid;padding:10px 14px 14px;gap:15px}.fa-recommendation-list>div{display:flex;align-items:flex-start;gap:10px}.fa-recommendation-list b{display:grid;width:25px;height:25px;flex:none;place-items:center;border-radius:50%;background:#1450B4;color:#fff;font-size:12px}.fa-recommendation-list p{display:grid;gap:4px;margin:0;color:#0A2A5E;font-size:11px;line-height:1.35}.fa-recommendation-list small{color:#7B899D;font-size:10px}
         .fa-balance-section .fa-section-head:before{display:none}
@@ -1210,7 +1208,7 @@ function FinancialAnalysisPage() {
           <h2><Lightbulb/>Synthèse de l’analyste</h2>
           <h3>{netMarginValue===null?"Une rentabilité à préciser avec les données disponibles.":netMarginValue>=0?"Une rentabilité positive à consolider.":"Une rentabilité négative à redresser."}</h3>
           <p>{profitabilityAppreciation} {bfrValue===null?"Le BFR ne peut pas être apprécié avec les postes actuellement disponibles.":bfrValue>0?"Le BFR mobilise des ressources dans le cycle d’exploitation et doit être suivi.":"Le BFR ne fait pas apparaître de besoin positif sur la période."}</p>
-          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{availableCount} indicateurs calculables sur {Object.keys(analysis.indicators).length}</span></div>
+          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{calculatedCount} indicateurs validés · {toVerifyCount} à vérifier · {unavailableCount} non calculables</span></div>
         </section>
       </div>
 
@@ -1218,9 +1216,9 @@ function FinancialAnalysisPage() {
         <section className="fa-section fa-balance-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale/>Équilibre financier</h2></div>
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
-            <div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:treasuryValue!==null&&treasuryValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{treasuryValue===null?"Non calculable":(treasuryValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
+            <div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:frngValue!==null&&frngValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{frngValue===null?"Non calculable":(frngValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
             <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
-              {equilibriumParts.length === 3 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} %)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Parts non calculables : les trois indicateurs ne sont pas tous disponibles.</span>}
+              {equilibriumParts.length === 2 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} % du FRNG)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Décomposition non représentable : vérifier la cohérence FRNG = BFR + trésorerie nette et le signe des montants.</span>}
             </div>
           </div></div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
@@ -1256,8 +1254,9 @@ function FinancialAnalysisPage() {
         </section>
         <section className="fa-section fa-methodology">
           <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
-          <p>Analyse réalisée à partir de la balance mensuelle validée, conformément aux normes SYSCOHADA.</p>
-          <span className="fa-method-status">✓ Données {analysis.ready&&anomalyCount===0?"fiables":"à vérifier"}</span>
+          <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les statuts ci-dessous distinguent les indicateurs calculés, ceux à vérifier et ceux que les données disponibles ne permettent pas de calculer.</p>
+          <p>{calculatedCount} calculés · {toVerifyCount} à vérifier · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
+          <span className={`fa-method-status ${toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "warning" : ""}`}>{toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "Fiabilité à confirmer" : "Fiabilité contrôlée"}</span>
         </section>
       </div>
     </main>
