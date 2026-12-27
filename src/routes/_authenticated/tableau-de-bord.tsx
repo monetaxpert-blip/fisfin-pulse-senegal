@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace";
 import { supabase } from "@/integrations/supabase/client";
-import { buildDashboardSummary, type DashboardImportRow } from "@/lib/accounting/dashboard-metrics";
+import { buildDashboardSummary, type DashboardImportRow, type StoredDashboardSnapshot } from "@/lib/accounting/dashboard-metrics";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
 import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
 import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, type FinancialPeriod } from "@/lib/accounting/financial-engine";
@@ -102,6 +102,7 @@ function Dashboard() {
   const [recalculatedImports, setRecalculatedImports] = useState<DashboardImportRow[]>([]);
   const [recalculationLoading, setRecalculationLoading] = useState(false);
   const [recalculationError, setRecalculationError] = useState<string | null>(null);
+  const [selectedFinancialSnapshot, setSelectedFinancialSnapshot] = useState<StoredDashboardSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -169,10 +170,12 @@ function Dashboard() {
     async function recalculateSelectedPeriod() {
       if (!effectivePeriodEnd || !ws.activeFiscalYear?.start_date || periodImports.length === 0) {
         setRecalculatedImports([]);
+        setSelectedFinancialSnapshot(null);
         setRecalculationError(null);
         return;
       }
       setRecalculationLoading(true);
+      setSelectedFinancialSnapshot(null);
       setRecalculationError(null);
       try {
         const recalculated = await Promise.all(periodImports.map(async (item) => ({
@@ -228,7 +231,7 @@ function Dashboard() {
         const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
         const controls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
         const blockingControls = controls.filter((control) => control.severity === "critique" && (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")));
-        const financialSnapshot = {
+        const financialSnapshot: StoredDashboardSnapshot = {
           engineVersion: FINANCIAL_ENGINE_VERSION,
           durationMonths: consolidated.durationMonths,
           variables: consolidated.variables,
@@ -270,10 +273,14 @@ function Dashboard() {
           };
           return { ...item, summary: { ...(item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : {}), financialSnapshot: historicalSnapshot } };
         });
-        if (active) setRecalculatedImports(result);
+        if (active) {
+          setRecalculatedImports(result);
+          setSelectedFinancialSnapshot(financialSnapshot);
+        }
       } catch (error) {
         if (active) {
           setRecalculatedImports([]);
+          setSelectedFinancialSnapshot(null);
           setRecalculationError(error instanceof Error ? error.message : "Le recalcul du tableau de bord a échoué.");
         }
       } finally {
@@ -285,7 +292,7 @@ function Dashboard() {
   }, [effectivePeriodEnd, periodImports, ws.activeFiscalYear?.start_date]);
 
   const summary = useMemo(() => buildDashboardSummary(recalculatedImports), [recalculatedImports]);
-  const snapshot = summary.latestSnapshot;
+  const snapshot = selectedFinancialSnapshot ?? summary.latestSnapshot;
   const vars = snapshot?.variables ?? {};
   const ind = snapshot?.indicators;
   const revenue = n(vars.V310), net = n(vars.V342);
@@ -293,7 +300,7 @@ function Dashboard() {
   const treasury = n(ind?.IND017?.value);
   const frng = n(ind?.IND013?.value), bfr = n(ind?.IND016?.value);
   const liquidity = n(ind?.IND018?.value), debt = n(ind?.IND021?.value);
-  const latest = summary.latestFinancialImport;
+  const latest = recalculatedImports.find((item) => item.period_end === effectivePeriodEnd) ?? summary.latestFinancialImport;
   const latestValidated = summary.latestValidated;
   const period = latest?.period_end ?? null;
   const periodText = shortMonth(period);
