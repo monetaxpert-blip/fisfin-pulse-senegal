@@ -51,6 +51,21 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.reason).toContain("ne doit pas alimenter directement V207");
   });
 
+  it("bloque toute affectation manuelle du compte 13 à une variable directe", () => {
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "131", "Résultat net : bénéfice reporté des périodes antérieures", {
+        closing_debit: 0, closing_credit: 7_670_000,
+      }),
+    ], {
+      mapping: closingMapping,
+      assignments: { 2: "V206" },
+      periodType: "periodique",
+    });
+
+    expect(aggregation.readyToCalculate).toBe(false);
+    expect(aggregation.issues.some((issue) => issue.includes("ne peut pas être affecté directement"))).toBe(true);
+  });
+
   it("affecte le compte 311 aux stocks de marchandises", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "311", "Marchandises A"));
     expect(suggestion.suggestedVariableId).toBe("V111");
