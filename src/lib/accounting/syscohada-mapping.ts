@@ -1082,9 +1082,15 @@ export function aggregateMappedBalanceLines(
       if (/^[1-5]/.test(line.account_number.trim())) openingBalancesComplete = false;
       continue;
     }
+    const accountCode = line.account_number.trim();
     const closingBalanceDebit = line.closing_debit ?? 0;
     const closingBalanceCredit = line.closing_credit ?? 0;
-    if (line.account_number.trim().startsWith("404") && closingBalanceDebit - closingBalanceCredit > 0) {
+    if (accountCode.startsWith("13")) {
+      issues.push(`Ligne ${line.source_row} : le compte ${accountCode} porte le résultat net cumulé ; il ne peut pas être affecté directement à une variable. Excluez-le du mapping financier avec un motif explicite : FISFIN reconstitue V207 depuis les mouvements mensuels des classes 6, 7 et 8.`);
+      openingBalancesComplete = false;
+      continue;
+    }
+    if (accountCode.startsWith("404") && closingBalanceDebit - closingBalanceCredit > 0) {
       issues.push(`Ligne ${line.source_row} : le compte 404 fournisseur d'immobilisations présente un solde débiteur ; reclassifiez l'avance sur immobilisation au compte 25 adapté avant validation.`);
       openingBalancesComplete = false;
       continue;
@@ -1108,7 +1114,6 @@ export function aggregateMappedBalanceLines(
     }
 
     const isBalance = definition.statement === "Bilan actif" || definition.statement === "Bilan passif";
-    const accountCode = line.account_number.trim();
     if (isBalance && (accountCode.startsWith("585") || accountCode.startsWith("588"))) {
       if (line.closing_debit === null || line.closing_credit === null) {
         issues.push(`Ligne ${line.source_row} : le compte de passage ${accountCode} doit disposer de soldes de clôture vérifiables et être soldé avant validation.`);
