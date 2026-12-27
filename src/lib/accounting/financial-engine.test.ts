@@ -144,13 +144,14 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("coût de production n'est pas isolé");
   });
 
-  it("ne rend pas le délai de stockage provisoire uniquement parce que les soldes d'ouverture sont incomplets", () => {
+  it("marque le délai de stockage à vérifier lorsqu'il repose uniquement sur le stock de clôture", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: false,
       variables: { V111: 20, V112: 10, V113: 0, V302: 30, V303: 0, V312: 12, V313: 2, V314: 2, V315: 1 },
     });
-    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.explanation).toContain("faute de soldes d'ouverture complets");
   });
 
   it("propage les hypothèses de postes optionnels dans les dépendances SIG et CAF", () => {
@@ -163,16 +164,45 @@ describe("FISFIN financial indicator engine", () => {
     expect(isFinancialVariableAffectedByAssumptions("V401", period)).toBe(true);
   });
 
-  it("calcule la rotation sur le stock de clôture même si le solde d'ouverture diffère", () => {
+  it("calcule la rotation sur le stock moyen lorsque l'ouverture et la clôture sont complètes", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 40, V112: 0, V113: 0 },
+      variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
+    });
+    expect(indicators.IND023.value).toBe(252);
+    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.explanation).toContain("Stock moyen");
+  });
+
+  it("bloque la durée de stockage lorsqu'un stock d'ouverture présente un solde créditeur anormal", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
       openingVariables: { V111: -10, V112: 0, V113: 0 },
       variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
-    expect(indicators.IND023.value).toBe(360);
-    expect(indicators.IND023.status).toBe("calcule");
-    expect(indicators.IND023.explanation).toContain("Stock de clôture");
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("à l'ouverture ou à la clôture");
+  });
+
+  it("qualifie les ratios ROE, ROA et capacité de remboursement calculés sur une période mensuelle", () => {
+    const indicators = calculateFinancialIndicators({
+      periodType: "periodique",
+      durationMonths: 1,
+      variables: { V210: 250, V342: 50, V327: 100, V123: 1000, V214: 1200, V401: 100 },
+    });
+    expect(indicators.IND010.value).toBe(20);
+    expect(indicators.IND010.status).toBe("a_verifier");
+    expect(indicators.IND010.explanation).toContain("taux périodique non annualisé");
+    expect(indicators.IND011.value).toBe(10);
+    expect(indicators.IND011.status).toBe("a_verifier");
+    expect(indicators.IND011.explanation).toContain("taux périodique non annualisé");
+    expect(indicators.IND022.value).toBe(1);
+    expect(indicators.IND022.status).toBe("a_verifier");
+    expect(indicators.IND022.explanation).toContain("ne constitue pas une CAF annuelle constatée");
   });
 
   it("intègre la variation de stock des marchandises V303 dans le coût des stocks consommés", () => {
