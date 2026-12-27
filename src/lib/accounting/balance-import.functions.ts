@@ -197,12 +197,25 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       throw new Error("Le serveur refuse cet import incomplet : " + reasons.slice(0, 20).join(" "));
     }
 
+    // Une liste partielle de postes absents ne constitue jamais une confirmation
+    // de complétude. Le booléen explicite du client est contrôlé côté serveur :
+    // sans confirmation, aucun poste manquant n'est transformé en zéro.
+    const confirmedAbsentVariableIds = data.completenessConfirmed
+      ? absentVariableIds
+      : new Set<string>();
     const unconfirmedMissingVariables = SYSCOHADA_VARIABLES.filter((item) =>
       item.statement !== "TFT" &&
       !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) &&
       aggregation.variables[item.id] === undefined &&
-      !absentVariableIds.has(item.id),
+      !confirmedAbsentVariableIds.has(item.id),
     );
+    if (data.completenessConfirmed && unconfirmedMissingVariables.length > 0) {
+      throw new Error(
+        "La confirmation de complétude est incohérente : " +
+        unconfirmedMissingVariables.map((item) => item.label).join(", ") +
+        " ne sont ni alimentés par une ligne ni déclarés absents. Vérifiez le fichier et relancez le contrôle.",
+      );
+    }
     const completenessIssues = unconfirmedMissingVariables.length > 0
       ? [{
           import_id: visibleImport.id,
@@ -302,7 +315,7 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       structurallyAbsentVariables: data.structurallyAbsentVariables,
       completenessConfirmed: data.completenessConfirmed,
     };
-    const derivedVariables = deriveFinancialVariables(aggregation.variables, data.structurallyAbsentVariables, data.periodType);
+    const derivedVariables = deriveFinancialVariables(aggregation.variables, [...confirmedAbsentVariableIds], data.periodType);
     const openingVariables = { ...aggregation.openingVariables };
     for (const variableId of derivedVariables.assumedAbsentIds) {
       if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
