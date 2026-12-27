@@ -434,8 +434,8 @@ function Dashboard() {
           <div className="pointer-events-none absolute -right-8 -top-14 h-48 w-64 rotate-[-24deg] border-l border-white/10 opacity-60" />
           <div className="relative flex min-w-0 items-center gap-4">
             <ShieldCheck className="h-[42px] w-[42px] shrink-0 text-white" strokeWidth={1.8} />
-            <div><h2 className="text-[19px] font-bold leading-tight">{loading ? "Analyse en cours" : isHealthy ? "Situation saine" : net === null || treasury === null ? "Situation à compléter" : "Situation à surveiller"}</h2>
-              <p className="mt-1 max-w-[420px] text-[12px] leading-[18px] text-[#D1DDF1]">{net === null || treasury === null ? "Les indicateurs disponibles ne permettent pas encore de confirmer la situation financière." : isHealthy ? `Votre entreprise présente des indicateurs financiers équilibrés en ${periodText}.` : "Certains indicateurs nécessitent une attention particulière pour sécuriser l'équilibre financier."}</p>
+            <div><h2 className="text-[19px] font-bold leading-tight">{loading ? "Analyse en cours" : latest?.status === "analyse" ? "Résultats provisoires" : isHealthy ? "Situation saine" : net === null || treasury === null ? "Situation à compléter" : "Situation à surveiller"}</h2>
+              <p className="mt-1 max-w-[420px] text-[12px] leading-[18px] text-[#D1DDF1]">{latest?.status === "analyse" ? "Les indicateurs sont calculés sur la balance sélectionnée, mais celle-ci n'est pas encore validée." : net === null || treasury === null ? "Les indicateurs disponibles ne permettent pas encore de confirmer la situation financière." : isHealthy ? `Votre entreprise présente des indicateurs financiers équilibrés en ${periodText}.` : "Certains indicateurs nécessitent une attention particulière pour sécuriser l'équilibre financier."}</p>
             </div>
           </div>
           <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
