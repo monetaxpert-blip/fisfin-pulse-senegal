@@ -125,6 +125,27 @@ describe("validateBalanceControls", () => {
     expect(result.issues.some((item) => item.code === "T01")).toBe(false);
   });
 
+  it("garde le compte 13 dans les totaux comptables même s'il est exclu du mapping financier", () => {
+    const result = validateBalanceControls([
+      line("521", {
+        opening_debit: 7_670_000, opening_credit: 0,
+        period_debit: 0, period_credit: 0,
+        closing_debit: 7_670_000, closing_credit: 0,
+      }),
+      line("131", {
+        opening_debit: 0, opening_credit: 7_670_000,
+        period_debit: 0, period_credit: 0,
+        closing_debit: 0, closing_credit: 7_670_000,
+      }, 3),
+    ], fullMapping, [3]);
+
+    expect(result.excludedLines).toBe(1);
+    expect(result.checkedLines).toBe(2);
+    expect(result.issues.some((item) => item.code === "T01")).toBe(false);
+    expect(result.issues.some((item) => item.code === "T02")).toBe(false);
+    expect(result.issues.some((item) => item.code === "T03")).toBe(false);
+  });
+
   it("ne remplace pas les montants vides par zéro dans les contrôles de totaux", () => {
     const result = validateBalanceControls([
       line("601", { period_debit: 100, closing_debit: 100 }),
