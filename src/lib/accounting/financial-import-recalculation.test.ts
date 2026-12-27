@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasExplicitCompletenessConfirmation, isMonthlySourceReadyForConsolidation } from "./financial-import-recalculation";
+import { getConfirmedStructurallyAbsentVariables, hasExplicitCompletenessConfirmation, isMonthlySourceReadyForConsolidation } from "./financial-import-recalculation";
 
 describe("monthly source readiness for fiscal-year consolidation", () => {
   it("does not infer missing-account confirmation from an old ready snapshot", () => {
@@ -7,6 +7,17 @@ describe("monthly source readiness for fiscal-year consolidation", () => {
     expect(hasExplicitCompletenessConfirmation({ completenessConfirmed: true })).toBe(true);
     expect(hasExplicitCompletenessConfirmation({ completenessConfirmed: false })).toBe(false);
   });
+  it("never applies a partial absent-post list without explicit completeness confirmation", () => {
+    expect(getConfirmedStructurallyAbsentVariables({
+      completenessConfirmed: false,
+      structurallyAbsentVariables: ["V301", "V302"],
+    })).toEqual([]);
+    expect(getConfirmedStructurallyAbsentVariables({
+      completenessConfirmed: true,
+      structurallyAbsentVariables: ["V301", "V302"],
+    })).toEqual(["V301", "V302"]);
+  });
+
   it("accepts the expected absence of account 12 and balance totals depending on it", () => {
     expect(isMonthlySourceReadyForConsolidation(
       true,

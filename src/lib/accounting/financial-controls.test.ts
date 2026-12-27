@@ -36,6 +36,25 @@ describe("FISFIN financial statement controls", () => {
     expect(balanceControl?.message).not.toContain("Bilan déséquilibré");
   });
 
+  it("diffère les contrôles de bilan mensuel tant que le résultat YTD n'est pas reconstitué", () => {
+    const controls = evaluateFinancialControls({
+      periodType: "periodique",
+      variables: { V123: 100, V226: 100, V207: 50, V342: 20 },
+    }, indicators);
+    expect(controls.find((item) => item.id === "CTRL001")?.status).toBe("non_calculable");
+    expect(controls.find((item) => item.id === "CTRL016")?.status).toBe("non_calculable");
+  });
+
+  it("compare le résultat du bilan au résultat YTD, pas au résultat du seul mois", () => {
+    const controls = evaluateFinancialControls({
+      periodType: "periodique",
+      yearToDateNetIncome: 50,
+      variables: { V123: 100, V226: 100, V207: 50, V342: 20 },
+    }, indicators);
+    expect(controls.find((item) => item.id === "CTRL001")?.status).toBe("ok");
+    expect(controls.find((item) => item.id === "CTRL016")?.status).toBe("ok");
+  });
+
   it("contrôle les identités FRNG/BFR/TN indépendamment des autres sous-totaux", () => {
     const period: FinancialPeriod = {
       variables: { V215: 100, V109: 90, V117: 80, V221: 73, V121: 20, V224: 17 },

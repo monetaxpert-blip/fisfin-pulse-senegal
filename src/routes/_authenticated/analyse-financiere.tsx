@@ -295,8 +295,8 @@ function FinancialAnalysisPage() {
       const latestSnapshot = readFinancialSnapshot(imported.summary, imported.period_end);
 
       // Les fichiers mensuels FISFIN contiennent les mouvements du seul mois.
-      // Recalculer chaque source depuis ses lignes permet de consolider le résultat
-      // depuis l'ouverture de l'exercice sans additionner les soldes de bilan.
+      // Les mois antérieurs servent uniquement à reconstituer le résultat YTD porté
+      // aux capitaux propres ; les SIG et la CAF affichés restent ceux du mois sélectionné.
       const monthlyImports = [
         ...currentYearValidated.filter((item) => item.period_end <= imported.period_end && item.period_end !== imported.period_end),
         imported,
@@ -335,7 +335,8 @@ function FinancialAnalysisPage() {
           tftProvided: false,
           structurallyAbsentVariables: consolidated.assumedAbsentIds,
           derivedVariableIds: consolidated.derivedIds,
-          periodType: "cumulee",
+          periodType: "periodique",
+          yearToDateNetIncome: consolidated.yearToDateNetIncome,
         };
         const indicators = calculateFinancialIndicators(financialPeriod);
         const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
@@ -361,9 +362,9 @@ function FinancialAnalysisPage() {
             importName: imported.file_name,
             version: imported.version,
             validatedAt: imported.validated_at,
-            periodStart: ws.activeFiscalYear.start_date,
+            periodStart: imported.period_start,
             periodEnd: imported.period_end,
-            periodType: "cumulee",
+            periodType: "periodique",
             durationMonths: consolidated.durationMonths,
             indicators,
             alerts,

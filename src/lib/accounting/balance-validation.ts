@@ -64,14 +64,16 @@ export function validateBalanceControls(
   excludedSourceRows: number[] = [],
 ): BalanceControlResult {
   const excluded = new Set(excludedSourceRows);
-  const activeLines = lines.filter((line) => !excluded.has(line.source_row));
+  // Une exclusion retire une ligne du mapping financier, pas de la balance source.
+  // Toutes les écritures comptables restent dans les contrôles débit/crédit et ouverture-clôture.
+  const activeLines = lines;
   const issues: BalanceImportIssue[] = [];
 
   if (excludedSourceRows.length > 0) {
     issues.push(issue(
       "EXCLUDED_ROWS",
       "avertissement",
-      `${excludedSourceRows.length} ligne(s) ont été explicitement exclues par l'utilisateur. Elles ne participent pas aux contrôles.`,
+      `${excludedSourceRows.length} ligne(s) ont été explicitement exclues du mapping financier. Elles restent incluses dans les contrôles arithmétiques de la balance.`,
       { sourceRows: [...excluded].sort((a, b) => a - b) },
     ));
   }
@@ -241,5 +243,5 @@ export function validateBalanceControls(
   checkTotals("closing_debit", "closing_credit", "T02", "Les soldes de clôture");
   checkTotals("opening_debit", "opening_credit", "T03", "Les soldes d'ouverture");
 
-  return { issues, checkedLines, excludedLines: lines.length - activeLines.length };
+  return { issues, checkedLines, excludedLines: lines.filter((line) => excluded.has(line.source_row)).length };
 }

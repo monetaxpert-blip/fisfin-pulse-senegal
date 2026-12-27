@@ -160,9 +160,20 @@ function BalanceImportPage() {
     periodMonths: 1,
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, activeParserIssues.length, balanceControls]);
+  const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT" && !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id));
+  // Les postes absents ne deviennent des zéros que lorsque tous les postes
+  // manquants ont été explicitement couverts par la confirmation de complétude.
+  const missingDirectVariables = aggregation
+    ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined)
+    : [];
+  const completenessConfirmed = missingDirectVariables.length > 0
+    && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id));
+  const confirmedAbsentVariables = completenessConfirmed
+    ? missingDirectVariables.map((item) => item.id)
+    : [];
   const derivedVariables = useMemo(() => aggregation?.readyToCalculate
-    ? deriveFinancialVariables(aggregation.variables, structurallyAbsentVariables, periodType)
-    : null, [aggregation, structurallyAbsentVariables, periodType]);
+    ? deriveFinancialVariables(aggregation.variables, confirmedAbsentVariables, periodType)
+    : null, [aggregation, confirmedAbsentVariables, periodType]);
   const financialPeriod = useMemo(() => {
     if (!derivedVariables || !aggregation) return null;
     const openingVariables = { ...aggregation.openingVariables };
@@ -178,21 +189,17 @@ function BalanceImportPage() {
       structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
       derivedVariableIds: derivedVariables.derivedIds,
       periodType,
+      yearToDateNetIncome: periodMonths === 1 && typeof derivedVariables.variables.V342 === "number"
+        ? derivedVariables.variables.V342
+        : null,
     };
-  }, [derivedVariables, aggregation, periodType]);
+  }, [derivedVariables, aggregation, periodType, periodMonths]);
   const indicators = useMemo(() => financialPeriod ? calculateFinancialIndicators(financialPeriod) : null, [financialPeriod]);
   const financialControls = useMemo(() => financialPeriod && indicators ? evaluateFinancialControls(financialPeriod, indicators) : [], [financialPeriod, indicators]);
   const financialAlerts = useMemo(() => financialPeriod && indicators ? evaluateFinancialAlerts(financialPeriod, undefined, indicators, []) : [], [financialPeriod, indicators]);
   const mappingPageSize = 50;
   const mappingPageCount = Math.max(1, Math.ceil((result?.lines.length ?? 0) / mappingPageSize));
   const mappingPageLines = result?.lines.slice(mappingPage * mappingPageSize, (mappingPage + 1) * mappingPageSize) ?? [];
-  const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
-  // Les postes du compte de résultat sont aussi requis pour une balance mensuelle
-  // périodique : leurs montants proviennent des mouvements du mois et les postes
-  // absents doivent être explicitement confirmés avant d'être traités à zéro.
-  const missingDirectVariables = aggregation
-    ? mappableVariables.filter((item) => !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id) && aggregation.variables[item.id] === undefined)
-    : [];
   const headers = useMemo(() => {
     if (!sheet || !sheet.preview[headerRow]) return [];
     return sheet.preview[headerRow].map((value) => String(value ?? ""));
@@ -806,7 +813,7 @@ function BalanceImportPage() {
                 <input
                   type="checkbox"
                   className="mt-0.5 h-4 w-4 shrink-0"
-                  checked={missingDirectVariables.length > 0 && missingDirectVariables.every((item) => structurallyAbsentVariables.includes(item.id))}
+                  checked={completenessConfirmed}
                   disabled={missingDirectVariables.length === 0}
                   onChange={(event) => {
                     const missingIds = missingDirectVariables.map((item) => item.id);

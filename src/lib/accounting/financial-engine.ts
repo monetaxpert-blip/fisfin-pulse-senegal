@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.14.0";
+export const FINANCIAL_ENGINE_VERSION = "1.15.0";
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
   "V107", "V109", "V117", "V121", "V123",
@@ -45,6 +45,8 @@ export interface FinancialPeriod {
   /** Variables effectivement reconstituées par le moteur, pour propager précisément les réserves. */
   derivedVariableIds?: string[];
   periodType?: "annuelle" | "cumulee" | "periodique";
+  /** Résultat net cumulé depuis l'ouverture de l'exercice, utilisé uniquement pour le bilan mensuel. */
+  yearToDateNetIncome?: number | null;
 }
 
 export type IndicatorId =
