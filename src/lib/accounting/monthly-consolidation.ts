@@ -1,4 +1,4 @@
-import { deriveFinancialVariables, OPTIONAL_SYSCOHADA_VARIABLE_IDS, SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { deriveFinancialVariables } from "@/lib/accounting/syscohada-mapping";
 import { DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 
 export interface MonthlyFinancialSource {
