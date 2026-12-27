@@ -295,8 +295,8 @@ function FinancialAnalysisPage() {
       const latestSnapshot = readFinancialSnapshot(imported.summary, imported.period_end);
 
       // Les fichiers mensuels FISFIN contiennent les mouvements du seul mois.
-      // Les mois précédents sont recalculés uniquement pour l'historique ; le bilan
-      // et le compte de résultat de l'analyse proviennent du mois sélectionné.
+      // Les mois antérieurs servent uniquement à reconstituer le résultat YTD porté
+      // aux capitaux propres ; les SIG et la CAF affichés restent ceux du mois sélectionné.
       const monthlyImports = [
         ...currentYearValidated.filter((item) => item.period_end <= imported.period_end && item.period_end !== imported.period_end),
         imported,
