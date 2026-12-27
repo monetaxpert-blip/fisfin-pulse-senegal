@@ -85,7 +85,8 @@ export async function recalculateFinancialImport(
   const metadata = imported.column_mapping ?? {};
   const assignmentsSource = (metadata.variableAssignments ?? {}) as Record<string, string>;
   const assignments = Object.fromEntries(Object.entries(assignmentsSource).map(([row, variable]) => [Number(row), variable]));
-  const structurallyAbsent: string[] = Array.isArray(metadata.structurallyAbsentVariables)
+  const completenessConfirmed = hasExplicitCompletenessConfirmation(metadata);
+  const structurallyAbsent: string[] = completenessConfirmed && Array.isArray(metadata.structurallyAbsentVariables)
     ? metadata.structurallyAbsentVariables.filter((value): value is string => typeof value === "string")
     : [];
   const storedExclusions = Array.isArray(imported.excluded_rows)
@@ -120,7 +121,6 @@ export async function recalculateFinancialImport(
 
   // L'absence structurelle doit provenir d'une confirmation explicite actuelle.
   // Un ancien snapshot "ready" ne prouve pas que les postes manquants étaient réellement absents.
-  const completenessConfirmed = hasExplicitCompletenessConfirmation(metadata);
   if (completenessConfirmed) {
     for (const item of SYSCOHADA_VARIABLES) {
       if (
