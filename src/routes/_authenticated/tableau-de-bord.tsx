@@ -207,13 +207,27 @@ function Dashboard() {
           periodType: "periodique",
           yearToDateNetIncome: consolidated.yearToDateNetIncome,
         };
-        const indicators = calculateFinancialIndicators(financialPeriod);
-        const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
-        const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
-        const controls = evaluateFinancialControls(financialPeriod, indicators);
-        const blockingControls = controls.filter((control) => control.severity === "critique" && (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")));
         const latest = recalculated.find(({ item }) => item.period_end === effectivePeriodEnd);
-        if (!latest) throw new Error("La balance validée du mois sélectionné est introuvable.");
+        if (!latest) throw new Error("La balance du mois sélectionné est introuvable.");
+        const latestDate = new Date(effectivePeriodEnd + "T00:00:00.000Z");
+        const previousMonthEnd = new Date(Date.UTC(latestDate.getUTCFullYear(), latestDate.getUTCMonth(), 0)).toISOString().slice(0, 10);
+        const previousMonth = recalculated.find(({ item }) => item.period_end === previousMonthEnd) ?? null;
+        const previousFinancialPeriod: FinancialPeriod | undefined = previousMonth ? {
+          variables: previousMonth.snapshot.variables,
+          openingVariables: previousMonth.snapshot.openingVariables,
+          openingBalancesComplete: previousMonth.snapshot.openingBalancesComplete,
+          durationMonths: 1,
+          tftProvided: false,
+          structurallyAbsentVariables: previousMonth.snapshot.assumedAbsentIds,
+          derivedVariableIds: previousMonth.snapshot.derivedIds,
+          periodType: "periodique",
+        } : undefined;
+        const previousIndicators = previousFinancialPeriod ? calculateFinancialIndicators(previousFinancialPeriod) : undefined;
+        const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
+        const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators, previousIndicators);
+        const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
+        const controls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
+        const blockingControls = controls.filter((control) => control.severity === "critique" && (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")));
         const financialSnapshot = {
           engineVersion: FINANCIAL_ENGINE_VERSION,
           durationMonths: consolidated.durationMonths,
@@ -224,10 +238,38 @@ function Dashboard() {
           controls,
           ready: consolidated.complete && blockingControls.length === 0,
           issues: [...consolidated.issues, ...consolidated.warnings, ...blockingControls.map((control) => control.message)],
+          comparisonStatus: previousMonth ? "compare" as const : "aucune_periode_comparable" as const,
+          comparisonPeriodEnd: previousMonth?.item.period_end ?? null,
         };
-        const result: DashboardImportRow[] = periodImports.map((item) => item.id === latest.item.id
-          ? { ...item, summary: { ...(item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : {}), financialSnapshot } }
-          : item);
+        const result: DashboardImportRow[] = recalculated.map(({ item, snapshot }) => {
+          if (item.period_end === effectivePeriodEnd) {
+            return { ...item, summary: { ...(item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : {}), financialSnapshot } };
+          }
+          const monthPeriod: FinancialPeriod = {
+            variables: snapshot.variables,
+            openingVariables: snapshot.openingVariables,
+            openingBalancesComplete: snapshot.openingBalancesComplete,
+            durationMonths: 1,
+            tftProvided: false,
+            structurallyAbsentVariables: snapshot.assumedAbsentIds,
+            derivedVariableIds: snapshot.derivedIds,
+            periodType: "periodique",
+          };
+          const monthIndicators = calculateFinancialIndicators(monthPeriod);
+          const monthControls = evaluateFinancialControls(monthPeriod, monthIndicators);
+          const historicalSnapshot = {
+            engineVersion: FINANCIAL_ENGINE_VERSION,
+            durationMonths: 1,
+            variables: snapshot.variables,
+            indicators: monthIndicators,
+            alerts: [],
+            diagnostics: [],
+            controls: monthControls,
+            ready: snapshot.ready,
+            issues: snapshot.issues,
+          };
+          return { ...item, summary: { ...(item.summary && typeof item.summary === "object" ? item.summary as Record<string, unknown> : {}), financialSnapshot: historicalSnapshot } };
+        });
         if (active) setRecalculatedImports(result);
       } catch (error) {
         if (active) {
