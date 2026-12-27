@@ -316,23 +316,34 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       completenessConfirmed: data.completenessConfirmed,
     };
     const derivedVariables = deriveFinancialVariables(aggregation.variables, [...confirmedAbsentVariableIds], data.periodType);
+    // Au premier mois de l'exercice, le résultat mensuel est aussi le résultat YTD.
+    // Injecter ce résultat dans le bilan avant de reconstruire capitaux propres et passif :
+    // deriveFinancialVariables diffère volontairement V207 pour une balance périodique.
+    const yearToDateNetIncome = visibleImport.period_start === fiscalYear.start_date
+      && typeof derivedVariables.variables.V342 === "number"
+      ? derivedVariables.variables.V342
+      : null;
+    const balanceSheetDerivedVariables = yearToDateNetIncome === null
+      ? derivedVariables
+      : deriveFinancialVariables(
+          { ...derivedVariables.variables, V207: yearToDateNetIncome },
+          [...confirmedAbsentVariableIds],
+          data.periodType,
+        );
     const openingVariables = { ...aggregation.openingVariables };
-    for (const variableId of derivedVariables.assumedAbsentIds) {
+    for (const variableId of balanceSheetDerivedVariables.assumedAbsentIds) {
       if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
     }
     const financialPeriod: FinancialPeriod = {
-      variables: derivedVariables.variables,
+      variables: balanceSheetDerivedVariables.variables,
       openingVariables,
       openingBalancesComplete: aggregation.openingBalancesComplete,
       ...(aggregation.durationMonths === null ? {} : { durationMonths: aggregation.durationMonths }),
       tftProvided: false,
-      structurallyAbsentVariables: derivedVariables.assumedAbsentIds,
-      derivedVariableIds: derivedVariables.derivedIds,
+      structurallyAbsentVariables: balanceSheetDerivedVariables.assumedAbsentIds,
+      derivedVariableIds: balanceSheetDerivedVariables.derivedIds,
       periodType: data.periodType,
-      yearToDateNetIncome: visibleImport.period_start === fiscalYear.start_date
-        && typeof derivedVariables.variables.V342 === "number"
-        ? derivedVariables.variables.V342
-        : null,
+      yearToDateNetIncome,
     };
     // Cherche la dernière période comparable déjà validée pour activer les calculs N-1
     // et les diagnostics comparatifs, sans mélanger des périodes de nature différente.
@@ -441,9 +452,9 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       periodType: data.periodType,
       openingVariables,
       openingBalancesComplete: aggregation.openingBalancesComplete,
-      variables: derivedVariables.variables,
-      derivedIds: derivedVariables.derivedIds,
-      missingIds: derivedVariables.missingIds,
+      variables: balanceSheetDerivedVariables.variables,
+      derivedIds: balanceSheetDerivedVariables.derivedIds,
+      missingIds: balanceSheetDerivedVariables.missingIds,
       assumedAbsentIds: derivedVariables.assumedAbsentIds,
       comparisonStatus: previousImportError ? "indisponible" : previousSnapshotReady ? "compare" : comparablePrevious ? "version_precedente_incompatible" : "aucune_periode_comparable",
       comparisonPeriodEnd: previousSnapshotReady ? comparablePrevious?.period_end ?? null : null,
@@ -451,11 +462,11 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       diagnostics,
       alerts,
       controls: financialControls,
-      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls && derivedVariables.missingIds.length === 0,
+      ready: aggregation.readyToCalculate && completenessIssues.length === 0 && !blockingFinancialControls && balanceSheetDerivedVariables.missingIds.length === 0,
       issues: [
         ...aggregation.issues,
         ...completenessIssues.map((issue) => issue.message),
-        ...(derivedVariables.missingIds.length > 0 ? ["Le résultat cumulé de l’exercice (compte 12) ou un sous-total de bilan nécessaire est absent ; les indicateurs dépendants restent masqués."] : []),
+        ...(balanceSheetDerivedVariables.missingIds.length > 0 ? ["Le résultat cumulé de l’exercice (compte 12) ou un sous-total de bilan nécessaire est absent ; les indicateurs dépendants restent masqués."] : []),
         ...financialControlIssues.map((issue) => issue.message),
       ],
     };
