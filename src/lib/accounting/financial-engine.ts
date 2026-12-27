@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.15.0";
+export const FINANCIAL_ENGINE_VERSION = "1.16.0";
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
   "V107", "V109", "V117", "V121", "V123",
@@ -366,7 +366,7 @@ export function calculateFinancialIndicators(
     out.IND014 = unavailable("IND014", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220", "V228"], "Le BFR d'exploitation exige tous les postes détaillés ; un poste absent doit être déclaré structurellement absent pour être assimilé à zéro.");
   } else {
     const assumed = [...operatingAssets.assumed, ...operatingLiabilities.assumed];
-    out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
+    out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes confirmés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
   }
 
   const nonOperatingLiabilities = sumRequired(current, ["V216", "V227"]);
@@ -374,10 +374,10 @@ export function calculateFinancialIndicators(
     ? result(
         "IND015",
         get(current, "V110")! - nonOperatingLiabilities.value,
-        nonOperatingLiabilities.assumed.length ? "a_verifier" : "calcule",
+        "calcule",
         ["V110", "V216", "V227"],
         "Actif circulant HAO diminué des dettes circulantes HAO et des provisions financières à court terme." +
-          (nonOperatingLiabilities.assumed.length ? " Postes explicitement déclarés absents traités à zéro : " + nonOperatingLiabilities.assumed.join(", ") + "." : ""),
+          (nonOperatingLiabilities.assumed.length ? " Postes confirmés absents traités à zéro : " + nonOperatingLiabilities.assumed.join(", ") + "." : ""),
       )
     : unavailable("IND015", ["V110", "V216", "V227"], "V110 ou les dettes circulantes hors exploitation sont manquants.");
   out.IND015 = bfrHao;
@@ -481,7 +481,7 @@ export function calculateFinancialIndicators(
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
     const hasFinishedGoodsStock = (get(current, "V113") ?? 0) > 0;
-    const stockNeedsReview = !hasAverageStocks || stockAssumptions.length > 0 || hasFinishedGoodsStock;
+    const stockNeedsReview = !hasAverageStocks || hasFinishedGoodsStock;
     out.IND023 = result(
       "IND023",
       (stockBase / consumedPurchases.value) * periodDays,
@@ -595,28 +595,9 @@ export function calculateFinancialIndicators(
   }
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
 
-  const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
-  const previousAssumedAbsent = new Set(previous?.structurallyAbsentVariables ?? []);
-  const currentDerivedVariables = new Set(current.derivedVariableIds ?? []);
-  const previousDerivedVariables = new Set(previous?.derivedVariableIds ?? []);
-  for (const id of Object.keys(out) as IndicatorId[]) {
-    const item = out[id];
-    if (item.status !== "calcule") continue;
-    const affectedByAssumption = item.dependencies.some((dependency) =>
-      dependsOnAssumedAbsent(
-        dependency,
-        dependency.endsWith("_N-1") ? previousAssumedAbsent : currentAssumedAbsent,
-        dependency.endsWith("_N-1") ? previousDerivedVariables : currentDerivedVariables,
-      ),
-    );
-    if (affectedByAssumption) {
-      out[id] = {
-        ...item,
-        status: "a_verifier",
-        explanation: item.explanation + " Un poste déclaré absent intervient dans la chaîne de calcul de cet indicateur ; vérifier cette hypothèse.",
-      };
-    }
-  }
+  // Une absence structurelle confirmée est une valeur nulle documentée, pas une
+  // incertitude de calcul. Les réserves restantes sont posées par les règles
+  // méthodologiques propres à chaque indicateur (annualisation, TTC/HT, etc.).
 
   const flagReview = (ids: IndicatorId[], reason: string) => {
     for (const id of ids) {

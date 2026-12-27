@@ -339,7 +339,7 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND017.status).toBe("non_calculable");
   });
 
-  it("traite un poste explicitement déclaré absent comme zéro avec réserve", () => {
+  it("traite un poste explicitement déclaré absent comme zéro sans réserve", () => {
     const period: FinancialPeriod = {
       variables: {
         V111: 10, V112: null, V113: 0, V114: 0, V115: 0, V116: 0,
@@ -349,7 +349,8 @@ describe("FISFIN financial indicator engine", () => {
     };
     const indicators = calculateFinancialIndicators(period);
     expect(indicators.IND014.value).toBe(10);
-    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND014.status).toBe("calcule");
+    expect(indicators.IND014.explanation).toContain("confirmés absents traités à zéro");
   });
 
   it("désactive la croissance si les exercices ne couvrent pas chacun 12 mois", () => {
@@ -402,35 +403,37 @@ describe("Extended indicators IND031–IND033", () => {
 
 
 describe("Impact ciblé des postes déclarés absents", () => {
-  it("ne dégrade que les indicateurs dépendant réellement du poste absent", () => {
+  it("conserve le calcul lorsqu’une absence est explicitement confirmée", () => {
     const period: FinancialPeriod = {
       ...current,
       structurallyAbsentVariables: ["V112"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
+    expect(isFinancialVariableAffectedByAssumptions("IND014", period)).toBe(true);
     expect(indicators.IND003.status).toBe("calcule");
-    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND014.status).toBe("calcule");
   });
 
-  it("propage la réserve lorsqu'un poste absent intervient dans un sous-total dérivé", () => {
+  it("ne propage pas de réserve lorsqu’une absence confirmée intervient dans un sous-total dérivé", () => {
     const period: FinancialPeriod = {
       ...current,
       structurallyAbsentVariables: ["V302"],
       derivedVariableIds: ["V304"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
-    expect(indicators.IND003.status).toBe("a_verifier");
+    expect(isFinancialVariableAffectedByAssumptions("IND003", period)).toBe(true);
+    expect(indicators.IND003.status).toBe("calcule");
   });
 });
 
 describe("Vérification ciblée des postes déclarés absents", () => {
-  it("marque uniquement les indicateurs dépendant directement d'un poste absent", () => {
+  it("ne marque pas comme incertain un indicateur utilisant un poste confirmé absent", () => {
     const period = {
       ...current,
       structurallyAbsentVariables: ["V112"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
-    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND014.status).toBe("calcule");
     expect(indicators.IND013.status).toBe("calcule");
   });
 });

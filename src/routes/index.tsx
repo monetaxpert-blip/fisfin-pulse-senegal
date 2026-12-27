@@ -148,7 +148,7 @@ function ReadingSection() {
       <div className="fisfin-x-reading-aside">
         <p className="fisfin-x-kicker"><span /> COMPRENDRE LES ÉQUILIBRES</p>
         <h2>Les chiffres<br />prennent <em>sens.</em></h2>
-        <p className="fisfin-x-reading-desc">Des indicateurs financiers organisés par grandes familles pour rendre votre situation plus lisible. Chaque résultat dépend de la qualité et de la disponibilité des données sources.</p>
+        <p className="fisfin-x-reading-desc">Des indicateurs clés, réunis par grands équilibres financiers, pour lire plus facilement la rentabilité, la structure et la trésorerie de votre entreprise. Chaque résultat repose sur les données disponibles ; les limites de calcul sont signalées clairement.</p>
         <div className="fisfin-x-reading-foot"><Activity size={16} /> AUCUNE DONNÉE FICTIVE. AUCUN CALCUL MASQUÉ.</div>
       </div>
       <div className="fisfin-x-indicators">
