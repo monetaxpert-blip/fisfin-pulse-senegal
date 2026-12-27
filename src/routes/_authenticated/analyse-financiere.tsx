@@ -12,7 +12,7 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { severityLabel } from "@/lib/accounting/dashboard-metrics";
-import { findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
+import { buildFunctionalEquilibriumBreakdown, findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 import { sanitizeSpreadsheetCell } from "@/lib/validation";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
@@ -799,17 +799,8 @@ function FinancialAnalysisPage() {
   const frngValue = typeof analysis.indicators.IND013.value === "number" ? analysis.indicators.IND013.value : null;
   const bfrValue = typeof analysis.indicators.IND016.value === "number" ? analysis.indicators.IND016.value : null;
   const treasuryValue = typeof analysis.indicators.IND017.value === "number" ? analysis.indicators.IND017.value : null;
-  // Le FRNG se décompose en BFR + trésorerie nette : il ne doit jamais
-  // apparaître comme une troisième part du même diagramme.
-  const equilibriumIsConsistent = frngValue !== null && bfrValue !== null && treasuryValue !== null
-    && frngValue > 0 && bfrValue >= 0 && treasuryValue >= 0
-    && Math.abs(frngValue - (bfrValue + treasuryValue)) <= Math.max(1, Math.abs(frngValue) * 0.000001);
-  const equilibriumParts = equilibriumIsConsistent
-    ? [
-        { label: "BFR", value: bfrValue as number, color: "#9CC8F5" },
-        { label: "Trésorerie nette", value: treasuryValue as number, color: "#159947" },
-      ].map((part) => ({ ...part, share: part.value / (frngValue as number) * 100 }))
-    : [];
+  const equilibriumParts = buildFunctionalEquilibriumBreakdown(frngValue, bfrValue, treasuryValue)
+    .map((part) => ({ ...part, color: part.label === "BFR" ? "#9CC8F5" : "#159947" }));
   const equilibriumDonut = equilibriumParts.length === 2
     ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% 100%)`
     : "conic-gradient(#E8EDF5 0% 100%)";
