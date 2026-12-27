@@ -203,6 +203,65 @@ export function consolidateMonthlyFinancialSources(
     ? ytdDerived.variables.V342
     : null;
 
+  // Les soldes d'ouverture du bilan doivent inclure le résultat YTD antérieur.
+  // Le compte 13 est exclu du mapping direct, mais son ouverture est reconstruite
+  // à partir des mouvements des mois précédents.
+  const previousSources = expectedSources.slice(0, -1);
+  let openingYtdNetIncome: number | null = expectedCount === 1 ? 0 : null;
+  const openingYtdAssumedAbsent = new Set<string>();
+  let openingDerived: ReturnType<typeof deriveFinancialVariables> | null = null;
+  const openingBalanceInputs = Object.fromEntries(
+    Object.entries(selected.openingVariables ?? {}).filter(([id, value]) =>
+      !DERIVED_FINANCIAL_VARIABLE_IDS.has(id) && !directIncomeSet.has(id)
+      && typeof value === "number" && Number.isFinite(value),
+    ),
+  );
+
+  if (expectedCount === 1 && expectedSources.length === 1 && issues.length === 0) {
+    openingDerived = deriveFinancialVariables(
+      { ...openingBalanceInputs, V207: 0 },
+      selected.assumedAbsentIds ?? [],
+      "cumulee",
+    );
+  } else if (expectedCount > 1 && previousSources.length === expectedCount - 1 && issues.length === 0) {
+    const previousIncomeVariables: Record<string, number> = {};
+    let previousInputsComplete = true;
+    for (const id of directIncomeIds) {
+      let total = 0;
+      let hasValue = false;
+      let hasAssumedAbsence = false;
+      for (const source of previousSources) {
+        const value = source.variables[id];
+        if (typeof value === "number" && Number.isFinite(value)) {
+          total += value;
+          hasValue = true;
+        } else if ((source.assumedAbsentIds ?? []).includes(id) || OPTIONAL_SYSCOHADA_VARIABLE_IDS.has(id)) {
+          hasAssumedAbsence = true;
+        } else {
+          previousInputsComplete = false;
+        }
+      }
+      if (hasValue || hasAssumedAbsence) previousIncomeVariables[id] = total;
+      if (hasAssumedAbsence) openingYtdAssumedAbsent.add(id);
+    }
+
+    if (previousInputsComplete) {
+      const previousDerived = deriveFinancialVariables(
+        { ...openingBalanceInputs, ...previousIncomeVariables },
+        [...new Set([...(selected.assumedAbsentIds ?? []), ...openingYtdAssumedAbsent])],
+        "cumulee",
+      );
+      if (typeof previousDerived.variables.V342 === "number" && Number.isFinite(previousDerived.variables.V342)) {
+        openingYtdNetIncome = previousDerived.variables.V342;
+        openingDerived = previousDerived;
+      }
+    }
+  }
+
+  if (openingDerived && openingYtdNetIncome !== null) {
+    openingDerived.variables.V207 = openingYtdNetIncome;
+  }
+
   // Le bilan reprend les postes de clôture sélectionnés et le résultat YTD.
   // Le compte de résultat et la CAF affichés restent strictement mensuels.
   const variables: Record<string, number> = { ...ytdDerived.variables };
@@ -240,23 +299,32 @@ export function consolidateMonthlyFinancialSources(
   }
 
   const openingVariables: Record<string, number> = {};
-  for (const [id, value] of Object.entries(selected.openingVariables ?? {})) {
+  const openingSource = openingDerived?.variables ?? selected.openingVariables ?? {};
+  for (const [id, value] of Object.entries(openingSource)) {
     if (typeof value === "number" && Number.isFinite(value)) openingVariables[id] = value;
   }
-  if (selected.openingBalancesComplete !== true) {
+  const requiredOpeningBalanceIds = new Set([
+    "V107", "V109", "V117", "V121", "V123", "V210", "V214", "V215", "V221", "V224", "V226",
+  ]);
+  const openingMissing = openingDerived?.missingIds.filter((id) => requiredOpeningBalanceIds.has(id)) ?? [...requiredOpeningBalanceIds];
+  const openingBalancesComplete = selected.openingBalancesComplete === true
+    && openingYtdNetIncome !== null
+    && openingMissing.length === 0;
+  if (!openingBalancesComplete) {
     warnings.push("Soldes d'ouverture incomplets : les ratios nécessitant des encours moyens sont provisoires ou non calculables.");
   }
 
   const assumedAbsentIds = [...new Set([
     ...(selected.assumedAbsentIds ?? []),
     ...ytdAssumedAbsent,
+    ...openingYtdAssumedAbsent,
   ])];
   const derivedIds = [...new Set([...monthlyDerived.derivedIds, ...ytdDerived.derivedIds])];
   const complete = issues.length === 0 && ytdNetIncome !== null;
   return {
     variables,
     openingVariables,
-    openingBalancesComplete: selected.openingBalancesComplete === true,
+    openingBalancesComplete,
     derivedIds,
     assumedAbsentIds,
     durationMonths: 1,
