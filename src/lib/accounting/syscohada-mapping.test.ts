@@ -44,6 +44,13 @@ describe("SYSCOHADA account mapping", () => {
     expect(suggestion.suggestedVariableId).toBe("V115");
   });
 
+  it("ne mappe pas directement le compte 13 car le résultat est reconstruit depuis les flux mensuels", () => {
+    const suggestion = suggestSyscohadaVariable(line(2, "131", "Résultat net : bénéfice reporté des périodes antérieures"));
+    expect(suggestion.status).toBe("aucune");
+    expect(suggestion.suggestedVariableId).toBeNull();
+    expect(suggestion.reason).toContain("ne doit pas alimenter directement V207");
+  });
+
   it("affecte le compte 311 aux stocks de marchandises", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "311", "Marchandises A"));
     expect(suggestion.suggestedVariableId).toBe("V111");
@@ -789,6 +796,30 @@ describe("SYSCOHADA account mapping", () => {
       periodType: "periodique", periodMonths: 1,
     });
     expect(excluded.openingBalancesComplete).toBe(false);
+  });
+
+  it("préserve la complétude des soldes d'ouverture quand le compte 13 est exclu du mapping", () => {
+    const mapping: BalanceColumnMapping = {
+      account_number: 0, account_label: 1,
+      opening_debit: 2, opening_credit: 3,
+      period_debit: 4, period_credit: 5,
+      closing_debit: 6, closing_credit: 7,
+    };
+    const aggregation = aggregateMappedBalanceLines([
+      line(2, "131", "Résultat net : bénéfice reporté des périodes antérieures", {
+        opening_debit: 0, opening_credit: 7_670_000,
+        period_debit: 0, period_credit: 0,
+        closing_debit: 0, closing_credit: 7_670_000,
+      }),
+    ], {
+      mapping, assignments: {},
+      excludedSourceRows: [2],
+      exclusionReasons: { 2: "Résultat net reconstitué depuis les mouvements mensuels" },
+      periodType: "periodique", periodMonths: 1,
+    });
+
+    expect(aggregation.openingBalancesComplete).toBe(true);
+    expect(aggregation.variables.V207).toBeUndefined();
   });
 
   it("conserve la durée réelle d'une balance périodique couvrant plusieurs mois", () => {
