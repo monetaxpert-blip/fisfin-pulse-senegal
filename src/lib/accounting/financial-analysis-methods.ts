@@ -55,6 +55,34 @@ const VERTICAL_SPECS = [
   { id: "V221", baseId: "V226", baseLabel: "Total passif" },
 ] as const;
 
+
+export interface FunctionalEquilibriumPart {
+  label: "BFR" | "Trésorerie nette";
+  value: number;
+  share: number;
+}
+
+/**
+ * FRNG = BFR + trésorerie nette. A donut may show only the two components
+ * when all values are non-negative and the accounting identity reconciles.
+ */
+export function buildFunctionalEquilibriumBreakdown(
+  frng: number | null | undefined,
+  bfr: number | null | undefined,
+  netCash: number | null | undefined,
+): FunctionalEquilibriumPart[] {
+  if (
+    typeof frng !== "number" || !Number.isFinite(frng) || frng <= 0 ||
+    typeof bfr !== "number" || !Number.isFinite(bfr) || bfr < 0 ||
+    typeof netCash !== "number" || !Number.isFinite(netCash) || netCash < 0
+  ) return [];
+  if (Math.abs(frng - (bfr + netCash)) > Math.max(1, Math.abs(frng) * 0.000001)) return [];
+  return [
+    { label: "BFR", value: bfr, share: bfr / frng * 100 },
+    { label: "Trésorerie nette", value: netCash, share: netCash / frng * 100 },
+  ];
+}
+
 export function getPeriodDurationMonths(periodStart: string, periodEnd: string): number {
   const start = new Date(`${periodStart}T00:00:00.000Z`);
   const end = new Date(`${periodEnd}T00:00:00.000Z`);
