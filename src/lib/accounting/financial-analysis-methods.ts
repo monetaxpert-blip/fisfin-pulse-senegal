@@ -186,3 +186,21 @@ export function buildDynamicAnalysis(
     };
   });
 }
+
+
+export interface ProfitabilityIndicatorRow {
+  label: string;
+  actual: number | null;
+  previous: number | null;
+}
+
+export function buildProfitabilityIndicatorRows(values: {
+  netMargin: number | null; roe: number | null; roa: number | null;
+  previousNetMargin: number | null; previousRoe: number | null; previousRoa: number | null;
+}): ProfitabilityIndicatorRow[] {
+  return [
+    { label: "Marge nette", actual: values.netMargin, previous: values.previousNetMargin },
+    { label: "ROE", actual: values.roe, previous: values.previousRoe },
+    { label: "ROA", actual: values.roa, previous: values.previousRoa },
+  ];
+}

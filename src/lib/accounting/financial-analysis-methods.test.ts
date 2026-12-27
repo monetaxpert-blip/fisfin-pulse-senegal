@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildProfitabilityIndicatorRows,
   buildDynamicAnalysis,
   buildFunctionalEquilibriumBreakdown,
   buildHorizontalAnalysis,
@@ -84,5 +85,28 @@ describe("financial analysis methods", () => {
     const rows = buildDynamicAnalysis(current, previous, previous2);
     expect(rows.find((row) => row.id === "V310")?.trend).toBe("Accélération de la hausse");
     expect(buildDynamicAnalysis(current, previous, null).find((row) => row.id === "V310")?.trend).toBe("Données insuffisantes");
+  });
+});
+
+
+describe("profitability comparison rows", () => {
+  it("includes net margin, ROE and ROA without fabricating unavailable comparisons", () => {
+    const rows = buildProfitabilityIndicatorRows({
+      netMargin: 42.61, roe: 14.03, roa: 8.7,
+      previousNetMargin: null, previousRoe: null, previousRoa: null,
+    });
+    expect(rows).toEqual([
+      { label: "Marge nette", actual: 42.61, previous: null },
+      { label: "ROE", actual: 14.03, previous: null },
+      { label: "ROA", actual: 8.7, previous: null },
+    ]);
+  });
+
+  it("keeps a non-calculable profitability ratio unavailable", () => {
+    const rows = buildProfitabilityIndicatorRows({
+      netMargin: 12, roe: null, roa: 4,
+      previousNetMargin: 10, previousRoe: null, previousRoa: 3,
+    });
+    expect(rows[1]).toEqual({ label: "ROE", actual: null, previous: null });
   });
 });
