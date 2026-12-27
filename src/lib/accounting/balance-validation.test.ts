@@ -113,15 +113,16 @@ describe("validateBalanceControls", () => {
     expect(result.checkedLines).toBe(3);
   });
 
-  it("applique uniquement les exclusions explicitement fournies", () => {
+  it("exclut une ligne du mapping financier sans la retirer des contrôles arithmétiques", () => {
     const result = validateBalanceControls([
       line("601", { period_debit: 100, closing_debit: 100 }),
       line("701", { period_credit: 100, closing_credit: 100 }, 3),
     ], fullMapping, [3]);
 
     expect(result.excludedLines).toBe(1);
+    expect(result.checkedLines).toBe(2);
     expect(result.issues.some((item) => item.code === "EXCLUDED_ROWS")).toBe(true);
-    expect(result.issues.find((item) => item.code === "T01")?.severity).toBe("bloquant");
+    expect(result.issues.some((item) => item.code === "T01")).toBe(false);
   });
 
   it("ne remplace pas les montants vides par zéro dans les contrôles de totaux", () => {
@@ -135,13 +136,15 @@ describe("validateBalanceControls", () => {
     expect(result.issues.some((item) => item.code === "T02")).toBe(false);
   });
 
-  it("ne valide pas les totaux si toutes les lignes sont explicitement exclues", () => {
+  it("contrôle toujours les totaux même si toutes les lignes sont exclues du mapping", () => {
     const result = validateBalanceControls([
       line("601", { period_debit: 100, closing_debit: 100 }),
       line("701", { period_credit: 100, closing_credit: 100 }, 3),
     ], fullMapping, [2, 3]);
 
-    expect(result.issues.find((item) => item.code === "T01_NO_INCLUDED_LINES")?.severity).toBe("a_verifier");
+    expect(result.excludedLines).toBe(2);
+    expect(result.checkedLines).toBe(2);
+    expect(result.issues.some((item) => item.code === "T01_NO_INCLUDED_LINES")).toBe(false);
     expect(result.issues.some((item) => item.code === "T01")).toBe(false);
   });
 
