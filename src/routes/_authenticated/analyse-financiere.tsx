@@ -335,7 +335,7 @@ function FinancialAnalysisPage() {
           tftProvided: false,
           structurallyAbsentVariables: consolidated.assumedAbsentIds,
           derivedVariableIds: consolidated.derivedIds,
-          periodType: "cumulee",
+          periodType: "periodique",
         };
         const indicators = calculateFinancialIndicators(financialPeriod);
         const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
@@ -361,9 +361,9 @@ function FinancialAnalysisPage() {
             importName: imported.file_name,
             version: imported.version,
             validatedAt: imported.validated_at,
-            periodStart: ws.activeFiscalYear.start_date,
+            periodStart: imported.period_start,
             periodEnd: imported.period_end,
-            periodType: "cumulee",
+            periodType: "periodique",
             durationMonths: consolidated.durationMonths,
             indicators,
             alerts,
