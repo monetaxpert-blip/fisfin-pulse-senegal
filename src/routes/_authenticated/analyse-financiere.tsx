@@ -361,10 +361,24 @@ function FinancialAnalysisPage() {
           periodType: "periodique",
           yearToDateNetIncome: consolidated.yearToDateNetIncome,
         };
-        const indicators = calculateFinancialIndicators(financialPeriod);
-        const diagnostics = evaluateFinancialDiagnostics(financialPeriod, undefined, indicators);
-        const alerts = evaluateFinancialAlerts(financialPeriod, undefined, indicators, diagnostics);
-        const controls = evaluateFinancialControls(financialPeriod, indicators);
+        const latestMonth = new Date(imported.period_end + "T00:00:00.000Z");
+        const previousMonthEnd = new Date(Date.UTC(latestMonth.getUTCFullYear(), latestMonth.getUTCMonth(), 0)).toISOString().slice(0, 10);
+        const previousMonth = recalculatedMonths.find(({ item }) => item.period_end === previousMonthEnd) ?? null;
+        const previousFinancialPeriod: FinancialPeriod | undefined = previousMonth ? {
+          variables: previousMonth.snapshot.variables,
+          openingVariables: previousMonth.snapshot.openingVariables,
+          openingBalancesComplete: previousMonth.snapshot.openingBalancesComplete,
+          durationMonths: countInclusiveMonths(previousMonth.item.period_start, previousMonth.item.period_end),
+          tftProvided: false,
+          structurallyAbsentVariables: previousMonth.snapshot.assumedAbsentIds,
+          derivedVariableIds: previousMonth.snapshot.derivedIds,
+          periodType: "periodique",
+        } : undefined;
+        const previousIndicators = previousFinancialPeriod ? calculateFinancialIndicators(previousFinancialPeriod) : undefined;
+        const indicators = calculateFinancialIndicators(financialPeriod, previousFinancialPeriod);
+        const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousFinancialPeriod, indicators, previousIndicators);
+        const alerts = evaluateFinancialAlerts(financialPeriod, previousFinancialPeriod, indicators, diagnostics);
+        const controls = evaluateFinancialControls(financialPeriod, indicators, previousFinancialPeriod);
         const blockingControls = controls.filter((control) =>
           control.severity === "critique" &&
           (control.status === "ecart" || (control.id === "CTRL001" && control.status === "non_calculable")),
@@ -401,8 +415,8 @@ function FinancialAnalysisPage() {
               ...blockingControls.map((control) => control.message),
               ...(!consolidated.openingBalancesComplete ? ["Les ratios reposant sur les soldes moyens d'ouverture et de clôture ne sont pas pleinement fiables."] : []),
             ],
-            comparisonStatus: "aucune_periode_comparable",
-            comparisonPeriodEnd: null,
+            comparisonStatus: previousMonth ? "compare" : "aucune_periode_comparable",
+            comparisonPeriodEnd: previousMonth?.item.period_end ?? null,
             history: monthlyHistory,
             historyUnavailableCount,
             isRecalculatedPreview: true,
@@ -763,16 +777,22 @@ function FinancialAnalysisPage() {
     ...(analysis.indicators.IND018.value !== null && Number(analysis.indicators.IND018.value) < 1 ? [{ message: "La liquidité générale est inférieure à 1 : l’actif circulant et la trésorerie ne couvrent pas les dettes à court terme." }] : []),
   ];
   const attentionItems = attentionCandidates.filter((item, index, all) => all.findIndex((candidate) => candidate.message === item.message) === index).slice(0, 3);
-  const recommendation = priorityItems.find((item) => item.recommendation)?.recommendation
-    ?? (analysis.variables.V342 < 0
-      ? "Analyser les principales charges et les produits de la période, puis identifier les leviers de retour à l’équilibre. Vérifier également si le déficit est ponctuel ou récurrent."
-      : analysis.indicators.IND017.value !== null && Number(analysis.indicators.IND017.value) < 0
-        ? "Prioriser le suivi des encaissements clients, des stocks et des échéances fournisseurs. Évaluer un financement adapté au besoin de trésorerie."
-        : analysis.indicators.IND013.value !== null && Number(analysis.indicators.IND013.value) < 0
-          ? "Examiner le financement des immobilisations et renforcer les ressources stables afin de réduire le recours aux financements de court terme."
-          : analysis.indicators.IND018.value !== null && Number(analysis.indicators.IND018.value) < 1
-            ? "Surveiller le calendrier des règlements et accélérer le recouvrement des créances pour améliorer la couverture des dettes à court terme."
-            : null);
+  const recommendationItems = [
+    ...priorityItems
+      .filter((item) => Boolean(item.recommendation?.trim()))
+      .map((item) => ({ title: item.name, detail: item.recommendation })),
+    ...(analysis.variables.V342 < 0 ? [{ title: "Résultat déficitaire", detail: "Analyser les principales charges et les produits du mois, puis isoler les postes responsables du déficit avant de définir un plan d’action." }] : []),
+    ...(typeof analysis.indicators.IND017.value === "number" && analysis.indicators.IND017.value < 0 ? [{ title: "Trésorerie nette négative", detail: "Établir un prévisionnel de trésorerie à court terme, prioriser les encaissements et négocier les échéances fournisseurs." }] : []),
+    ...(typeof analysis.indicators.IND013.value === "number" && analysis.indicators.IND013.value < 0 ? [{ title: "FRNG négatif", detail: "Examiner le financement des immobilisations et renforcer les ressources stables pour couvrir les emplois durables." }] : []),
+    ...(typeof analysis.indicators.IND018.value === "number" && analysis.indicators.IND018.value < 1 ? [{ title: "Liquidité générale insuffisante", detail: "Suivre les échéances à court terme et accélérer le recouvrement des créances pour améliorer la couverture des dettes." }] : []),
+  ].filter((item, index, all) => all.findIndex((candidate) => candidate.title === item.title) === index).slice(0, 3);
+  if (recommendationItems.length === 0) recommendationItems.push({
+    title: "Maintenir le suivi financier",
+    detail: analysis.comparisonPeriodEnd
+      ? "Comparer chaque clôture mensuelle à la période précédente et surveiller les marges, le BFR et la trésorerie."
+      : "La comparaison nécessite une période mensuelle antérieure validée ; poursuivre le suivi pour confirmer la tendance.",
+  });
+  const recommendation = recommendationItems[0]?.detail ?? null;
   const marginNet = analysis.indicators.IND008;
   const netMarginValue = typeof marginNet.value === "number" ? marginNet.value : null;
   const ebeMarginValue = typeof analysis.indicators.IND005.value === "number" ? analysis.indicators.IND005.value : null;
@@ -1167,7 +1187,10 @@ function FinancialAnalysisPage() {
       <div className="fa-balance-diagnostic">
         <section className="fa-section fa-balance-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale/>Équilibre financier</h2></div>
-          <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}><div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:"conic-gradient(#1450B4 0 76%,#9CC8F5 76% 100%)",display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:13,fontWeight:900,color:"#0A2A5E"}}>{treasuryValue===null?"—":(treasuryValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div><div style={{display:"grid",gap:12,fontSize:11,color:"#5B6B82",flex:1}}><div><b style={{color:"#2E7DE0"}}>●</b> BFR <strong style={{float:"right",color:"#0A2A5E"}}>{bfrText}</strong></div><div><b style={{color:"#0A2A5E"}}>●</b> FRNG <strong style={{float:"right",color:"#0A2A5E"}}>{frngText}</strong></div><div><b style={{color:"#159947"}}>●</b> Trésorerie nette <strong style={{float:"right",color:"#0A2A5E"}}>{treasuryText}</strong></div></div></div></div>
+          <div className="fa-balance-grid"><div style={{display:"grid",gap:12,padding:"14px 8px 10px",fontSize:11,color:"#5B6B82"}}>
+            {[{label:"FRNG",value:frngValue,color:"#0A2A5E"},{label:"BFR",value:bfrValue,color:"#2E7DE0"}].map((item)=>{const scale=Math.max(Math.abs(frngValue??0),Math.abs(bfrValue??0),1);const width=item.value===null?0:Math.abs(item.value)/scale*100;return <div key={item.label} style={{display:"grid",gridTemplateColumns:"44px minmax(0,1fr) 112px",alignItems:"center",gap:8}}><strong>{item.label}</strong><div style={{height:12,background:"#EDF2F8",borderRadius:8,overflow:"hidden"}}><div style={{height:"100%",width:width+"%",background:item.color,borderRadius:8}}/></div><strong style={{textAlign:"right",color:"#0A2A5E"}}>{item.value===null?"Non calculable":displayMoney(item.value)}</strong></div>})}
+            <div style={{borderTop:"1px solid #E6ECF4",paddingTop:9,display:"flex",justifyContent:"space-between",gap:8}}><span>Trésorerie nette calculée (FRNG − BFR)</span><strong style={{color:treasuryValue!==null&&treasuryValue<0?"#C6535B":"#159947"}}>{displayMoney(treasuryValue)}</strong></div>
+          </div></div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
         </section>
 
@@ -1190,7 +1213,7 @@ function FinancialAnalysisPage() {
 
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Rocket/>Recommandations</h2></div>
-          <div className="fa-recommendation-list"><div><b>1</b><p><strong>Analyser les postes du BFR</strong><small>(stocks, créances, dettes)</small></p></div><div><b>2</b><p><strong>Obtenir un FRNG fiable</strong><small>(pour compléter l'analyse)</small></p></div><div><b>3</b><p><strong>Suivre l'évolution mensuelle</strong><small>(pour confirmer la tendance)</small></p></div></div>
+          <div className="fa-recommendation-list">{recommendationItems.map((item,index)=><div key={item.title}><b>{index+1}</b><p><strong>{item.title}</strong><small>{item.detail}</small></p></div>)}</div>
         </section>
       </div>
 
