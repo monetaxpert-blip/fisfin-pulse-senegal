@@ -351,7 +351,7 @@ function Dashboard() {
   if (indicatorsToVerifyCount > 0) {
     attention.push({
       title: "Fiabilité des indicateurs",
-      detail: `${indicatorsToVerifyCount} indicateurs chiffrés restent à vérifier.`,
+      detail: `${indicatorsToVerifyCount} indicateurs chiffrés à vérifier ; ${unavailableIndicatorsCount} non calculables.`,
       severity: "attention",
     });
   }
@@ -510,7 +510,7 @@ function Dashboard() {
               {attention.slice(0, 2).map((item, i) => <div key={item.title + i} className="flex items-center gap-2 rounded-[7px] border border-[#E9EDF4] bg-[#FBFCFE] px-2 py-[7px]">
                 <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#EAF1FC] text-[#28599B]"><CircleAlert className="h-[13px] w-[13px]" /></span>
                 <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-[#263957]">{item.title}</p><p className="truncate text-[9px] text-[#758196]">{item.detail}</p></div>
-                <span className={`shrink-0 rounded px-1.5 py-1 text-[9px] font-semibold ${item.severity === "critique" ? "bg-[#FCEBEC] text-[#B74750]" : "bg-[#E7F5EF] text-[#2A9671]"}`}>{item.severity === "critique" ? "Critique" : "À suivre"}</span>
+                <span className={`shrink-0 rounded px-1.5 py-1 text-[9px] font-semibold ${item.severity === "critique" ? "bg-[#FCEBEC] text-[#B74750]" : item.severity === "attention" ? "bg-[#FFF2D9] text-[#9A5B00]" : "bg-[#E7F5EF] text-[#2A9671]"}`}>{item.severity === "critique" ? "Critique" : "À suivre"}</span>
               </div>)}
               {attention.length === 0 && <div className="flex items-center gap-2 rounded-[7px] bg-[#F5F8FC] px-2 py-3 text-[10px] text-[#53627A]"><CircleCheck className="h-4 w-4 text-[#26956D]" />Aucun risque prioritaire détecté.</div>}
             </div>
