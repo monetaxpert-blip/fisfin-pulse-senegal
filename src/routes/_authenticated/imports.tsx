@@ -160,7 +160,7 @@ function BalanceImportPage() {
     periodMonths: 1,
     hasBlockingIssues: activeParserIssues.length > 0 || (balanceControls?.issues.some((issue) => issue.severity === "bloquant") ?? false),
   }) : null, [result, mapping, assignments, excludedRows, exclusionReasons, activeParserIssues.length, balanceControls]);
-  const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT");
+  const mappableVariables = SYSCOHADA_VARIABLES.filter((item) => item.statement !== "TFT" && !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id));
   // Les postes absents ne deviennent des zéros que lorsque tous les postes
   // manquants ont été explicitement couverts par la confirmation de complétude.
   const missingDirectVariables = aggregation
