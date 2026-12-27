@@ -323,13 +323,17 @@ export const processBalanceImport = createServerFn({ method: "POST" })
       && typeof derivedVariables.variables.V342 === "number"
       ? derivedVariables.variables.V342
       : null;
-    const balanceSheetDerivedVariables = yearToDateNetIncome === null
+    const balanceSheetPass = yearToDateNetIncome === null
       ? derivedVariables
       : deriveFinancialVariables(
           { ...derivedVariables.variables, V207: yearToDateNetIncome },
           [...confirmedAbsentVariableIds],
           data.periodType,
         );
+    const balanceSheetDerivedVariables = {
+      ...balanceSheetPass,
+      derivedIds: [...new Set([...derivedVariables.derivedIds, ...balanceSheetPass.derivedIds])],
+    };
     const openingVariables = { ...aggregation.openingVariables };
     for (const variableId of balanceSheetDerivedVariables.assumedAbsentIds) {
       if (openingVariables[variableId] === undefined) openingVariables[variableId] = 0;
