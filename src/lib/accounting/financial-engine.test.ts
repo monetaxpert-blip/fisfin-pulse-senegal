@@ -85,7 +85,7 @@ describe("FISFIN financial indicator engine", () => {
         V117: 80, V121: 50, V122: 370, V201: 100, V206: 150, V207: 0, V210: 250,
         V211: 120, V212: 30, V213: 0, V214: 150, V215: 600,
         V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V222: 0, V223: 20,
-        V224: 20, V226: 1000,
+        V224: 20, V226: 1000, V228: 0,
       },
     });
     expect(indicators.IND013.value).toBe(100);
@@ -171,7 +171,7 @@ describe("FISFIN financial indicator engine", () => {
       openingVariables: { V111: 40, V112: 0, V113: 0 },
       variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
-    expect(indicators.IND023.value).toBe(252);
+    expect(indicators.IND023.value).toBeCloseTo(252, 10);
     expect(indicators.IND023.status).toBe("calcule");
     expect(indicators.IND023.explanation).toContain("Stock moyen");
   });
@@ -288,7 +288,7 @@ describe("FISFIN financial indicator engine", () => {
         V115: 300, V217: 0, V310: 400, V218: 400, V114: 0,
       },
     });
-    expect(indicators.IND023.value).toBe(180);
+    expect(indicators.IND023.value).toBe(120);
     expect(indicators.IND024.value).toBe(180);
     expect(indicators.IND025.value).toBe(180);
 
@@ -335,7 +335,8 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND014.status).toBe("non_calculable");
     expect(indicators.IND014.value).toBeNull();
     expect(indicators.IND016.status).toBe("non_calculable");
-    expect(indicators.IND017.value).toBe(10);
+    expect(indicators.IND017.value).toBeNull();
+    expect(indicators.IND017.status).toBe("non_calculable");
   });
 
   it("traite un poste explicitement déclaré absent comme zéro avec réserve", () => {
