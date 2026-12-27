@@ -265,7 +265,7 @@ export function consolidateMonthlyFinancialSources(
   // Le bilan reprend les postes de clôture sélectionnés et le résultat YTD.
   // Le compte de résultat et la CAF affichés restent strictement mensuels.
   const variables: Record<string, number> = { ...ytdDerived.variables };
-  for (const id of incomeStatementIds) {
+  for (const id of monthlyIncomeIds) {
     const value = monthlyDerived.variables[id];
     if (typeof value === "number" && Number.isFinite(value)) variables[id] = value;
     else delete variables[id];
