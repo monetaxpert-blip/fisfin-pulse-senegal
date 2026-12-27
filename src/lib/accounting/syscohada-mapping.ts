@@ -1056,7 +1056,11 @@ export function aggregateMappedBalanceLines(
   const openingVariables: Record<string, number> = {};
   const hasOpeningColumns = options.mapping.opening_debit !== undefined && options.mapping.opening_credit !== undefined;
   let hasBalanceLines = false;
-  const excludedBalanceLines = lines.some((line) => excluded.has(line.source_row) && /^[1-5]/.test(line.account_number.trim()));
+  // Le compte 13 est exclu du mapping direct car son résultat est reconstruit
+  // depuis les mouvements mensuels ; son solde d'ouverture reste reconstituable par YTD.
+  const excludedBalanceLines = lines.some((line) => excluded.has(line.source_row)
+    && /^[1-5]/.test(line.account_number.trim())
+    && !line.account_number.trim().startsWith("13"));
   let openingBalancesComplete = hasOpeningColumns && !excludedBalanceLines;
   const unmappedRows: number[] = [];
   const issues: string[] = [];
