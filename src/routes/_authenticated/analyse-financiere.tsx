@@ -265,7 +265,11 @@ function FinancialAnalysisPage() {
         .sort((a, b) => a.period_end.localeCompare(b.period_end));
       const latestValidated = currentYearValidated[currentYearValidated.length - 1] ?? null;
       const latestAnalyzed = analyzedImports[analyzedImports.length - 1] ?? null;
-      const periodOptions = currentYearValidated.map((item) => ({
+      const periodOptionsByEnd = new Map<string, (typeof currentYearValidated)[number] | (typeof analyzedImports)[number]>();
+      [...currentYearValidated, ...analyzedImports]
+        .sort((a, b) => a.period_end.localeCompare(b.period_end) || Number(b.status === "valide") - Number(a.status === "valide"))
+        .forEach((item) => { if (!periodOptionsByEnd.has(item.period_end)) periodOptionsByEnd.set(item.period_end, item); });
+      const periodOptions = [...periodOptionsByEnd.values()].map((item) => ({
         periodEnd: item.period_end,
         label: new Date(item.period_end + "T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }),
       }));
