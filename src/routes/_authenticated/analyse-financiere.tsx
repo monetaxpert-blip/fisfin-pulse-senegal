@@ -810,8 +810,8 @@ function FinancialAnalysisPage() {
         { label: "Trésorerie nette", value: treasuryValue as number, color: "#159947" },
       ].map((part) => ({ ...part, share: part.value / (frngValue as number) * 100 }))
     : [];
-  const equilibriumDonut = equilibriumParts.length === 3
-    ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}%, ${equilibriumParts[2]!.color} ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}% 100%)`
+  const equilibriumDonut = equilibriumParts.length === 2
+    ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% 100%)`
     : "conic-gradient(#E8EDF5 0% 100%)";
   const liquidityValue = typeof analysis.indicators.IND018.value === "number" ? analysis.indicators.IND018.value : null;
   const readingItems = [
@@ -1208,7 +1208,7 @@ function FinancialAnalysisPage() {
           <h2><Lightbulb/>Synthèse de l’analyste</h2>
           <h3>{netMarginValue===null?"Une rentabilité à préciser avec les données disponibles.":netMarginValue>=0?"Une rentabilité positive à consolider.":"Une rentabilité négative à redresser."}</h3>
           <p>{profitabilityAppreciation} {bfrValue===null?"Le BFR ne peut pas être apprécié avec les postes actuellement disponibles.":bfrValue>0?"Le BFR mobilise des ressources dans le cycle d’exploitation et doit être suivi.":"Le BFR ne fait pas apparaître de besoin positif sur la période."}</p>
-          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{calculatedCount} indicateurs validés · {toVerifyCount} à vérifier · {unavailableCount} non calculables</span></div>
+          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{calculatedCount} calculés sans réserve · {toVerifyCount} à vérifier · {unavailableCount} non calculables</span></div>
         </section>
       </div>
 
