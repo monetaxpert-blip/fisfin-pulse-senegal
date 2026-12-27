@@ -81,11 +81,11 @@ describe("FISFIN financial indicator engine", () => {
   it("refuse une trésorerie nette incohérente entre trésorerie directe et FRNG moins BFR", () => {
     const indicators = calculateFinancialIndicators({
       variables: {
-        V109: 500, V110: 0, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
+        V109: 500, V110: 4, V111: 20, V112: 10, V113: 5, V114: 10, V115: 30, V116: 5,
         V117: 80, V121: 50, V122: 370, V201: 100, V206: 150, V207: 0, V210: 250,
         V211: 120, V212: 30, V213: 0, V214: 150, V215: 600,
-        V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V222: 0, V223: 20,
-        V224: 20, V226: 1000,
+        V216: 2, V217: 5, V218: 15, V219: 5, V220: 5, V221: 100, V222: 0, V223: 20, V227: 0,
+        V224: 20, V226: 1000, V228: 0,
       },
     });
     expect(indicators.IND013.value).toBe(100);
@@ -116,13 +116,13 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND016.value).toBe(70);
   });
 
-  it("traite une provision financière explicitement absente comme zéro avec réserve", () => {
+  it("traite une provision financière explicitement absente comme zéro sans réserve", () => {
     const indicators = calculateFinancialIndicators({
       variables: { V110: 100, V216: 10 },
       structurallyAbsentVariables: ["V227"],
     });
     expect(indicators.IND015.value).toBe(90);
-    expect(indicators.IND015.status).toBe("a_verifier");
+    expect(indicators.IND015.status).toBe("calcule");
   });
 
   it("refuse un délai de rotation lorsque le stock présente un solde créditeur anormal", () => {
@@ -144,13 +144,14 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("coût de production n'est pas isolé");
   });
 
-  it("ne rend pas le délai de stockage provisoire uniquement parce que les soldes d'ouverture sont incomplets", () => {
+  it("marque le délai de stockage à vérifier lorsqu'il repose uniquement sur le stock de clôture", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: false,
       variables: { V111: 20, V112: 10, V113: 0, V302: 30, V303: 0, V312: 12, V313: 2, V314: 2, V315: 1 },
     });
-    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.status).toBe("a_verifier");
+    expect(indicators.IND023.explanation).toContain("faute de soldes d'ouverture complets");
   });
 
   it("propage les hypothèses de postes optionnels dans les dépendances SIG et CAF", () => {
@@ -163,16 +164,45 @@ describe("FISFIN financial indicator engine", () => {
     expect(isFinancialVariableAffectedByAssumptions("V401", period)).toBe(true);
   });
 
-  it("calcule la rotation sur le stock de clôture même si le solde d'ouverture diffère", () => {
+  it("calcule la rotation sur le stock moyen lorsque l'ouverture et la clôture sont complètes", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 40, V112: 0, V113: 0 },
+      variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
+    });
+    expect(indicators.IND023.value).toBeCloseTo(252, 10);
+    expect(indicators.IND023.status).toBe("calcule");
+    expect(indicators.IND023.explanation).toContain("Stock moyen");
+  });
+
+  it("bloque la durée de stockage lorsqu'un stock d'ouverture présente un solde créditeur anormal", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       openingBalancesComplete: true,
       openingVariables: { V111: -10, V112: 0, V113: 0 },
       variables: { V111: 100, V112: 0, V113: 0, V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0 },
     });
-    expect(indicators.IND023.value).toBe(360);
-    expect(indicators.IND023.status).toBe("calcule");
-    expect(indicators.IND023.explanation).toContain("Stock de clôture");
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND023.explanation).toContain("à l'ouverture ou à la clôture");
+  });
+
+  it("qualifie les ratios ROE, ROA et capacité de remboursement calculés sur une période mensuelle", () => {
+    const indicators = calculateFinancialIndicators({
+      periodType: "periodique",
+      durationMonths: 1,
+      variables: { V210: 250, V342: 50, V327: 100, V123: 1000, V214: 1200, V401: 100 },
+    });
+    expect(indicators.IND010.value).toBe(20);
+    expect(indicators.IND010.status).toBe("a_verifier");
+    expect(indicators.IND010.explanation).toContain("taux périodique non annualisé");
+    expect(indicators.IND011.value).toBe(10);
+    expect(indicators.IND011.status).toBe("a_verifier");
+    expect(indicators.IND011.explanation).toContain("taux périodique non annualisé");
+    expect(indicators.IND022.value).toBe(1);
+    expect(indicators.IND022.status).toBe("a_verifier");
+    expect(indicators.IND022.explanation).toContain("ne constitue pas une CAF annuelle constatée");
   });
 
   it("intègre la variation de stock des marchandises V303 dans le coût des stocks consommés", () => {
@@ -187,8 +217,8 @@ describe("FISFIN financial indicator engine", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: {
-        V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
-        V117: 10, V121: 20, V120: -5, V221: 30, V224: 0,
+        V109: 100, V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
+        V117: 10, V121: 20, V120: -5, V215: 150, V221: 30, V224: 0,
         V216: 0, V217: 0, V218: 10, V219: 0, V220: 0, V227: 0, V228: 0,
         V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V310: 100,
       },
@@ -258,7 +288,7 @@ describe("FISFIN financial indicator engine", () => {
         V115: 300, V217: 0, V310: 400, V218: 400, V114: 0,
       },
     });
-    expect(indicators.IND023.value).toBe(180);
+    expect(indicators.IND023.value).toBe(120);
     expect(indicators.IND024.value).toBe(180);
     expect(indicators.IND025.value).toBe(180);
 
@@ -305,10 +335,11 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND014.status).toBe("non_calculable");
     expect(indicators.IND014.value).toBeNull();
     expect(indicators.IND016.status).toBe("non_calculable");
-    expect(indicators.IND017.value).toBe(10);
+    expect(indicators.IND017.value).toBeNull();
+    expect(indicators.IND017.status).toBe("non_calculable");
   });
 
-  it("traite un poste explicitement déclaré absent comme zéro avec réserve", () => {
+  it("traite un poste explicitement déclaré absent comme zéro sans réserve", () => {
     const period: FinancialPeriod = {
       variables: {
         V111: 10, V112: null, V113: 0, V114: 0, V115: 0, V116: 0,
@@ -318,7 +349,8 @@ describe("FISFIN financial indicator engine", () => {
     };
     const indicators = calculateFinancialIndicators(period);
     expect(indicators.IND014.value).toBe(10);
-    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND014.status).toBe("calcule");
+    expect(indicators.IND014.explanation).toContain("confirmés absents traités à zéro");
   });
 
   it("désactive la croissance si les exercices ne couvrent pas chacun 12 mois", () => {
@@ -371,42 +403,44 @@ describe("Extended indicators IND031–IND033", () => {
 
 
 describe("Impact ciblé des postes déclarés absents", () => {
-  it("ne dégrade que les indicateurs dépendant réellement du poste absent", () => {
+  it("conserve le calcul lorsqu’une absence est explicitement confirmée", () => {
     const period: FinancialPeriod = {
       ...current,
       structurallyAbsentVariables: ["V112"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
+    expect(isFinancialVariableAffectedByAssumptions("IND014", period)).toBe(true);
     expect(indicators.IND003.status).toBe("calcule");
-    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND014.status).toBe("calcule");
   });
 
-  it("propage la réserve lorsqu'un poste absent intervient dans un sous-total dérivé", () => {
+  it("ne propage pas de réserve lorsqu’une absence confirmée intervient dans un sous-total dérivé", () => {
     const period: FinancialPeriod = {
       ...current,
       structurallyAbsentVariables: ["V302"],
       derivedVariableIds: ["V304"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
-    expect(indicators.IND003.status).toBe("a_verifier");
+    expect(isFinancialVariableAffectedByAssumptions("IND003", period)).toBe(true);
+    expect(indicators.IND003.status).toBe("calcule");
   });
 });
 
 describe("Vérification ciblée des postes déclarés absents", () => {
-  it("marque uniquement les indicateurs dépendant directement d'un poste absent", () => {
+  it("ne marque pas comme incertain un indicateur utilisant un poste confirmé absent", () => {
     const period = {
       ...current,
       structurallyAbsentVariables: ["V112"],
     };
     const indicators = calculateFinancialIndicators(period, previous);
-    expect(indicators.IND014.status).toBe("a_verifier");
+    expect(indicators.IND014.status).toBe("calcule");
     expect(indicators.IND013.status).toBe("calcule");
   });
 });
 
 
 describe("Comparaisons entre périodes", () => {
-  it("propage les réserves de N-1 uniquement vers les indicateurs comparatifs", () => {
+  it("traite les postes absents confirmés de N-1 comme des zéros documentés", () => {
     const currentPeriod: FinancialPeriod = {
       ...current,
       derivedVariableIds: ["V310"],
@@ -417,7 +451,7 @@ describe("Comparaisons entre périodes", () => {
       derivedVariableIds: ["V310"],
     };
     const indicators = calculateFinancialIndicators(currentPeriod, previousPeriod);
-    expect(indicators.IND001.status).toBe("a_verifier");
+    expect(indicators.IND001.status).toBe("calcule");
     expect(indicators.IND003.status).toBe("calcule");
   });
 });

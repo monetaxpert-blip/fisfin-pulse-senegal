@@ -41,9 +41,12 @@ const previousPeriod: FinancialPeriod = {
 
 describe("FISFIN diagnostics and alerts", () => {
   it("déclenche DR001 uniquement lorsque les quatre conditions du référentiel sont réunies", () => {
-    const current = calculateFinancialIndicators(currentPeriod, previousPeriod);
-    const previous = calculateFinancialIndicators(previousPeriod);
-    const diagnostics = evaluateFinancialDiagnostics(currentPeriod, previousPeriod, current, previous);
+    // Réconcilier les soldes de trésorerie directs avec FRNG − BFR dans les deux exercices.
+    const currentFixture = { ...currentPeriod, variables: { ...currentPeriod.variables, V121: 30 } };
+    const previousFixture = { ...previousPeriod, variables: { ...previousPeriod.variables, V121: 145 } };
+    const current = calculateFinancialIndicators(currentFixture, previousFixture);
+    const previous = calculateFinancialIndicators(previousFixture);
+    const diagnostics = evaluateFinancialDiagnostics(currentFixture, previousFixture, current, previous);
     expect(diagnostics.some((item) => item.id === "DR001")).toBe(true);
     expect(diagnostics.find((item) => item.id === "DR001")?.severity).toBe("critique");
   });

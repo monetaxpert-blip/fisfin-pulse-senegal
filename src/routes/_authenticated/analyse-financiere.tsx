@@ -12,7 +12,7 @@ import { calculateFinancialIndicators, DERIVED_FINANCIAL_VARIABLE_IDS, FINANCIAL
 import { evaluateFinancialAlerts, evaluateFinancialDiagnostics, type FinancialAlert, type FinancialDiagnostic } from "@/lib/accounting/financial-insights";
 import { evaluateFinancialControls, type FinancialControl } from "@/lib/accounting/financial-controls";
 import { severityLabel } from "@/lib/accounting/dashboard-metrics";
-import { findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
+import { buildFunctionalEquilibriumBreakdown, buildProfitabilityIndicatorRows, findComparableHistoryPoint, getPeriodDurationMonths } from "@/lib/accounting/financial-analysis-methods";
 import { countInclusiveMonths, type BalanceColumnMapping, type BalanceLineDraft } from "@/lib/accounting/balance-workbook";
 import { sanitizeSpreadsheetCell } from "@/lib/validation";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
@@ -750,9 +750,12 @@ function FinancialAnalysisPage() {
   const profitabilityScale = Math.max(60, Math.ceil(Math.max(0, ...visibleProfitabilityRows.map((item) => Math.abs(item.value))) / 15) * 15);
   const verificationItems = Object.entries(analysis.indicators)
     .filter(([, item]) => item.status === "a_verifier")
-    .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation }));
-  const availableCount = Object.values(analysis.indicators).filter((item) => item.value !== null && item.status !== "non_calculable").length;
+    .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation, value: item.value, unit: item.unit }));
+  const reservedIndicators = verificationItems.filter((item) => item.value !== null);
+  const calculatedCount = Object.values(analysis.indicators).filter((item) => item.status === "calcule").length;
   const toVerifyCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier").length;
+  const calculatedWithReservationsCount = Object.values(analysis.indicators).filter((item) => item.status === "a_verifier" && item.value !== null).length;
+  const reviewWithoutValueCount = toVerifyCount - calculatedWithReservationsCount;
   const unavailableCount = Object.values(analysis.indicators).filter((item) => item.status === "non_calculable").length;
   const anomalyCount = analysis.controls.filter((item) => item.status === "ecart").length;
   const financialStatus = (id: string, value: number | null) => value === null ? "Non disponible" : id === "IND016" ? (value > 0 ? "À surveiller" : "Favorable") : id === "IND013" ? (value > 0 ? "Équilibré" : "À surveiller") : id === "IND017" ? (value > 0 ? "Confortable" : "À surveiller") : value >= 0 ? "Favorable" : "À surveiller";
@@ -785,6 +788,9 @@ function FinancialAnalysisPage() {
     ...(typeof analysis.indicators.IND017.value === "number" && analysis.indicators.IND017.value < 0 ? [{ title: "Trésorerie nette négative", detail: "Établir un prévisionnel de trésorerie à court terme, prioriser les encaissements et négocier les échéances fournisseurs." }] : []),
     ...(typeof analysis.indicators.IND013.value === "number" && analysis.indicators.IND013.value < 0 ? [{ title: "FRNG négatif", detail: "Examiner le financement des immobilisations et renforcer les ressources stables pour couvrir les emplois durables." }] : []),
     ...(typeof analysis.indicators.IND018.value === "number" && analysis.indicators.IND018.value < 1 ? [{ title: "Liquidité générale insuffisante", detail: "Suivre les échéances à court terme et accélérer le recouvrement des créances pour améliorer la couverture des dettes." }] : []),
+    ...(reservedIndicators.some((item) => item.id === "IND010" || item.id === "IND011") ? [{ title: "Interprétation des rendements", detail: "Le ROE et le ROA calculés sur une balance mensuelle sont des taux périodiques non annualisés. Ne pas les comparer directement à des ratios annuels ; privilégier une lecture sur douze mois." }] : []),
+    ...(reservedIndicators.some((item) => item.id === "IND024" || item.id === "IND025") ? [{ title: "Homogénéiser les bases TTC / HT", detail: "Les délais clients et fournisseurs sont provisoires tant que les encours TTC ne sont pas rapprochés de flux TTC comparables. Vérifier les bases de calcul avant toute décision sur les délais." }] : []),
+    ...(reservedIndicators.some((item) => item.id === "IND022") ? [{ title: "CAF annualisée", detail: "La capacité de remboursement extrapole la CAF mensuelle sur douze mois. Confirmer la tendance sur plusieurs mois avant de l'utiliser comme capacité annuelle constatée." }] : []),
   ].filter((item, index, all) => all.findIndex((candidate) => candidate.title === item.title) === index).slice(0, 3);
   if (recommendationItems.length === 0) recommendationItems.push({
     title: "Maintenir le suivi financier",
@@ -792,29 +798,16 @@ function FinancialAnalysisPage() {
       ? "Comparer chaque clôture mensuelle à la période précédente et surveiller les marges, le BFR et la trésorerie."
       : "La comparaison nécessite une période mensuelle antérieure validée ; poursuivre le suivi pour confirmer la tendance.",
   });
-  const recommendation = recommendationItems[0]?.detail ?? null;
   const marginNet = analysis.indicators.IND008;
   const netMarginValue = typeof marginNet.value === "number" ? marginNet.value : null;
   const ebeMarginValue = typeof analysis.indicators.IND005.value === "number" ? analysis.indicators.IND005.value : null;
   const frngValue = typeof analysis.indicators.IND013.value === "number" ? analysis.indicators.IND013.value : null;
   const bfrValue = typeof analysis.indicators.IND016.value === "number" ? analysis.indicators.IND016.value : null;
   const treasuryValue = typeof analysis.indicators.IND017.value === "number" ? analysis.indicators.IND017.value : null;
-  // Comparaison circulaire des trois indicateurs d'équilibre.
-  // Les parts sont calculées sur les valeurs absolues pour préserver le signe
-  // réel dans les libellés (un FRNG/BFR/TN négatif reste affiché négatif).
-  const equilibriumValues = [frngValue, bfrValue, treasuryValue];
-  const equilibriumTotal = equilibriumValues.every((value) => value !== null)
-    ? equilibriumValues.reduce((total, value) => total + Math.abs(value as number), 0)
-    : null;
-  const equilibriumParts = equilibriumTotal !== null && equilibriumTotal > 0
-    ? [
-        { label: "FRNG", value: frngValue as number, color: "#0A2A5E" },
-        { label: "BFR", value: bfrValue as number, color: "#9CC8F5" },
-        { label: "Trésorerie nette", value: treasuryValue as number, color: "#159947" },
-      ].map((part) => ({ ...part, share: Math.abs(part.value) / equilibriumTotal * 100 }))
-    : [];
-  const equilibriumDonut = equilibriumParts.length === 3
-    ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}%, ${equilibriumParts[2]!.color} ${equilibriumParts[0]!.share + equilibriumParts[1]!.share}% 100%)`
+  const equilibriumParts = buildFunctionalEquilibriumBreakdown(frngValue, bfrValue, treasuryValue)
+    .map((part) => ({ ...part, color: part.label === "BFR" ? "#9CC8F5" : "#159947" }));
+  const equilibriumDonut = equilibriumParts.length === 2
+    ? `conic-gradient(${equilibriumParts[0]!.color} 0% ${equilibriumParts[0]!.share}%, ${equilibriumParts[1]!.color} ${equilibriumParts[0]!.share}% 100%)`
     : "conic-gradient(#E8EDF5 0% 100%)";
   const liquidityValue = typeof analysis.indicators.IND018.value === "number" ? analysis.indicators.IND018.value : null;
   const readingItems = [
@@ -850,8 +843,10 @@ function FinancialAnalysisPage() {
   const profitabilityAppreciation = netMarginValue===null ? "La rentabilité ne peut pas être appréciée complètement avec les données disponibles." : netMarginValue<0 ? "La marge nette est négative. L’analyse des charges et des produits doit être prioritaire." : "La marge nette est positive à " + netMarginValue.toLocaleString("fr-FR",{maximumFractionDigits:2}) + " %. L’entreprise conserve une part de son chiffre d’affaires en résultat.";
   const balanceMax = Math.max(1,...[frngValue,bfrValue,treasuryValue].filter((v):v is number=>v!==null).map(v=>Math.abs(v)));
   const diagnosticStrength = strongItems[0]?.message ?? "Aucun point fort ne peut être confirmé avec les indicateurs disponibles.";
-  const diagnosticAttention = attentionItems[0]?.message ?? "Aucun point d’attention prioritaire n’a été détecté.";
-  const diagnosticVerify = verificationItems[0] ? verificationItems[0].name + " : " + (verificationItems[0].explanation || "données à vérifier.") : "Aucun indicateur n’est actuellement signalé à vérifier.";
+  const diagnosticAttention = attentionItems[0]?.message ?? "Aucun risque financier prioritaire n’a été détecté sur la période. Cette conclusion ne préjuge pas de la fiabilité des indicateurs à vérifier.";
+  const diagnosticVerify = verificationItems[0]
+    ? `${calculatedWithReservationsCount} indicateurs disposent d’une valeur calculée avec réserve ; ${reviewWithoutValueCount} restent à résoudre et ${unavailableCount} sont non calculables. Exemple de réserve — ` + verificationItems[0].name + " : " + (verificationItems[0].explanation || "données à vérifier.") + (verificationItems[0].id === "IND003" ? " Formule : V304 / V301. Vérifier les comptes de marchandises et leurs affectations ; seuls les postes explicitement confirmés absents sont traités à zéro." : "")
+    : "Aucun indicateur n’est actuellement signalé à vérifier.";
   const revenue = cardValue("V310");
   const netResult = cardValue("V342");
   const netMargin = netMarginValue;
@@ -880,10 +875,13 @@ function FinancialAnalysisPage() {
   const autonomyValue = autonomy === null ? 0 : Math.max(0, Math.min(100, autonomy));
   const structureValue = structureParts.length === 2 ? structureParts[0]!.share : autonomyValue;
   const chartRows = activityChartData;
-  const ratioRows = [
-    { label: "Marge nette", actual: netMargin, previous: previousValue("IND008") },
-    { label: "ROE", actual: roe, previous: previousValue("IND010") },
-  ];
+  const ratioRows = buildProfitabilityIndicatorRows({
+    netMargin, roe,
+    roa: typeof analysis.indicators.IND011.value === "number" ? analysis.indicators.IND011.value : null,
+    previousNetMargin: previousValue("IND008"),
+    previousRoe: previousValue("IND010"),
+    previousRoa: previousValue("IND011"),
+  });
   const kpis = [
     { id: "V310", label: "Chiffre d’affaires", value: revenue, unit: "FCFA", icon: TrendingUp, tone: "blue", change: previousValue("V310") },
     { id: "V342", label: "Résultat net", value: netResult, unit: "FCFA", icon: Database, tone: "green", change: previousValue("V342") },
@@ -995,7 +993,14 @@ function FinancialAnalysisPage() {
         .fa-methodology{display:flex;flex-direction:column;justify-content:space-between;padding:18px}
         .fa-methodology p{color:#5B6B82;font-size:13px;line-height:1.65}
         .fa-methodology .fa-method-status{align-self:flex-end;padding:7px 12px;border-radius:999px;background:#DDF7E8;color:#159947;font-size:11px;font-weight:800}
+        .fa-methodology .fa-method-status.warning{background:#FFF2D9;color:#9A5B00}
         .fa-risk-badge{align-self:center;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}.fa-risk-badge.red{background:#FDE8E8;color:#C9353D}.fa-risk-badge.blue{background:#E7F1FF;color:#245FAE}.fa-risk-badge.green{background:#E2F7EA;color:#138444}
+        .fa-reserved-intro{margin:0;padding:0 16px 12px;color:#5B6B82;font-size:12px;line-height:1.55}
+        .fa-reserved-list{display:grid;gap:0;padding:0 16px 12px}
+        .fa-reserved-item{padding:12px 0;border-top:1px solid #E7EDF5}
+        .fa-reserved-item>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;color:#0A2A5E;font-size:12px}
+        .fa-reserved-item>div span{flex:none;font-weight:800}
+        .fa-reserved-item p{margin:5px 0 0;color:#5B6B82;font-size:11px;line-height:1.55}
         .fa-recommendation-list{display:grid;padding:10px 14px 14px;gap:15px}.fa-recommendation-list>div{display:flex;align-items:flex-start;gap:10px}.fa-recommendation-list b{display:grid;width:25px;height:25px;flex:none;place-items:center;border-radius:50%;background:#1450B4;color:#fff;font-size:12px}.fa-recommendation-list p{display:grid;gap:4px;margin:0;color:#0A2A5E;font-size:11px;line-height:1.35}.fa-recommendation-list small{color:#7B899D;font-size:10px}
         .fa-balance-section .fa-section-head:before{display:none}
         .fa-balance-section .fa-section-head:after{content:none}
@@ -1196,21 +1201,21 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head fa-filterable-head"><h2 className="fa-section-title"><TrendingUp/>Évolution de la performance</h2><div className="fa-head-tools"><div className="fa-filter-group">{[12,6,3].map((range)=><button type="button" key={range} aria-pressed={activityRange===range} className={activityRange===range?"fa-filter-chip active":"fa-filter-chip"} onClick={()=>setActivityRange(range as 3|6|12)}>{range} mois</button>)}</div></div></div>
           <div className="fa-chart-body">
             <div className="fa-chart-legend fa-performance-legend"><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Chiffre d’affaires</span><span><i className="fa-chart-dot" style={{background:"#2E7DE0"}}/>Résultat net</span><span><i className="fa-chart-dot" style={{background:"#18A6A1"}}/>EBE</span></div>
-            <div className="fa-chart-area">{chartRows.length>=2?<ResponsiveContainer width="100%" height="100%"><LineChart data={chartRows} margin={{top:14,right:12,left:0,bottom:0}}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Line isAnimationActive animationDuration={1500} animationEasing="ease-out" type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#0A2A5E" strokeWidth={3.5} dot={{r:4,fill:"#0A2A5E",stroke:"#fff",strokeWidth:2}} activeDot={{r:6}} connectNulls={false}/><Line isAnimationActive animationDuration={1700} animationEasing="ease-out" type="monotone" dataKey="result" name="Résultat net" stroke="#2E7DE0" strokeWidth={2.5} dot={{r:3.5,fill:"#2E7DE0",stroke:"#fff",strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false}/><Line isAnimationActive animationDuration={1900} animationEasing="ease-out" type="monotone" dataKey="ebe" name="EBE" stroke="#18A6A1" strokeWidth={2.5} dot={{r:3.5,fill:"#18A6A1",stroke:"#fff",strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false}/></LineChart></ResponsiveContainer>:chartRows.length===1?<ResponsiveContainer width="100%" height="100%"><BarChart data={chartRows} margin={{top:14,right:12,left:0,bottom:0}} barGap={9}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:11,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Bar isAnimationActive animationDuration={1200} animationEasing="ease-out" dataKey="ca" name="Chiffre d’affaires" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={42}/><Bar isAnimationActive animationDuration={1400} animationEasing="ease-out" dataKey="result" name="Résultat net" fill="#2E7DE0" radius={[5,5,0,0]} maxBarSize={42}/><Bar isAnimationActive animationDuration={1600} animationEasing="ease-out" dataKey="ebe" name="EBE" fill="#18A6A1" radius={[5,5,0,0]} maxBarSize={42}/></BarChart></ResponsiveContainer>:<div className="fa-chart-empty-state"><TrendingUp aria-hidden="true"/><strong>Aucune période mensuelle exploitable</strong><p>Importez et validez une balance mensuelle pour afficher les premières données de performance.</p></div>}</div>{chartRows.length===1&&<p className="fa-chart-period-note">Vue des données disponibles pour {chartRows[0].period}. La courbe d’évolution se construira automatiquement à la validation du prochain mois.</p>}
+            <div className="fa-chart-area">{chartRows.length>=2?<ResponsiveContainer width="100%" height="100%"><LineChart data={chartRows} margin={{top:14,right:12,left:0,bottom:0}}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Line isAnimationActive animationDuration={1500} animationEasing="ease-out" type="monotone" dataKey="ca" name="Chiffre d’affaires" stroke="#0A2A5E" strokeWidth={3.5} dot={{r:4,fill:"#0A2A5E",stroke:"#fff",strokeWidth:2}} activeDot={{r:6}} connectNulls={false}/><Line isAnimationActive animationDuration={1700} animationEasing="ease-out" type="monotone" dataKey="result" name="Résultat net" stroke="#2E7DE0" strokeWidth={2.5} dot={{r:3.5,fill:"#2E7DE0",stroke:"#fff",strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false}/><Line isAnimationActive animationDuration={1900} animationEasing="ease-out" type="monotone" dataKey="ebe" name="EBE" stroke="#18A6A1" strokeWidth={2.5} dot={{r:3.5,fill:"#18A6A1",stroke:"#fff",strokeWidth:1.5}} activeDot={{r:5}} connectNulls={false}/></LineChart></ResponsiveContainer>:chartRows.length===1?<ResponsiveContainer width="100%" height="100%"><BarChart data={chartRows} margin={{top:14,right:12,left:0,bottom:0}} barGap={9}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:11,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:0}).format(v)} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?formatFinancialValue(v,"FCFA",currencyLabel):"—"}/><Bar isAnimationActive animationDuration={1200} animationEasing="ease-out" dataKey="ca" name="Chiffre d’affaires" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={42}/><Bar isAnimationActive animationDuration={1400} animationEasing="ease-out" dataKey="result" name="Résultat net" fill="#2E7DE0" radius={[5,5,0,0]} maxBarSize={42}/><Bar isAnimationActive animationDuration={1600} animationEasing="ease-out" dataKey="ebe" name="EBE" fill="#18A6A1" radius={[5,5,0,0]} maxBarSize={42}/></BarChart></ResponsiveContainer>:<div className="fa-chart-empty-state"><TrendingUp aria-hidden="true"/><strong>Aucune période mensuelle exploitable</strong><p>Importez et validez une balance mensuelle pour afficher les premières données de performance.</p></div>}</div>{chartRows.length===1&&<p className="fa-chart-period-note">{analysis.isUnvalidatedPreview ? "Une seule période en cours d’analyse est disponible" : "Une seule période validée est disponible"} ({chartRows[0].period}). La tendance sera lisible lorsque d’autres périodes mensuelles exploitables seront disponibles.</p>}
           </div>
         </section>
 
         <section className="fa-section fa-profitability-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Target/>Rentabilité</h2></div>
           <div className="fa-chart-legend fa-profitability-legend"><span><i className="fa-chart-dot" style={{background:"#0A2A5E"}}/>Entreprise</span>{previousPoint&&<span><i className="fa-chart-dot" style={{background:"#9CC8F5"}}/>Période précédente</span>}</div>
-          <div className="fa-profitability-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={ratioRows} margin={{top:12,right:8,left:0,bottom:4}} barGap={5}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis domain={[0,"auto"]} tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>v+"%"} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %":"—"}/><Bar isAnimationActive animationDuration={1100} animationEasing="ease-out" dataKey="actual" name="Entreprise" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={26}/>{previousPoint&&<Bar isAnimationActive animationDuration={1300} animationEasing="ease-out" dataKey="previous" name="Période précédente" fill="#9CC8F5" radius={[5,5,0,0]} maxBarSize={26}/>}</BarChart></ResponsiveContainer></div>
+          <div className="fa-profitability-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={ratioRows} margin={{top:12,right:8,left:0,bottom:4}} barGap={5}><CartesianGrid stroke="#e8eff8" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#5B6B82"}} tickLine={false} axisLine={{stroke:"#dce7f5"}}/><YAxis domain={["auto","auto"]} tick={{fontSize:10,fill:"#5B6B82"}} tickFormatter={(v:number)=>v+"%"} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>typeof v==="number"?v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %":"—"}/><Bar isAnimationActive animationDuration={1100} animationEasing="ease-out" dataKey="actual" name="Entreprise" fill="#0A2A5E" radius={[5,5,0,0]} maxBarSize={26}/>{previousPoint&&<Bar isAnimationActive animationDuration={1300} animationEasing="ease-out" dataKey="previous" name="Période précédente" fill="#9CC8F5" radius={[5,5,0,0]} maxBarSize={26}/>}</BarChart></ResponsiveContainer></div>
         </section>
 
         <section className="fa-analyst-card">
           <h2><Lightbulb/>Synthèse de l’analyste</h2>
           <h3>{netMarginValue===null?"Une rentabilité à préciser avec les données disponibles.":netMarginValue>=0?"Une rentabilité positive à consolider.":"Une rentabilité négative à redresser."}</h3>
           <p>{profitabilityAppreciation} {bfrValue===null?"Le BFR ne peut pas être apprécié avec les postes actuellement disponibles.":bfrValue>0?"Le BFR mobilise des ressources dans le cycle d’exploitation et doit être suivi.":"Le BFR ne fait pas apparaître de besoin positif sur la période."}</p>
-          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{availableCount} indicateurs calculables sur {Object.keys(analysis.indicators).length}</span></div>
+          <div className="fa-analyst-points"><span><CheckCircle2 aria-hidden="true"/>{strongItems[0]?.message??"Aucun point fort confirmé"}</span><span><AlertTriangle aria-hidden="true"/>{attentionItems[0]?.message??"Aucun risque prioritaire détecté"}</span><span><Info aria-hidden="true"/>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables</span></div>
         </section>
       </div>
 
@@ -1218,9 +1223,9 @@ function FinancialAnalysisPage() {
         <section className="fa-section fa-balance-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale/>Équilibre financier</h2></div>
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
-            <div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:treasuryValue!==null&&treasuryValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{treasuryValue===null?"Non calculable":(treasuryValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
+            <div style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:frngValue!==null&&frngValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{frngValue===null?"Non calculable":(frngValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
             <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
-              {equilibriumParts.length === 3 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} %)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Parts non calculables : les trois indicateurs ne sont pas tous disponibles.</span>}
+              {equilibriumParts.length === 2 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} % du FRNG)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Décomposition non représentable : vérifier la cohérence FRNG = BFR + trésorerie nette et le signe des montants.</span>}
             </div>
           </div></div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
@@ -1236,11 +1241,27 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head"><h2 className="fa-section-title"><AlertTriangle style={{color:"#E8871A"}}/>Diagnostic des risques</h2></div>
           <div className="fa-diagnostic-content">
             {[
-              {title:"Point d’attention",detail:diagnosticAttention,tone:attentionItems.length?"red":"green",label:attentionItems.length?"À traiter":"RAS"},
+              {title:"Risque financier prioritaire",detail:diagnosticAttention,tone:attentionItems.length?"red":"green",label:attentionItems.length?"À traiter":"Aucun détecté"},
               {title:"Fiabilité des indicateurs",detail:diagnosticVerify,tone:verificationItems.length?"blue":"green",label:verificationItems.length?"À vérifier":"Conforme"},
               {title:"Point fort",detail:diagnosticStrength,tone:"green",label:strongItems.length?"Identifié":"Non confirmé"},
             ].map((item,index)=><div className="fa-diagnostic-row" key={item.title}>{index===0?<AlertTriangle style={{color:item.tone==="red"?"#E5484D":"#159947"}}/>:index===1?<Info style={{color:"#2E7DE0"}}/>:<CheckCircle2 style={{color:"#159947"}}/>}<div><strong>{item.title}</strong><p>{item.detail}</p></div><span className={"fa-risk-badge "+item.tone}>{item.label}</span></div>)}
           </div>
+        </section>
+
+        <section className="fa-section fa-reserved-indicators">
+          <div className="fa-section-head">
+            <h2 className="fa-section-title"><Info/>Indicateurs calculés avec réserve</h2>
+            <button type="button" className="fa-filter-chip" aria-expanded={diagnosticsExpanded} onClick={() => setDiagnosticsExpanded((expanded) => !expanded)}>
+              {diagnosticsExpanded ? "Masquer le détail" : `Voir les ${reservedIndicators.length} réserves`}
+            </button>
+          </div>
+          <p className="fa-reserved-intro">{reservedIndicators.length === 0 ? "Aucun indicateur calculé avec réserve." : "Les valeurs restent affichées, mais leur interprétation doit tenir compte de la limite méthodologique indiquée pour chaque calcul."}</p>
+          {diagnosticsExpanded && <div className="fa-reserved-list">
+            {reservedIndicators.map((item) => <article key={item.id} className="fa-reserved-item">
+              <div><strong>{item.id} · {item.name}</strong><span>{formatFinancialValue(item.value, item.unit, currencyLabel)}</span></div>
+              <p>{item.explanation}</p>
+            </article>)}
+          </div>}
         </section>
 
         <section className="fa-section">
@@ -1252,12 +1273,13 @@ function FinancialAnalysisPage() {
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
           
-          <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {recommendation??"Poursuivre le suivi mensuel des indicateurs pour confirmer les tendances."}</p></div>
+          <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {toVerifyCount>0?`${calculatedWithReservationsCount} indicateurs disposent d’une valeur avec réserve, ${reviewWithoutValueCount} restent à résoudre et ${unavailableCount} ne sont pas calculables. ${netResult !== null && netResult >= 0 ? "Le résultat net est positif sur la période, mais sa lecture complète demeure conditionnée par ces limites méthodologiques." : "La performance doit être interprétée avec prudence au regard des limites méthodologiques signalées."}`:"Les indicateurs calculés ne présentent pas de réserve signalée."}</p></div>
         </section>
         <section className="fa-section fa-methodology">
           <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
-          <p>Analyse réalisée à partir de la balance mensuelle validée, conformément aux normes SYSCOHADA.</p>
-          <span className="fa-method-status">✓ Données {analysis.ready&&anomalyCount===0?"fiables":"à vérifier"}</span>
+          <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les indicateurs sont répartis entre calculs sans réserve, calculs assortis de réserves méthodologiques documentées, valeurs à résoudre et données non calculables. Une absence explicitement confirmée est traitée à zéro selon les règles du moteur ; elle n’est pas assimilée à une réserve par défaut.</p>
+          <p>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
+          <span className={`fa-method-status ${toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "warning" : ""}`}>{toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "Fiabilité à confirmer" : "Fiabilité contrôlée"}</span>
         </section>
       </div>
     </main>

@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.15.0";
+export const FINANCIAL_ENGINE_VERSION = "1.16.0";
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
   "V107", "V109", "V117", "V121", "V123",
@@ -81,7 +81,7 @@ const DEFINITIONS: Record<IndicatorId, { name: string; formula: string; unit: Fi
   IND020: { name: "Liquidité immédiate", formula: "V121 / (V221+V224)", unit: "x" },
   IND021: { name: "Ratio d'endettement financier", formula: "V214 / V210", unit: "%" },
   IND022: { name: "Capacité de remboursement des dettes financières", formula: "V214 / (V401 × 12 / nombre de mois)", unit: "années" },
-  IND023: { name: "Durée de stockage des stocks", formula: "Stock de clôture / coût des stocks consommés (V302 + V303 + V312 + V313 + V314 + V315) × (30 × nombre de mois)", unit: "jours" },
+  IND023: { name: "Durée de stockage des stocks", formula: "Stock moyen (ouverture et clôture) / coût des stocks consommés (V302 + V303 + V312 + V313 + V314 + V315) × (30 × nombre de mois)", unit: "jours" },
   IND024: { name: "Délai de recouvrement des créances clients", formula: "Créances clients nettes moyennes (clients − avances reçues) / chiffre d’affaires HT × (30 × nombre de mois)", unit: "jours" },
   IND025: { name: "Délai de règlement des dettes fournisseurs", formula: "Dettes fournisseurs nettes moyennes (fournisseurs − avances versées) / achats et services HT × (30 × nombre de mois)", unit: "jours" },
   IND026: { name: "Durée du cycle d'exploitation", formula: "IND023 + IND024", unit: "jours" },
@@ -337,7 +337,21 @@ export function calculateFinancialIndicators(
       explanation: "Capitaux propres N-1 indisponibles : le ROE utilise provisoirement les capitaux propres de clôture N. Vérifiez la donnée comparative.",
     };
   }
+  if (current.periodType === "periodique" && current.durationMonths !== 12 && out.IND010.value !== null) {
+    out.IND010 = {
+      ...out.IND010,
+      status: "a_verifier",
+      explanation: out.IND010.explanation + " Ratio calculé sur le résultat net de la période et les capitaux propres de clôture : taux périodique non annualisé, à ne pas comparer directement à un ROE annuel.",
+    };
+  }
   out.IND011 = ratio("IND011", get(current, "V327"), get(current, "V123"), ["V327", "V123"], "positive");
+  if (current.periodType === "periodique" && current.durationMonths !== 12 && out.IND011.value !== null) {
+    out.IND011 = {
+      ...out.IND011,
+      status: "a_verifier",
+      explanation: out.IND011.explanation + " Ratio calculé sur le résultat d'exploitation de la période et l'actif de clôture : taux périodique non annualisé, à ne pas comparer directement à un ROA annuel.",
+    };
+  }
   out.IND012 = ratio("IND012", get(current, "V210"), get(current, "V226"), ["V210", "V226"], "positive");
 
   const frngDeps = ["V215", "V109"];
@@ -352,7 +366,7 @@ export function calculateFinancialIndicators(
     out.IND014 = unavailable("IND014", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220", "V228"], "Le BFR d'exploitation exige tous les postes détaillés ; un poste absent doit être déclaré structurellement absent pour être assimilé à zéro.");
   } else {
     const assumed = [...operatingAssets.assumed, ...operatingLiabilities.assumed];
-    out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, assumed.length ? "a_verifier" : "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes explicitement déclarés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
+    out.IND014 = result("IND014", operatingAssets.value - operatingLiabilities.value, "calcule", ["V111", "V112", "V113", "V114", "V115", "V116", "V217", "V218", "V219", "V220"], assumed.length ? `Postes confirmés absents traités à zéro : ${assumed.join(", ")}.` : "BFR d'exploitation calculé à partir des postes détaillés.");
   }
 
   const nonOperatingLiabilities = sumRequired(current, ["V216", "V227"]);
@@ -360,10 +374,10 @@ export function calculateFinancialIndicators(
     ? result(
         "IND015",
         get(current, "V110")! - nonOperatingLiabilities.value,
-        nonOperatingLiabilities.assumed.length ? "a_verifier" : "calcule",
+        "calcule",
         ["V110", "V216", "V227"],
         "Actif circulant HAO diminué des dettes circulantes HAO et des provisions financières à court terme." +
-          (nonOperatingLiabilities.assumed.length ? " Postes explicitement déclarés absents traités à zéro : " + nonOperatingLiabilities.assumed.join(", ") + "." : ""),
+          (nonOperatingLiabilities.assumed.length ? " Postes confirmés absents traités à zéro : " + nonOperatingLiabilities.assumed.join(", ") + "." : ""),
       )
     : unavailable("IND015", ["V110", "V216", "V227"], "V110 ou les dettes circulantes hors exploitation sont manquants.");
   out.IND015 = bfrHao;
@@ -423,6 +437,13 @@ export function calculateFinancialIndicators(
   out.IND022 = hasValidDuration
     ? ratio("IND022", get(current, "V214"), annualizedCaf, ["V214", "V401"], "positive")
     : unavailable("IND022", ["V214", "V401"], "La durée doit être un nombre entier de mois compris entre 1 et 12 pour annualiser la capacité d'autofinancement.");
+  if (hasValidDuration && current.durationMonths! < 12 && out.IND022.value !== null) {
+    out.IND022 = {
+      ...out.IND022,
+      status: "a_verifier",
+      explanation: "Capacité de remboursement annualisée à partir de la CAF observée sur " + current.durationMonths + " mois. Cette extrapolation suppose un rythme de CAF stable ; elle ne constitue pas une CAF annuelle constatée.",
+    };
+  }
 
   const periodDays = hasValidDuration
     ? current.durationMonths! * 30
@@ -433,17 +454,23 @@ export function calculateFinancialIndicators(
   const supplierPurchases = sumRequired(current, ["V302", "V312", "V314", "V316", "V317"]);
   const stockVariableIds = ["V111", "V112", "V113"];
   const stocks = sumRequired(current, stockVariableIds);
-  // Convention V1 : le délai de stockage utilise le stock de clôture.
-  // Les soldes d'ouverture ne sont jamais moyennés dans cette version.
-  const stockBase = stocks.value;
-  const stockAssumptions = stocks.assumed;
+  const openingPeriod: FinancialPeriod | null = current.openingBalancesComplete && current.openingVariables
+    ? { variables: current.openingVariables, structurallyAbsentVariables: current.structurallyAbsentVariables }
+    : null;
+  const openingStocks = openingPeriod ? sumRequired(openingPeriod, stockVariableIds) : null;
+  const hasAverageStocks = openingStocks !== null && openingStocks.value !== null;
+  const stockBase = stocks.value !== null
+    ? hasAverageStocks ? (stocks.value + openingStocks.value!) / 2 : stocks.value
+    : null;
+  const stockAssumptions = [...new Set([...stocks.assumed, ...(openingStocks?.assumed ?? [])])];
   const negativeStockCategories = stockVariableIds.filter((id) => {
     const closingValue = get(current, id);
-    return closingValue !== null && closingValue < 0;
+    const openingValue = openingPeriod ? get(openingPeriod, id) : null;
+    return (closingValue !== null && closingValue < 0) || (openingValue !== null && openingValue < 0);
   });
   if (negativeStockCategories.length > 0) {
     const labels = negativeStockCategories.map(getFinancialVariableName).join(", ");
-    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal à la clôture détecté sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
+    out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
   } else if (current.serviceBusinessWithoutStock && stocks.value === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
   } else if (consumedPurchases.value === null || stockBase === null) {
@@ -454,13 +481,16 @@ export function calculateFinancialIndicators(
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Achats consommés nuls ou négatifs.", "non_applicable");
   } else {
     const hasFinishedGoodsStock = (get(current, "V113") ?? 0) > 0;
-    const stockNeedsReview = stockAssumptions.length > 0 || hasFinishedGoodsStock;
+    const stockNeedsReview = !hasAverageStocks || hasFinishedGoodsStock;
     out.IND023 = result(
       "IND023",
       (stockBase / consumedPurchases.value) * periodDays,
       stockNeedsReview ? "a_verifier" : "calcule",
       ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"],
-      "Stock de clôture rapporté aux achats consommés sur " + periodDays + " jours." +
+      (hasAverageStocks
+        ? "Stock moyen entre ouverture et clôture"
+        : "Stock de clôture faute de soldes d'ouverture complets") +
+        " rapporté aux achats consommés sur " + periodDays + " jours." +
         (hasFinishedGoodsStock
           ? " Des produits finis ou en-cours (V113) sont présents : leur coût de production n'est pas isolé dans les achats consommés de la balance. Le ratio global est indicatif et doit être vérifié."
           : "") +
@@ -565,28 +595,9 @@ export function calculateFinancialIndicators(
   }
   out.IND030 = ratio("IND030", get(current, "V401"), get(current, "V310"), ["V401", "V310"], "positive");
 
-  const currentAssumedAbsent = new Set(current.structurallyAbsentVariables ?? []);
-  const previousAssumedAbsent = new Set(previous?.structurallyAbsentVariables ?? []);
-  const currentDerivedVariables = new Set(current.derivedVariableIds ?? []);
-  const previousDerivedVariables = new Set(previous?.derivedVariableIds ?? []);
-  for (const id of Object.keys(out) as IndicatorId[]) {
-    const item = out[id];
-    if (item.status !== "calcule") continue;
-    const affectedByAssumption = item.dependencies.some((dependency) =>
-      dependsOnAssumedAbsent(
-        dependency,
-        dependency.endsWith("_N-1") ? previousAssumedAbsent : currentAssumedAbsent,
-        dependency.endsWith("_N-1") ? previousDerivedVariables : currentDerivedVariables,
-      ),
-    );
-    if (affectedByAssumption) {
-      out[id] = {
-        ...item,
-        status: "a_verifier",
-        explanation: item.explanation + " Un poste déclaré absent intervient dans la chaîne de calcul de cet indicateur ; vérifier cette hypothèse.",
-      };
-    }
-  }
+  // Une absence structurelle confirmée est une valeur nulle documentée, pas une
+  // incertitude de calcul. Les réserves restantes sont posées par les règles
+  // méthodologiques propres à chaque indicateur (annualisation, TTC/HT, etc.).
 
   const flagReview = (ids: IndicatorId[], reason: string) => {
     for (const id of ids) {

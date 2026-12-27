@@ -227,6 +227,8 @@ describe("cockpit tableau de bord — métriques réelles", () => {
 
   it("construit la série d'évolution chronologiquement sans additionner les soldes de clôture", () => {
     const jan = makePeriod(500_000, 50_000, { v215: 1_200_000, v109: 800_000 }, { v121: 200_000, v224: 20_000 });
+    // BFR janvier = 220 000 : FRNG 400 000 − BFR 220 000 = TN directe 180 000.
+    jan.variables.V218 = 80_000;
     const feb = makePeriod(1_200_000, 140_000, { v215: 1_250_000, v109: 800_000 }, { v121: 310_000, v224: 10_000 });
     const summary = buildDashboardSummary([
       makeImportRow("feb", "2026-02-01", "2026-02-28", feb),

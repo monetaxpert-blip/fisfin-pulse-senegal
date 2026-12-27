@@ -2123,3 +2123,24 @@ img, video, canvas { max-width: 100%; }
   }
   .fisfin-x-process-row h3 { font-size: 1.35rem; }
 }
+
+
+/* Landing: improve the spacing around the "prennent sens" headline. */
+.fisfin-x-reading h2 {
+  margin-bottom: 2.1rem;
+  line-height: .98;
+  letter-spacing: -.065em;
+  overflow: visible;
+}
+.fisfin-x-reading-desc {
+  margin-top: 0;
+  max-width: 460px;
+  line-height: 1.85;
+}
+@media (max-width: 720px) {
+  .fisfin-x-reading h2 {
+    margin-bottom: 1.6rem;
+    line-height: 1.02;
+    letter-spacing: -.055em;
+  }
+}

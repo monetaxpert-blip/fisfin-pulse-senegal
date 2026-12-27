@@ -971,7 +971,11 @@ export function normalizeLegacySyscohadaAssignments(
     } else if ((accountNumber.startsWith("1011") || accountNumber.startsWith("1012")) && currentVariable === "V202") {
       normalized[line.source_row] = "V201";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V202 corrigée vers V201 (les comptes 1011 et 1012 restent dans le capital social ; seul le compte 109 est soustractif).`);
-    } else if (accountNumber.startsWith("106") && currentVariable === "V205") {
+    } else if (
+      accountNumber.startsWith("106") &&
+      currentVariable === "V205" &&
+      !normalizeAccountingLabel(line.account_label ?? "").includes("reserv")
+    ) {
       normalized[line.source_row] = "V204";
       corrections.push(`Ligne ${line.source_row} — compte ${accountNumber} : affectation historique V205 corrigée vers V204 (écarts de réévaluation).`);
     } else if (accountNumber.startsWith("6591") && currentVariable !== "V354") {

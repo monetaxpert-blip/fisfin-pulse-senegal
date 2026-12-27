@@ -44,6 +44,7 @@ describe("consolidateMonthlyFinancialSources — résultat mensuel et résultat 
     expect(result.yearToDateNetIncome).toBe(300);
     expect(result.variables.V201).toBe(140);
     expect(result.openingVariables.V201).toBe(120);
+    expect(result.openingVariables.V207).toBe(100);
     expect(result.durationMonths).toBe(1);
     expect(result.complete).toBe(true);
   });
