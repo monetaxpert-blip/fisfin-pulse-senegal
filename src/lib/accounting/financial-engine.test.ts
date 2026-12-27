@@ -217,8 +217,8 @@ describe("FISFIN financial indicator engine", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
       variables: {
-        V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
-        V117: 10, V121: 20, V120: -5, V221: 30, V224: 0,
+        V109: 100, V110: 0, V111: -10, V112: 0, V113: 0, V114: 0, V115: 10, V116: 0,
+        V117: 10, V121: 20, V120: -5, V215: 150, V221: 30, V224: 0,
         V216: 0, V217: 0, V218: 10, V219: 0, V220: 0, V227: 0, V228: 0,
         V302: 100, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0, V310: 100,
       },
