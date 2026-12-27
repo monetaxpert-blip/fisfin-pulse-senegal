@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SYSCOHADA_VARIABLES } from "@/lib/accounting/syscohada-mapping";
+import { DERIVED_FINANCIAL_VARIABLE_IDS } from "@/lib/accounting/financial-engine";
 import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
 
 const absentExceptSales = SYSCOHADA_VARIABLES
@@ -178,7 +179,8 @@ describe("consolidateMonthlyFinancialSources — résultat mensuel et résultat 
       variables: Record<string, number>,
     ) => month(periodStart, periodEnd, variables, {
       assumedAbsentIds: SYSCOHADA_VARIABLES
-        .filter((item) => item.statement !== "TFT" && !Object.prototype.hasOwnProperty.call(variables, item.id))
+        .filter((item) => item.statement !== "TFT" && !DERIVED_FINANCIAL_VARIABLE_IDS.has(item.id)
+          && !Object.prototype.hasOwnProperty.call(variables, item.id))
         .map((item) => item.id),
     });
 
