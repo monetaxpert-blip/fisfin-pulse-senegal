@@ -103,6 +103,11 @@ describe("SYSCOHADA account mapping", () => {
     expect(aggregation.issues.some((issue) => issue.includes("ne peut pas être affecté directement"))).toBe(true);
   });
 
+  it("distingue les avances au personnel 421 des rémunérations dues 422", () => {
+    expect(suggestSyscohadaVariable(line(2, "421", "Personnel, avances et acomptes")).suggestedVariableId).toBe("V116");
+    expect(suggestSyscohadaVariable(line(3, "422", "Personnel, rémunérations dues")).suggestedVariableId).toBe("V220");
+  });
+
   it("affecte le compte 311 aux stocks de marchandises", () => {
     const suggestion = suggestSyscohadaVariable(line(2, "311", "Marchandises A"));
     expect(suggestion.suggestedVariableId).toBe("V111");
