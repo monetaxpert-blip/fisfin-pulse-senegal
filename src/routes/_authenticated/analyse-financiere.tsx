@@ -1280,6 +1280,7 @@ function FinancialAnalysisPage() {
             </article>)}
           </div>}
         </section>
+      </div>
 
       <div className="fa-reliability-wrap">
         <section className="fa-section fa-methodology">
