@@ -221,12 +221,6 @@ function FinancialAnalysisPage() {
   const [structureRange, setStructureRange] = useState<3 | 6 | 12>(12);
   const [diagnosticScope, setDiagnosticScope] = useState<"all" | "strengths" | "attention" | "verify">("all");
   const [diagnosticsExpanded, setDiagnosticsExpanded] = useState(false);
-  const [calculatedExpanded, setCalculatedExpanded] = useState(false);
-  const [unavailableExpanded, setUnavailableExpanded] = useState(false);
-  const [stockExpanded, setStockExpanded] = useState(false);
-  const [recommendationsExpanded, setRecommendationsExpanded] = useState(false);
-  const [conclusionExpanded, setConclusionExpanded] = useState(false);
-  const [methodologyExpanded, setMethodologyExpanded] = useState(false);
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
@@ -1287,81 +1281,11 @@ function FinancialAnalysisPage() {
           </div>}
         </section>
 
-        <section className="fa-section fa-indicator-status-section">
-          <div className="fa-section-head">
-            <h2 className="fa-section-title"><CheckCircle2/>Calculés sans réserve</h2>
-            <button type="button" className="fa-filter-chip" aria-expanded={calculatedExpanded} onClick={() => setCalculatedExpanded((expanded) => !expanded)}>
-              {calculatedExpanded ? "Masquer" : `Voir les ${calculatedWithoutReserve.length} indicateurs`}
-            </button>
-          </div>
-          {calculatedExpanded && <div className="fa-reserved-list">
-            {calculatedWithoutReserve.map((item) => <article key={item.id} className="fa-reserved-item">
-              <div><strong>{item.id} · {item.name}</strong><span>{formatFinancialValue(item.value, item.unit, currencyLabel)}</span></div>
-              <p>{item.explanation}</p>
-            </article>)}
-          </div>}
-        </section>
-
-        <section className="fa-section fa-indicator-status-section">
-          <div className="fa-section-head">
-            <h2 className="fa-section-title"><AlertTriangle/>Indicateurs non calculables</h2>
-            <button type="button" className="fa-filter-chip" aria-expanded={unavailableExpanded} onClick={() => setUnavailableExpanded((expanded) => !expanded)}>
-              {unavailableExpanded ? "Masquer" : `Voir les ${nonCalculableIndicators.length} explications`}
-            </button>
-          </div>
-          {unavailableExpanded && <>
-            <p className="fa-reserved-intro">Aucune valeur n’est inventée : chaque indicateur reste indisponible tant que ses données nécessaires ne sont pas réunies.</p>
-            <div className="fa-reserved-list">
-              {nonCalculableIndicators.map((item) => <article key={item.id} className="fa-reserved-item">
-                <div><strong>{item.id} · {item.name}</strong><span>Non calculable</span></div>
-                <p>{item.explanation}</p>
-              </article>)}
-            </div>
-          </>}
-        </section>
-
-        <section className="fa-section fa-indicator-status-section fa-stock-dependency">
-          <div className="fa-section-head">
-            <h2 className="fa-section-title"><Database/>IND023 · Durée de stockage</h2>
-            <button type="button" className="fa-filter-chip" aria-expanded={stockExpanded} onClick={() => setStockExpanded((expanded) => !expanded)}>{stockExpanded ? "Masquer" : "Voir le détail"}</button>
-          </div>
-          {stockExpanded && <>
-            <span className="fa-status-pill">{statusLabel(stockDuration.status)}</span>
-            <div className="fa-stock-dependency-value">{formatFinancialValue(stockDuration.value, stockDuration.unit, currencyLabel)}</div>
-            <p>{stockDuration.explanation}</p>
-            <p className="fa-stock-dependency-note">Cet indicateur est une composante du cycle d’exploitation (IND026) et du cycle de conversion de trésorerie (IND027). Son statut et ses limites doivent être pris en compte dans l’interprétation de ces deux ratios.</p>
-          </>}
-        </section>
-
-        <section className="fa-section">
-          <div className="fa-section-head">
-            <h2 className="fa-section-title"><Rocket/>Recommandations</h2>
-            <button type="button" className="fa-filter-chip" aria-expanded={recommendationsExpanded} onClick={() => setRecommendationsExpanded((expanded) => !expanded)}>{recommendationsExpanded ? "Masquer" : "Voir les recommandations"}</button>
-          </div>
-          {recommendationsExpanded && <div className="fa-recommendation-list">{recommendationItems.map((item,index)=><div key={item.title}><b>{index+1}</b><p><strong>{item.title}</strong><small>{item.detail}</small></p></div>)}</div>}
-        </section>
-      </div>
-
       <div className="fa-reliability-wrap">
-        <section className="fa-conclusion">
-          <div className="fa-section-head">
-            <h2 className="fa-section-title">Conclusion générale</h2>
-            <button type="button" className="fa-filter-chip" aria-expanded={conclusionExpanded} onClick={() => setConclusionExpanded((expanded) => !expanded)}>{conclusionExpanded ? "Masquer" : "Voir la conclusion"}</button>
-          </div>
-          {conclusionExpanded && <div className="fa-conclusion-copy">
-            <h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3>
-            <p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {toVerifyCount>0?`${calculatedWithReservationsCount} indicateurs disposent d’une valeur avec réserve, ${reviewWithoutValueCount} restent à résoudre et ${unavailableCount} ne sont pas calculables. ${netResult !== null && netResult >= 0 ? "Le résultat net est positif sur la période, mais sa lecture complète demeure conditionnée par ces limites méthodologiques." : "La performance doit être interprétée avec prudence au regard des limites méthodologiques signalées."}`:"Les indicateurs calculés ne présentent pas de réserve signalée."}</p>
-          </div>}
-        </section>
         <section className="fa-section fa-methodology">
           <div className="fa-section-head">
             <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
-            <button type="button" className="fa-filter-chip" aria-expanded={methodologyExpanded} onClick={() => setMethodologyExpanded((expanded) => !expanded)}>{methodologyExpanded ? "Masquer" : "Voir la méthodologie"}</button>
           </div>
-          {methodologyExpanded && <>
-            <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les indicateurs sont répartis entre calculs sans réserve, calculs assortis de réserves méthodologiques documentées, valeurs à résoudre et données non calculables. Une absence explicitement confirmée est traitée à zéro selon les règles du moteur ; elle n’est pas assimilée à une réserve par défaut.</p>
-            <p>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
-          </>}
           <span className={`fa-method-status ${toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "warning" : ""}`}>{toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "Fiabilité à confirmer" : "Fiabilité contrôlée"}</span>
         </section>
       </div>
