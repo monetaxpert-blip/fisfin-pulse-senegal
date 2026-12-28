@@ -1191,11 +1191,11 @@ function FinancialAnalysisPage() {
         @media(max-width:1200px){.fa-balance-diagnostic{align-items:stretch}.fa-balance-diagnostic>.fa-section{height:auto}}
         @media(max-width:700px){.fa-activity-section .fa-chart-area{height:205px}.fa-analyst-points span{font-size:11px}}
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
-      `}        .fa-donut-chart{transform-origin:center;animation:fa-donut-enter .95s cubic-bezier(.2,.75,.25,1) both;transition:filter .25s ease}
+        .fa-donut-chart{transform-origin:center;animation:fa-donut-enter .95s cubic-bezier(.2,.75,.25,1) both;transition:filter .25s ease}
         .fa-donut-chart:hover{filter:drop-shadow(0 5px 9px rgba(10,42,94,.16))}
         @keyframes fa-donut-enter{0%{opacity:0;transform:scale(.72)}65%{opacity:1;transform:scale(1.045)}100%{opacity:1;transform:scale(1)}}
         @media(prefers-reduced-motion:reduce){.fa-donut-chart{animation:none!important;transition:none!important}}
-      </style>
+      `}      </style>
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
           <div className="fa-exec-title-icon" />
