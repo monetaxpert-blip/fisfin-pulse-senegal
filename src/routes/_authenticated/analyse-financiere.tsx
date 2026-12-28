@@ -1290,7 +1290,7 @@ function FinancialAnalysisPage() {
               {calculatedExpanded ? "Masquer" : `Voir les ${calculatedWithoutReserve.length} indicateurs`}
             </button>
           </div>
-          <p className="fa-reserved-intro">{calculatedWithoutReserve.length} indicateur(s) essentiel(s) affiché(s) sur les 19 calculés sans réserve. Les indicateurs secondaires restent pris en compte dans les calculs et contrôles du moteur.</p>
+          <p className="fa-reserved-intro">{calculatedWithoutReserve.length} 14 indicateurs essentiels présentés ici. IND023 est détaillé séparément. Les indicateurs secondaires restent calculés et contrôlés par le moteur.</p>
           {calculatedExpanded && <div className="fa-reserved-list">
             {calculatedWithoutReserve.map((item) => <article key={item.id} className="fa-reserved-item">
               <div><strong>{item.id} · {item.name}</strong><span>{formatFinancialValue(item.value, item.unit, currencyLabel)}</span></div>
