@@ -223,6 +223,10 @@ function FinancialAnalysisPage() {
   const [diagnosticsExpanded, setDiagnosticsExpanded] = useState(false);
   const [calculatedExpanded, setCalculatedExpanded] = useState(false);
   const [unavailableExpanded, setUnavailableExpanded] = useState(false);
+  const [stockExpanded, setStockExpanded] = useState(false);
+  const [recommendationsExpanded, setRecommendationsExpanded] = useState(false);
+  const [conclusionExpanded, setConclusionExpanded] = useState(false);
+  const [methodologyExpanded, setMethodologyExpanded] = useState(false);
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
@@ -1290,7 +1294,6 @@ function FinancialAnalysisPage() {
               {calculatedExpanded ? "Masquer" : `Voir les ${calculatedWithoutReserve.length} indicateurs`}
             </button>
           </div>
-          <p className="fa-reserved-intro">{calculatedWithoutReserve.length} 14 indicateurs essentiels présentés ici. IND023 est détaillé séparément. Les indicateurs secondaires restent calculés et contrôlés par le moteur.</p>
           {calculatedExpanded && <div className="fa-reserved-list">
             {calculatedWithoutReserve.map((item) => <article key={item.id} className="fa-reserved-item">
               <div><strong>{item.id} · {item.name}</strong><span>{formatFinancialValue(item.value, item.unit, currencyLabel)}</span></div>
@@ -1306,8 +1309,9 @@ function FinancialAnalysisPage() {
               {unavailableExpanded ? "Masquer" : `Expliquer les ${nonCalculableIndicators.length} cas`}
             </button>
           </div>
-          <p className="fa-reserved-intro">{nonCalculableIndicators.length === 0 ? "Aucun indicateur non calculable." : "Aucune valeur n’est inventée : chaque indicateur reste indisponible tant que ses données nécessaires ne sont pas réunies."}</p>
-          {unavailableExpanded && <div className="fa-reserved-list">
+          {unavailableExpanded && <>
+            <p className="fa-reserved-intro">Aucune valeur n’est inventée : chaque indicateur reste indisponible tant que ses données nécessaires ne sont pas réunies.</p>
+            <div className="fa-reserved-list">          {unavailableExpanded && <div className="fa-reserved-list">
             {nonCalculableIndicators.map((item) => <article key={item.id} className="fa-reserved-item">
               <div><strong>{item.id} · {item.name}</strong><span>Non calculable</span></div>
               <p>{item.explanation}</p>
@@ -1316,16 +1320,27 @@ function FinancialAnalysisPage() {
         </section>
 
         <section className="fa-section fa-indicator-status-section fa-stock-dependency">
-          <div className="fa-section-head"><h2 className="fa-section-title"><Database/>IND023 · Durée de stockage</h2><span className="fa-status-pill">{statusLabel(stockDuration.status)}</span></div>
-          <div className="fa-stock-dependency-value">{formatFinancialValue(stockDuration.value, stockDuration.unit, currencyLabel)}</div>
-          <p>{stockDuration.explanation}</p>
-          <p className="fa-stock-dependency-note">Cet indicateur est une composante du cycle d’exploitation (IND026) et du cycle de conversion de trésorerie (IND027). Son statut et ses limites doivent être pris en compte dans l’interprétation de ces deux ratios.</p>
+          <div className="fa-section-head">
+            <h2 className="fa-section-title"><Database/>IND023 · Durée de stockage</h2>
+            <button type="button" className="fa-filter-chip" aria-expanded={stockExpanded} onClick={() => setStockExpanded((expanded) => !expanded)}>{stockExpanded ? "Masquer" : "Voir le détail"}</button>
+          </div>
+          {stockExpanded && <>
+            <span className="fa-status-pill">{statusLabel(stockDuration.status)}</span>
+            <div className="fa-stock-dependency-value">{formatFinancialValue(stockDuration.value, stockDuration.unit, currencyLabel)}</div>
+            <p>{stockDuration.explanation}</p>
+            <p className="fa-stock-dependency-note">Cet indicateur est une composante du cycle d’exploitation (IND026) et du cycle de conversion de trésorerie (IND027). Son statut et ses limites doivent être pris en compte dans l’interprétation de ces deux ratios.</p>
+          </>}
         </section>
 
         <section className="fa-section">
-          <div className="fa-section-head"><h2 className="fa-section-title"><Rocket/>Recommandations</h2></div>
-          <div className="fa-recommendation-list">{recommendationItems.map((item,index)=><div key={item.title}><b>{index+1}</b><p><strong>{item.title}</strong><small>{item.detail}</small></p></div>)}</div>
+          <div className="fa-section-head">
+            <h2 className="fa-section-title"><Rocket/>Recommandations</h2>
+            <button type="button" className="fa-filter-chip" aria-expanded={recommendationsExpanded} onClick={() => setRecommendationsExpanded((expanded) => !expanded)}>{recommendationsExpanded ? "Masquer" : "Voir les recommandations"}</button>
+          </div>
+          {recommendationsExpanded && <div className="fa-recommendation-list">{recommendationItems.map((item,index)=><div key={item.title}><b>{index+1}</b><p><strong>{item.title}</strong><small>{item.detail}</small></p></div>)}</div>}
         </section>
+      </div>
+
       </div>
 
       <div className="fa-reliability-wrap">
