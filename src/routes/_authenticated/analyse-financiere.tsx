@@ -221,6 +221,26 @@ function FinancialAnalysisPage() {
   const [structureRange, setStructureRange] = useState<3 | 6 | 12>(12);
   const [diagnosticScope, setDiagnosticScope] = useState<"all" | "strengths" | "attention" | "verify">("all");
   const [diagnosticsExpanded, setDiagnosticsExpanded] = useState(false);
+  const [selectedDonut, setSelectedDonut] = useState<"equilibrium" | "structure" | null>(null);
+
+  useEffect(() => {
+    const charts = Array.from(document.querySelectorAll<HTMLElement>(".fa-donut-chart"));
+    if (!charts.length) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+      charts.forEach((chart) => chart.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.25, rootMargin: "0px 0px -35px 0px" });
+    charts.forEach((chart) => observer.observe(chart));
+    return () => observer.disconnect();
+  }, [analysis, loading]);
 
   const currencyLabel = ws.activeCompany?.currency === "XOF" ? "FCFA" : ws.activeCompany?.currency ?? "FCFA";
 
@@ -1191,10 +1211,14 @@ function FinancialAnalysisPage() {
         @media(max-width:1200px){.fa-balance-diagnostic{align-items:stretch}.fa-balance-diagnostic>.fa-section{height:auto}}
         @media(max-width:700px){.fa-activity-section .fa-chart-area{height:205px}.fa-analyst-points span{font-size:11px}}
         @media print{.fa-dashboard{padding:0;background:#fff}.fa-exec-meta .fa-meta-item:nth-child(n+2){display:none}.fa-export{display:none}}
-        .fa-donut-chart{transform-origin:center;animation:fa-donut-enter .95s cubic-bezier(.2,.75,.25,1) both;transition:filter .25s ease}
-        .fa-donut-chart:hover{filter:drop-shadow(0 5px 9px rgba(10,42,94,.16))}
-        @keyframes fa-donut-enter{0%{opacity:0;transform:scale(.72)}65%{opacity:1;transform:scale(1.045)}100%{opacity:1;transform:scale(1)}}
-        @media(prefers-reduced-motion:reduce){.fa-donut-chart{animation:none!important;transition:none!important}}
+        .fa-donut-chart{transform-origin:center;opacity:0;transform:scale(.82);transition:transform .35s cubic-bezier(.2,.75,.25,1),filter .3s ease,box-shadow .3s ease;cursor:pointer;outline:none}
+        .fa-donut-chart.is-visible{animation:fa-donut-enter .85s cubic-bezier(.2,.75,.25,1) both}
+        .fa-donut-chart:hover{transform:scale(1.06) rotate(5deg);filter:drop-shadow(0 7px 11px rgba(10,42,94,.2))}
+        .fa-donut-chart:active{transform:scale(.96)}
+        .fa-donut-chart:focus-visible{outline:3px solid #2E7DE0;outline-offset:5px}
+        .fa-donut-chart.is-selected{box-shadow:0 0 0 4px rgba(46,125,224,.2),0 0 0 7px rgba(46,125,224,.08);filter:drop-shadow(0 5px 10px rgba(10,42,94,.18))}
+        @keyframes fa-donut-enter{0%{opacity:0;transform:scale(.72) rotate(-12deg)}70%{opacity:1;transform:scale(1.045) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+        @media(prefers-reduced-motion:reduce){.fa-donut-chart,.fa-donut-chart.is-visible{animation:none!important;opacity:1;transform:none!important;transition:none!important}}
       `}      </style>
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
@@ -1244,7 +1268,7 @@ function FinancialAnalysisPage() {
         <section className="fa-section fa-balance-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><Scale/>Équilibre financier</h2></div>
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
-            <div className="fa-donut-chart" style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:frngValue!==null&&frngValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{frngValue===null?"Non calculable":(frngValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
+            <div className={`fa-donut-chart${selectedDonut === "equilibrium" ? " is-selected" : ""}`} role="button" tabIndex={0} aria-label="Mettre en évidence le diagramme de l’équilibre financier" aria-pressed={selectedDonut === "equilibrium"} onClick={() => setSelectedDonut(selectedDonut === "equilibrium" ? null : "equilibrium")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedDonut(selectedDonut === "equilibrium" ? null : "equilibrium"); } }} style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:frngValue!==null&&frngValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{frngValue===null?"Non calculable":(frngValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
             <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
               {equilibriumParts.length === 2 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} % du FRNG)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Décomposition non représentable : vérifier la cohérence FRNG = BFR + trésorerie nette et le signe des montants.</span>}
             </div>
@@ -1254,7 +1278,7 @@ function FinancialAnalysisPage() {
 
         <section className="fa-section">
           <div className="fa-section-head"><h2 className="fa-section-title"><PieChart/>Structure financière</h2></div>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div className="fa-donut-chart" style={{width:112,height:112,flex:"none",borderRadius:"50%",background:structureDonut,display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{structureParts.length===2?displayRate(structureParts[0]!.share):"Non disponible"}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}>{structureParts.length===2?structureParts.map((part)=><div key={part.label}><b style={{color:part.color}}>●</b> {part.label} <strong>{formatFinancialValue(part.amount,"FCFA",currencyLabel)} · {displayRate(part.share)}</strong></div>):<div>Structure non calculable : montants du passif absents ou incohérents.</div>}</div></div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"24px 12px"}}><div className={`fa-donut-chart${selectedDonut === "structure" ? " is-selected" : ""}`} role="button" tabIndex={0} aria-label="Mettre en évidence le diagramme de structure financière" aria-pressed={selectedDonut === "structure"} onClick={() => setSelectedDonut(selectedDonut === "structure" ? null : "structure")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedDonut(selectedDonut === "structure" ? null : "structure"); } }} style={{width:112,height:112,flex:"none",borderRadius:"50%",background:structureDonut,display:"grid",placeItems:"center"}}><div style={{width:78,height:78,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:20,fontWeight:900,color:"#0A2A5E"}}>{structureParts.length===2?displayRate(structureParts[0]!.share):"Non disponible"}</div></div><div style={{fontSize:11,color:"#5B6B82",lineHeight:2}}>{structureParts.length===2?structureParts.map((part)=><div key={part.label}><b style={{color:part.color}}>●</b> {part.label} <strong>{formatFinancialValue(part.amount,"FCFA",currencyLabel)} · {displayRate(part.share)}</strong></div>):<div>Structure non calculable : montants du passif absents ou incohérents.</div>}</div></div>
           <div className="fa-balance-insight">{autonomy===null?"L’autonomie financière n’est pas calculable avec les données disponibles.":autonomy<30?"L’autonomie financière est limitée : surveiller la dépendance aux financements externes.":"L’entreprise finance une part significative de ses actifs par ses capitaux propres."}</div>
         </section>
 
