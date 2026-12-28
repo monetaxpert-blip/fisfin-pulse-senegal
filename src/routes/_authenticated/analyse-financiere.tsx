@@ -754,9 +754,19 @@ function FinancialAnalysisPage() {
     .filter(([, item]) => item.status === "a_verifier")
     .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation, value: item.value, unit: item.unit }));
   const reservedIndicators = verificationItems.filter((item) => item.value !== null);
-  const calculatedWithoutReserve = Object.entries(analysis.indicators)
-    .filter(([, item]) => item.status === "calcule")
-    .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation, value: item.value, unit: item.unit }));
+  // Vue de pilotage : conserver les indicateurs utiles à la lecture financière.
+  // Les autres restent calculés et disponibles dans le moteur, sans encombrer cette liste.
+  const priorityCalculatedIds: IndicatorId[] = [
+    "IND003", "IND004", "IND005", "IND006", "IND007", "IND008",
+    "IND012", "IND013", "IND014", "IND016", "IND017", "IND018",
+    "IND021", "IND030",
+  ];
+  const calculatedWithoutReserve = priorityCalculatedIds
+    .filter((id) => analysis.indicators[id]?.status === "calcule")
+    .map((id) => {
+      const item = analysis.indicators[id];
+      return { id, name: getFinancialIndicatorName(id), explanation: item.explanation, value: item.value, unit: item.unit };
+    });
   const nonCalculableIndicators = Object.entries(analysis.indicators)
     .filter(([, item]) => item.status === "non_calculable")
     .map(([id, item]) => ({ id, name: getFinancialIndicatorName(id as IndicatorId), explanation: item.explanation, value: item.value, unit: item.unit }));
@@ -1280,7 +1290,7 @@ function FinancialAnalysisPage() {
               {calculatedExpanded ? "Masquer" : `Voir les ${calculatedWithoutReserve.length} indicateurs`}
             </button>
           </div>
-          <p className="fa-reserved-intro">{calculatedWithoutReserve.length} indicateur(s) calculé(s) sans réserve méthodologique signalée.</p>
+          <p className="fa-reserved-intro">{calculatedWithoutReserve.length} indicateur(s) essentiel(s) affiché(s) sur les 19 calculés sans réserve. Les indicateurs secondaires restent pris en compte dans les calculs et contrôles du moteur.</p>
           {calculatedExpanded && <div className="fa-reserved-list">
             {calculatedWithoutReserve.map((item) => <article key={item.id} className="fa-reserved-item">
               <div><strong>{item.id} · {item.name}</strong><span>{formatFinancialValue(item.value, item.unit, currencyLabel)}</span></div>
