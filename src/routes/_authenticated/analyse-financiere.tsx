@@ -1306,17 +1306,18 @@ function FinancialAnalysisPage() {
           <div className="fa-section-head">
             <h2 className="fa-section-title"><AlertTriangle/>Indicateurs non calculables</h2>
             <button type="button" className="fa-filter-chip" aria-expanded={unavailableExpanded} onClick={() => setUnavailableExpanded((expanded) => !expanded)}>
-              {unavailableExpanded ? "Masquer" : `Expliquer les ${nonCalculableIndicators.length} cas`}
+              {unavailableExpanded ? "Masquer" : `Voir les ${nonCalculableIndicators.length} explications`}
             </button>
           </div>
           {unavailableExpanded && <>
             <p className="fa-reserved-intro">Aucune valeur n’est inventée : chaque indicateur reste indisponible tant que ses données nécessaires ne sont pas réunies.</p>
-            <div className="fa-reserved-list">          {unavailableExpanded && <div className="fa-reserved-list">
-            {nonCalculableIndicators.map((item) => <article key={item.id} className="fa-reserved-item">
-              <div><strong>{item.id} · {item.name}</strong><span>Non calculable</span></div>
-              <p>{item.explanation}</p>
-            </article>)}
-          </div>}
+            <div className="fa-reserved-list">
+              {nonCalculableIndicators.map((item) => <article key={item.id} className="fa-reserved-item">
+                <div><strong>{item.id} · {item.name}</strong><span>Non calculable</span></div>
+                <p>{item.explanation}</p>
+              </article>)}
+            </div>
+          </>}
         </section>
 
         <section className="fa-section fa-indicator-status-section fa-stock-dependency">
