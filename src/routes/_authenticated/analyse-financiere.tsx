@@ -1342,8 +1342,6 @@ function FinancialAnalysisPage() {
         </section>
       </div>
 
-      </div>
-
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
           <div className="fa-section-head">
