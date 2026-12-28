@@ -473,6 +473,8 @@ export function calculateFinancialIndicators(
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
   } else if (current.serviceBusinessWithoutStock && stocks.value === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
+  } else if (current.openingBalancesComplete && !hasAverageStocks) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Soldes d'ouverture déclarés complets mais une ou plusieurs catégories de stock d'ouverture sont absentes ou invalides ; le stock moyen ne peut pas être calculé.");
   } else if (consumedPurchases.value === null || stockBase === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (periodDays === null) {
