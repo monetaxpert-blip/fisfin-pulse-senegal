@@ -4,7 +4,7 @@
  * l'utilisateur a explicitement déclaré un poste structurellement absent.
  */
 
-export const FINANCIAL_ENGINE_VERSION = "1.16.0";
+export const FINANCIAL_ENGINE_VERSION = "1.16.1";
 /** Variables reconstruites par FISFIN : elles ne doivent jamais être proposées comme postes absents à zéro. */
 export const DERIVED_FINANCIAL_VARIABLE_IDS = new Set([
   "V107", "V109", "V117", "V121", "V123",
@@ -473,6 +473,8 @@ export function calculateFinancialIndicators(
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Solde créditeur anormal détecté à l'ouverture ou à la clôture sur : " + labels + ". La durée de stockage n’est pas calculable tant que le stock n’est pas corrigé.");
   } else if (current.serviceBusinessWithoutStock && stocks.value === 0) {
     out.IND023 = unavailable("IND023", stockVariableIds.concat(["V302", "V303", "V312", "V313", "V314", "V315"]), "Activité déclarée comme service sans stock significatif.", "non_pertinent");
+  } else if (current.openingBalancesComplete && !hasAverageStocks) {
+    out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Soldes d'ouverture déclarés complets mais une ou plusieurs catégories de stock d'ouverture sont absentes ou invalides ; le stock moyen ne peut pas être calculé.");
   } else if (consumedPurchases.value === null || stockBase === null) {
     out.IND023 = unavailable("IND023", ["V111", "V112", "V113", "V302", "V303", "V312", "V313", "V314", "V315"], "Stocks ou achats consommés manquants.");
   } else if (periodDays === null) {
@@ -499,38 +501,46 @@ export function calculateFinancialIndicators(
   }
   const closingClients = get(current, "V115");
   const closingCustomerAdvances = get(current, "V217");
-  const hasAbnormalClientBalance = closingClients !== null && closingClients < 0;
   const closingNetClients = closingClients !== null && closingCustomerAdvances !== null
     ? closingClients - closingCustomerAdvances
     : null;
   const openingClients = current.openingBalancesComplete ? current.openingVariables?.V115 : null;
   const openingCustomerAdvances = current.openingBalancesComplete ? current.openingVariables?.V217 : null;
   const hasOpeningClientNet = isNumber(openingClients) && isNumber(openingCustomerAdvances);
+  const hasAbnormalClientBalance = (closingClients !== null && closingClients < 0)
+    || (closingCustomerAdvances !== null && closingCustomerAdvances < 0)
+    || (isNumber(openingClients) && openingClients < 0)
+    || (isNumber(openingCustomerAdvances) && openingCustomerAdvances < 0);
   const averageNetClients = closingNetClients === null
+    || (current.openingBalancesComplete && !hasOpeningClientNet)
     ? null
-    : isNumber(openingClients) && isNumber(openingCustomerAdvances)
-      ? (openingClients - openingCustomerAdvances + closingNetClients) / 2
+    : hasOpeningClientNet
+      ? (openingClients! - openingCustomerAdvances! + closingNetClients) / 2
       : closingNetClients;
   const closingSuppliers = get(current, "V218");
   const closingSupplierAdvances = get(current, "V114");
-  const hasAbnormalSupplierBalance = closingSuppliers !== null && closingSuppliers < 0;
   const closingNetSuppliers = closingSuppliers !== null && closingSupplierAdvances !== null
     ? closingSuppliers - closingSupplierAdvances
     : null;
   const openingSuppliers = current.openingBalancesComplete ? current.openingVariables?.V218 : null;
   const openingSupplierAdvances = current.openingBalancesComplete ? current.openingVariables?.V114 : null;
   const hasOpeningSupplierNet = isNumber(openingSuppliers) && isNumber(openingSupplierAdvances);
+  const hasAbnormalSupplierBalance = (closingSuppliers !== null && closingSuppliers < 0)
+    || (closingSupplierAdvances !== null && closingSupplierAdvances < 0)
+    || (isNumber(openingSuppliers) && openingSuppliers < 0)
+    || (isNumber(openingSupplierAdvances) && openingSupplierAdvances < 0);
   const averageNetSuppliers = closingNetSuppliers === null
+    || (current.openingBalancesComplete && !hasOpeningSupplierNet)
     ? null
-    : isNumber(openingSuppliers) && isNumber(openingSupplierAdvances)
-      ? (openingSuppliers - openingSupplierAdvances + closingNetSuppliers) / 2
+    : hasOpeningSupplierNet
+      ? (openingSuppliers! - openingSupplierAdvances! + closingNetSuppliers) / 2
       : closingNetSuppliers;
   const clientDependencies = ["V115", "V217", "V310"];
   const supplierDependencies = ["V218", "V114", "V302", "V312", "V314", "V316", "V317"];
   out.IND024 = periodDays === null
     ? unavailable("IND024", clientDependencies, "La durée couverte par le chiffre d'affaires est nécessaire pour calculer le délai clients.")
     : hasAbnormalClientBalance
-      ? unavailable("IND024", clientDependencies, "Solde créditeur anormal sur les créances clients : reclasser le poste avant de calculer le délai.", "non_applicable")
+      ? unavailable("IND024", clientDependencies, "Solde anormal détecté à l'ouverture ou à la clôture sur les créances clients ou les avances reçues : reclasser le poste avant de calculer le délai.", "non_applicable")
       : closingNetClients === null || averageNetClients === null || get(current, "V310") === null
       ? unavailable("IND024", clientDependencies, "Créances clients, avances reçues ou chiffre d'affaires manquants.")
       : averageNetClients <= 0
@@ -551,7 +561,7 @@ export function calculateFinancialIndicators(
   out.IND025 = periodDays === null
     ? unavailable("IND025", supplierDependencies, "La durée couverte par les achats est nécessaire pour calculer le délai fournisseurs.")
     : hasAbnormalSupplierBalance
-      ? unavailable("IND025", supplierDependencies, "Solde débiteur anormal sur les dettes fournisseurs : reclasser le poste avant de calculer le délai.", "non_applicable")
+      ? unavailable("IND025", supplierDependencies, "Solde anormal détecté à l'ouverture ou à la clôture sur les dettes fournisseurs ou les avances versées : reclasser le poste avant de calculer le délai.", "non_applicable")
       : closingNetSuppliers === null || averageNetSuppliers === null || supplierPurchases.value === null
       ? unavailable("IND025", supplierDependencies, "Dettes fournisseurs, avances versées ou achats et services manquants.")
       : averageNetSuppliers <= 0

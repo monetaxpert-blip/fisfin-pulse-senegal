@@ -176,6 +176,25 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("Stock moyen");
   });
 
+  it("ne remplace pas des catégories de stock d'ouverture manquantes lorsque l'ouverture est déclarée complète", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 1,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 12_000_000 },
+      variables: {
+        V111: 12_000_000, V112: 0, V113: 0,
+        V302: 7_000_000, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+        V115: 14_000_000, V217: 0, V310: 18_000_000,
+        V218: 19_000_000, V114: 0,
+      },
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND026.value).toBeNull();
+    expect(indicators.IND027.value).toBeNull();
+    expect(indicators.IND023.explanation).toContain("Soldes d'ouverture déclarés complets");
+  });
+
   it("bloque la durée de stockage lorsqu'un stock d'ouverture présente un solde créditeur anormal", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
@@ -598,5 +617,72 @@ describe("FISFIN V1 balance bases for profitability and operating cycle", () => 
     expect(indicators.IND025.explanation).toContain("encours fournisseur net moyen");
     expect(indicators.IND024.status).toBe("a_verifier");
     expect(indicators.IND025.status).toBe("a_verifier");
+  });
+});
+
+
+describe("Contrôles des soldes d'ouverture IND024–IND025", () => {
+  const validClosing = {
+    V115: 120, V217: 20, V218: 140, V114: 20, V310: 360,
+    V302: 100, V312: 0, V314: 0, V316: 0, V317: 0,
+  };
+
+  it("bloque le délai clients si les créances d'ouverture sont créditrices", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V115: -5, V217: 0, V218: 100, V114: 0 },
+      variables: validClosing,
+    });
+    expect(indicators.IND024.value).toBeNull();
+    expect(indicators.IND024.status).toBe("non_applicable");
+    expect(indicators.IND024.explanation).toContain("à l'ouverture ou à la clôture");
+  });
+
+  it("bloque le délai clients si les avances reçues d'ouverture ont un solde anormal", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V115: 80, V217: -5, V218: 100, V114: 0 },
+      variables: validClosing,
+    });
+    expect(indicators.IND024.value).toBeNull();
+    expect(indicators.IND024.status).toBe("non_applicable");
+  });
+
+  it("bloque le délai fournisseurs si les dettes d'ouverture sont débitrices", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V115: 80, V217: 0, V218: -5, V114: 0 },
+      variables: validClosing,
+    });
+    expect(indicators.IND025.value).toBeNull();
+    expect(indicators.IND025.status).toBe("non_applicable");
+    expect(indicators.IND025.explanation).toContain("à l'ouverture ou à la clôture");
+  });
+
+  it("bloque le délai fournisseurs si les avances versées d'ouverture ont un solde anormal", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V115: 80, V217: 0, V218: 100, V114: -5 },
+      variables: validClosing,
+    });
+    expect(indicators.IND025.value).toBeNull();
+    expect(indicators.IND025.status).toBe("non_applicable");
+  });
+
+  it("ne remplace pas des soldes d'ouverture manquants par les soldes de clôture lorsque l'ouverture est déclarée complète", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 12,
+      openingBalancesComplete: true,
+      openingVariables: { V115: 80, V218: 100 },
+      variables: validClosing,
+    });
+    expect(indicators.IND024.value).toBeNull();
+    expect(indicators.IND024.status).toBe("non_calculable");
+    expect(indicators.IND025.value).toBeNull();
+    expect(indicators.IND025.status).toBe("non_calculable");
   });
 });
