@@ -1346,13 +1346,24 @@ function FinancialAnalysisPage() {
 
       <div className="fa-reliability-wrap">
         <section className="fa-conclusion">
-          
-          <div className="fa-conclusion-copy"><h2>Conclusion générale</h2><h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3><p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {toVerifyCount>0?`${calculatedWithReservationsCount} indicateurs disposent d’une valeur avec réserve, ${reviewWithoutValueCount} restent à résoudre et ${unavailableCount} ne sont pas calculables. ${netResult !== null && netResult >= 0 ? "Le résultat net est positif sur la période, mais sa lecture complète demeure conditionnée par ces limites méthodologiques." : "La performance doit être interprétée avec prudence au regard des limites méthodologiques signalées."}`:"Les indicateurs calculés ne présentent pas de réserve signalée."}</p></div>
+          <div className="fa-section-head">
+            <h2 className="fa-section-title">Conclusion générale</h2>
+            <button type="button" className="fa-filter-chip" aria-expanded={conclusionExpanded} onClick={() => setConclusionExpanded((expanded) => !expanded)}>{conclusionExpanded ? "Masquer" : "Voir la conclusion"}</button>
+          </div>
+          {conclusionExpanded && <div className="fa-conclusion-copy">
+            <h3>{netResult===null?"Résultat net non déterminé.":netResult>=0?"Une performance à consolider dans la durée.":"Une performance à redresser en priorité."}</h3>
+            <p>{ws.activeCompany.name} : {netResult===null?"le résultat net n’est pas calculable avec les données disponibles.":netResult>=0?"le résultat net est positif sur la période analysée.":"le résultat net est négatif sur la période analysée."} {frngValue===null||bfrValue===null?"L’équilibre financier reste à compléter.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG et appelle une action sur le cycle d’exploitation.":"Le FRNG couvre le BFR sur la période."} {toVerifyCount>0?`${calculatedWithReservationsCount} indicateurs disposent d’une valeur avec réserve, ${reviewWithoutValueCount} restent à résoudre et ${unavailableCount} ne sont pas calculables. ${netResult !== null && netResult >= 0 ? "Le résultat net est positif sur la période, mais sa lecture complète demeure conditionnée par ces limites méthodologiques." : "La performance doit être interprétée avec prudence au regard des limites méthodologiques signalées."}`:"Les indicateurs calculés ne présentent pas de réserve signalée."}</p>
+          </div>}
         </section>
         <section className="fa-section fa-methodology">
-          <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
-          <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les indicateurs sont répartis entre calculs sans réserve, calculs assortis de réserves méthodologiques documentées, valeurs à résoudre et données non calculables. Une absence explicitement confirmée est traitée à zéro selon les règles du moteur ; elle n’est pas assimilée à une réserve par défaut.</p>
-          <p>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
+          <div className="fa-section-head">
+            <h2 className="fa-section-title"><ShieldCheck/>Méthodologie &amp; Fiabilité</h2>
+            <button type="button" className="fa-filter-chip" aria-expanded={methodologyExpanded} onClick={() => setMethodologyExpanded((expanded) => !expanded)}>{methodologyExpanded ? "Masquer" : "Voir la méthodologie"}</button>
+          </div>
+          {methodologyExpanded && <>
+            <p>Source : balance mensuelle {analysis.isUnvalidatedPreview ? "en cours d’analyse" : "validée"}. Les indicateurs sont répartis entre calculs sans réserve, calculs assortis de réserves méthodologiques documentées, valeurs à résoudre et données non calculables. Une absence explicitement confirmée est traitée à zéro selon les règles du moteur ; elle n’est pas assimilée à une réserve par défaut.</p>
+            <p>{calculatedCount} calculés sans réserve · {calculatedWithReservationsCount} calculés avec réserve · {reviewWithoutValueCount} à résoudre · {unavailableCount} non calculables sur {Object.keys(analysis.indicators).length} indicateurs.</p>
+          </>}
           <span className={`fa-method-status ${toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "warning" : ""}`}>{toVerifyCount > 0 || anomalyCount > 0 || !analysis.ready ? "Fiabilité à confirmer" : "Fiabilité contrôlée"}</span>
         </section>
       </div>
