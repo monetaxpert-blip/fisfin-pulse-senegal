@@ -499,7 +499,6 @@ export function calculateFinancialIndicators(
   }
   const closingClients = get(current, "V115");
   const closingCustomerAdvances = get(current, "V217");
-  const hasAbnormalClientBalance = closingClients !== null && closingClients < 0;
   const closingNetClients = closingClients !== null && closingCustomerAdvances !== null
     ? closingClients - closingCustomerAdvances
     : null;
