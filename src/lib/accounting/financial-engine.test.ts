@@ -176,6 +176,25 @@ describe("FISFIN financial indicator engine", () => {
     expect(indicators.IND023.explanation).toContain("Stock moyen");
   });
 
+  it("ne remplace pas des catégories de stock d'ouverture manquantes lorsque l'ouverture est déclarée complète", () => {
+    const indicators = calculateFinancialIndicators({
+      durationMonths: 1,
+      openingBalancesComplete: true,
+      openingVariables: { V111: 12_000_000 },
+      variables: {
+        V111: 12_000_000, V112: 0, V113: 0,
+        V302: 7_000_000, V303: 0, V312: 0, V313: 0, V314: 0, V315: 0,
+        V115: 14_000_000, V217: 0, V310: 18_000_000,
+        V218: 19_000_000, V114: 0,
+      },
+    });
+    expect(indicators.IND023.value).toBeNull();
+    expect(indicators.IND023.status).toBe("non_calculable");
+    expect(indicators.IND026.value).toBeNull();
+    expect(indicators.IND027.value).toBeNull();
+    expect(indicators.IND023.explanation).toContain("Soldes d'ouverture déclarés complets");
+  });
+
   it("bloque la durée de stockage lorsqu'un stock d'ouverture présente un solde créditeur anormal", () => {
     const indicators = calculateFinancialIndicators({
       durationMonths: 12,
