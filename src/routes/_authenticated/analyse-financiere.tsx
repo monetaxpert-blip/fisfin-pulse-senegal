@@ -1270,9 +1270,17 @@ function FinancialAnalysisPage() {
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
             <div className={`fa-donut-chart${selectedDonut === "equilibrium" ? " is-selected" : ""}`} role="button" tabIndex={0} aria-label="Mettre en évidence le diagramme de l’équilibre financier" aria-pressed={selectedDonut === "equilibrium"} onClick={() => setSelectedDonut(selectedDonut === "equilibrium" ? null : "equilibrium")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedDonut(selectedDonut === "equilibrium" ? null : "equilibrium"); } }} style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:frngValue!==null&&frngValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{frngValue===null?"Non calculable":(frngValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
             <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
+              <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8,paddingBottom:8,borderBottom:"1px solid #E8EDF5"}}>
+                <span><b style={{color:"#0A2A5E"}}>●</b> FRNG <small style={{color:"#8994A5"}}>(total de référence)</small></span>
+                <strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(frngValue)}</strong>
+              </div>
               {equilibriumParts.length === 2 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} % du FRNG)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Décomposition non représentable : vérifier la cohérence FRNG = BFR + trésorerie nette et le signe des montants.</span>}
             </div>
           </div></div>
+          <div style={{margin:"0 4px 12px",padding:"9px 12px",borderRadius:8,background:"#F4F7FC",color:"#52627A",fontSize:11,lineHeight:1.6}}>
+            <strong style={{color:"#0A2A5E"}}>Lecture de l’équilibre :</strong> FRNG = BFR + Trésorerie nette
+            <span style={{display:"block",marginTop:2}}>{displayMoney(frngValue)} = {displayMoney(bfrValue)} + {displayMoney(treasuryValue)}</span>
+          </div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
         </section>
 
