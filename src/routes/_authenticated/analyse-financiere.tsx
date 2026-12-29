@@ -1219,7 +1219,31 @@ function FinancialAnalysisPage() {
         .fa-donut-chart.is-selected{box-shadow:0 0 0 4px rgba(46,125,224,.2),0 0 0 7px rgba(46,125,224,.08);filter:drop-shadow(0 5px 10px rgba(10,42,94,.18))}
         @keyframes fa-donut-enter{0%{opacity:0;transform:scale(.72) rotate(-12deg)}70%{opacity:1;transform:scale(1.045) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
         @media(prefers-reduced-motion:reduce){.fa-donut-chart,.fa-donut-chart.is-visible{animation:none!important;opacity:1;transform:none!important;transition:none!important}}
-      `}      </style>
+        /* Lisibilité renforcée : typographie desktop et mobile */
+        .fa-dashboard .fa-section-title{font-size:16px;line-height:1.3}
+        .fa-dashboard .fa-diagnostic-row strong{font-size:14px;line-height:1.4}
+        .fa-dashboard .fa-diagnostic-row p{font-size:13px;line-height:1.5}
+        .fa-dashboard .fa-risk-badge{font-size:12px}
+        .fa-dashboard .fa-balance-insight{font-size:12px;line-height:1.55}
+        .fa-dashboard .fa-recommendation-list p{font-size:13px;line-height:1.5}
+        .fa-dashboard .fa-recommendation-list small{font-size:12px;line-height:1.4}
+        .fa-dashboard .fa-recommendation-list b{font-size:13px}
+        .fa-dashboard .fa-performance-legend,.fa-dashboard .fa-profitability-legend{font-size:12px;line-height:1.4}
+        .fa-dashboard .fa-analyst-card h2{font-size:16px}
+        .fa-dashboard .fa-analyst-card h3{font-size:20px}
+        .fa-dashboard .fa-analyst-card>p,.fa-dashboard .fa-analyst-points span{font-size:13px;line-height:1.5}
+        .fa-dashboard .fa-chart-empty-state p{font-size:12px;line-height:1.5}
+        @media(max-width:700px){
+          .fa-dashboard .fa-section-title{font-size:16px}
+          .fa-dashboard .fa-diagnostic-row strong{font-size:14px}
+          .fa-dashboard .fa-diagnostic-row p{font-size:13px}
+          .fa-dashboard .fa-recommendation-list p{font-size:13px}
+          .fa-dashboard .fa-recommendation-list small{font-size:12px}
+          .fa-dashboard .fa-performance-legend,.fa-dashboard .fa-profitability-legend{font-size:12px;flex-wrap:wrap;white-space:normal}
+          .fa-dashboard .fa-analyst-card h2{font-size:16px}
+          .fa-dashboard .fa-analyst-card>p,.fa-dashboard .fa-analyst-points span{font-size:13px}
+        }
+      `}</style>
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
           <div className="fa-exec-title-icon" />
