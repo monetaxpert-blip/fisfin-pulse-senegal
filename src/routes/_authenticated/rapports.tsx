@@ -241,6 +241,23 @@ function FinancialReportsPage() {
   const structureMetrics: IndicatorId[] = ["IND013", "IND016", "IND017", "IND018"];
   const canExport = !!snapshot && !!selectedImport && Object.keys(snapshot.variables ?? {}).length > 0;
   const officialReport = !!snapshot?.ready && selectedImport?.status === "valide" && selectedImport.is_reference;
+  const performanceHistory = snapshot?.history ?? [];
+  const performanceMax = Math.max(1, ...performanceHistory.flatMap((point) => [point.revenue ?? 0, point.ebitda ?? 0, point.netIncome ?? 0]));
+  const performanceX = (index: number) => performanceHistory.length <= 1 ? 50 : 50 + index * (700 / (performanceHistory.length - 1));
+  const performanceY = (value: number | null) => value === null ? 220 : 220 - (Math.max(0, value) / performanceMax) * 190;
+  const performanceSeries = [
+    { key: "revenue", label: "Chiffre d’affaires", color: "#102B5A" },
+    { key: "ebitda", label: "EBE", color: "#2767B1" },
+    { key: "netIncome", label: "Résultat net", color: "#7CB6E8" },
+  ] as const;
+  const profitabilitySeries = [
+    { label: "Marge commerciale", value: snapshot?.indicators.IND003.value ?? null },
+    { label: "Marge EBE", value: snapshot?.indicators.IND005.value ?? null },
+    { label: "Marge nette", value: snapshot?.indicators.IND008.value ?? null },
+    { label: "ROE", value: snapshot?.indicators.IND010.value ?? null },
+    { label: "ROA", value: snapshot?.indicators.IND011.value ?? null },
+  ].filter((item): item is { label: string; value: number } => typeof item.value === "number" && Number.isFinite(item.value));
+  const profitabilityMax = Math.max(1, ...profitabilitySeries.map((item) => Math.abs(item.value)));
 
   if (ws.loading || loading) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Préparation de votre rapport financier…" /><Panel><p className="text-sm text-muted-foreground">Lecture des balances mensuelles et recalcul avec le moteur financier actuel.</p></Panel></div>;
   if (!ws.activeCompany || !ws.activeFiscalYear) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Entreprise ou exercice non sélectionné." /><Panel><p className="text-sm text-muted-foreground">Sélectionnez une entreprise et un exercice pour générer un rapport.</p></Panel></div>;
@@ -329,6 +346,42 @@ function FinancialReportsPage() {
               <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-600">Cette synthèse présente les principaux agrégats recalculés à partir des lignes de la balance avec le moteur financier FISFIN {snapshot.engineVersion}. Les données indisponibles restent signalées comme telles : aucune valeur n’est estimée ni remplacée par zéro.</p>
               <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {keyMetrics.map((metric, index) => <div key={metric.label} className="fisfin-kpi-card relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><span className="text-[10px] font-bold tracking-[0.16em] text-slate-400">0{index + 1}</span><p className="mt-3 min-h-9 text-xs font-semibold uppercase leading-5 tracking-wide text-slate-500">{metric.label}</p><p className="mt-2 break-words text-[clamp(1.25rem,2vw,1.75rem)] font-bold leading-tight tracking-tight tabular-nums text-[#10233F]">{money(metric.value, currency)}</p><p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{metric.description}</p></div>)}
+              </div>
+            </section>
+
+            <section>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div><p className="fisfin-section-kicker">02 / Activité et rentabilité</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Lecture des performances</h2></div>
+                <p className="text-xs text-slate-500">Montants en FCFA · ratios en pourcentage</p>
+              </div>
+              <div className="mt-5 grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                  <h3 className="text-sm font-bold text-[#10233F]">Évolution de l’activité et du résultat</h3>
+                  <p className="mt-1 text-xs text-slate-500">Chiffre d’affaires, EBE et résultat net par mois disponible.</p>
+                  {performanceHistory.length > 1 ? <div className="mt-4">
+                    <svg viewBox="0 0 800 260" role="img" aria-label="Courbes mensuelles du chiffre d'affaires, de l'EBE et du résultat net" className="h-auto w-full overflow-visible">
+                      {[30,80,130,180,230].map((y)=><line key={y} x1="45" y1={y} x2="760" y2={y} stroke="#E8EEF6" strokeWidth="1"/>)}
+                      {performanceSeries.map((series)=><g key={series.key}>
+                        <polyline fill="none" stroke={series.color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" points={performanceHistory.map((point,index)=>{const value=point[series.key];return value===null?null:(performanceX(index)+","+performanceY(value));}).filter(Boolean).join(" ")}/>
+                        {performanceHistory.map((point,index)=>{const value=point[series.key];return value===null?null:<circle key={point.periodEnd+series.key} cx={performanceX(index)} cy={performanceY(value)} r="4.5" fill={series.color}/>;})}
+                      </g>)}
+                      {performanceHistory.map((point,index)=><text key={point.periodEnd} x={performanceX(index)} y="252" textAnchor="middle" fontSize="12" fill="#64748B">{new Date(point.periodEnd+"T00:00:00Z").toLocaleDateString("fr-FR",{month:"short",timeZone:"UTC"})}</text>)}
+                    </svg>
+                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">{performanceSeries.map((series)=><span key={series.key} className="inline-flex items-center gap-2 text-xs text-slate-600"><i className="h-2.5 w-2.5 rounded-full" style={{background:series.color}}/>{series.label}</span>)}</div>
+                  </div> : <div className="mt-4 rounded-lg bg-slate-50 px-4 py-8 text-center"><p className="text-sm font-semibold text-slate-600">Historique insuffisant pour tracer une évolution.</p><p className="mt-1 text-xs text-slate-500">Une seule période mensuelle est disponible. Le rapport ne fabrique aucune tendance.</p></div>}
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                  <h3 className="text-sm font-bold text-[#10233F]">Comparaison des marges et rendements</h3>
+                  <p className="mt-1 text-xs text-slate-500">Ratios réellement calculés par le moteur financier.</p>
+                  <div className="mt-5 space-y-4">
+                    {profitabilitySeries.map((item,index)=><div key={item.label}>
+                      <div className="mb-1.5 flex items-center justify-between gap-3"><span className="text-xs font-medium text-slate-600">{item.label}</span><strong className="text-sm tabular-nums text-[#10233F]">{item.value.toLocaleString("fr-FR",{maximumFractionDigits:2})} %</strong></div>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:(Math.max(0,Math.min(100,Math.abs(item.value)/profitabilityMax*100)))+"%",background:["#102B5A","#2767B1","#7CB6E8","#6A8DB8","#A6BDD8"][index%5]}}/></div>
+                    </div>)}
+                    {profitabilitySeries.length===0 && <p className="rounded-lg bg-slate-50 p-4 text-xs text-slate-500">Aucun ratio de rentabilité calculable pour cette période.</p>}
+                  </div>
+                  <p className="mt-5 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">Les ROE et ROA calculés sur une période mensuelle sont des taux périodiques non annualisés. Ils ne doivent pas être comparés directement à des ratios annuels.</p>
+                </div>
               </div>
             </section>
 
