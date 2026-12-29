@@ -344,6 +344,7 @@ function FinancialReportsPage() {
                 <p className="text-xs text-slate-500">Indicateurs clés de la période</p>
               </div>
               <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-600">Cette synthèse présente les principaux agrégats recalculés à partir des lignes de la balance avec le moteur financier FISFIN {snapshot.engineVersion}. Les données indisponibles restent signalées comme telles : aucune valeur n’est estimée ni remplacée par zéro.</p>
+              <div className="mt-4 rounded-xl border-l-4 border-[#2767B1] bg-[#F2F6FC] px-4 py-3"><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#2767B1]">Lecture de la période</p><p className="mt-1 text-sm leading-6 text-[#233B59]">Les indicateurs d’activité et de résultat sont consolidés depuis le début de l’exercice jusqu’à la période sélectionnée. Les indicateurs de structure financière reposent sur les soldes de clôture de cette période. Cette distinction permet de lire ensemble la performance cumulée et la situation financière à date.</p></div>
               <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {keyMetrics.map((metric, index) => <div key={metric.label} className="fisfin-kpi-card relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><span className="text-[10px] font-bold tracking-[0.16em] text-slate-400">0{index + 1}</span><p className="mt-3 min-h-9 text-xs font-semibold uppercase leading-5 tracking-wide text-slate-500">{metric.label}</p><p className="mt-2 break-words text-[clamp(1.25rem,2vw,1.75rem)] font-bold leading-tight tracking-tight tabular-nums text-[#10233F]">{money(metric.value, currency)}</p><p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{metric.description}</p></div>)}
               </div>
@@ -387,7 +388,7 @@ function FinancialReportsPage() {
 
             <section>
               <div className="fisfin-section-heading">
-                <div><p className="fisfin-section-kicker">02 / Structure financière</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Équilibre financier</h2></div>
+                <div><p className="fisfin-section-kicker">03 / Structure financière</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Équilibre financier</h2></div>
                 <p className="max-w-sm text-xs leading-5 text-slate-500">Lecture des ressources, des besoins d’exploitation et de la liquidité à partir des données disponibles.</p>
               </div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -401,14 +402,14 @@ function FinancialReportsPage() {
 
             <section className="fisfin-attention-block rounded-xl border border-slate-200 p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><p className="fisfin-section-kicker">03 / Gouvernance et vigilance</p><h2 className="mt-1 text-xl font-bold tracking-tight">Points d’attention</h2></div>
+                <div><p className="fisfin-section-kicker">04 / Gouvernance et vigilance</p><h2 className="mt-1 text-xl font-bold tracking-tight">Points d’attention</h2></div>
                 <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${alerts.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{alerts.length ? `${alerts.length} point(s) à examiner` : "Aucun point prioritaire"}</span>
               </div>
               {alerts.length > 0 ? <div className="mt-5 divide-y divide-slate-200">{alerts.slice(0, 8).map((item) => <div key={item.kind + item.id} className="py-4 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-[#10233F]">{item.name}</p><span className="rounded bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{item.kind}</span><span className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">{severityLabel(item.severity)}</span></div><p className="mt-2 text-sm leading-6 text-slate-600">{item.message}</p>{item.recommendation && <p className="mt-2 text-sm leading-6 text-[#10233F]"><strong>Action proposée :</strong> {item.recommendation}</p>}</div>)}</div> : <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">Aucun point d’attention prioritaire n’a été remonté par les règles de contrôle disponibles sur cette période. Cette conclusion reste limitée au périmètre des contrôles exécutés et des données reçues.</p>}
             </section>
 
             <section>
-              <div><p className="fisfin-section-kicker">04 / Piste d’audit</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Traçabilité et référentiel</h2></div>
+              <div><p className="fisfin-section-kicker">05 / Piste d’audit</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Traçabilité et référentiel</h2></div>
               <div className="mt-5 overflow-hidden rounded-xl border border-slate-200">
                 <div className="grid gap-0 sm:grid-cols-2">
                   {[
