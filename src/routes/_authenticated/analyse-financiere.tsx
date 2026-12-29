@@ -1083,7 +1083,7 @@ function FinancialAnalysisPage() {
         .fa-analyst-card h3{font-size:20px;line-height:1.2}
         .fa-analyst-card>p{font-size:13px;line-height:1.55}
         .fa-analyst-points{gap:9px;margin-top:14px}
-        .fa-balance-diagnostic{grid-template-columns:minmax(0,28fr) minmax(0,22fr) minmax(0,26fr) minmax(0,24fr);gap:12px}
+        .fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fa-diagnostic-section,.fa-reserved-indicators{grid-column:1 / -1}
         .fa-balance-grid{padding:8px 12px 4px}
         .fa-balance-section .fa-balance-grid>div{min-height:130px}
         .fa-balance-section .fa-balance-grid>div>div:first-child{width:104px!important;height:104px!important}
@@ -1130,7 +1130,7 @@ function FinancialAnalysisPage() {
         .fa-analyst-card>p{font-size:12px;line-height:1.45}
         .fa-analyst-points{gap:7px;margin-top:11px}
         .fa-analyst-points span{font-size:11px}
-        .fa-balance-diagnostic{gap:10px;grid-template-columns:minmax(0,28fr) minmax(0,24fr) minmax(0,24fr) minmax(0,24fr)}
+        .fa-balance-diagnostic{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.fa-diagnostic-section,.fa-reserved-indicators{grid-column:1 / -1}
         .fa-balance-section .fa-balance-grid>div{min-height:112px}
         .fa-balance-section .fa-balance-grid>div>div:first-child{width:82px!important;height:82px!important}
         .fa-balance-section .fa-balance-grid>div>div:first-child>div{width:60px!important;height:60px!important;font-size:11px!important}
@@ -1219,7 +1219,31 @@ function FinancialAnalysisPage() {
         .fa-donut-chart.is-selected{box-shadow:0 0 0 4px rgba(46,125,224,.2),0 0 0 7px rgba(46,125,224,.08);filter:drop-shadow(0 5px 10px rgba(10,42,94,.18))}
         @keyframes fa-donut-enter{0%{opacity:0;transform:scale(.72) rotate(-12deg)}70%{opacity:1;transform:scale(1.045) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
         @media(prefers-reduced-motion:reduce){.fa-donut-chart,.fa-donut-chart.is-visible{animation:none!important;opacity:1;transform:none!important;transition:none!important}}
-      `}      </style>
+        /* Lisibilité renforcée : typographie desktop et mobile */
+        .fa-dashboard .fa-section-title{font-size:16px;line-height:1.3}
+        .fa-dashboard .fa-diagnostic-row strong{font-size:14px;line-height:1.4}
+        .fa-dashboard .fa-diagnostic-row p{font-size:13px;line-height:1.5}
+        .fa-dashboard .fa-risk-badge{font-size:12px}
+        .fa-dashboard .fa-balance-insight{font-size:12px;line-height:1.55}
+        .fa-dashboard .fa-recommendation-list p{font-size:13px;line-height:1.5}
+        .fa-dashboard .fa-recommendation-list small{font-size:12px;line-height:1.4}
+        .fa-dashboard .fa-recommendation-list b{font-size:13px}
+        .fa-dashboard .fa-performance-legend,.fa-dashboard .fa-profitability-legend{font-size:12px;line-height:1.4}
+        .fa-dashboard .fa-analyst-card h2{font-size:16px}
+        .fa-dashboard .fa-analyst-card h3{font-size:20px}
+        .fa-dashboard .fa-analyst-card>p,.fa-dashboard .fa-analyst-points span{font-size:13px;line-height:1.5}
+        .fa-dashboard .fa-chart-empty-state p{font-size:12px;line-height:1.5}
+        @media(max-width:700px){
+          .fa-dashboard .fa-section-title{font-size:16px}
+          .fa-dashboard .fa-diagnostic-row strong{font-size:14px}
+          .fa-dashboard .fa-diagnostic-row p{font-size:13px}
+          .fa-dashboard .fa-recommendation-list p{font-size:13px}
+          .fa-dashboard .fa-recommendation-list small{font-size:12px}
+          .fa-dashboard .fa-performance-legend,.fa-dashboard .fa-profitability-legend{font-size:12px;flex-wrap:wrap;white-space:normal}
+          .fa-dashboard .fa-analyst-card h2{font-size:16px}
+          .fa-dashboard .fa-analyst-card>p,.fa-dashboard .fa-analyst-points span{font-size:13px}
+        }
+      `}</style>
       <header className="fa-exec-head">
         <div className="fa-exec-title-wrap">
           <div className="fa-exec-title-icon" />
@@ -1270,6 +1294,10 @@ function FinancialAnalysisPage() {
           <div className="fa-balance-grid"><div style={{display:"flex",gap:16,alignItems:"center",padding:"14px 4px 8px"}}>
             <div className={`fa-donut-chart${selectedDonut === "equilibrium" ? " is-selected" : ""}`} role="button" tabIndex={0} aria-label="Mettre en évidence le diagramme de l’équilibre financier" aria-pressed={selectedDonut === "equilibrium"} onClick={() => setSelectedDonut(selectedDonut === "equilibrium" ? null : "equilibrium")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedDonut(selectedDonut === "equilibrium" ? null : "equilibrium"); } }} style={{width:105,height:105,flex:"none",borderRadius:"50%",background:equilibriumDonut,display:"grid",placeItems:"center"}}><div style={{width:75,height:75,borderRadius:"50%",background:"#fff",display:"grid",placeItems:"center",fontSize:12,fontWeight:900,color:frngValue!==null&&frngValue<0?"#C6535B":"#0A2A5E",textAlign:"center",padding:4}}>{frngValue===null?"Non calculable":(frngValue/1000000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M"}</div></div>
             <div style={{display:"grid",gap:10,fontSize:11,color:"#5B6B82",flex:1,minWidth:0}}>
+              <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8,paddingBottom:8,borderBottom:"1px solid #E8EDF5"}}>
+                <span><b style={{color:"#0A2A5E"}}>●</b> FRNG <small style={{color:"#8994A5"}}>(total de référence)</small></span>
+                <strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(frngValue)}</strong>
+              </div>
               {equilibriumParts.length === 2 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} % du FRNG)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Décomposition non représentable : vérifier la cohérence FRNG = BFR + trésorerie nette et le signe des montants.</span>}
             </div>
           </div></div>
