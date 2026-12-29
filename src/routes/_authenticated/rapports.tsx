@@ -5,7 +5,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, type FinancialIndicatorSet, type IndicatorId } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
+import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
+import { Logo } from "@/components/brand/Logo";
 import { severityLabel, financialStatusLabel } from "@/lib/accounting/dashboard-metrics";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
 
@@ -23,6 +27,7 @@ interface ReportSnapshot {
   diagnostics: Array<{ id: string; name: string; severity: string; message: string; recommendation?: string }>;
   controls: Array<{ id: string; name: string; severity: string; status: string; message: string }>;
   issues: string[];
+  history: Array<{ periodEnd: string; revenue: number | null; ebitda: number | null; netIncome: number | null }>;
 }
 
 interface ReportImport {
@@ -124,15 +129,88 @@ function FinancialReportsPage() {
       return () => { active = false; };
     }
     setSnapshotLoading(true);
-    void recalculateFinancialImport(selectedImport).then((result) => {
+    void (async () => {
+      // Reprendre exactement le périmètre de consolidation du Tableau de bord :
+      // mouvements du compte de résultat du mois sélectionné, résultat cumulé
+      // reconstitué depuis janvier et soldes de bilan à la clôture sélectionnée.
+      const sources = imports
+        .filter((item) => item.period_end <= selectedImport.period_end
+          && ((item.status === "valide" && item.is_reference) || item.id === selectedImport.id))
+        .sort((a, b) => a.period_end.localeCompare(b.period_end));
+      const recalculated = await Promise.all(sources.map(async (item) => ({
+        item,
+        snapshot: await recalculateFinancialImport(item),
+      })));
+      const monthlySources = recalculated.map(({ item, snapshot }) => ({
+        periodStart: item.period_start,
+        periodEnd: item.period_end,
+        variables: snapshot.variables,
+        openingVariables: snapshot.openingVariables,
+        openingBalancesComplete: snapshot.openingBalancesComplete,
+        assumedAbsentIds: snapshot.assumedAbsentIds,
+        ready: snapshot.ready,
+        sourceIssues: snapshot.ready ? [] : snapshot.issues,
+      }));
+      const consolidated = consolidateMonthlyFinancialSources(
+        monthlySources,
+        ws.activeFiscalYear!.start_date,
+        selectedImport.period_end,
+      );
+      const financialPeriod: FinancialPeriod = {
+        variables: consolidated.variables,
+        openingVariables: consolidated.openingVariables,
+        openingBalancesComplete: consolidated.openingBalancesComplete,
+        durationMonths: consolidated.durationMonths,
+        tftProvided: false,
+        structurallyAbsentVariables: consolidated.assumedAbsentIds,
+        derivedVariableIds: consolidated.derivedIds,
+        periodType: "periodique",
+        yearToDateNetIncome: consolidated.yearToDateNetIncome,
+      };
+      const selectedDate = new Date(selectedImport.period_end + "T00:00:00.000Z");
+      const previousMonthEnd = new Date(Date.UTC(selectedDate.getUTCFullYear(), selectedDate.getUTCMonth(), 0)).toISOString().slice(0, 10);
+      const previous = recalculated.find(({ item }) => item.period_end === previousMonthEnd);
+      const previousPeriod: FinancialPeriod | undefined = previous ? {
+        variables: previous.snapshot.variables,
+        openingVariables: previous.snapshot.openingVariables,
+        openingBalancesComplete: previous.snapshot.openingBalancesComplete,
+        durationMonths: 1,
+        tftProvided: false,
+        structurallyAbsentVariables: previous.snapshot.assumedAbsentIds,
+        derivedVariableIds: previous.snapshot.derivedIds,
+        periodType: "periodique",
+      } : undefined;
+      const previousIndicators = previousPeriod ? calculateFinancialIndicators(previousPeriod) : undefined;
+      const indicators = calculateFinancialIndicators(financialPeriod, previousPeriod);
+      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousPeriod, indicators, previousIndicators);
+      const alerts = evaluateFinancialAlerts(financialPeriod, previousPeriod, indicators, diagnostics);
+      const controls = evaluateFinancialControls(financialPeriod, indicators, previousPeriod);
+      const blockingControls = controls.filter((item) => item.severity === "critique" && (item.status === "ecart" || (item.id === "CTRL001" && item.status === "non_calculable")));
+      const history = recalculated.map(({ item, snapshot }) => ({
+        periodEnd: item.period_end,
+        revenue: snapshot.variables.V310 ?? null,
+        ebitda: snapshot.variables.V323 ?? null,
+        netIncome: snapshot.variables.V342 ?? null,
+      }));
+      const result: ReportSnapshot = {
+        engineVersion: FINANCIAL_ENGINE_VERSION,
+        ready: consolidated.complete && blockingControls.length === 0,
+        variables: consolidated.variables,
+        indicators,
+        alerts,
+        diagnostics,
+        controls,
+        issues: [...consolidated.issues, ...consolidated.warnings, ...blockingControls.map((item) => item.message)],
+        history,
+      };
       if (active) setSnapshot(result);
-    }).catch((calculationError: unknown) => {
+    })().catch((calculationError: unknown) => {
       if (active) setError(calculationError instanceof Error ? calculationError.message : "Le recalcul financier a échoué.");
     }).finally(() => {
       if (active) setSnapshotLoading(false);
     });
     return () => { active = false; };
-  }, [selectedImport]);
+  }, [selectedImport, imports, ws.activeFiscalYear?.start_date]);
   const alerts = useMemo(() => {
     const ruleAlerts = [
       ...(snapshot?.diagnostics ?? []).map((item) => ({ ...item, kind: "Diagnostic" })),
@@ -216,7 +294,7 @@ function FinancialReportsPage() {
             <div className="fisfin-cover-orb" aria-hidden="true" />
             <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#A9C8E8]">FISFIN / ESPACE FINANCIER</p>
+                <div className="inline-flex rounded-xl bg-white px-3 py-2"><Logo className="h-12 w-auto" /></div><p className="mt-4 text-[11px] font-bold uppercase tracking-[0.24em] text-[#A9C8E8]">FISFIN / ESPACE FINANCIER</p>
                 <div className="mt-8 h-px w-14 bg-[#D8A64B]" />
                 <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#A9C8E8]">Rapport de performance</p>
                 <h1 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-[42px]">Rapport financier</h1>
