@@ -1277,10 +1277,6 @@ function FinancialAnalysisPage() {
               {equilibriumParts.length === 2 ? equilibriumParts.map((item)=><div key={item.label} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:8}}><span><b style={{color:item.color}}>●</b> {item.label} <small style={{color:"#8994A5"}}>({item.share.toLocaleString("fr-FR",{maximumFractionDigits:1})} % du FRNG)</small></span><strong style={{color:"#0A2A5E",textAlign:"right"}}>{displayMoney(item.value)}</strong></div>) : <span style={{fontSize:11,color:"#8994A5"}}>Décomposition non représentable : vérifier la cohérence FRNG = BFR + trésorerie nette et le signe des montants.</span>}
             </div>
           </div></div>
-          <div style={{margin:"0 4px 12px",padding:"9px 12px",borderRadius:8,background:"#F4F7FC",color:"#52627A",fontSize:11,lineHeight:1.6}}>
-            <strong style={{color:"#0A2A5E"}}>Lecture de l’équilibre :</strong> FRNG = BFR + Trésorerie nette
-            <span style={{display:"block",marginTop:2}}>{displayMoney(frngValue)} = {displayMoney(bfrValue)} + {displayMoney(treasuryValue)}</span>
-          </div>
           <div className="fa-balance-insight">{frngValue===null||bfrValue===null?"L’équilibre fonctionnel reste partiellement indéterminé : FRNG ou BFR non calculable.":frngValue-bfrValue<0?"Le BFR dépasse le FRNG : le cycle d’exploitation nécessite un financement complémentaire.":"Le FRNG couvre le BFR : l’équilibre fonctionnel dégage une trésorerie nette positive ou nulle."}</div>
         </section>
 
