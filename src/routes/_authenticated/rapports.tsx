@@ -67,6 +67,22 @@ function dateLabel(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("fr-FR");
 }
 
+function ReportPageHeader({ page, title }: { page: string; title: string }) {
+  return (
+    <header className="fisfin-page-header flex items-center justify-between gap-4 border-b-2 border-[#0B3A75] pb-4">
+      <div className="flex items-center gap-3">
+        <div className="rounded-lg bg-white p-1"><Logo className="h-10 w-auto" /></div>
+        <div><p className="text-lg font-extrabold tracking-wide text-[#082B59]">FISFIN</p><p className="text-[9px] text-slate-500">Votre gestion, simplifiée.</p></div>
+      </div>
+      <div className="text-right"><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#1768B5]">Rapport d’analyse financière</p><h2 className="mt-1 text-lg font-extrabold text-[#082B59]">{title}</h2></div>
+    </header>
+  );
+}
+
+function ReportPageFooter({ page }: { page: string }) {
+  return <footer className="fisfin-page-footer flex items-center justify-between border-t border-slate-200 pt-3 text-[9px] font-semibold text-slate-500"><span>FISFIN · Finance et suivi financier</span><span>Page {page} / 8</span></footer>;
+}
+
 function FinancialReportsPage() {
   const ws = useWorkspace();
   const [imports, setImports] = useState<ReportImport[]>([]);
@@ -396,29 +412,28 @@ function FinancialReportsPage() {
       )}
 
       <style>{`
-        .fisfin-report-pages{display:flex;flex-direction:column;gap:28px;padding:28px}
-        .fisfin-report-page{min-height:760px;padding:18px 0 24px;display:flex;flex-direction:column;justify-content:flex-start}
-        .fisfin-report-page:not(:first-child){border-top:1px solid #e7edf4;padding-top:30px}
+        .fisfin-report-pages{display:flex;flex-direction:column;gap:24px;padding:24px;background:#f2f6fc}
+        .fisfin-report-page{box-sizing:border-box;min-height:1080px;padding:28px;display:flex;flex-direction:column;background:#fff;border:1px solid #e2eaf3;box-shadow:0 8px 24px rgba(8,43,89,.06)}
+        .fisfin-cover{min-height:1080px}
+        .fisfin-cover-building{position:absolute;inset:0;background:linear-gradient(115deg,transparent 42%,rgba(95,166,226,.16) 42%,rgba(95,166,226,.08) 62%,transparent 62%),radial-gradient(circle at 84% 22%,rgba(111,183,239,.34),transparent 27%),linear-gradient(155deg,transparent 0 53%,rgba(255,255,255,.08) 53% 54%,transparent 54%)}
         .fisfin-section-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#6483a6}
         .fisfin-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-        .fisfin-kpi-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#d8a64b}
-        .fisfin-cover-orb{position:absolute;width:380px;height:380px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-110px;top:-190px;box-shadow:0 0 0 38px rgba(255,255,255,.025),0 0 0 78px rgba(255,255,255,.02)}
-        @page{size:A4;margin:12mm}
+        .fisfin-summary-kpi{box-shadow:0 3px 12px rgba(8,43,89,.04)}
+        @page{size:A4;margin:0}
         @media print{
-          html,body{background:#fff!important}
-          .fisfin-report-pages{display:block;padding:0}
-          .fisfin-report-page{min-height:0;page-break-after:always;break-after:page;padding:12mm 0}
-          .fisfin-report-page:last-of-type{page-break-after:auto;break-after:auto}
-          .fisfin-report-cover{min-height:270mm}
+          html,body{background:#fff!important;margin:0!important;padding:0!important}
+          .fisfin-report-pages{display:block;padding:0;background:#fff}
+          .fisfin-report-page{width:210mm;height:297mm;min-height:297mm;max-height:297mm;overflow:hidden;page-break-after:always;break-after:page;padding:13mm 14mm 11mm;border:0;box-shadow:none}
+          .fisfin-report-page:last-child{page-break-after:auto;break-after:auto}
+          .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;page-break-after:always;break-after:page;padding:18mm}
           body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
           .fisfin-main{padding:0!important}
-          .fisfin-print-report{border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
-          .fisfin-report-cover{break-inside:avoid}
-          .fisfin-print-report section,.fisfin-report-footer{break-inside:avoid}
-          .fisfin-print-report .fisfin-kpi-card,.fisfin-structure-card{break-inside:avoid}
-          .fisfin-print-report{font-size:10pt}
+          .fisfin-print-report{width:210mm;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+          .fisfin-page-header,.fisfin-page-footer{break-inside:avoid}
+          .fisfin-print-report section{break-inside:avoid}
+          .fisfin-print-report table,.fisfin-print-report svg{break-inside:avoid}
         }
-        @media(max-width:640px){.fisfin-section-heading{align-items:start}.fisfin-report-pages{padding:18px}.fisfin-report-page{min-height:0}}
+        @media(max-width:700px){.fisfin-report-pages{padding:12px}.fisfin-report-page{min-height:0;padding:18px}.fisfin-cover{min-height:760px}.fisfin-page-header{align-items:flex-start}.fisfin-page-header h2{font-size:14px}}
       `}</style>
     </div>
   );
