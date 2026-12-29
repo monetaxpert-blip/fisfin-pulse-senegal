@@ -307,7 +307,7 @@ function FinancialReportsPage() {
 
       {canExport && selectedImport && snapshot && (
         <article id="fisfin-report" className="fisfin-print-report overflow-hidden rounded-2xl border border-slate-200 bg-white text-[#10233F] shadow-[0_18px_55px_rgba(16,35,63,0.09)]">
-          <header className="fisfin-report-cover relative overflow-hidden bg-[#10233F] px-6 py-8 text-white sm:px-10 sm:py-10">
+          <header className="fisfin-report-page fisfin-report-cover relative flex min-h-[680px] flex-col justify-between overflow-hidden bg-[#10233F] px-7 py-9 text-white sm:px-12 sm:py-12">
             <div className="fisfin-cover-orb" aria-hidden="true" />
             <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
               <div>
@@ -334,8 +334,8 @@ function FinancialReportsPage() {
             </div>
           </header>
 
-          <div className="space-y-9 px-5 py-7 sm:px-10 sm:py-10">
-            <section>
+          <div className="fisfin-report-pages">
+            <section className="fisfin-report-page">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <p className="fisfin-section-kicker">01 / Vue d’ensemble</p>
@@ -350,7 +350,7 @@ function FinancialReportsPage() {
               </div>
             </section>
 
-            <section>
+            <section className="fisfin-report-page">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div><p className="fisfin-section-kicker">02 / Activité et rentabilité</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Lecture des performances</h2></div>
                 <p className="text-xs text-slate-500">Montants en FCFA · ratios en pourcentage</p>
@@ -369,7 +369,25 @@ function FinancialReportsPage() {
                       {performanceHistory.map((point,index)=><text key={point.periodEnd} x={performanceX(index)} y="252" textAnchor="middle" fontSize="12" fill="#64748B">{new Date(point.periodEnd+"T00:00:00Z").toLocaleDateString("fr-FR",{month:"short",timeZone:"UTC"})}</text>)}
                     </svg>
                     <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">{performanceSeries.map((series)=><span key={series.key} className="inline-flex items-center gap-2 text-xs text-slate-600"><i className="h-2.5 w-2.5 rounded-full" style={{background:series.color}}/>{series.label}</span>)}</div>
-                  </div> : <div className="mt-4 rounded-lg bg-slate-50 px-4 py-8 text-center"><p className="text-sm font-semibold text-slate-600">Historique insuffisant pour tracer une évolution.</p><p className="mt-1 text-xs text-slate-500">Une seule période mensuelle est disponible. Le rapport ne fabrique aucune tendance.</p></div>}
+                  </div> : <div className="mt-5 rounded-xl bg-[#F7F9FC] p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-3"><p className="text-sm font-bold text-[#10233F]">Structure des résultats sur la période</p><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Janvier 2026</span></div>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Une seule période est disponible : le graphique compare les montants constatés, sans simuler une évolution dans le temps.</p>
+                    <div className="mt-5 space-y-4">
+                      {[
+                        {label:"Chiffre d’affaires",value:snapshot.variables.V310,color:"#102B5A"},
+                        {label:"Excédent brut d’exploitation",value:snapshot.variables.V323,color:"#2767B1"},
+                        {label:"Résultat net",value:snapshot.variables.V342,color:"#7CB6E8"},
+                        {label:"Capacité d’autofinancement",value:snapshot.variables.V401,color:"#D8A64B"},
+                      ].filter((item)=>typeof item.value==="number").map((item)=>{
+                        const max=Math.max(1,...[snapshot.variables.V310,snapshot.variables.V323,snapshot.variables.V342,snapshot.variables.V401].filter((value):value is number=>typeof value==="number").map(Math.abs));
+                        return <div key={item.label}>
+                          <div className="mb-1.5 flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-600">{item.label}</span><strong className="text-xs tabular-nums text-[#10233F]">{money(item.value,currency)}</strong></div>
+                          <div className="h-4 overflow-hidden rounded-sm bg-white"><div className="h-full rounded-sm" style={{width:(Math.abs(item.value)/max*100)+"%",background:item.color}}/></div>
+                        </div>;
+                      })}
+                    </div>
+                    <p className="mt-4 border-t border-slate-200 pt-3 text-[11px] leading-5 text-slate-500">La comparaison porte sur les agrégats de la période. Elle ne constitue ni une comparaison avec un exercice antérieur ni une tendance mensuelle.</p>
+                  </div>}
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
                   <h3 className="text-sm font-bold text-[#10233F]">Comparaison des marges et rendements</h3>
@@ -386,7 +404,7 @@ function FinancialReportsPage() {
               </div>
             </section>
 
-            <section>
+            <section className="fisfin-report-page">
               <div className="fisfin-section-heading">
                 <div><p className="fisfin-section-kicker">03 / Structure financière</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Équilibre financier</h2></div>
                 <p className="max-w-sm text-xs leading-5 text-slate-500">Lecture des ressources, des besoins d’exploitation et de la liquidité à partir des données disponibles.</p>
@@ -416,16 +434,60 @@ function FinancialReportsPage() {
               )}
             </section>
 
-            <section className="fisfin-attention-block rounded-xl border border-slate-200 p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <section className="fisfin-report-page">
+              <div>
+                <p className="fisfin-section-kicker">05 / Décisions et plan d’action</p>
+                <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Recommandations à la direction</h2>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">Les actions ci-dessous sont formulées à partir des indicateurs et des contrôles disponibles. Elles visent à faciliter les décisions de gestion et ne remplacent pas l’analyse détaillée des pièces comptables.</p>
+              </div>
+              <div className="mt-6 space-y-3">
+                {(alerts.length ? alerts.slice(0,5).map((item,index)=>({title:item.name,body:item.recommendation || item.message,priority:item.severity,index})) : [
+                  {title:"Préserver la rentabilité opérationnelle",body:"Suivre chaque mois l’évolution du chiffre d’affaires, de la marge commerciale et de l’EBE afin d’identifier rapidement toute dégradation de la performance.",priority:"info",index:0},
+                  {title:"Piloter le besoin en fonds de roulement",body:"Organiser un suivi régulier des délais clients, des niveaux de stocks et des délais fournisseurs pour maîtriser les ressources mobilisées par le cycle d’exploitation.",priority:"info",index:1},
+                  {title:"Sécuriser la trésorerie prévisionnelle",body:"Actualiser un plan de trésorerie glissant et rapprocher les encaissements attendus des échéances fournisseurs, sociales et financières.",priority:"info",index:2},
+                ]).map((item,index)=><div key={item.title} className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[54px_1fr] sm:p-5">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#EEF3F9] text-sm font-extrabold text-[#2767B1]">0{index+1}</div>
+                  <div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold text-[#10233F]">{item.title}</h3><span className="rounded-full bg-[#F2F6FC] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#476A91]">{item.priority==="critique"?"Priorité élevée":item.priority==="attention"?"À surveiller":"Pilotage"}</span></div><p className="mt-2 text-sm leading-6 text-slate-600">{item.body}</p></div>
+                </div>)}
+              </div>
+              <div className="mt-6 rounded-xl bg-[#10233F] p-5 text-white sm:p-6">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A9C8E8]">Décision attendue</p>
+                <p className="mt-2 text-base font-semibold leading-7">Valider le suivi mensuel des indicateurs de performance, du cycle d’exploitation et de la trésorerie, avec une revue des écarts à chaque réunion de direction.</p>
+              </div>
+            </section>
+
+            <section className="fisfin-report-page">
+              <div>
+                <p className="fisfin-section-kicker">06 / Comprendre les indicateurs</p>
+                <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Repères de lecture pour les décideurs</h2>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">Cette page traduit les principaux indicateurs financiers en questions concrètes de gestion.</p>
+              </div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {[
+                  ["Chiffre d’affaires","Quel volume de ventes l’entreprise a-t-elle réalisé sur la période ?"],
+                  ["EBE","L’activité courante génère-t-elle des ressources avant amortissements et financement ?"],
+                  ["Résultat net","Après l’ensemble des charges et produits, l’entreprise dégage-t-elle un bénéfice ou une perte ?"],
+                  ["CAF","Quelles ressources internes l’activité peut-elle potentiellement consacrer à l’investissement, au remboursement ou au développement ?"],
+                  ["FRNG","Les ressources stables financent-elles suffisamment les emplois durables et laissent-elles une marge pour l’exploitation ?"],
+                  ["BFR","Combien de ressources l’entreprise doit-elle mobiliser pour financer le décalage entre stocks, clients et fournisseurs ?"],
+                  ["Trésorerie nette","Après financement du cycle d’exploitation, quelle position de trésorerie ressort de l’équilibre FRNG-BFR ?"],
+                  ["Liquidité générale","Les actifs à court terme couvrent-ils les dettes à court terme selon le ratio calculé ?"],
+                ].map(([label,description],index)=><div key={label} className="rounded-xl border border-slate-200 p-4"><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4776A8]">Repère 0{index+1}</p><h3 className="mt-2 text-sm font-bold text-[#10233F]">{label}</h3><p className="mt-1.5 text-xs leading-5 text-slate-600">{description}</p></div>)}
+              </div>
+              <p className="mt-5 rounded-lg border-l-4 border-[#D8A64B] bg-[#FBF8F0] px-4 py-3 text-xs leading-5 text-[#6C5730]">Les ratios de rentabilité calculés sur un mois sont des taux périodiques non annualisés. Leur comparaison doit se faire sur des périodes de même durée et selon un périmètre comptable homogène.</p>
+            </section>
+
+            <section className="fisfin-report-page">
+              <div><p className="fisfin-section-kicker">07 / Piste d’audit</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Traçabilité et référentiel</h2></div>
+              <div className="mt-5 overflow-hidden rounded-xl border border-slate-200">
                 <div><p className="fisfin-section-kicker">04 / Gouvernance et vigilance</p><h2 className="mt-1 text-xl font-bold tracking-tight">Points d’attention</h2></div>
                 <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${alerts.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{alerts.length ? `${alerts.length} point(s) à examiner` : "Aucun point prioritaire"}</span>
               </div>
               {alerts.length > 0 ? <div className="mt-5 divide-y divide-slate-200">{alerts.slice(0, 8).map((item) => <div key={item.kind + item.id} className="py-4 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-[#10233F]">{item.name}</p><span className="rounded bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{item.kind}</span><span className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">{severityLabel(item.severity)}</span></div><p className="mt-2 text-sm leading-6 text-slate-600">{item.message}</p>{item.recommendation && <p className="mt-2 text-sm leading-6 text-[#10233F]"><strong>Action proposée :</strong> {item.recommendation}</p>}</div>)}</div> : <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">Aucun point d’attention prioritaire n’a été remonté par les règles de contrôle disponibles sur cette période. Cette conclusion reste limitée au périmètre des contrôles exécutés et des données reçues.</p>}
             </section>
 
-            <section>
-              <div><p className="fisfin-section-kicker">05 / Piste d’audit</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Traçabilité et référentiel</h2></div>
+            <section className="fisfin-report-page">
+              <div><p className="fisfin-section-kicker">07 / Piste d’audit</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Traçabilité et référentiel</h2></div>
               <div className="mt-5 overflow-hidden rounded-xl border border-slate-200">
                 <div className="grid gap-0 sm:grid-cols-2">
                   {[
@@ -456,6 +518,9 @@ function FinancialReportsPage() {
       )}
 
       <style>{`
+        .fisfin-report-pages{display:flex;flex-direction:column;gap:28px;padding:28px}
+        .fisfin-report-page{min-height:760px;padding:18px 0 24px;display:flex;flex-direction:column;justify-content:flex-start}
+        .fisfin-report-page:not(:first-child){border-top:1px solid #e7edf4;padding-top:30px}
         .fisfin-section-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#6483a6}
         .fisfin-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
         .fisfin-kpi-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#d8a64b}
@@ -463,6 +528,11 @@ function FinancialReportsPage() {
         @page{size:A4;margin:12mm}
         @media print{
           html,body{background:#fff!important}
+          .fisfin-report-pages{display:block;padding:0}
+          .fisfin-report-page{min-height:0;page-break-after:always;break-after:page;padding:12mm 0}
+          .fisfin-report-page:last-of-type{page-break-after:auto;break-after:auto}
+          .fisfin-report-cover{min-height:270mm;page-break-after:always;break-after:page}
+          .fisfin-report-pages>section{page-break-after:always;break-after:page}
           body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
           .fisfin-main{padding:0!important}
           .fisfin-print-report{border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
@@ -471,7 +541,7 @@ function FinancialReportsPage() {
           .fisfin-print-report .fisfin-kpi-card,.fisfin-structure-card{break-inside:avoid}
           .fisfin-print-report{font-size:10pt}
         }
-        @media(max-width:640px){.fisfin-section-heading{align-items:start}}
+        @media(max-width:640px){.fisfin-section-heading{align-items:start}.fisfin-report-pages{padding:18px}.fisfin-report-page{min-height:0}}
       `}</style>
     </div>
   );
