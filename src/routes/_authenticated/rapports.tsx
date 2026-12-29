@@ -211,70 +211,119 @@ function FinancialReportsPage() {
       )}
 
       {canExport && selectedImport && snapshot && (
-        <article id="fisfin-report" className="fisfin-print-report space-y-6 rounded-xl border bg-white p-5 text-[#10233F] shadow-sm sm:p-8">
-          <header className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#4776A8]">FISFIN · Finance et suivi financier</p>
-              <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Rapport financier</h1>
-              <p className="mt-2 text-sm text-slate-500">{ws.activeCompany.name} · Exercice {ws.activeFiscalYear.label}</p>
+        <article id="fisfin-report" className="fisfin-print-report overflow-hidden rounded-2xl border border-slate-200 bg-white text-[#10233F] shadow-[0_18px_55px_rgba(16,35,63,0.09)]">
+          <header className="fisfin-report-cover relative overflow-hidden bg-[#10233F] px-6 py-8 text-white sm:px-10 sm:py-10">
+            <div className="fisfin-cover-orb" aria-hidden="true" />
+            <div className="relative z-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#A9C8E8]">FISFIN / ESPACE FINANCIER</p>
+                <div className="mt-8 h-px w-14 bg-[#D8A64B]" />
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#A9C8E8]">Rapport de performance</p>
+                <h1 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-[42px]">Rapport financier</h1>
+                <p className="mt-3 text-base text-slate-200">{ws.activeCompany.name}</p>
+                <p className="mt-1 text-sm text-slate-300">Exercice {ws.activeFiscalYear.label}</p>
+              </div>
+              <div className="fisfin-cover-period rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm sm:min-w-[230px]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A9C8E8]">Période analysée</p>
+                <p className="mt-2 text-lg font-semibold">{dateLabel(selectedImport.period_start)}</p>
+                <p className="text-sm text-slate-300">au {dateLabel(selectedImport.period_end)}</p>
+                <div className="mt-4 border-t border-white/15 pt-3 text-xs text-slate-300">
+                  <p>Édité le {new Date().toLocaleDateString("fr-FR")}</p>
+                  <p className="mt-1">Version de balance V{selectedImport.version}</p>
+                </div>
+              </div>
             </div>
-            <div className="rounded-lg bg-[#F1F5FA] px-4 py-3 text-sm sm:min-w-48">
-              <p className="text-xs text-slate-500">Période analysée</p>
-              <p className="mt-1 font-semibold">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p>
-              <p className="mt-2 text-xs text-slate-500">Édité le {new Date().toLocaleDateString("fr-FR")}</p>
+            <div className="relative z-10 mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300">
+              <span>Finance et suivi financier</span>
+              <span>{officialReport ? "Rapport de référence validé" : "Aperçu non officiel"}</span>
             </div>
           </header>
 
-          <section>
-            <h2 className="text-base font-bold">1. Synthèse de la période</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Ce document présente les indicateurs recalculés à partir des lignes de la balance avec le moteur FISFIN {snapshot.engineVersion}. Les valeurs indisponibles ne sont ni estimées ni remplacées par zéro.</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {keyMetrics.map((metric) => <div key={metric.label} className="rounded-lg border border-slate-200 p-4"><p className="text-xs font-semibold text-slate-500">{metric.label}</p><p className="mt-2 break-words text-xl font-bold tabular-nums">{money(metric.value, currency)}</p><p className="mt-2 text-xs text-slate-500">{metric.description}</p></div>)}
-            </div>
-          </section>
+          <div className="space-y-9 px-5 py-7 sm:px-10 sm:py-10">
+            <section>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="fisfin-section-kicker">01 / Vue d’ensemble</p>
+                  <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Synthèse exécutive</h2>
+                </div>
+                <p className="text-xs text-slate-500">Indicateurs clés de la période</p>
+              </div>
+              <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-600">Cette synthèse présente les principaux agrégats recalculés à partir des lignes de la balance avec le moteur financier FISFIN {snapshot.engineVersion}. Les données indisponibles restent signalées comme telles : aucune valeur n’est estimée ni remplacée par zéro.</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {keyMetrics.map((metric, index) => <div key={metric.label} className="fisfin-kpi-card relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><span className="text-[10px] font-bold tracking-[0.16em] text-slate-400">0{index + 1}</span><p className="mt-3 min-h-9 text-xs font-semibold uppercase leading-5 tracking-wide text-slate-500">{metric.label}</p><p className="mt-2 break-words text-[clamp(1.25rem,2vw,1.75rem)] font-bold leading-tight tracking-tight tabular-nums text-[#10233F]">{money(metric.value, currency)}</p><p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{metric.description}</p></div>)}
+              </div>
+            </section>
 
-          <section>
-            <h2 className="text-base font-bold">2. Équilibre financier</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {structureMetrics.map((id) => {
-                const item = snapshot.indicators[id];
-                return <div key={id} className="rounded-lg border border-slate-200 p-4"><p className="text-xs font-semibold text-slate-500">{getFinancialIndicatorName(id)}</p><p className="mt-2 text-lg font-bold tabular-nums">{indicatorValue(item?.value ?? null, item?.unit ?? "FCFA", currency)}</p><p className="mt-2 text-xs text-slate-500">{financialStatusLabel(item?.status)}</p></div>;
-              })}
-            </div>
-          </section>
+            <section>
+              <div className="fisfin-section-heading">
+                <div><p className="fisfin-section-kicker">02 / Structure financière</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Équilibre financier</h2></div>
+                <p className="max-w-sm text-xs leading-5 text-slate-500">Lecture des ressources, des besoins d’exploitation et de la liquidité à partir des données disponibles.</p>
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {structureMetrics.map((id) => {
+                  const item = snapshot.indicators[id];
+                  const available = item?.value !== null && item?.value !== undefined;
+                  return <div key={id} className={`fisfin-structure-card rounded-xl border p-4 ${available ? "border-slate-200 bg-[#F8FAFC]" : "border-dashed border-slate-300 bg-slate-50"}`}><p className="text-xs font-semibold leading-5 text-slate-500">{getFinancialIndicatorName(id)}</p><p className={`mt-3 break-words text-xl font-bold tracking-tight tabular-nums ${available ? "text-[#10233F]" : "text-slate-400"}`}>{indicatorValue(item?.value ?? null, item?.unit ?? "FCFA", currency)}</p><div className="mt-3 flex items-center gap-2 border-t border-slate-200/80 pt-3"><span className={`h-1.5 w-1.5 rounded-full ${available ? "bg-emerald-500" : "bg-slate-400"}`} /><p className="text-[11px] font-medium text-slate-500">{financialStatusLabel(item?.status)}</p></div></div>;
+                })}
+              </div>
+            </section>
 
-          <section>
-            <h2 className="text-base font-bold">3. Points d’attention</h2>
-            {alerts.length > 0 ? <div className="mt-3 space-y-3">{alerts.slice(0, 8).map((item) => <div key={item.kind + item.id} className="border-l-2 border-[#D69B35] pl-3"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold">{item.name}</p><span className="text-xs text-slate-500">{item.kind} · {severityLabel(item.severity)}</span></div><p className="mt-1 text-sm leading-6 text-slate-600">{item.message}</p>{item.recommendation && <p className="mt-1 text-sm text-slate-700"><strong>À envisager :</strong> {item.recommendation}</p>}</div>)}</div> : <p className="mt-3 text-sm text-slate-600">Aucun point d’attention prioritaire n’a été remonté par les règles de contrôle disponibles.</p>}
-          </section>
+            <section className="fisfin-attention-block rounded-xl border border-slate-200 p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><p className="fisfin-section-kicker">03 / Gouvernance et vigilance</p><h2 className="mt-1 text-xl font-bold tracking-tight">Points d’attention</h2></div>
+                <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${alerts.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{alerts.length ? `${alerts.length} point(s) à examiner` : "Aucun point prioritaire"}</span>
+              </div>
+              {alerts.length > 0 ? <div className="mt-5 divide-y divide-slate-200">{alerts.slice(0, 8).map((item) => <div key={item.kind + item.id} className="py-4 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-[#10233F]">{item.name}</p><span className="rounded bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{item.kind}</span><span className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">{severityLabel(item.severity)}</span></div><p className="mt-2 text-sm leading-6 text-slate-600">{item.message}</p>{item.recommendation && <p className="mt-2 text-sm leading-6 text-[#10233F]"><strong>Action proposée :</strong> {item.recommendation}</p>}</div>)}</div> : <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">Aucun point d’attention prioritaire n’a été remonté par les règles de contrôle disponibles sur cette période. Cette conclusion reste limitée au périmètre des contrôles exécutés et des données reçues.</p>}
+            </section>
 
-          <section>
-            <h2 className="text-base font-bold">4. Traçabilité des données</h2>
-            <div className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
-              <p><span className="text-slate-500">Entreprise :</span> <strong>{ws.activeCompany.name}</strong></p>
-              <p><span className="text-slate-500">Exercice :</span> <strong>{ws.activeFiscalYear.label}</strong></p>
-              <p><span className="text-slate-500">Fichier source :</span> <strong className="break-all">{selectedImport.file_name}</strong></p>
-              <p><span className="text-slate-500">Version de balance :</span> <strong>{selectedImport.version}</strong></p>
-              <p><span className="text-slate-500">Statut :</span> <strong>{officialReport ? "Référence validée" : "Prévisualisation non officielle"}</strong></p><p><span className="text-slate-500">Validation :</span> <strong>{selectedImport.status === "valide" ? dateLabel(selectedImport.validated_at) : "Non validée"}</strong></p>
-              <p><span className="text-slate-500">Moteur financier :</span> <strong>{snapshot.engineVersion}</strong></p>
-            </div>
-          </section>
+            <section>
+              <div><p className="fisfin-section-kicker">04 / Piste d’audit</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Traçabilité et référentiel</h2></div>
+              <div className="mt-5 overflow-hidden rounded-xl border border-slate-200">
+                <div className="grid gap-0 sm:grid-cols-2">
+                  {[
+                    ["Entreprise", ws.activeCompany.name],
+                    ["Exercice", ws.activeFiscalYear.label],
+                    ["Fichier source", selectedImport.file_name],
+                    ["Version de balance", `V${selectedImport.version}`],
+                    ["Statut du document", officialReport ? "Référence validée" : "Prévisualisation non officielle"],
+                    ["Date de validation", selectedImport.status === "valide" ? dateLabel(selectedImport.validated_at) : "Non validée"],
+                    ["Moteur financier", snapshot.engineVersion],
+                    ["Période couverte", `${dateLabel(selectedImport.period_start)} au ${dateLabel(selectedImport.period_end)}`],
+                  ].map(([label, value], index) => <div key={label} className={`min-w-0 border-b border-slate-100 p-4 ${index % 2 === 0 ? "sm:border-r" : ""}`}><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</p><p className="mt-1.5 break-words text-sm font-semibold leading-6 text-[#10233F]">{value}</p></div>)}
+                </div>
+              </div>
+            </section>
 
-          <footer className="border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
-            {officialReport ? "Document généré par FISFIN à partir d’une balance mensuelle de référence validée." : "APERÇU NON OFFICIEL : cette balance n’est pas validée ou son analyse est incomplète. Ce document ne doit pas être présenté comme un rapport financier définitif."} Il constitue un support de pilotage et ne remplace pas les états financiers officiels. Les conclusions sont limitées aux données disponibles et aux contrôles documentés.
-          </footer>
+            <footer className="fisfin-report-footer border-t-2 border-[#10233F] pt-5">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div className="max-w-3xl">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#4776A8]">FISFIN · Finance et suivi financier</p>
+                  <p className="mt-2 text-xs leading-6 text-slate-500">{officialReport ? "Document généré à partir d’une balance mensuelle de référence validée." : "APERÇU NON OFFICIEL : cette balance n’est pas validée ou son analyse est incomplète."} Ce rapport constitue un support de pilotage et ne remplace pas les états financiers officiels. Les conclusions sont limitées aux données disponibles et aux contrôles documentés.</p>
+                </div>
+                <p className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Document confidentiel · {ws.activeCompany.name}</p>
+              </div>
+            </footer>
+          </div>
         </article>
       )}
 
       <style>{`
-        @page { size: A4; margin: 14mm; }
-        @media print {
-          html, body { background: #fff !important; }
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .fisfin-main { padding: 0 !important; }
-          .fisfin-print-report { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
-          .fisfin-print-report section { break-inside: avoid; }
+        .fisfin-section-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#6483a6}
+        .fisfin-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+        .fisfin-kpi-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#d8a64b}
+        .fisfin-cover-orb{position:absolute;width:380px;height:380px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-110px;top:-190px;box-shadow:0 0 0 38px rgba(255,255,255,.025),0 0 0 78px rgba(255,255,255,.02)}
+        @page{size:A4;margin:12mm}
+        @media print{
+          html,body{background:#fff!important}
+          body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+          .fisfin-main{padding:0!important}
+          .fisfin-print-report{border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+          .fisfin-report-cover{break-inside:avoid}
+          .fisfin-print-report section,.fisfin-report-footer{break-inside:avoid}
+          .fisfin-print-report .fisfin-kpi-card,.fisfin-structure-card{break-inside:avoid}
+          .fisfin-print-report{font-size:10pt}
         }
+        @media(max-width:640px){.fisfin-section-heading{align-items:start}}
       `}</style>
     </div>
   );
