@@ -398,6 +398,22 @@ function FinancialReportsPage() {
                   return <div key={id} className={`fisfin-structure-card rounded-xl border p-4 ${available ? "border-slate-200 bg-[#F8FAFC]" : "border-dashed border-slate-300 bg-slate-50"}`}><p className="text-xs font-semibold leading-5 text-slate-500">{getFinancialIndicatorName(id)}</p><p className={`mt-3 break-words text-xl font-bold tracking-tight tabular-nums ${available ? "text-[#10233F]" : "text-slate-400"}`}>{indicatorValue(item?.value ?? null, item?.unit ?? "FCFA", currency)}</p><div className="mt-3 flex items-center gap-2 border-t border-slate-200/80 pt-3"><span className={`h-1.5 w-1.5 rounded-full ${available ? "bg-emerald-500" : "bg-slate-400"}`} /><p className="text-[11px] font-medium text-slate-500">{financialStatusLabel(item?.status)}</p></div></div>;
                 })}
               </div>
+              {(["IND013", "IND016", "IND017"] as const).every((id) => typeof snapshot.indicators[id]?.value === "number") && (
+                <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                  <h3 className="text-sm font-bold text-[#10233F]">Lecture de l’équilibre financier</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Comparaison des ressources stables, du besoin de financement du cycle d’exploitation et de la trésorerie qui en résulte.</p>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    {(["IND013", "IND016", "IND017"] as const).map((id, index) => {
+                      const value = Number(snapshot.indicators[id].value);
+                      const max = Math.max(1, ...(["IND013", "IND016", "IND017"] as const).map((key) => Math.abs(Number(snapshot.indicators[key].value))));
+                      const labels = ["Ressources stables (FRNG)", "Besoin d’exploitation (BFR)", "Trésorerie nette"];
+                      const colors = ["#102B5A", "#7CB6E8", "#2767B1"];
+                      return <div key={id}><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-slate-600">{labels[index]}</p><strong className="text-xs tabular-nums text-[#10233F]">{money(value, currency)}</strong></div><div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width: (Math.abs(value) / max * 100) + "%", background: colors[index]}} /></div></div>;
+                    })}
+                  </div>
+                  <p className="mt-3 text-[11px] leading-5 text-slate-500">La trésorerie nette traduit l’écart entre FRNG et BFR. La lecture reste soumise aux contrôles de cohérence du moteur financier.</p>
+                </div>
+              )}
             </section>
 
             <section className="fisfin-attention-block rounded-xl border border-slate-200 p-5 sm:p-6">
