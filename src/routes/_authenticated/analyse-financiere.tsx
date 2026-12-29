@@ -1083,7 +1083,7 @@ function FinancialAnalysisPage() {
         .fa-analyst-card h3{font-size:20px;line-height:1.2}
         .fa-analyst-card>p{font-size:13px;line-height:1.55}
         .fa-analyst-points{gap:9px;margin-top:14px}
-        .fa-balance-diagnostic{grid-template-columns:minmax(0,28fr) minmax(0,22fr) minmax(0,26fr) minmax(0,24fr);gap:12px}
+        .fa-balance-diagnostic{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fa-diagnostic-section,.fa-reserved-indicators{grid-column:1 / -1}
         .fa-balance-grid{padding:8px 12px 4px}
         .fa-balance-section .fa-balance-grid>div{min-height:130px}
         .fa-balance-section .fa-balance-grid>div>div:first-child{width:104px!important;height:104px!important}
@@ -1130,7 +1130,7 @@ function FinancialAnalysisPage() {
         .fa-analyst-card>p{font-size:12px;line-height:1.45}
         .fa-analyst-points{gap:7px;margin-top:11px}
         .fa-analyst-points span{font-size:11px}
-        .fa-balance-diagnostic{gap:10px;grid-template-columns:minmax(0,28fr) minmax(0,24fr) minmax(0,24fr) minmax(0,24fr)}
+        .fa-balance-diagnostic{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.fa-diagnostic-section,.fa-reserved-indicators{grid-column:1 / -1}
         .fa-balance-section .fa-balance-grid>div{min-height:112px}
         .fa-balance-section .fa-balance-grid>div>div:first-child{width:82px!important;height:82px!important}
         .fa-balance-section .fa-balance-grid>div>div:first-child>div{width:60px!important;height:60px!important;font-size:11px!important}
