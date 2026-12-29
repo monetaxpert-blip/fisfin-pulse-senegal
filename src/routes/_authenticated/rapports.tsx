@@ -333,9 +333,10 @@ function FinancialReportsPage() {
               <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Période analysée</p><p className="mt-1 font-semibold">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Fichier source</p><p className="mt-1 break-all text-sm">{selectedImport.file_name}</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Version de balance</p><p className="mt-1 font-semibold">V{selectedImport.version}</p></div>
+              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Préparé par</p><p className="mt-1 font-semibold">Mamadou Demba Samb</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Statut</p><p className="mt-1 font-semibold">{officialReport ? "Rapport officiel · Référence validée" : "Prévisualisation non officielle"}</p></div>
             </div>
-            <footer className="relative z-10 mt-6 flex justify-between border-t border-white/20 pt-4 text-[10px] text-blue-100"><span>FISFIN · Finance et suivi financier</span><span>© 2026 FISFIN · Tous droits réservés</span></footer>
+            <footer className="relative z-10 mt-6 flex justify-between border-t border-white/20 pt-4 text-[10px] text-blue-100"><span>FISFIN · Finance et suivi financier · © 2026 FISFIN</span><span>Page 1 / 8</span></footer>
           </section>
 
           <div className="fisfin-report-pages">
