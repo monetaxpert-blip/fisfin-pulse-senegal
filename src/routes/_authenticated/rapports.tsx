@@ -548,7 +548,6 @@ function FinancialReportsPage() {
                   ].map(([label, value], index) => <div key={label} className={`min-w-0 border-b border-slate-100 p-4 ${index % 2 === 0 ? "sm:border-r" : ""}`}><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</p><p className="mt-1.5 break-words text-sm font-semibold leading-6 text-[#10233F]">{value}</p></div>)}
                 </div>
               </div>
-            </section>
 
             <footer className="fisfin-report-footer border-t-2 border-[#10233F] pt-5">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -559,6 +558,7 @@ function FinancialReportsPage() {
                 <p className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Document confidentiel · {ws.activeCompany.name}</p>
               </div>
             </footer>
+            </section>
           </div>
         </article>
       )}
@@ -577,8 +577,7 @@ function FinancialReportsPage() {
           .fisfin-report-pages{display:block;padding:0}
           .fisfin-report-page{min-height:0;page-break-after:always;break-after:page;padding:12mm 0}
           .fisfin-report-page:last-of-type{page-break-after:auto;break-after:auto}
-          .fisfin-report-cover{min-height:270mm;page-break-after:always;break-after:page}
-          .fisfin-report-pages>section{page-break-after:always;break-after:page}
+          .fisfin-report-cover{min-height:270mm}
           body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
           .fisfin-main{padding:0!important}
           .fisfin-print-report{border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
