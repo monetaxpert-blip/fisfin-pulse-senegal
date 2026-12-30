@@ -364,7 +364,7 @@ function FinancialReportsPage() {
           <div className="fisfin-report-pages">
             <section className="fisfin-report-page">
               <ReportPageHeader page="1" title="Synthèse exécutive" />
-              <p className="mt-4 text-sm leading-7 text-slate-700">{ws.activeCompany.name} présente sur la période une activité de {money(snapshot.variables.V310, currency)}, un excédent brut d’exploitation de {money(snapshot.variables.V323, currency)} et un résultat net de {money(snapshot.variables.V342, currency)}. Cette synthèse restitue les données recalculées par le moteur financier FISFIN {snapshot.engineVersion}.</p>
+              <p className="mt-4 text-sm leading-7 text-slate-700">{ws.activeCompany.name} présente sur la période {snapshot.variables.V310 === undefined ? "un niveau d’activité non déterminé par les données disponibles" : "un chiffre d’affaires de "+money(snapshot.variables.V310,currency)}, {snapshot.variables.V323 === undefined ? "une performance opérationnelle qui ne peut pas être chiffrée ici" : "un excédent brut d’exploitation de "+money(snapshot.variables.V323,currency)} et {snapshot.variables.V342 === undefined ? "un résultat net non déterminable" : "un résultat net de "+money(snapshot.variables.V342,currency)}. Les montants sont recalculés par le moteur financier FISFIN {snapshot.engineVersion} ; aucune valeur manquante n’est estimée.</p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">{keyMetrics.map((metric,index)=><div key={metric.label} className="fisfin-summary-kpi rounded-xl border border-slate-200 bg-[#F8FAFD] p-5"><div className="flex items-center justify-between"><span className="text-[10px] font-extrabold tracking-[0.18em] text-slate-400">0{index+1}</span><span className="text-xl text-[#0B3A75]">{["▥","⚙","◆","◉"][index]}</span></div><p className="mt-3 text-xs font-bold uppercase leading-5 text-slate-600">{metric.label}</p><p className="mt-2 break-words text-2xl font-extrabold leading-tight tabular-nums text-[#082B59]">{money(metric.value,currency)}</p><p className="mt-2 text-xs leading-5 text-slate-500">{metric.description}</p></div>)}</div>
               <div className="mt-6 rounded-xl border border-[#C8DDF4] bg-[#EAF3FF] p-5"><h3 className="text-base font-extrabold text-[#082B59]">En résumé</h3><p className="mt-2 text-sm leading-6 text-slate-700">{alerts.length===0?"Les contrôles exécutés n’ont pas remonté de point prioritaire. La lecture reste limitée aux données et aux contrôles effectivement disponibles.":alerts.length+" point(s) de vigilance ressort(ent) des diagnostics et contrôles. La direction doit examiner en priorité les éléments détaillés dans les pages suivantes."}</p></div>
               <div className="mt-auto pt-8"><ReportPageFooter page="2" /></div>
@@ -420,7 +420,7 @@ function FinancialReportsPage() {
             <section className="fisfin-report-page">
               <ReportPageHeader page="5" title="Diagnostic global" />
               <div className="mt-5 space-y-5">
-                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-[#082B59] px-5 py-3 text-white"><h3 className="font-extrabold">✓ Points forts</h3></div><div className="space-y-3 p-5">{[["Rentabilité nette",snapshot.indicators.IND008.value!==null?"Marge nette de "+snapshot.indicators.IND008.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" % calculée.":"Marge nette non disponible."],["Liquidité générale",snapshot.indicators.IND018.value!==null?"Ratio de "+snapshot.indicators.IND018.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" x calculé.":"Ratio de liquidité générale non disponible."],["Autofinancement",snapshot.variables.V401!==undefined?"CAF calculée à "+money(snapshot.variables.V401,currency)+".":"Capacité d’autofinancement non disponible."]].map(([t,d])=><div key={t} className="flex gap-3 text-sm"><span className="font-bold text-emerald-600">●</span><p><b>{t}</b><br/><span className="text-slate-600">{d}</span></p></div>)}</div></div>
+                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-[#082B59] px-5 py-3 text-white"><h3 className="font-extrabold">✓ Points forts</h3></div><div className="space-y-3 p-5">{[[snapshot.indicators.IND008.value!==null&&snapshot.indicators.IND008.value>0,"Rentabilité nette",snapshot.indicators.IND008.value!==null?"Marge nette positive de "+snapshot.indicators.IND008.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %.":"Marge nette non disponible."],[snapshot.indicators.IND018.value!==null&&snapshot.indicators.IND018.value>=1,"Liquidité générale",snapshot.indicators.IND018.value!==null?"Ratio de "+snapshot.indicators.IND018.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" x.":"Ratio de liquidité générale non disponible."],[snapshot.variables.V401!==undefined&&snapshot.variables.V401>0,"Autofinancement",snapshot.variables.V401!==undefined?"CAF positive de "+money(snapshot.variables.V401,currency)+".":"Capacité d’autofinancement non disponible."]].filter(([positive])=>positive).map(([positive,t,d])=><div key={String(t)} className="flex gap-3 text-sm"><span className="font-bold text-emerald-600">●</span><p><b>{t}</b><br/><span className="text-slate-600">{d}</span></p></div>)}{!(snapshot.indicators.IND008.value!==null&&snapshot.indicators.IND008.value>0)&&!(snapshot.indicators.IND018.value!==null&&snapshot.indicators.IND018.value>=1)&&!(snapshot.variables.V401!==undefined&&snapshot.variables.V401>0)&&<p className="text-sm text-slate-600">Aucun point fort financier n’est confirmé par les indicateurs disponibles sur cette période.</p>}</div></div>
                 <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-[#EAF1FA] px-5 py-3"><h3 className="font-extrabold text-[#082B59]">Points de vigilance</h3></div><div className="space-y-3 p-5">{alerts.length?alerts.slice(0,5).map(a=><div key={a.id} className="flex gap-3 text-sm"><span className="font-bold text-amber-600">!</span><p><b>{a.name}</b><br/><span className="text-slate-600">{a.message}</span></p></div>):<p className="text-sm text-slate-600">Aucun point prioritaire détecté par les contrôles exécutés, sous réserve de leur périmètre.</p>}</div></div>
                 <div className="rounded-xl bg-[#F3F7FC] p-5"><h3 className="font-extrabold text-[#082B59]">Perspectives</h3><p className="mt-2 text-sm leading-6 text-slate-700">La poursuite du suivi mensuel des marges, du besoin en fonds de roulement et de la liquidité permettra d’identifier les évolutions et d’orienter les décisions de gestion. Une tendance ne pourra être commentée qu’à partir de plusieurs périodes comparables.</p></div>
               </div>
@@ -448,43 +448,55 @@ function FinancialReportsPage() {
       )}
 
       <style>{`
-        .fisfin-report-pages{display:flex;flex-direction:column;gap:24px;padding:24px;background:#f2f6fc}
-        .fisfin-report-page{box-sizing:border-box;min-height:1080px;padding:28px;display:flex;flex-direction:column;background:#fff;border:1px solid #e2eaf3;box-shadow:0 8px 24px rgba(8,43,89,.06)}
-        .fisfin-cover{min-height:1080px}
-        .fisfin-cover-building{position:absolute;inset:0;background:linear-gradient(115deg,transparent 42%,rgba(95,166,226,.16) 42%,rgba(95,166,226,.08) 62%,transparent 62%),radial-gradient(circle at 84% 22%,rgba(111,183,239,.34),transparent 27%),linear-gradient(155deg,transparent 0 53%,rgba(255,255,255,.08) 53% 54%,transparent 54%)}
-        .fisfin-section-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#6483a6}
-        .fisfin-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-        .fisfin-summary-kpi{box-shadow:0 3px 12px rgba(8,43,89,.04)}
+        .fisfin-print-report{background:#edf2f8}
+        .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:28px;padding:28px;background:#edf2f8}
+        .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,840px);min-height:1188px;margin:0 auto;padding:48px 54px 42px;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #dce5ef;border-radius:14px;box-shadow:0 18px 46px rgba(8,43,89,.10);color:#172b45}
+        .fisfin-cover{min-height:1188px;border:0;border-radius:14px;background:#082B59!important;color:#fff}
+        .fisfin-cover-glow{position:absolute;right:-130px;top:80px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(92,169,228,.28),rgba(92,169,228,0) 68%);pointer-events:none}
+        .fisfin-cover-grid{position:absolute;inset:0;opacity:.12;background-image:linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(120deg,transparent 15%,#000 100%);pointer-events:none}
+        .fisfin-cover-label{font-size:9px;font-weight:800;letter-spacing:.17em;text-transform:uppercase;color:#9EC8EC}
+        .fisfin-cover-visual{filter:drop-shadow(0 24px 30px rgba(0,0,0,.18))}
+        .fisfin-section-kicker{font-size:9px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#6683a3}
+        .fisfin-page-header{margin-bottom:18px;padding-bottom:16px;border-color:#D7E2EF}
+        .fisfin-page-header h2{font-size:20px;letter-spacing:-.02em}
+        .fisfin-page-header p{letter-spacing:.08em}
+        .fisfin-page-footer{margin-top:auto;padding-top:12px;border-color:#DCE5EF;font-size:9px;letter-spacing:.04em}
+        .fisfin-report-page h3{color:#082B59;letter-spacing:-.015em}
+        .fisfin-report-page .rounded-xl.border,.fisfin-report-page .rounded-lg.border{border-color:#DCE5EF;box-shadow:0 4px 14px rgba(8,43,89,.035)}
+        .fisfin-summary-kpi{position:relative;overflow:hidden;border-color:#E0E7F0;background:linear-gradient(145deg,#fff 0%,#F7FAFE 100%);box-shadow:0 8px 20px rgba(8,43,89,.045)}
+        .fisfin-summary-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#D9A441}
+        .fisfin-summary-kpi p:nth-of-type(2){font-size:clamp(19px,2.2vw,27px);letter-spacing:-.04em}
+        .fisfin-report-page .bg-\\[\\#EAF3FF\\]{background:#EAF3FF}
+        .fisfin-report-page svg{max-width:100%}
+        .fisfin-report-page table{border-collapse:collapse}
+        .fisfin-report-page th,.fisfin-report-page td{padding-top:11px;padding-bottom:11px}
+        .fisfin-report-page .text-2xl{letter-spacing:-.035em}
         @page{size:A4;margin:0}
         @media print{
           html,body{background:#fff!important;margin:0!important;padding:0!important}
           .fisfin-report-pages{display:block;padding:0;background:#fff}
-          .fisfin-report-page{width:210mm;height:297mm;min-height:297mm;max-height:297mm;overflow:hidden;page-break-after:always;break-after:page;padding:13mm 14mm 11mm;border:0;box-shadow:none}
+          .fisfin-report-page{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0;padding:14mm 15mm 12mm;border:0;border-radius:0;box-shadow:none;overflow:hidden;page-break-after:always;break-after:page}
           .fisfin-report-page:last-child{page-break-after:auto;break-after:auto}
-          .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;page-break-after:always;break-after:page;padding:18mm}
+          .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:16mm;page-break-after:always;break-after:page;background:#082B59!important}
           body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
           .fisfin-main{padding:0!important}
           .fisfin-print-report{width:210mm;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
           .fisfin-page-header,.fisfin-page-footer{break-inside:avoid}
-          .fisfin-print-report section{break-inside:avoid}
-          .fisfin-print-report table,.fisfin-print-report svg{break-inside:avoid}
+          .fisfin-report-page section,.fisfin-report-page table,.fisfin-report-page svg{break-inside:avoid}
+          .fisfin-cover-glow,.fisfin-cover-grid{print-color-adjust:exact;-webkit-print-color-adjust:exact}
         }
-        @media(max-width:700px){.fisfin-report-pages{padding:12px}.fisfin-report-page{min-height:0;padding:18px}.fisfin-cover{min-height:760px}.fisfin-page-header{align-items:flex-start}.fisfin-page-header h2{font-size:14px}}
-        /* Couverture institutionnelle : ne pas laisser le fond blanc des pages écraser le bleu FISFIN */
-        .fisfin-report-page.fisfin-cover{background:#082B59!important;color:#fff;isolation:isolate}
-        .fisfin-report-page.fisfin-cover:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(145deg,transparent 0 42%,rgba(24,104,181,.34) 42% 64%,transparent 64%),linear-gradient(160deg,transparent 0 55%,rgba(255,255,255,.08) 55% 56%,transparent 56%),radial-gradient(ellipse at 88% 14%,rgba(114,188,235,.3),transparent 28%)}
-        .fisfin-cover-building{z-index:1!important;opacity:1;background:linear-gradient(180deg,transparent 0 62%,rgba(4,23,49,.7) 100%),linear-gradient(90deg,transparent 0 61%,rgba(117,183,231,.15) 61% 63%,transparent 63% 66%,rgba(117,183,231,.22) 66% 69%,transparent 69% 72%,rgba(117,183,231,.18) 72% 75%,transparent 75%),linear-gradient(0deg,rgba(6,35,73,.7),rgba(6,35,73,.7))}
-        .fisfin-cover .relative{position:relative;z-index:2}
-        .fisfin-cover .fisfin-cover-building:after{content:"";position:absolute;right:5%;top:9%;width:31%;height:54%;opacity:.7;background:linear-gradient(90deg,transparent 0 12%,rgba(197,224,247,.55) 12% 14%,transparent 14% 27%,rgba(197,224,247,.42) 27% 29%,transparent 29% 43%,rgba(197,224,247,.55) 43% 45%,transparent 45% 59%,rgba(197,224,247,.42) 59% 61%,transparent 61%),linear-gradient(0deg,rgba(8,43,89,.85),rgba(8,43,89,.1));clip-path:polygon(12% 26%,48% 0,100% 12%,100% 100%,0 100%,0 42%)}
-        .fisfin-report-page:not(.fisfin-cover){background:#fff}
-        .fisfin-report-page:not(.fisfin-cover) .fisfin-page-header{margin-bottom:4px}
-        .fisfin-report-page:not(.fisfin-cover) h3{color:#082B59}
-        .fisfin-report-page:not(.fisfin-cover) .fisfin-summary-kpi{border-top:3px solid #D9A441;background:linear-gradient(180deg,#fff,#F8FAFD)}
-        .fisfin-report-page:not(.fisfin-cover) .rounded-xl.border{border-color:#DCE6F1}
-        .fisfin-report-page:not(.fisfin-cover) .bg-\\[\\#EAF3FF\\]{background:#EAF3FF}
-        @media print{
-          .fisfin-report-page.fisfin-cover{background:#082B59!important}
-          .fisfin-report-page.fisfin-cover:before,.fisfin-cover-building{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        @media(max-width:900px){
+          .fisfin-report-pages{padding:14px;gap:16px}
+          .fisfin-report-page{width:100%;min-height:0;padding:28px 24px 26px;border-radius:10px}
+          .fisfin-cover{min-height:760px}
+          .fisfin-cover-visual{max-width:330px}
+        }
+        @media(max-width:600px){
+          .fisfin-report-page{padding:22px 18px}
+          .fisfin-cover{min-height:900px}
+          .fisfin-page-header{align-items:flex-start;gap:10px}
+          .fisfin-page-header h2{font-size:15px}
+          .fisfin-summary-kpi p:nth-of-type(2){font-size:20px}
         }
       `}</style>
     </div>
