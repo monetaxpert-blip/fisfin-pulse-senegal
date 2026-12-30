@@ -323,22 +323,44 @@ function FinancialReportsPage() {
 
       {canExport && selectedImport && snapshot && (
         <article id="fisfin-report" className="fisfin-print-report overflow-hidden rounded-xl border border-slate-200 bg-white text-[#10233F] shadow-xl">
-          <section className="fisfin-report-page fisfin-cover relative flex min-h-[900px] flex-col justify-between overflow-hidden bg-[#082B59] px-8 py-10 text-white sm:px-12">
-            <div className="fisfin-cover-building" aria-hidden="true" />
-            <div className="relative z-10 flex items-center gap-4"><div className="rounded-xl bg-white p-2"><Logo className="h-14 w-auto" /></div><div><p className="text-2xl font-bold tracking-wide">FISFIN</p><p className="text-xs text-blue-100">Votre gestion, simplifiée.</p></div></div>
-            <div className="relative z-10 max-w-xl py-12"><p className="text-xs font-bold uppercase tracking-[0.24em] text-[#BBD8F5]">Finance et suivi financier</p><h1 className="mt-5 text-5xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">Rapport<br/>d’Analyse<br/>Financière</h1><p className="mt-6 max-w-sm text-xl leading-relaxed text-blue-50">Une vision claire pour une meilleure décision</p><div className="mt-8 h-1 w-20 rounded bg-[#D9A441]" /></div>
-            <div className="relative z-10 grid gap-5 rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-sm sm:grid-cols-2">
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Entreprise</p><p className="mt-1 font-bold">{ws.activeCompany.name}</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Exercice</p><p className="mt-1 font-bold">{ws.activeFiscalYear.label}</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Période analysée</p><p className="mt-1 font-semibold">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Fichier source</p><p className="mt-1 break-all text-sm">{selectedImport.file_name}</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Version de balance</p><p className="mt-1 font-semibold">V{selectedImport.version}</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Préparé par</p><p className="mt-1 font-semibold">Mamadou Demba Samb</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Statut</p><p className="mt-1 font-semibold">{officialReport ? "Rapport officiel · Référence validée" : "Prévisualisation non officielle"}</p></div>
+          <section className="fisfin-report-page fisfin-cover relative flex min-h-[900px] flex-col overflow-hidden bg-[#082B59] px-8 py-10 text-white sm:px-12">
+            <div className="fisfin-cover-glow" aria-hidden="true" />
+            <div className="fisfin-cover-grid" aria-hidden="true" />
+            <header className="relative z-10 flex items-center justify-between gap-5 border-b border-white/15 pb-6">
+              <div className="flex items-center gap-4">
+                <div className="rounded-2xl bg-white p-2.5 shadow-lg"><Logo className="h-14 w-auto" /></div>
+                <div><p className="text-2xl font-black tracking-[0.08em]">FISFIN</p><p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200">Finance et suivi financier</p></div>
+              </div>
+              <div className="hidden rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100 sm:block">Document confidentiel</div>
+            </header>
+            <div className="relative z-10 grid flex-1 items-center gap-8 py-12 lg:grid-cols-[1.08fr_.92fr]">
+              <div className="max-w-xl">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.28em] text-[#A9D2F4]">Rapport de performance · {ws.activeFiscalYear.label}</p>
+                <h1 className="mt-6 text-5xl font-black leading-[1.02] tracking-[-0.045em] sm:text-6xl">Rapport<br/><span className="text-[#8CC8F4]">d’analyse</span><br/>financière</h1>
+                <p className="mt-6 max-w-md text-lg leading-8 text-blue-50">Une lecture structurée de la performance, de l’équilibre financier et des priorités de gestion.</p>
+                <div className="mt-8 flex items-center gap-3"><span className="h-1 w-14 rounded-full bg-[#D9A441]"/><span className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue-200">Édition FISFIN</span></div>
+              </div>
+              <div className="fisfin-cover-visual relative mx-auto w-full max-w-[430px]">
+                <svg viewBox="0 0 440 420" role="img" aria-label="Illustration de la performance financière" className="w-full overflow-visible">
+                  <defs><linearGradient id="fisfin-cover-panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2D75B9" stopOpacity=".72"/><stop offset="1" stopColor="#0B2448" stopOpacity=".2"/></linearGradient><linearGradient id="fisfin-cover-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#80C7F5"/><stop offset="1" stopColor="#E5B95F"/></linearGradient></defs>
+                  <rect x="35" y="28" width="370" height="350" rx="28" fill="url(#fisfin-cover-panel)" stroke="#B9D9F5" strokeOpacity=".28"/>
+                  {[0,1,2,3].map(i=><line key={i} x1="70" x2="370" y1={105+i*62} y2={105+i*62} stroke="#D7E9F8" strokeOpacity=".16" strokeDasharray="4 7"/>)}
+                  <path d="M70 292 L132 250 L192 264 L250 183 L310 198 L370 112" fill="none" stroke="url(#fisfin-cover-line)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/>
+                  {[["70","292"],["132","250"],["192","264"],["250","183"],["310","198"],["370","112"]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="7" fill="#F1C66F" stroke="#fff" strokeWidth="3"/>)}
+                  <rect x="78" y="62" width="116" height="50" rx="12" fill="#fff" fillOpacity=".12" stroke="#fff" strokeOpacity=".18"/><text x="94" y="82" fontSize="9" fill="#B9D9F5" letterSpacing="1.2">PERFORMANCE</text><text x="94" y="101" fontSize="16" fontWeight="700" fill="#fff">FISFIN</text>
+                  <rect x="255" y="290" width="110" height="55" rx="12" fill="#D9A441"/><text x="270" y="311" fontSize="9" fontWeight="700" fill="#082B59">PILOTAGE</text><text x="270" y="330" fontSize="14" fontWeight="800" fill="#082B59">FINANCIER</text>
+                </svg>
+              </div>
             </div>
-            <footer className="relative z-10 mt-6 flex justify-between border-t border-white/20 pt-4 text-[10px] text-blue-100"><span>FISFIN · Finance et suivi financier · © 2026 FISFIN</span><span>Page 1 / 8</span></footer>
+            <div className="relative z-10 grid gap-3 rounded-2xl border border-white/15 bg-[#061D3C]/65 p-5 backdrop-blur-sm sm:grid-cols-2">
+              <div><p className="fisfin-cover-label">Entreprise</p><p className="mt-1 text-base font-extrabold">{ws.activeCompany.name}</p></div>
+              <div><p className="fisfin-cover-label">Exercice</p><p className="mt-1 text-base font-extrabold">{ws.activeFiscalYear.label}</p></div>
+              <div><p className="fisfin-cover-label">Période analysée</p><p className="mt-1 text-sm font-semibold">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p></div>
+              <div><p className="fisfin-cover-label">Responsable du rapport</p><p className="mt-1 text-sm font-semibold">Mamadou Demba Samb</p></div>
+              <div className="sm:col-span-2"><p className="fisfin-cover-label">Source de données</p><p className="mt-1 break-all text-xs font-medium text-blue-50">{selectedImport.file_name} · Version V{selectedImport.version}</p></div>
+            </div>
+            <footer className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-[10px] font-semibold text-blue-200"><span>FISFIN · Votre gestion, simplifiée.</span><span>{officialReport ? "Référence validée" : "Prévisualisation non officielle"} · Page 1 / 8</span></footer>
           </section>
-
           <div className="fisfin-report-pages">
             <section className="fisfin-report-page">
               <ReportPageHeader page="1" title="Synthèse exécutive" />
