@@ -5,7 +5,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { PageHeader, Panel } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, type FinancialIndicatorSet, type IndicatorId } from "@/lib/accounting/financial-engine";
+import { calculateFinancialIndicators, FINANCIAL_ENGINE_VERSION, getFinancialIndicatorName, type FinancialIndicatorSet, type FinancialPeriod, type IndicatorId } from "@/lib/accounting/financial-engine";
+import { evaluateFinancialAlerts, evaluateFinancialDiagnostics } from "@/lib/accounting/financial-insights";
+import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
+import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-consolidation";
+import { Logo } from "@/components/brand/Logo";
 import { severityLabel, financialStatusLabel } from "@/lib/accounting/dashboard-metrics";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
 
@@ -23,6 +27,7 @@ interface ReportSnapshot {
   diagnostics: Array<{ id: string; name: string; severity: string; message: string; recommendation?: string }>;
   controls: Array<{ id: string; name: string; severity: string; status: string; message: string }>;
   issues: string[];
+  history: Array<{ periodEnd: string; revenue: number | null; ebitda: number | null; netIncome: number | null }>;
 }
 
 interface ReportImport {
@@ -60,6 +65,22 @@ function dateLabel(value: string | null | undefined) {
   if (!value) return "Date non disponible";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("fr-FR");
+}
+
+function ReportPageHeader({ page, title }: { page: string; title: string }) {
+  return (
+    <header className="fisfin-page-header flex items-center justify-between gap-4 border-b-2 border-[#0B3A75] pb-4">
+      <div className="flex items-center gap-3">
+        <div className="rounded-lg bg-white p-1"><Logo className="h-10 w-auto" /></div>
+        <div><p className="text-lg font-extrabold tracking-wide text-[#082B59]">FISFIN</p><p className="text-[9px] text-slate-500">Votre gestion, simplifiée.</p></div>
+      </div>
+      <div className="text-right"><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#1768B5]">Rapport d’analyse financière</p><h2 className="mt-1 text-lg font-extrabold text-[#082B59]">{title}</h2></div>
+    </header>
+  );
+}
+
+function ReportPageFooter({ page }: { page: string }) {
+  return <footer className="fisfin-page-footer flex items-center justify-between border-t border-slate-200 pt-3 text-[9px] font-semibold text-slate-500"><span>FISFIN · Finance et suivi financier</span><span>Page {page} / 5</span></footer>;
 }
 
 function FinancialReportsPage() {
@@ -124,15 +145,88 @@ function FinancialReportsPage() {
       return () => { active = false; };
     }
     setSnapshotLoading(true);
-    void recalculateFinancialImport(selectedImport).then((result) => {
+    void (async () => {
+      // Reprendre exactement le périmètre de consolidation du Tableau de bord :
+      // mouvements du compte de résultat du mois sélectionné, résultat cumulé
+      // reconstitué depuis janvier et soldes de bilan à la clôture sélectionnée.
+      const sources = imports
+        .filter((item) => item.period_end <= selectedImport.period_end
+          && ((item.status === "valide" && item.is_reference) || item.id === selectedImport.id))
+        .sort((a, b) => a.period_end.localeCompare(b.period_end));
+      const recalculated = await Promise.all(sources.map(async (item) => ({
+        item,
+        snapshot: await recalculateFinancialImport(item),
+      })));
+      const monthlySources = recalculated.map(({ item, snapshot }) => ({
+        periodStart: item.period_start,
+        periodEnd: item.period_end,
+        variables: snapshot.variables,
+        openingVariables: snapshot.openingVariables,
+        openingBalancesComplete: snapshot.openingBalancesComplete,
+        assumedAbsentIds: snapshot.assumedAbsentIds,
+        ready: snapshot.ready,
+        sourceIssues: snapshot.ready ? [] : snapshot.issues,
+      }));
+      const consolidated = consolidateMonthlyFinancialSources(
+        monthlySources,
+        ws.activeFiscalYear!.start_date,
+        selectedImport.period_end,
+      );
+      const financialPeriod: FinancialPeriod = {
+        variables: consolidated.variables,
+        openingVariables: consolidated.openingVariables,
+        openingBalancesComplete: consolidated.openingBalancesComplete,
+        durationMonths: consolidated.durationMonths,
+        tftProvided: false,
+        structurallyAbsentVariables: consolidated.assumedAbsentIds,
+        derivedVariableIds: consolidated.derivedIds,
+        periodType: "periodique",
+        yearToDateNetIncome: consolidated.yearToDateNetIncome,
+      };
+      const selectedDate = new Date(selectedImport.period_end + "T00:00:00.000Z");
+      const previousMonthEnd = new Date(Date.UTC(selectedDate.getUTCFullYear(), selectedDate.getUTCMonth(), 0)).toISOString().slice(0, 10);
+      const previous = recalculated.find(({ item }) => item.period_end === previousMonthEnd);
+      const previousPeriod: FinancialPeriod | undefined = previous ? {
+        variables: previous.snapshot.variables,
+        openingVariables: previous.snapshot.openingVariables,
+        openingBalancesComplete: previous.snapshot.openingBalancesComplete,
+        durationMonths: 1,
+        tftProvided: false,
+        structurallyAbsentVariables: previous.snapshot.assumedAbsentIds,
+        derivedVariableIds: previous.snapshot.derivedIds,
+        periodType: "periodique",
+      } : undefined;
+      const previousIndicators = previousPeriod ? calculateFinancialIndicators(previousPeriod) : undefined;
+      const indicators = calculateFinancialIndicators(financialPeriod, previousPeriod);
+      const diagnostics = evaluateFinancialDiagnostics(financialPeriod, previousPeriod, indicators, previousIndicators);
+      const alerts = evaluateFinancialAlerts(financialPeriod, previousPeriod, indicators, diagnostics);
+      const controls = evaluateFinancialControls(financialPeriod, indicators, previousPeriod);
+      const blockingControls = controls.filter((item) => item.severity === "critique" && (item.status === "ecart" || (item.id === "CTRL001" && item.status === "non_calculable")));
+      const history = recalculated.map(({ item, snapshot }) => ({
+        periodEnd: item.period_end,
+        revenue: snapshot.variables.V310 ?? null,
+        ebitda: snapshot.variables.V323 ?? null,
+        netIncome: snapshot.variables.V342 ?? null,
+      }));
+      const result: ReportSnapshot = {
+        engineVersion: FINANCIAL_ENGINE_VERSION,
+        ready: consolidated.complete && blockingControls.length === 0,
+        variables: consolidated.variables,
+        indicators,
+        alerts,
+        diagnostics,
+        controls,
+        issues: [...consolidated.issues, ...consolidated.warnings, ...blockingControls.map((item) => item.message)],
+        history,
+      };
       if (active) setSnapshot(result);
-    }).catch((calculationError: unknown) => {
+    })().catch((calculationError: unknown) => {
       if (active) setError(calculationError instanceof Error ? calculationError.message : "Le recalcul financier a échoué.");
     }).finally(() => {
       if (active) setSnapshotLoading(false);
     });
     return () => { active = false; };
-  }, [selectedImport]);
+  }, [selectedImport, imports, ws.activeFiscalYear?.start_date]);
   const alerts = useMemo(() => {
     const ruleAlerts = [
       ...(snapshot?.diagnostics ?? []).map((item) => ({ ...item, kind: "Diagnostic" })),
@@ -163,6 +257,23 @@ function FinancialReportsPage() {
   const structureMetrics: IndicatorId[] = ["IND013", "IND016", "IND017", "IND018"];
   const canExport = !!snapshot && !!selectedImport && Object.keys(snapshot.variables ?? {}).length > 0;
   const officialReport = !!snapshot?.ready && selectedImport?.status === "valide" && selectedImport.is_reference;
+  const performanceHistory = snapshot?.history ?? [];
+  const performanceMax = Math.max(1, ...performanceHistory.flatMap((point) => [point.revenue ?? 0, point.ebitda ?? 0, point.netIncome ?? 0]));
+  const performanceX = (index: number) => performanceHistory.length <= 1 ? 50 : 50 + index * (700 / (performanceHistory.length - 1));
+  const performanceY = (value: number | null) => value === null ? 220 : 220 - (Math.max(0, value) / performanceMax) * 190;
+  const performanceSeries = [
+    { key: "revenue", label: "Chiffre d’affaires", color: "#102B5A" },
+    { key: "ebitda", label: "EBE", color: "#2767B1" },
+    { key: "netIncome", label: "Résultat net", color: "#7CB6E8" },
+  ] as const;
+  const profitabilitySeries = [
+    { label: "Marge commerciale", value: snapshot?.indicators.IND003.value ?? null },
+    { label: "Marge EBE", value: snapshot?.indicators.IND005.value ?? null },
+    { label: "Marge nette", value: snapshot?.indicators.IND008.value ?? null },
+    { label: "ROE", value: snapshot?.indicators.IND010.value ?? null },
+    { label: "ROA", value: snapshot?.indicators.IND011.value ?? null },
+  ].filter((item): item is { label: string; value: number } => typeof item.value === "number" && Number.isFinite(item.value));
+  const profitabilityMax = Math.max(1, ...profitabilitySeries.map((item) => Math.abs(item.value)));
 
   if (ws.loading || loading) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Préparation de votre rapport financier…" /><Panel><p className="text-sm text-muted-foreground">Lecture des balances mensuelles et recalcul avec le moteur financier actuel.</p></Panel></div>;
   if (!ws.activeCompany || !ws.activeFiscalYear) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Entreprise ou exercice non sélectionné." /><Panel><p className="text-sm text-muted-foreground">Sélectionnez une entreprise et un exercice pour générer un rapport.</p></Panel></div>;
@@ -211,69 +322,166 @@ function FinancialReportsPage() {
       )}
 
       {canExport && selectedImport && snapshot && (
-        <article id="fisfin-report" className="fisfin-print-report space-y-6 rounded-xl border bg-white p-5 text-[#10233F] shadow-sm sm:p-8">
-          <header className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#4776A8]">FISFIN · Finance et suivi financier</p>
-              <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Rapport financier</h1>
-              <p className="mt-2 text-sm text-slate-500">{ws.activeCompany.name} · Exercice {ws.activeFiscalYear.label}</p>
+        <article id="fisfin-report" className="fisfin-print-report overflow-hidden rounded-xl border border-slate-200 bg-white text-[#10233F] shadow-xl">
+          <section className="fisfin-report-page fisfin-cover relative flex min-h-[900px] flex-col overflow-hidden bg-[#082B59] px-8 py-10 text-white sm:px-12">
+            <div className="fisfin-cover-glow" aria-hidden="true" />
+            <div className="fisfin-cover-grid" aria-hidden="true" />
+            <header className="relative z-10 flex items-center justify-between gap-5 border-b border-white/15 pb-6">
+              <div className="flex items-center gap-4">
+                <div className="rounded-2xl bg-white p-2.5 shadow-lg"><Logo className="h-14 w-auto" /></div>
+                <div><p className="text-2xl font-black tracking-[0.08em]">FISFIN</p><p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200">Finance et suivi financier</p></div>
+              </div>
+              <div className="hidden rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100 sm:block">Document confidentiel</div>
+            </header>
+            <div className="relative z-10 flex flex-1 flex-col justify-center py-16">
+              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#A9D2F4]">Rapport de performance · {ws.activeFiscalYear.label}</p>
+              <h1 className="mt-8 max-w-2xl text-5xl font-bold leading-[1.08] tracking-tight sm:text-6xl">Rapport d’analyse<br/>financière</h1>
+              <div className="mt-8 h-px w-24 bg-[#D9A441]" />
+              <p className="mt-6 max-w-xl text-base leading-7 text-blue-100">Analyse de l’activité, de la rentabilité, de la structure financière et des principaux points de vigilance.</p>
+              <div className="mt-14 grid max-w-xl grid-cols-2 gap-x-10 gap-y-5 border-t border-white/20 pt-6 text-xs">
+                <div><p className="uppercase tracking-wider text-blue-200">Entreprise</p><p className="mt-2 text-base font-semibold text-white">{ws.activeCompany.name}</p></div>
+                <div><p className="uppercase tracking-wider text-blue-200">Période</p><p className="mt-2 text-sm font-semibold text-white">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p></div>
+                <div><p className="uppercase tracking-wider text-blue-200">Référentiel</p><p className="mt-2 font-semibold text-white">SYSCOHADA</p></div>
+                <div><p className="uppercase tracking-wider text-blue-200">Diffusion</p><p className="mt-2 font-semibold text-white">Confidentielle</p></div>
+              </div>
             </div>
-            <div className="rounded-lg bg-[#F1F5FA] px-4 py-3 text-sm sm:min-w-48">
-              <p className="text-xs text-slate-500">Période analysée</p>
-              <p className="mt-1 font-semibold">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p>
-              <p className="mt-2 text-xs text-slate-500">Édité le {new Date().toLocaleDateString("fr-FR")}</p>
-            </div>
-          </header>
 
-          <section>
-            <h2 className="text-base font-bold">1. Synthèse de la période</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Ce document présente les indicateurs recalculés à partir des lignes de la balance avec le moteur FISFIN {snapshot.engineVersion}. Les valeurs indisponibles ne sont ni estimées ni remplacées par zéro.</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {keyMetrics.map((metric) => <div key={metric.label} className="rounded-lg border border-slate-200 p-4"><p className="text-xs font-semibold text-slate-500">{metric.label}</p><p className="mt-2 break-words text-xl font-bold tabular-nums">{money(metric.value, currency)}</p><p className="mt-2 text-xs text-slate-500">{metric.description}</p></div>)}
-            </div>
+            <footer className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-[10px] font-semibold text-blue-200"><span>FISFIN · Votre gestion, simplifiée.</span><span>{officialReport ? "Référence validée" : "Prévisualisation non officielle"} · Page 1 / 5</span></footer>
           </section>
 
-          <section>
-            <h2 className="text-base font-bold">2. Équilibre financier</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {structureMetrics.map((id) => {
-                const item = snapshot.indicators[id];
-                return <div key={id} className="rounded-lg border border-slate-200 p-4"><p className="text-xs font-semibold text-slate-500">{getFinancialIndicatorName(id)}</p><p className="mt-2 text-lg font-bold tabular-nums">{indicatorValue(item?.value ?? null, item?.unit ?? "FCFA", currency)}</p><p className="mt-2 text-xs text-slate-500">{financialStatusLabel(item?.status)}</p></div>;
-              })}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="text-base font-bold">3. Points d’attention</h2>
-            {alerts.length > 0 ? <div className="mt-3 space-y-3">{alerts.slice(0, 8).map((item) => <div key={item.kind + item.id} className="border-l-2 border-[#D69B35] pl-3"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold">{item.name}</p><span className="text-xs text-slate-500">{item.kind} · {severityLabel(item.severity)}</span></div><p className="mt-1 text-sm leading-6 text-slate-600">{item.message}</p>{item.recommendation && <p className="mt-1 text-sm text-slate-700"><strong>À envisager :</strong> {item.recommendation}</p>}</div>)}</div> : <p className="mt-3 text-sm text-slate-600">Aucun point d’attention prioritaire n’a été remonté par les règles de contrôle disponibles.</p>}
-          </section>
-
-          <section>
-            <h2 className="text-base font-bold">4. Traçabilité des données</h2>
-            <div className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
-              <p><span className="text-slate-500">Entreprise :</span> <strong>{ws.activeCompany.name}</strong></p>
-              <p><span className="text-slate-500">Exercice :</span> <strong>{ws.activeFiscalYear.label}</strong></p>
-              <p><span className="text-slate-500">Fichier source :</span> <strong className="break-all">{selectedImport.file_name}</strong></p>
-              <p><span className="text-slate-500">Version de balance :</span> <strong>{selectedImport.version}</strong></p>
-              <p><span className="text-slate-500">Statut :</span> <strong>{officialReport ? "Référence validée" : "Prévisualisation non officielle"}</strong></p><p><span className="text-slate-500">Validation :</span> <strong>{selectedImport.status === "valide" ? dateLabel(selectedImport.validated_at) : "Non validée"}</strong></p>
-              <p><span className="text-slate-500">Moteur financier :</span> <strong>{snapshot.engineVersion}</strong></p>
-            </div>
-          </section>
-
-          <footer className="border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
-            {officialReport ? "Document généré par FISFIN à partir d’une balance mensuelle de référence validée." : "APERÇU NON OFFICIEL : cette balance n’est pas validée ou son analyse est incomplète. Ce document ne doit pas être présenté comme un rapport financier définitif."} Il constitue un support de pilotage et ne remplace pas les états financiers officiels. Les conclusions sont limitées aux données disponibles et aux contrôles documentés.
-          </footer>
+          <div className="fisfin-report-pages">
+            <section className="fisfin-report-page">
+              <ReportPageHeader page="1" title="Synthèse de direction" />
+              <div className="mt-8 border-b-2 border-[#0B3A75] pb-5">
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Note d’analyse financière · Confidentiel</p>
+                <h1 className="mt-3 max-w-2xl text-3xl font-bold leading-tight tracking-tight text-[#082B59]">Situation financière et performance</h1>
+                <p className="mt-3 text-sm text-slate-600">Analyse de la période {dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)} · Référentiel SYSCOHADA</p>
+              </div>
+              <div className="mt-7 grid grid-cols-2 gap-x-8 gap-y-4 border-b border-slate-300 pb-5 text-xs">
+                <div><p className="uppercase tracking-wider text-slate-500">Entreprise</p><p className="mt-1 text-sm font-bold text-slate-800">{ws.activeCompany.name}</p></div>
+                <div><p className="uppercase tracking-wider text-slate-500">Exercice</p><p className="mt-1 text-sm font-bold text-slate-800">{ws.activeFiscalYear.label}</p></div>
+                <div><p className="uppercase tracking-wider text-slate-500">Balance source</p><p className="mt-1 font-semibold text-slate-700">{selectedImport.file_name} · V{selectedImport.version}</p></div>
+                <div><p className="uppercase tracking-wider text-slate-500">Statut du document</p><p className="mt-1 font-semibold text-slate-700">{officialReport?"Référence validée":"Prévisualisation non officielle"}</p></div>
+              </div>
+              <h3 className="mt-7 text-xs font-bold uppercase tracking-[.14em] text-[#082B59]">Résumé de la situation</h3>
+              <p className="mt-3 text-sm leading-7 text-slate-700">{ws.activeCompany.name} clôture la période avec un chiffre d’affaires de <strong>{money(snapshot.variables.V310,currency)}</strong>, un excédent brut d’exploitation de <strong>{money(snapshot.variables.V323,currency)}</strong> et un résultat net de <strong>{money(snapshot.variables.V342,currency)}</strong>. La capacité d’autofinancement ressort à <strong>{money(snapshot.variables.V401,currency)}</strong>. Ces agrégats décrivent la performance de la période ; leur interprétation doit être rapprochée de la structure financière et des éléments de vigilance détaillés dans les pages suivantes.</p>
+              <table className="mt-6 w-full text-xs"><thead><tr className="border-y border-slate-400 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Indicateur de synthèse</th><th className="py-3 text-right">Valeur</th><th className="py-3 pl-5">Lecture</th></tr></thead>
+                <tbody>{keyMetrics.map(metric=><tr key={metric.label} className="border-b border-slate-200"><td className="py-3 font-semibold text-slate-700">{metric.label}</td><td className="py-3 text-right font-bold tabular-nums text-[#082B59]">{money(metric.value,currency)}</td><td className="py-3 pl-5 text-slate-600">{metric.description}</td></tr>)}</tbody></table>
+              <div className="mt-6 border-l-[3px] border-[#B68A36] pl-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Portée de l’analyse</p><p className="mt-2 text-xs leading-5 text-slate-600">Le présent document constitue une analyse de gestion établie à partir de la balance mensuelle sélectionnée et des périodes de référence disponibles. Il ne constitue ni une certification des comptes, ni une opinion d’audit, ni une attestation de solvabilité.</p></div>
+              <div className="mt-auto pt-8"><ReportPageFooter page="2" /></div>
+            </section>
+            <section className="fisfin-report-page">
+              <ReportPageHeader page="2" title="Activité et formation du résultat" />
+              <p className="mt-4 text-sm leading-6 text-slate-700">Les soldes intermédiaires de gestion permettent d’examiner la formation du résultat et la contribution des principales étapes de l’activité. Les montants ci-dessous sont ceux reconstitués par le moteur financier FISFIN à partir des mouvements de la période.</p>
+              <div className="mt-6"><div className="flex items-end justify-between border-b-2 border-[#0B3A75] pb-2"><h3 className="text-sm font-bold text-[#082B59]">Soldes intermédiaires de gestion</h3><span className="text-[10px] text-slate-500">En {currency}</span></div>
+                <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Agrégat</th><th className="py-3 text-right">Montant</th><th className="py-3 pl-5">Commentaire</th></tr></thead>
+                <tbody>{[
+                  ["Marge commerciale",snapshot.variables.V304,"Marge dégagée sur les ventes de marchandises."],
+                  ["Chiffre d’affaires",snapshot.variables.V310,"Volume des ventes et prestations de la période."],
+                  ["Valeur ajoutée",snapshot.variables.V321,"Richesse créée après consommations intermédiaires."],
+                  ["Excédent brut d’exploitation",snapshot.variables.V323,"Ressource générée par l’exploitation avant amortissements et éléments financiers."],
+                  ["Résultat d’exploitation",snapshot.variables.V327,"Performance de l’activité après charges et dotations d’exploitation."],
+                  ["Résultat financier",snapshot.variables.V333,"Incidence des produits et charges financiers."],
+                  ["Résultat net",snapshot.variables.V342,"Solde final après éléments HAO, participation et impôt."],
+                  ["Capacité d’autofinancement",snapshot.variables.V401,"Ressource potentielle interne générée sur la période."],
+                ].map(([label,value,note])=><tr key={String(label)} className="border-b border-slate-200"><td className="py-3 font-semibold text-slate-700">{label}</td><td className="py-3 text-right font-bold tabular-nums text-[#082B59]">{money(typeof value==="number"?value:null,currency)}</td><td className="py-3 pl-5 text-slate-600">{note}</td></tr>)}</tbody></table>
+              </div>
+              <div className="mt-7"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Ratios de rentabilité</h3>
+                <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Ratio</th><th className="py-3 text-right">Résultat</th><th className="py-3 pl-5">Base de calcul</th></tr></thead>
+                <tbody>{[
+                  ["Taux de marge commerciale","IND003","Marge commerciale / ventes de marchandises"],
+                  ["Taux de valeur ajoutée","IND004","Valeur ajoutée / chiffre d’affaires"],
+                  ["Marge d’EBE","IND005","EBE / chiffre d’affaires"],
+                  ["Marge opérationnelle","IND006","Résultat d’exploitation / chiffre d’affaires"],
+                  ["Marge nette","IND008","Résultat net / chiffre d’affaires"],
+                  ["Rentabilité financière","IND010","Résultat net / capitaux propres selon référentiel"],
+                  ["Rentabilité économique","IND011","Résultat d’exploitation / total actif"],
+                ].map(([label,id,formula])=>{const v=snapshot.indicators[id as IndicatorId];return <tr key={id} className="border-b border-slate-200"><td className="py-2.5 font-semibold text-slate-700">{label}</td><td className="py-2.5 text-right font-bold tabular-nums text-[#082B59]">{indicatorValue(v.value,v.unit,currency)}</td><td className="py-2.5 pl-5 text-slate-600">{formula}</td></tr>})}</tbody></table>
+              </div>
+              <div className="mt-5 bg-[#F3F6FA] px-4 py-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#082B59]">Lecture du résultat</p><p className="mt-1 text-xs leading-5 text-slate-700">{snapshot.indicators.IND008.value===null?"La marge nette ne peut pas être déterminée avec les données disponibles.":"La marge nette s’établit à "+snapshot.indicators.IND008.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %. Elle mesure la part du chiffre d’affaires conservée sous forme de résultat net ; elle doit être appréciée conjointement avec les marges intermédiaires et la structure des charges."}</p></div>
+              <div className="mt-auto pt-8"><ReportPageFooter page="3" /></div>
+            </section>
+            <section className="fisfin-report-page">
+              <ReportPageHeader page="3" title="Structure et équilibre financier" />
+              <p className="mt-4 text-sm leading-6 text-slate-700">L’analyse fonctionnelle met en relation les ressources stables, les emplois durables et les besoins de financement du cycle d’exploitation. Elle permet d’apprécier les équilibres à la clôture, sous réserve de la disponibilité des postes comptables nécessaires.</p>
+              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Principaux agrégats d’équilibre</h3>
+                <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Indicateur</th><th className="py-3 text-right">Montant / ratio</th><th className="py-3 pl-5">Statut</th></tr></thead>
+                <tbody>{(["IND013","IND014","IND015","IND016","IND017","IND018","IND019","IND020"] as IndicatorId[]).map(id=>{const v=snapshot.indicators[id];return <tr key={id} className="border-b border-slate-200"><td className="py-3 font-semibold text-slate-700">{getFinancialIndicatorName(id)}</td><td className="py-3 text-right font-bold tabular-nums text-[#082B59]">{indicatorValue(v.value,v.unit,currency)}</td><td className="py-3 pl-5 text-slate-600">{financialStatusLabel(v.status)}</td></tr>})}</tbody></table>
+              </div>
+              <div className="mt-7"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Structure du financement</h3>
+                <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Poste de bilan</th><th className="py-3 text-right">Montant</th><th className="py-3 pl-5">Lecture</th></tr></thead>
+                <tbody>{[
+                  ["Actif immobilisé net","V109","Emplois durables."],
+                  ["Ressources stables","V215","Capitaux propres et ressources financières stables."],
+                  ["Actif circulant","V117","Actifs liés au cycle d’exploitation."],
+                  ["Passif circulant","V221","Dettes liées au cycle d’exploitation et autres dettes à court terme."],
+                  ["Trésorerie-actif","V121","Disponibilités et assimilés à l’actif."],
+                  ["Trésorerie-passif","V224","Concours bancaires et trésorerie-passif."],
+                ].map(([label,id,note])=><tr key={id} className="border-b border-slate-200"><td className="py-2.5 font-semibold text-slate-700">{label}</td><td className="py-2.5 text-right font-bold tabular-nums text-[#082B59]">{money(snapshot.variables[id],currency)}</td><td className="py-2.5 pl-5 text-slate-600">{note}</td></tr>)}</tbody></table>
+              </div>
+              <div className="mt-5 border-l-[3px] border-[#B68A36] pl-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Principe de cohérence</p><p className="mt-1 text-xs leading-5 text-slate-700">Lorsque les trois agrégats sont calculables, la trésorerie nette doit être cohérente avec la différence entre FRNG et BFR global. Les indicateurs indisponibles ne sont ni assimilés à zéro ni remplacés par une estimation.</p></div>
+              <div className="mt-auto pt-8"><ReportPageFooter page="4" /></div>
+            </section>
+            <section className="fisfin-report-page">
+              <ReportPageHeader page="4" title="Risques, contrôles et conclusion" />
+              <p className="mt-4 text-sm leading-6 text-slate-700">La conclusion ci-dessous reprend les alertes et contrôles issus du moteur FISFIN. Elle ne dépasse pas le périmètre des informations disponibles et ne vaut pas certification des comptes.</p>
+              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Constats et points de vigilance</h3>
+                {alerts.length>0?<table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Constat</th><th className="py-3">Niveau</th><th className="py-3 pl-4">Analyse / incidence</th></tr></thead><tbody>{alerts.slice(0,7).map(item=><tr key={item.id} className="border-b border-slate-200 align-top"><td className="py-3 pr-3 font-semibold text-slate-700">{item.name}</td><td className="py-3 pr-3 font-bold text-slate-700">{severityLabel(item.severity)}</td><td className="py-3 pl-4 leading-5 text-slate-600">{item.message}</td></tr>)}</tbody></table>:<p className="mt-3 text-xs leading-6 text-slate-700">Aucune alerte prioritaire n’a été produite par les diagnostics et contrôles exécutés. Cette absence de signal doit être comprise dans les limites des postes effectivement exploitables.</p>}
+              </div>
+              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Contrôles financiers</h3>
+                <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-2.5">Contrôle</th><th className="py-2.5">Résultat</th><th className="py-2.5 pl-4">Observation</th></tr></thead><tbody>{snapshot.controls.slice(0,6).map(item=><tr key={item.id} className="border-b border-slate-200"><td className="py-2.5 font-semibold text-slate-700">{item.name}</td><td className="py-2.5 font-bold text-slate-700">{severityLabel(item.severity)} · {financialStatusLabel(item.status)}</td><td className="py-2.5 pl-4 text-slate-600">{item.message}</td></tr>)}</tbody></table>
+              </div>
+              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Actions de gestion à prioriser</h3>
+                {alerts.length>0?<ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-5 text-slate-700">{alerts.slice(0,4).map(item=><li key={item.id}><strong>{item.name}.</strong> {item.recommendation||item.message}</li>)}</ol>:<p className="mt-3 text-xs leading-5 text-slate-700">Maintenir le suivi mensuel des marges, du cycle d’exploitation et de la trésorerie ; documenter les écarts significatifs et rapprocher les agrégats des pièces comptables justificatives.</p>}
+              </div>
+              <div className="mt-6 border-t border-slate-300 pt-3 text-[10px] leading-5 text-slate-500"><p><strong className="text-slate-700">Sources et méthode :</strong> {selectedImport.file_name}, version V{selectedImport.version} · période {dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)} · balance {selectedImport.status==="valide"?"validée":"en analyse"} · moteur financier FISFIN {snapshot.engineVersion} · référentiel SYSCOHADA.</p><p><strong className="text-slate-700">Limite :</strong> les ratios non calculables ou à vérifier sont présentés comme tels. L’analyse dépend de l’exhaustivité et de la qualité de la balance importée.</p></div>
+              <div className="mt-auto pt-8"><ReportPageFooter page="5" /></div>
+            </section>
+          </div>
         </article>
       )}
 
       <style>{`
-        @page { size: A4; margin: 14mm; }
-        @media print {
-          html, body { background: #fff !important; }
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .fisfin-main { padding: 0 !important; }
-          .fisfin-print-report { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
-          .fisfin-print-report section { break-inside: avoid; }
+        .fisfin-print-report{background:#eef2f6}
+        .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px;background:#eef2f6}
+        .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,840px);min-height:1188px;margin:0 auto;padding:48px 58px 42px;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#24364b;border:1px solid #d5dde7;border-radius:2px;box-shadow:0 8px 24px rgba(8,43,89,.06)}
+        .fisfin-cover{min-height:1188px;border:0;border-radius:2px;background:#082B59!important;color:#fff}
+        .fisfin-cover-glow,.fisfin-cover-grid{display:none}
+        .fisfin-cover-label{font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#a9c4df}
+        .fisfin-page-header{margin-bottom:18px;padding-bottom:13px;border-color:#cbd5e1}
+        .fisfin-page-header h2{font-size:18px;letter-spacing:-.01em}
+        .fisfin-page-header p{letter-spacing:.06em}
+        .fisfin-page-footer{margin-top:auto;padding-top:10px;border-color:#cbd5e1;font-size:9px;letter-spacing:.03em}
+        .fisfin-report-page h3{color:#092b53;letter-spacing:0}
+        .fisfin-report-page table{border-collapse:collapse}
+        .fisfin-report-page th{font-size:9px}
+        .fisfin-report-page th,.fisfin-report-page td{padding-top:9px;padding-bottom:9px}
+        @page{size:A4;margin:0}
+        @media print{
+          html,body{background:#fff!important;margin:0!important;padding:0!important}
+          .fisfin-report-pages{display:block;padding:0;background:#fff}
+          .fisfin-report-page{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0;padding:14mm 15mm 12mm;border:0;border-radius:0;box-shadow:none;overflow:hidden;page-break-after:always;break-after:page}
+          .fisfin-report-page:last-child{page-break-after:auto;break-after:auto}
+          .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:16mm;page-break-after:always;break-after:page;background:#082B59!important}
+          body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+          .fisfin-main{padding:0!important}
+          .fisfin-print-report{width:210mm;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+          .fisfin-page-header,.fisfin-page-footer{break-inside:avoid}
+          .fisfin-report-page section,.fisfin-report-page table,.fisfin-report-page svg{break-inside:avoid}
+          .fisfin-cover-glow,.fisfin-cover-grid{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        }
+        @media(max-width:900px){
+          .fisfin-report-pages{padding:14px;gap:16px}
+          .fisfin-report-page{width:100%;min-height:0;padding:28px 24px 26px;border-radius:10px}
+          .fisfin-cover{min-height:760px}
+          .fisfin-cover-visual{max-width:330px}
+        }
+        @media(max-width:600px){
+          .fisfin-report-page{padding:22px 18px}
+          .fisfin-cover{min-height:900px}
+          .fisfin-page-header{align-items:flex-start;gap:10px}
+          .fisfin-page-header h2{font-size:15px}
+          .fisfin-summary-kpi p:nth-of-type(2){font-size:20px}
         }
       `}</style>
     </div>
