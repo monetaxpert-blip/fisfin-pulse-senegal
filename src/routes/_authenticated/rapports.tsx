@@ -345,13 +345,7 @@ function FinancialReportsPage() {
                 <div><p className="uppercase tracking-wider text-blue-200">Diffusion</p><p className="mt-2 font-semibold text-white">Confidentielle</p></div>
               </div>
             </div>
-            <div className="relative z-10 grid gap-3 rounded-2xl border border-white/15 bg-[#061D3C]/65 p-5 backdrop-blur-sm sm:grid-cols-2">
-              <div><p className="fisfin-cover-label">Entreprise</p><p className="mt-1 text-base font-extrabold">{ws.activeCompany.name}</p></div>
-              <div><p className="fisfin-cover-label">Exercice</p><p className="mt-1 text-base font-extrabold">{ws.activeFiscalYear.label}</p></div>
-              <div><p className="fisfin-cover-label">Période analysée</p><p className="mt-1 text-sm font-semibold">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p></div>
-              <div><p className="fisfin-cover-label">Responsable du rapport</p><p className="mt-1 text-sm font-semibold">Mamadou Demba Samb</p></div>
-              <div className="sm:col-span-2"><p className="fisfin-cover-label">Source de données</p><p className="mt-1 break-all text-xs font-medium text-blue-50">{selectedImport.file_name} · Version V{selectedImport.version}</p></div>
-            </div>
+
             <footer className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-[10px] font-semibold text-blue-200"><span>FISFIN · Votre gestion, simplifiée.</span><span>{officialReport ? "Référence validée" : "Prévisualisation non officielle"} · Page 1 / 5</span></footer>
           </section>
 
