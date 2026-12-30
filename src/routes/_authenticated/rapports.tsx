@@ -258,12 +258,24 @@ function FinancialReportsPage() {
   const canExport = !!snapshot && !!selectedImport && Object.keys(snapshot.variables ?? {}).length > 0;
   const officialReport = !!snapshot?.ready && selectedImport?.status === "valide" && selectedImport.is_reference;
   const performanceHistory = snapshot?.history ?? [];
+  const firstPositive = (key: "revenue" | "ebitda" | "netIncome") =>
+    performanceHistory.find((point) => typeof point[key] === "number" && point[key]! > 0)?.[key] ?? null;
+  const trendBases = {
+    revenue: firstPositive("revenue"),
+    ebitda: firstPositive("ebitda"),
+    netIncome: firstPositive("netIncome"),
+  };
   const performanceChartData = performanceHistory.map((point) => ({
     period: new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }),
-    revenue: point.revenue,
-    ebitda: point.ebitda,
-    netIncome: point.netIncome,
+    revenue: trendBases.revenue && typeof point.revenue === "number" ? point.revenue / trendBases.revenue * 100 : null,
+    ebitda: trendBases.ebitda && typeof point.ebitda === "number" ? point.ebitda / trendBases.ebitda * 100 : null,
+    netIncome: trendBases.netIncome && typeof point.netIncome === "number" ? point.netIncome / trendBases.netIncome * 100 : null,
   }));
+  const profitabilityChartData = [
+    { label: "Marge commerciale", value: snapshot?.indicators.IND003.status === "calcule" && typeof snapshot.indicators.IND003.value === "number" ? snapshot.indicators.IND003.value : null, fill: "#173E70" },
+    { label: "Marge EBE", value: snapshot?.indicators.IND005.status === "calcule" && typeof snapshot.indicators.IND005.value === "number" ? snapshot.indicators.IND005.value : null, fill: "#4B83B8" },
+    { label: "Marge nette", value: snapshot?.indicators.IND008.status === "calcule" && typeof snapshot.indicators.IND008.value === "number" ? snapshot.indicators.IND008.value : null, fill: "#B68A36" },
+  ].filter((item): item is { label: string; value: number; fill: string } => typeof item.value === "number" && Number.isFinite(item.value));
   const balanceChartData = [
     { label: "FRNG", value: snapshot?.indicators.IND013.status === "calcule" && typeof snapshot.indicators.IND013.value === "number" ? snapshot.indicators.IND013.value : null, fill: "#123B70" },
     { label: "BFR", value: snapshot?.indicators.IND016.status === "calcule" && typeof snapshot.indicators.IND016.value === "number" ? snapshot.indicators.IND016.value : null, fill: "#4B83B8" },
@@ -382,22 +394,36 @@ function FinancialReportsPage() {
               </div>
               <div className="mt-6 border-y border-slate-200 py-4">
                 <div className="flex items-end justify-between gap-3"><div><h3 className="text-sm font-bold text-[#082B59]">Évolution de la performance</h3><p className="mt-1 text-[10px] text-slate-500">Mouvements mensuels issus des balances de référence disponibles</p></div><span className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">En {currency}</span></div>
-                {performanceChartData.length >= 2 ? <div className="mt-3 h-[168px] w-full">
+                {performanceChartData.length >= 2 ? <div className="mt-3 h-[172px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={performanceChartData} margin={{ top: 8, right: 12, left: 2, bottom: 0 }}>
                       <CartesianGrid stroke="#E5EAF1" strokeDasharray="3 4" vertical={false} />
                       <XAxis dataKey="period" tick={{ fill: "#64748B", fontSize: 9 }} axisLine={{ stroke: "#CBD5E1" }} tickLine={false} />
-                      <YAxis tickFormatter={compactMoney} tick={{ fill: "#64748B", fontSize: 9 }} axisLine={false} tickLine={false} width={48} />
-                      <Tooltip formatter={(value) => money(typeof value === "number" ? value : Number(value), currency)} contentStyle={{ border: "1px solid #DCE4EF", borderRadius: 8, fontSize: 11 }} />
-                      <Line type="monotone" dataKey="revenue" name="Chiffre d’affaires" stroke="#102B5A" strokeWidth={2.4} dot={{ r: 2.5, fill: "#102B5A" }} connectNulls={false} />
-                      <Line type="monotone" dataKey="ebitda" name="EBE" stroke="#3979B9" strokeWidth={2.2} dot={{ r: 2.5, fill: "#3979B9" }} connectNulls={false} />
-                      <Line type="monotone" dataKey="netIncome" name="Résultat net" stroke="#B68A36" strokeWidth={2.2} dot={{ r: 2.5, fill: "#B68A36" }} connectNulls={false} />
+                      <YAxis tickFormatter={(value) => String(Math.round(Number(value)))} tick={{ fill: "#64748B", fontSize: 9 }} axisLine={false} tickLine={false} width={34} domain={["auto", "auto"]} />
+                      <Tooltip formatter={(value) => typeof value === "number" ? `Indice ${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} (base 100)` : "Non disponible"} contentStyle={{ border: "1px solid #DCE4EF", borderRadius: 8, fontSize: 11 }} />
+                      <Line type="monotone" dataKey="revenue" name="Chiffre d’affaires" stroke="#102B5A" strokeWidth={2.5} dot={{ r: 3, fill: "#102B5A" }} connectNulls={false} />
+                      <Line type="monotone" dataKey="ebitda" name="EBE" stroke="#3979B9" strokeWidth={2.3} dot={{ r: 3, fill: "#3979B9" }} connectNulls={false} />
+                      <Line type="monotone" dataKey="netIncome" name="Résultat net" stroke="#B68A36" strokeWidth={2.3} dot={{ r: 3, fill: "#B68A36" }} connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
-                </div> : <p className="mt-3 border-l-2 border-slate-300 pl-3 text-xs leading-5 text-slate-600">L’évolution graphique sera présentée dès que deux balances mensuelles comparables au minimum seront disponibles. Aucun historique fictif n’est ajouté.</p>}
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[9px] font-semibold text-slate-600"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#102B5A]" />Chiffre d’affaires</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#3979B9]" />EBE</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B68A36]" />Résultat net</span></div>
+                </div> : <p className="mt-3 border-l-2 border-slate-300 pl-3 text-xs leading-5 text-slate-600">La comparaison graphique nécessite au moins deux balances mensuelles exploitables. Aucun historique fictif n’est ajouté.</p>}
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[9px] font-semibold text-slate-600"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#102B5A]" />Chiffre d’affaires</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#3979B9]" />EBE</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B68A36]" />Résultat net</span><span className="ml-auto text-slate-500">Base 100 · première valeur positive disponible</span></div>
               </div>
-              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Ratios de rentabilité</h3>
+              <div className="mt-5 border-y border-slate-200 py-4">
+                <div className="flex items-end justify-between gap-3"><div><h3 className="text-sm font-bold text-[#082B59]">Comparaison des marges</h3><p className="mt-1 text-[10px] text-slate-500">Ratios calculés sur les agrégats disponibles · en %</p></div></div>
+                {profitabilityChartData.length >= 2 ? <div className="mt-2 h-[116px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={profitabilityChartData} layout="vertical" margin={{ top: 2, right: 20, left: 8, bottom: 2 }}>
+                      <CartesianGrid stroke="#E5EAF1" strokeDasharray="3 4" horizontal={false} />
+                      <XAxis type="number" tickFormatter={(value) => `${value}%`} tick={{ fill: "#64748B", fontSize: 9 }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="label" width={116} tick={{ fill: "#52647F", fontSize: 9 }} axisLine={false} tickLine={false} />
+                      <Tooltip formatter={(value) => `${Number(value).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`} contentStyle={{ border: "1px solid #DCE4EF", borderRadius: 8, fontSize: 11 }} />
+                      <Bar dataKey="value" name="Marge" radius={[0, 3, 3, 0]}>{profitabilityChartData.map((entry) => <Cell key={entry.label} fill={entry.fill} />)}</Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div> : <p className="mt-2 text-xs text-slate-600">Les marges ne sont pas suffisamment documentées pour établir une comparaison graphique fiable.</p>}
+              </div>
+              <div className="mt-5"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Ratios de rentabilité</h3>
                 <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Ratio</th><th className="py-3 text-right">Résultat</th><th className="py-3 pl-5">Base de calcul</th></tr></thead>
                 <tbody>{[
                   ["Taux de marge commerciale","IND003","Marge commerciale / ventes de marchandises"],
@@ -466,42 +492,55 @@ function FinancialReportsPage() {
       )}
 
       <style>{`
-        .fisfin-print-report{background:#eef2f6}
-        .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px;background:#eef2f6}
-        .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,840px);min-height:1188px;margin:0 auto;padding:48px 58px 42px;display:flex;flex-direction:column;overflow:visible;background:#fff;color:#24364b;border:1px solid #d5dde7;border-radius:2px;box-shadow:0 8px 24px rgba(8,43,89,.06)}
-        .fisfin-cover{min-height:1188px;border:0;border-radius:2px;background:#082B59!important;color:#fff}
+        .fisfin-print-report{background:#e9eef4}
+        .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:26px;padding:26px;background:#e9eef4}
+        .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,794px);min-height:1123px;margin:0 auto;padding:42px 48px 34px;display:flex;flex-direction:column;overflow:visible;background:#fff;color:#24364b;border:1px solid #d5dde7;border-radius:1px;box-shadow:0 12px 34px rgba(8,43,89,.09)}
+        .fisfin-cover{width:min(100%,794px);min-height:1123px;border:0;border-radius:1px;background:#082B59!important;color:#fff}
         .fisfin-cover-glow,.fisfin-cover-grid{display:none}
         .fisfin-cover-label{font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#a9c4df}
-        .fisfin-page-header{margin-bottom:18px;padding-bottom:13px;border-color:#cbd5e1}
-        .fisfin-page-header h2{font-size:18px;letter-spacing:-.01em}
-        .fisfin-page-header p{letter-spacing:.06em}
-        .fisfin-page-footer{margin-top:auto;padding-top:10px;border-color:#cbd5e1;font-size:9px;letter-spacing:.03em}
-        .fisfin-report-page h3{color:#092b53;letter-spacing:0}
-        .fisfin-report-page table{border-collapse:collapse}
-        .fisfin-report-page th{font-size:9px}
-        .fisfin-report-page th,.fisfin-report-page td{padding-top:9px;padding-bottom:9px}
+        .fisfin-page-header{margin-bottom:16px;padding-bottom:12px;border-color:#cbd5e1;border-bottom-width:1px}
+        .fisfin-page-header h2{font-size:17px;letter-spacing:-.02em}
+        .fisfin-page-header p{letter-spacing:.08em}
+        .fisfin-page-footer{margin-top:auto;padding-top:9px;border-color:#cbd5e1;font-size:8px;letter-spacing:.04em}
+        .fisfin-report-page h3{color:#092b53;letter-spacing:-.01em}
+        .fisfin-report-page table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+        .fisfin-report-page th{font-size:8px;font-weight:800;letter-spacing:.08em}
+        .fisfin-report-page th,.fisfin-report-page td{padding-top:7px;padding-bottom:7px}
+        .fisfin-report-page tbody tr:nth-child(even){background:#f7f9fc}
+        .fisfin-report-page td{line-height:1.45}
+        .fisfin-report-page > p{max-width:100%}
+        .fisfin-report-page h3{padding-bottom:7px}
+        .fisfin-report-page svg{overflow:visible}
         @page{size:A4;margin:0}
         @media print{
-          html,body{background:#fff!important;margin:0!important;padding:0!important}
+          html,body{width:210mm!important;background:#fff!important;margin:0!important;padding:0!important}
           .fisfin-report-pages{display:block;padding:0;background:#fff}
-          .fisfin-report-page{width:210mm;min-height:297mm;height:auto;max-height:none;margin:0;padding:14mm 15mm 12mm;border:0;border-radius:0;box-shadow:none;overflow:visible;page-break-after:always;break-after:page}
+          .fisfin-report-page{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0;padding:12mm 14mm 10mm;border:0;border-radius:0;box-shadow:none;overflow:hidden;page-break-after:always;break-after:page}
           .fisfin-report-page:last-child{page-break-after:auto;break-after:auto}
-          .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:16mm;page-break-after:always;break-after:page;background:#082B59!important}
+          .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:15mm;page-break-after:always;break-after:page;background:#082B59!important}
           body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
           .fisfin-main{padding:0!important}
           .fisfin-print-report{width:210mm;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
-          .fisfin-page-header,.fisfin-page-footer{break-inside:avoid}
-          .fisfin-report-page section,.fisfin-report-page table,.fisfin-report-page svg{break-inside:avoid}
+          .fisfin-page-header,.fisfin-page-footer,.fisfin-report-page table,.fisfin-report-page svg{break-inside:avoid}
+          .fisfin-report-page{font-size:10pt}
+          .fisfin-report-page .text-sm{font-size:9pt;line-height:1.45}
+          .fisfin-report-page .text-xs{font-size:8pt;line-height:1.4}
+          .fisfin-report-page .mt-6{margin-top:12px}
+          .fisfin-report-page .mt-5{margin-top:10px}
+          .fisfin-report-page .mt-4{margin-top:9px}
+          .fisfin-report-page .mt-3{margin-top:7px}
+          .fisfin-report-page .py-3{padding-top:6px;padding-bottom:6px}
+          .fisfin-report-page .py-2\\.5{padding-top:5px;padding-bottom:5px}
           .fisfin-cover-glow,.fisfin-cover-grid{print-color-adjust:exact;-webkit-print-color-adjust:exact}
         }
         @media(max-width:900px){
           .fisfin-report-pages{padding:14px;gap:16px}
-          .fisfin-report-page{width:100%;min-height:0;padding:28px 24px 26px;border-radius:10px}
+          .fisfin-report-page,.fisfin-cover{width:100%;min-height:0;padding:28px 24px 26px;border-radius:8px}
           .fisfin-cover{min-height:760px}
           .fisfin-cover-visual{max-width:330px}
         }
         @media(max-width:600px){
-          .fisfin-report-page{padding:22px 18px}
+          .fisfin-report-page,.fisfin-cover{padding:22px 18px}
           .fisfin-cover{min-height:900px}
           .fisfin-page-header{align-items:flex-start;gap:10px}
           .fisfin-page-header h2{font-size:15px}
