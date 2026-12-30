@@ -80,7 +80,7 @@ function ReportPageHeader({ page, title }: { page: string; title: string }) {
 }
 
 function ReportPageFooter({ page }: { page: string }) {
-  return <footer className="fisfin-page-footer flex items-center justify-between border-t border-slate-200 pt-3 text-[9px] font-semibold text-slate-500"><span>FISFIN · Finance et suivi financier</span><span>Page {page} / 8</span></footer>;
+  return <footer className="fisfin-page-footer flex items-center justify-between border-t border-slate-200 pt-3 text-[9px] font-semibold text-slate-500"><span>FISFIN · Finance et suivi financier</span><span>Page {page} / 5</span></footer>;
 }
 
 function FinancialReportsPage() {
@@ -359,7 +359,7 @@ function FinancialReportsPage() {
               <div><p className="fisfin-cover-label">Responsable du rapport</p><p className="mt-1 text-sm font-semibold">Mamadou Demba Samb</p></div>
               <div className="sm:col-span-2"><p className="fisfin-cover-label">Source de données</p><p className="mt-1 break-all text-xs font-medium text-blue-50">{selectedImport.file_name} · Version V{selectedImport.version}</p></div>
             </div>
-            <footer className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-[10px] font-semibold text-blue-200"><span>FISFIN · Votre gestion, simplifiée.</span><span>{officialReport ? "Référence validée" : "Prévisualisation non officielle"} · Page 1 / 8</span></footer>
+            <footer className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-[10px] font-semibold text-blue-200"><span>FISFIN · Votre gestion, simplifiée.</span><span>{officialReport ? "Référence validée" : "Prévisualisation non officielle"} · Page 1 / 5</span></footer>
           </section>
           <div className="fisfin-report-pages">
             <section className="fisfin-report-page">
@@ -396,57 +396,72 @@ function FinancialReportsPage() {
             </section>
 
             <section className="fisfin-report-page">
-              <ReportPageHeader page="4" title="Analyse des risques" />
-              <h3 className="mt-5 text-base font-extrabold">4.1 Signaux issus des contrôles financiers</h3><div className="mt-4 rounded-xl border border-slate-200 p-5"><div className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold uppercase tracking-wide"><span className="rounded bg-emerald-100 p-2 text-emerald-800">Information</span><span className="rounded bg-amber-100 p-2 text-amber-800">Vigilance</span><span className="rounded bg-rose-100 p-2 text-rose-800">Critique</span></div><div className="mt-5 grid items-center gap-4 sm:grid-cols-[1fr_1fr]">
-                  <div className="mx-auto w-full max-w-[300px]">
-                    <svg viewBox="0 0 320 190" role="img" aria-label="Niveau des signaux remontés par les contrôles" className="w-full">
-                      <path d="M45 150 A115 115 0 0 1 90 55" fill="none" stroke="#16A36A" strokeWidth="24" strokeLinecap="butt"/>
-                      <path d="M90 55 A115 115 0 0 1 230 55" fill="none" stroke="#F3B62F" strokeWidth="24" strokeLinecap="butt"/>
-                      <path d="M230 55 A115 115 0 0 1 275 150" fill="none" stroke="#D94A4A" strokeWidth="24" strokeLinecap="butt"/>
-                      <line x1="160" y1="150" x2="160" y2="62" stroke="#082B59" strokeWidth="6" strokeLinecap="round" transform={alerts.some(a=>a.severity==="critique")?"rotate(48 160 150)":alerts.some(a=>a.severity==="attention")?"rotate(0 160 150)":"rotate(-48 160 150)"}/>
-                      <circle cx="160" cy="150" r="10" fill="#082B59"/>
-                    </svg>
-                    <p className="text-center text-sm font-extrabold text-[#082B59]">{alerts.some(a=>a.severity==="critique")?"Signaux critiques":alerts.some(a=>a.severity==="attention")?"Vigilance requise":"Aucun signal prioritaire"}</p>
-                    <p className="text-center text-[10px] text-slate-500">Lecture des contrôles exécutés uniquement</p>
+              <ReportPageHeader page="4" title="Diagnostic et plan d’action" />
+              <div className="mt-4 grid grid-cols-[1.05fr_.95fr] gap-5">
+                <div className="rounded-xl border border-slate-200 p-4">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Lecture des risques détectés</p>
+                  <div className="mt-4 flex items-center gap-4">
+                    <div className="relative h-28 w-28 shrink-0 rounded-full" style={{background: alerts.length ? `conic-gradient(#D94A4A 0 ${alerts.filter(a=>a.severity==="critique").length/Math.max(1,alerts.length)*100}%, #E7AD37 ${alerts.filter(a=>a.severity==="critique").length/Math.max(1,alerts.length)*100}% ${(alerts.filter(a=>a.severity==="critique").length+alerts.filter(a=>a.severity==="attention").length)/Math.max(1,alerts.length)*100}%, #4B91C8 ${(alerts.filter(a=>a.severity==="critique").length+alerts.filter(a=>a.severity==="attention").length)/Math.max(1,alerts.length)*100}% 100%)` : "#E7EDF4"}}>
+                      <div className="absolute inset-[17px] flex flex-col items-center justify-center rounded-full bg-white"><strong className="text-2xl text-[#082B59]">{alerts.length}</strong><span className="text-[9px] font-bold uppercase text-slate-500">signaux</span></div>
+                    </div>
+                    <div className="space-y-2 text-[11px]">
+                      <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#D94A4A]"/>Critiques <b>{alerts.filter(a=>a.severity==="critique").length}</b></p>
+                      <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#E7AD37]"/>Vigilance <b>{alerts.filter(a=>a.severity==="attention").length}</b></p>
+                      <p><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#4B91C8]"/>Information <b>{alerts.filter(a=>a.severity==="info").length}</b></p>
+                    </div>
                   </div>
-                  <div className="text-center sm:text-left"><div className="text-4xl font-extrabold text-[#082B59]">{alerts.length}</div><p className="font-bold">Signal(aux) remonté(s)</p><p className="text-xs text-slate-500">Par les diagnostics et contrôles disponibles</p></div>
-                </div><p className="mt-3 text-xs leading-5 text-slate-500">Ce tableau ne constitue pas une notation exhaustive du risque de l’entreprise. Il présente uniquement les alertes détectées à partir des données disponibles.</p></div>
-              <h3 className="mt-6 text-base font-extrabold">4.2 Points d’attention</h3>
-              {alerts.length?<div className="mt-3 space-y-3">{alerts.slice(0,8).map(a=><div key={a.kind+a.id} className="rounded-xl border border-amber-200 bg-[#FFFBF0] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><b className="text-sm">{a.name}</b><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900">{severityLabel(a.severity)}</span></div><p className="mt-2 text-sm leading-6 text-slate-700">{a.message}</p>{a.recommendation&&<p className="mt-2 text-xs leading-5 text-[#082B59]"><b>Action proposée :</b> {a.recommendation}</p>}</div>)}</div>:<div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5"><p className="font-bold text-emerald-900">Aucun point prioritaire détecté</p><p className="mt-1 text-sm leading-6 text-emerald-900">Aucun signal prioritaire n’a été remonté par les règles exécutées. Cette absence ne signifie pas une absence générale de risque.</p></div>}
-              <div className="mt-6 rounded-xl border-l-4 border-[#D9A441] bg-[#FFF8E9] p-4"><p className="font-bold text-[#72541C]">Vigilance sur le besoin en fonds de roulement</p><p className="mt-1 text-sm leading-6 text-slate-700">{snapshot.indicators.IND016.value===null?"Le BFR n’est pas calculable avec les éléments disponibles.":"Le BFR calculé s’établit à "+money(snapshot.indicators.IND016.value,currency)+". Son pilotage nécessite de suivre les stocks, les créances clients et les dettes fournisseurs."}</p></div>
-              <div className="mt-auto pt-8"><ReportPageFooter page="5" /></div>
-            </section>
-
-            <section className="fisfin-report-page">
-              <ReportPageHeader page="5" title="Diagnostic global" />
-              <div className="mt-5 space-y-5">
-                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-[#082B59] px-5 py-3 text-white"><h3 className="font-extrabold">✓ Points forts</h3></div><div className="space-y-3 p-5">{[
-                  {positive:snapshot.indicators.IND008.value!==null&&snapshot.indicators.IND008.value>0,title:"Rentabilité nette",description:snapshot.indicators.IND008.value!==null?"Marge nette positive de "+snapshot.indicators.IND008.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %.":"Marge nette non disponible."},
-                  {positive:snapshot.indicators.IND018.value!==null&&snapshot.indicators.IND018.value>=1,title:"Liquidité générale",description:snapshot.indicators.IND018.value!==null?"Ratio de "+snapshot.indicators.IND018.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" x.":"Ratio de liquidité générale non disponible."},
-                  {positive:snapshot.variables.V401!==undefined&&snapshot.variables.V401>0,title:"Autofinancement",description:snapshot.variables.V401!==undefined?"CAF positive de "+money(snapshot.variables.V401,currency)+".":"Capacité d’autofinancement non disponible."},
-                ].filter(item=>item.positive).map(item=><div key={item.title} className="flex gap-3 text-sm"><span className="font-bold text-emerald-600">●</span><p><b>{item.title}</b><br/><span className="text-slate-600">{item.description}</span></p></div>)}
-                {!(snapshot.indicators.IND008.value!==null&&snapshot.indicators.IND008.value>0)&&!(snapshot.indicators.IND018.value!==null&&snapshot.indicators.IND018.value>=1)&&!(snapshot.variables.V401!==undefined&&snapshot.variables.V401>0)&&<p className="text-sm text-slate-600">Aucun point fort financier n’est confirmé par les indicateurs disponibles sur cette période.</p>}</div></div>
-                <div className="overflow-hidden rounded-xl border border-slate-200"><div className="bg-[#EAF1FA] px-5 py-3"><h3 className="font-extrabold text-[#082B59]">Points de vigilance</h3></div><div className="space-y-3 p-5">{alerts.length?alerts.slice(0,5).map(a=><div key={a.id} className="flex gap-3 text-sm"><span className="font-bold text-amber-600">!</span><p><b>{a.name}</b><br/><span className="text-slate-600">{a.message}</span></p></div>):<p className="text-sm text-slate-600">Aucun point prioritaire détecté par les contrôles exécutés, sous réserve de leur périmètre.</p>}</div></div>
-                <div className="rounded-xl bg-[#F3F7FC] p-5"><h3 className="font-extrabold text-[#082B59]">Perspectives</h3><p className="mt-2 text-sm leading-6 text-slate-700">La poursuite du suivi mensuel des marges, du besoin en fonds de roulement et de la liquidité permettra d’identifier les évolutions et d’orienter les décisions de gestion. Une tendance ne pourra être commentée qu’à partir de plusieurs périodes comparables.</p></div>
+                  <p className="mt-3 text-[10px] leading-4 text-slate-500">Répartition des alertes effectivement remontées par les contrôles et diagnostics disponibles.</p>
+                </div>
+                <div className="rounded-xl bg-[#F1F5FA] p-4">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Conclusion de période</p>
+                  <p className="mt-3 text-sm font-bold leading-6 text-[#082B59]">{alerts.some(a=>a.severity==="critique")?"La situation comporte des points critiques à traiter avant toute décision engageante.":alerts.some(a=>a.severity==="attention")?"La situation appelle une vigilance ciblée sur les points identifiés.":"Aucun signal prioritaire n’a été détecté dans le périmètre des contrôles exécutés."}</p>
+                  <p className="mt-2 text-[11px] leading-5 text-slate-600">Cette conclusion porte uniquement sur les données disponibles et ne constitue pas une notation exhaustive du risque.</p>
+                </div>
               </div>
-              <div className="mt-auto pt-8"><ReportPageFooter page="6" /></div>
-            </section>
-
-            <section className="fisfin-report-page">
-              <ReportPageHeader page="6" title="Nos recommandations" />
-              <p className="mt-4 text-sm leading-7 text-slate-600">Les recommandations sont établies à partir des indicateurs calculés et des alertes remontées. Elles sont destinées à faciliter les arbitrages de la direction.</p>
-              <div className="mt-6 space-y-4">{(alerts.length?alerts.slice(0,4).map(a=>({title:a.name,body:a.recommendation||a.message})): [{title:"Piloter le besoin en fonds de roulement",body:"Suivre les stocks, accélérer le recouvrement des créances clients et négocier des délais fournisseurs cohérents avec le cycle d’exploitation."},{title:"Renforcer la visibilité sur la trésorerie",body:"Mettre à jour un plan de trésorerie glissant et rapprocher les encaissements attendus des décaissements à venir."},{title:"Poursuivre le suivi de la performance",body:"Suivre chaque mois le chiffre d’affaires, les marges et le résultat net sur des périodes comparables."}]).map((a,i)=><div key={a.title} className="flex gap-4 rounded-xl border border-slate-200 bg-[#F8FAFD] p-5"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#082B59] text-lg font-extrabold text-white">{i+1}</span><div><h3 className="font-extrabold text-[#082B59]">{a.title}</h3><p className="mt-2 text-sm leading-6 text-slate-700">{a.body}</p></div></div>)}</div>
-              <div className="mt-7 rounded-xl bg-[#082B59] p-6 text-white"><p className="text-xs font-bold uppercase tracking-widest text-blue-200">Décision proposée à la direction</p><p className="mt-2 text-lg font-bold leading-7">Instaurer une revue mensuelle des indicateurs de performance, du cycle d’exploitation et de la trésorerie, avec un suivi des actions décidées en comité.</p></div>
-              <div className="mt-auto pt-8"><ReportPageFooter page="7" /></div>
-            </section>
-
-            <section className="fisfin-report-page">
-              <ReportPageHeader page="7" title="Annexes" />
-              <h3 className="mt-5 text-base font-extrabold">7.1 Traçabilité des données</h3>
-              <div className="mt-3 overflow-hidden rounded-xl border border-slate-200"><table className="w-full text-left text-xs"><tbody>{[["Entreprise",ws.activeCompany.name],["Exercice",ws.activeFiscalYear.label],["Période",dateLabel(selectedImport.period_start)+" au "+dateLabel(selectedImport.period_end)],["Fichier source",selectedImport.file_name],["Version de balance","V"+selectedImport.version],["Statut",officialReport?"Référence validée":"Prévisualisation non officielle"],["Validation",selectedImport.status==="valide"?dateLabel(selectedImport.validated_at):"Non validée"],["Moteur financier",snapshot.engineVersion]].map(([k,v])=><tr key={k} className="border-b border-slate-100 last:border-0"><th className="w-2/5 bg-[#F4F7FB] px-3 py-3 font-semibold text-slate-600">{k}</th><td className="break-words px-3 py-3 font-medium text-[#082B59]">{v}</td></tr>)}</tbody></table></div>
-              <h3 className="mt-6 text-base font-extrabold">7.2 Définitions clés</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{[["FRNG","Ressources financières durables disponibles après financement des emplois stables."],["BFR","Ressources mobilisées pour financer le décalage entre stocks, créances clients et dettes d’exploitation."],["CAF","Capacité de l’entreprise à générer des ressources internes au cours de la période."],["EBE","Indicateur de performance de l’exploitation avant amortissements et charges financières."],["Trésorerie nette","Position résultant de la différence entre FRNG et BFR, sous réserve de cohérence des données."],["Liquidité générale","Capacité théorique des actifs à court terme à couvrir les dettes à court terme."]].map(([k,v])=><div key={k} className="rounded-lg border border-slate-200 p-3"><b className="text-sm text-[#082B59]">{k}</b><p className="mt-1 text-xs leading-5 text-slate-600">{v}</p></div>)}</div>
-              <div className="mt-6 border-t-2 border-[#082B59] pt-4"><p className="text-xs font-extrabold uppercase tracking-widest text-[#1768B5]">FISFIN · Finance et suivi financier</p><p className="mt-2 text-xs leading-5 text-slate-500">Document généré à partir d’une balance mensuelle. Il constitue un support de pilotage et ne remplace pas les états financiers officiels. Les conclusions sont limitées aux données disponibles et aux contrôles documentés.</p><p className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Document confidentiel · {ws.activeCompany.name}</p></div>
-              <div className="mt-auto pt-8"><ReportPageFooter page="8" /></div>
+              <div className="mt-5">
+                <h3 className="text-sm font-extrabold">Points forts et points de vigilance</h3>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Points forts confirmés</p>
+                    <ul className="mt-2 space-y-2 text-[11px] leading-5 text-slate-700">
+                      {[
+                        snapshot.indicators.IND008.value!==null&&snapshot.indicators.IND008.value>0 ? "Marge nette positive de "+snapshot.indicators.IND008.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %." : null,
+                        snapshot.indicators.IND018.value!==null&&snapshot.indicators.IND018.value>=1 ? "Liquidité générale de "+snapshot.indicators.IND018.value.toLocaleString("fr-FR",{maximumFractionDigits:2})+" x." : null,
+                        snapshot.variables.V401!==undefined&&snapshot.variables.V401>0 ? "CAF positive de "+money(snapshot.variables.V401,currency)+"." : null,
+                      ].filter(Boolean).map((item,i)=><li key={i}>• {item}</li>)}
+                      {!(snapshot.indicators.IND008.value!==null&&snapshot.indicators.IND008.value>0)&&!(snapshot.indicators.IND018.value!==null&&snapshot.indicators.IND018.value>=1)&&!(snapshot.variables.V401!==undefined&&snapshot.variables.V401>0)&&<li>Aucun point fort n’est confirmé par les indicateurs disponibles.</li>}
+                    </ul>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900">Vigilances à traiter</p>
+                    <ul className="mt-2 space-y-2 text-[11px] leading-5 text-slate-700">
+                      {alerts.slice(0,3).map(a=><li key={a.kind+a.id}><b>{a.name} :</b> {a.message}</li>)}
+                      {!alerts.length&&<li>Aucun point prioritaire remonté par les contrôles exécutés.</li>}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-5">
+                <h3 className="text-sm font-extrabold">Recommandations de gestion</h3>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {(alerts.length?alerts.slice(0,4).map(a=>({title:a.name,body:a.recommendation||a.message})): [
+                    {title:"Piloter le cycle d’exploitation",body:"Suivre les stocks, les créances clients et les dettes fournisseurs afin de maîtriser le besoin en fonds de roulement."},
+                    {title:"Renforcer la visibilité de trésorerie",body:"Actualiser les prévisions d’encaissements et de décaissements et documenter les écarts constatés."},
+                    {title:"Suivre la performance",body:"Comparer chaque mois le chiffre d’affaires, les marges et le résultat sur des périodes homogènes."},
+                    {title:"Fiabiliser les données",body:"Maintenir le contrôle des affectations comptables et la validation des balances mensuelles."},
+                  ]).slice(0,4).map((a,i)=><div key={a.title} className="flex gap-3 rounded-lg border border-slate-200 p-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#082B59] text-xs font-bold text-white">{i+1}</span><div><p className="text-[11px] font-extrabold text-[#082B59]">{a.title}</p><p className="mt-1 text-[10px] leading-4 text-slate-600">{a.body}</p></div></div>)}</div>
+              </div>
+              <div className="mt-5 grid grid-cols-[1.15fr_.85fr] gap-4 rounded-xl border border-[#D8E2EF] bg-[#F7F9FC] p-4">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1768B5]">Traçabilité du rapport</p>
+                  <p className="mt-2 text-[10px] leading-5 text-slate-600"><b>Source :</b> {selectedImport.file_name} · V{selectedImport.version}<br/><b>Période :</b> {dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}<br/><b>Statut :</b> {officialReport?"Balance de référence validée":"Prévisualisation non officielle"}<br/><b>Validation :</b> {selectedImport.status==="valide"?dateLabel(selectedImport.validated_at):"Non validée"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1768B5]">Référentiel et méthode</p>
+                  <p className="mt-2 text-[10px] leading-5 text-slate-600">SYSCOHADA · Moteur FISFIN {snapshot.engineVersion}. Les indicateurs sont calculés sur les données disponibles. Les tendances ne sont commentées que si plusieurs périodes comparables existent.</p>
+                </div>
+              </div>
+              <div className="mt-auto pt-5"><ReportPageFooter page="5" /></div>
             </section>
           </div>
         </article>
