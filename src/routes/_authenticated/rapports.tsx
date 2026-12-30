@@ -448,6 +448,22 @@ function FinancialReportsPage() {
           .fisfin-print-report table,.fisfin-print-report svg{break-inside:avoid}
         }
         @media(max-width:700px){.fisfin-report-pages{padding:12px}.fisfin-report-page{min-height:0;padding:18px}.fisfin-cover{min-height:760px}.fisfin-page-header{align-items:flex-start}.fisfin-page-header h2{font-size:14px}}
+        /* Couverture institutionnelle : ne pas laisser le fond blanc des pages écraser le bleu FISFIN */
+        .fisfin-report-page.fisfin-cover{background:#082B59!important;color:#fff;isolation:isolate}
+        .fisfin-report-page.fisfin-cover:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(145deg,transparent 0 42%,rgba(24,104,181,.34) 42% 64%,transparent 64%),linear-gradient(160deg,transparent 0 55%,rgba(255,255,255,.08) 55% 56%,transparent 56%),radial-gradient(ellipse at 88% 14%,rgba(114,188,235,.3),transparent 28%)}
+        .fisfin-cover-building{z-index:1!important;opacity:1;background:linear-gradient(180deg,transparent 0 62%,rgba(4,23,49,.7) 100%),linear-gradient(90deg,transparent 0 61%,rgba(117,183,231,.15) 61% 63%,transparent 63% 66%,rgba(117,183,231,.22) 66% 69%,transparent 69% 72%,rgba(117,183,231,.18) 72% 75%,transparent 75%),linear-gradient(0deg,rgba(6,35,73,.7),rgba(6,35,73,.7))}
+        .fisfin-cover .relative{position:relative;z-index:2}
+        .fisfin-cover .fisfin-cover-building:after{content:"";position:absolute;right:5%;top:9%;width:31%;height:54%;opacity:.7;background:linear-gradient(90deg,transparent 0 12%,rgba(197,224,247,.55) 12% 14%,transparent 14% 27%,rgba(197,224,247,.42) 27% 29%,transparent 29% 43%,rgba(197,224,247,.55) 43% 45%,transparent 45% 59%,rgba(197,224,247,.42) 59% 61%,transparent 61%),linear-gradient(0deg,rgba(8,43,89,.85),rgba(8,43,89,.1));clip-path:polygon(12% 26%,48% 0,100% 12%,100% 100%,0 100%,0 42%)}
+        .fisfin-report-page:not(.fisfin-cover){background:#fff}
+        .fisfin-report-page:not(.fisfin-cover) .fisfin-page-header{margin-bottom:4px}
+        .fisfin-report-page:not(.fisfin-cover) h3{color:#082B59}
+        .fisfin-report-page:not(.fisfin-cover) .fisfin-summary-kpi{border-top:3px solid #D9A441;background:linear-gradient(180deg,#fff,#F8FAFD)}
+        .fisfin-report-page:not(.fisfin-cover) .rounded-xl.border{border-color:#DCE6F1}
+        .fisfin-report-page:not(.fisfin-cover) .bg-\\[\\#EAF3FF\\]{background:#EAF3FF}
+        @media print{
+          .fisfin-report-page.fisfin-cover{background:#082B59!important}
+          .fisfin-report-page.fisfin-cover:before,.fisfin-cover-building{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        }
       `}</style>
     </div>
   );
