@@ -333,21 +333,16 @@ function FinancialReportsPage() {
               </div>
               <div className="hidden rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100 sm:block">Document confidentiel</div>
             </header>
-            <div className="relative z-10 grid flex-1 items-center gap-8 py-12 lg:grid-cols-[1.08fr_.92fr]">
-              <div className="max-w-xl">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.28em] text-[#A9D2F4]">Rapport de performance · {ws.activeFiscalYear.label}</p>
-                <h1 className="mt-6 text-5xl font-black leading-[1.02] tracking-[-0.045em] sm:text-6xl">Rapport<br/><span className="text-[#8CC8F4]">d’analyse</span><br/>financière</h1>
-                <p className="mt-6 max-w-md text-lg leading-8 text-blue-50">Une lecture structurée de la performance, de l’équilibre financier et des priorités de gestion.</p>
-                <div className="mt-8 flex items-center gap-3"><span className="h-1 w-14 rounded-full bg-[#D9A441]"/><span className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue-200">Édition FISFIN</span></div>
-              </div>
-              <div className="relative z-10 max-w-sm border-l border-white/25 pl-6">
-                <p className="text-[10px] font-bold uppercase tracking-[.22em] text-blue-200">Document de direction</p>
-                <p className="mt-4 text-2xl font-semibold leading-snug text-white">Situation financière<br/>et performance</p>
-                <div className="mt-8 space-y-3 text-xs text-blue-100">
-                  <p className="flex justify-between gap-5 border-b border-white/15 pb-2"><span>Référentiel</span><strong className="text-white">SYSCOHADA</strong></p>
-                  <p className="flex justify-between gap-5 border-b border-white/15 pb-2"><span>Nature du document</span><strong className="text-white">Analyse de gestion</strong></p>
-                  <p className="flex justify-between gap-5"><span>Diffusion</span><strong className="text-white">Confidentielle</strong></p>
-                </div>
+            <div className="relative z-10 flex flex-1 flex-col justify-center py-16">
+              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#A9D2F4]">Rapport de performance · {ws.activeFiscalYear.label}</p>
+              <h1 className="mt-8 max-w-2xl text-5xl font-bold leading-[1.08] tracking-tight sm:text-6xl">Rapport d’analyse<br/>financière</h1>
+              <div className="mt-8 h-px w-24 bg-[#D9A441]" />
+              <p className="mt-6 max-w-xl text-base leading-7 text-blue-100">Analyse de l’activité, de la rentabilité, de la structure financière et des principaux points de vigilance.</p>
+              <div className="mt-14 grid max-w-xl grid-cols-2 gap-x-10 gap-y-5 border-t border-white/20 pt-6 text-xs">
+                <div><p className="uppercase tracking-wider text-blue-200">Entreprise</p><p className="mt-2 text-base font-semibold text-white">{ws.activeCompany.name}</p></div>
+                <div><p className="uppercase tracking-wider text-blue-200">Période</p><p className="mt-2 text-sm font-semibold text-white">{dateLabel(selectedImport.period_start)} au {dateLabel(selectedImport.period_end)}</p></div>
+                <div><p className="uppercase tracking-wider text-blue-200">Référentiel</p><p className="mt-2 font-semibold text-white">SYSCOHADA</p></div>
+                <div><p className="uppercase tracking-wider text-blue-200">Diffusion</p><p className="mt-2 font-semibold text-white">Confidentielle</p></div>
               </div>
             </div>
             <div className="relative z-10 grid gap-3 rounded-2xl border border-white/15 bg-[#061D3C]/65 p-5 backdrop-blur-sm sm:grid-cols-2">
@@ -456,17 +451,17 @@ function FinancialReportsPage() {
         .fisfin-print-report{background:#eef2f6}
         .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px;background:#eef2f6}
         .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,840px);min-height:1188px;margin:0 auto;padding:48px 58px 42px;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#24364b;border:1px solid #d5dde7;border-radius:2px;box-shadow:0 8px 24px rgba(8,43,89,.06)}
-        .fisfin-cover{min-height:1188px;border:0;border-radius:2px;background:#092b53!important;color:#fff}
+        .fisfin-cover{min-height:1188px;border:0;border-radius:2px;background:#082B59!important;color:#fff}
         .fisfin-cover-glow,.fisfin-cover-grid{display:none}
         .fisfin-cover-label{font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#a9c4df}
-        .fisfin-section-kicker{font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#6683a3}
         .fisfin-page-header{margin-bottom:18px;padding-bottom:13px;border-color:#cbd5e1}
-        .fisfin-page-header h2{font-size:19px;letter-spacing:-.01em}
+        .fisfin-page-header h2{font-size:18px;letter-spacing:-.01em}
         .fisfin-page-header p{letter-spacing:.06em}
         .fisfin-page-footer{margin-top:auto;padding-top:10px;border-color:#cbd5e1;font-size:9px;letter-spacing:.03em}
         .fisfin-report-page h3{color:#092b53;letter-spacing:0}
         .fisfin-report-page table{border-collapse:collapse}
-        .fisfin-report-page th,.fisfin-report-page td{padding-top:10px;padding-bottom:10px}
+        .fisfin-report-page th{font-size:9px}
+        .fisfin-report-page th,.fisfin-report-page td{padding-top:9px;padding-bottom:9px}
         @page{size:A4;margin:0}
         @media print{
           html,body{background:#fff!important;margin:0!important;padding:0!important}
