@@ -12,6 +12,7 @@ import { consolidateMonthlyFinancialSources } from "@/lib/accounting/monthly-con
 import { Logo } from "@/components/brand/Logo";
 import { severityLabel, financialStatusLabel } from "@/lib/accounting/dashboard-metrics";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
+import { CartesianGrid, Cell, Line, LineChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export const Route = createFileRoute("/_authenticated/rapports")({
   head: () => ({ meta: [{ title: "Rapports financiers | FISFIN" }, { name: "description", content: "Générez un rapport financier professionnel à partir de votre dernière balance mensuelle validée." }] }),
@@ -258,22 +259,18 @@ function FinancialReportsPage() {
   const canExport = !!snapshot && !!selectedImport && Object.keys(snapshot.variables ?? {}).length > 0;
   const officialReport = !!snapshot?.ready && selectedImport?.status === "valide" && selectedImport.is_reference;
   const performanceHistory = snapshot?.history ?? [];
-  const performanceMax = Math.max(1, ...performanceHistory.flatMap((point) => [point.revenue ?? 0, point.ebitda ?? 0, point.netIncome ?? 0]));
-  const performanceX = (index: number) => performanceHistory.length <= 1 ? 50 : 50 + index * (700 / (performanceHistory.length - 1));
-  const performanceY = (value: number | null) => value === null ? 220 : 220 - (Math.max(0, value) / performanceMax) * 190;
-  const performanceSeries = [
-    { key: "revenue", label: "Chiffre d’affaires", color: "#102B5A" },
-    { key: "ebitda", label: "EBE", color: "#2767B1" },
-    { key: "netIncome", label: "Résultat net", color: "#7CB6E8" },
-  ] as const;
-  const profitabilitySeries = [
-    { label: "Marge commerciale", value: snapshot?.indicators.IND003.value ?? null },
-    { label: "Marge EBE", value: snapshot?.indicators.IND005.value ?? null },
-    { label: "Marge nette", value: snapshot?.indicators.IND008.value ?? null },
-    { label: "ROE", value: snapshot?.indicators.IND010.value ?? null },
-    { label: "ROA", value: snapshot?.indicators.IND011.value ?? null },
-  ].filter((item): item is { label: string; value: number } => typeof item.value === "number" && Number.isFinite(item.value));
-  const profitabilityMax = Math.max(1, ...profitabilitySeries.map((item) => Math.abs(item.value)));
+  const performanceChartData = performanceHistory.map((point) => ({
+    period: new Date(point.periodEnd + "T00:00:00").toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }),
+    revenue: point.revenue,
+    ebitda: point.ebitda,
+    netIncome: point.netIncome,
+  }));
+  const balanceChartData = [
+    { label: "FRNG", value: snapshot?.indicators.IND013.status === "calcule" && typeof snapshot.indicators.IND013.value === "number" ? snapshot.indicators.IND013.value : null, fill: "#123B70" },
+    { label: "BFR", value: snapshot?.indicators.IND016.status === "calcule" && typeof snapshot.indicators.IND016.value === "number" ? snapshot.indicators.IND016.value : null, fill: "#4B83B8" },
+    { label: "Trésorerie nette", value: snapshot?.indicators.IND017.status === "calcule" && typeof snapshot.indicators.IND017.value === "number" ? snapshot.indicators.IND017.value : null, fill: "#B68A36" },
+  ].filter((item): item is { label: string; value: number; fill: string } => typeof item.value === "number" && Number.isFinite(item.value));
+  const compactMoney = (value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
   if (ws.loading || loading) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Préparation de votre rapport financier…" /><Panel><p className="text-sm text-muted-foreground">Lecture des balances mensuelles et recalcul avec le moteur financier actuel.</p></Panel></div>;
   if (!ws.activeCompany || !ws.activeFiscalYear) return <div className="space-y-4"><PageHeader title="Rapports" subtitle="Entreprise ou exercice non sélectionné." /><Panel><p className="text-sm text-muted-foreground">Sélectionnez une entreprise et un exercice pour générer un rapport.</p></Panel></div>;
@@ -351,7 +348,7 @@ function FinancialReportsPage() {
 
           <div className="fisfin-report-pages">
             <section className="fisfin-report-page">
-              <ReportPageHeader page="1" title="Synthèse de direction" />
+              <ReportPageHeader page="2" title="Synthèse de direction" />
               <div className="mt-8 border-b-2 border-[#0B3A75] pb-5">
                 <p className="text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Note d’analyse financière · Confidentiel</p>
                 <h1 className="mt-3 max-w-2xl text-3xl font-bold leading-tight tracking-tight text-[#082B59]">Situation financière et performance</h1>
@@ -371,7 +368,7 @@ function FinancialReportsPage() {
               <div className="mt-auto pt-8"><ReportPageFooter page="2" /></div>
             </section>
             <section className="fisfin-report-page">
-              <ReportPageHeader page="2" title="Activité et formation du résultat" />
+              <ReportPageHeader page="3" title="Activité et rentabilité" />
               <p className="mt-4 text-sm leading-6 text-slate-700">Les soldes intermédiaires de gestion permettent d’examiner la formation du résultat et la contribution des principales étapes de l’activité. Les montants ci-dessous sont ceux reconstitués par le moteur financier FISFIN à partir des mouvements de la période.</p>
               <div className="mt-6"><div className="flex items-end justify-between border-b-2 border-[#0B3A75] pb-2"><h3 className="text-sm font-bold text-[#082B59]">Soldes intermédiaires de gestion</h3><span className="text-[10px] text-slate-500">En {currency}</span></div>
                 <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Agrégat</th><th className="py-3 text-right">Montant</th><th className="py-3 pl-5">Commentaire</th></tr></thead>
@@ -386,7 +383,24 @@ function FinancialReportsPage() {
                   ["Capacité d’autofinancement",snapshot.variables.V401,"Ressource potentielle interne générée sur la période."],
                 ].map(([label,value,note])=><tr key={String(label)} className="border-b border-slate-200"><td className="py-3 font-semibold text-slate-700">{label}</td><td className="py-3 text-right font-bold tabular-nums text-[#082B59]">{money(typeof value==="number"?value:null,currency)}</td><td className="py-3 pl-5 text-slate-600">{note}</td></tr>)}</tbody></table>
               </div>
-              <div className="mt-7"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Ratios de rentabilité</h3>
+              <div className="mt-6 border-y border-slate-200 py-4">
+                <div className="flex items-end justify-between gap-3"><div><h3 className="text-sm font-bold text-[#082B59]">Évolution de la performance</h3><p className="mt-1 text-[10px] text-slate-500">Mouvements mensuels issus des balances de référence disponibles</p></div><span className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">En {currency}</span></div>
+                {performanceChartData.length >= 2 ? <div className="mt-3 h-[168px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={performanceChartData} margin={{ top: 8, right: 12, left: 2, bottom: 0 }}>
+                      <CartesianGrid stroke="#E5EAF1" strokeDasharray="3 4" vertical={false} />
+                      <XAxis dataKey="period" tick={{ fill: "#64748B", fontSize: 9 }} axisLine={{ stroke: "#CBD5E1" }} tickLine={false} />
+                      <YAxis tickFormatter={compactMoney} tick={{ fill: "#64748B", fontSize: 9 }} axisLine={false} tickLine={false} width={48} />
+                      <Tooltip formatter={(value) => money(typeof value === "number" ? value : Number(value), currency)} contentStyle={{ border: "1px solid #DCE4EF", borderRadius: 8, fontSize: 11 }} />
+                      <Line type="monotone" dataKey="revenue" name="Chiffre d’affaires" stroke="#102B5A" strokeWidth={2.4} dot={{ r: 2.5, fill: "#102B5A" }} connectNulls={false} />
+                      <Line type="monotone" dataKey="ebitda" name="EBE" stroke="#3979B9" strokeWidth={2.2} dot={{ r: 2.5, fill: "#3979B9" }} connectNulls={false} />
+                      <Line type="monotone" dataKey="netIncome" name="Résultat net" stroke="#B68A36" strokeWidth={2.2} dot={{ r: 2.5, fill: "#B68A36" }} connectNulls={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div> : <p className="mt-3 border-l-2 border-slate-300 pl-3 text-xs leading-5 text-slate-600">L’évolution graphique sera présentée dès que deux balances mensuelles comparables au minimum seront disponibles. Aucun historique fictif n’est ajouté.</p>}
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[9px] font-semibold text-slate-600"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#102B5A]" />Chiffre d’affaires</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#3979B9]" />EBE</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#B68A36]" />Résultat net</span></div>
+              </div>
+              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Ratios de rentabilité</h3>
                 <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Ratio</th><th className="py-3 text-right">Résultat</th><th className="py-3 pl-5">Base de calcul</th></tr></thead>
                 <tbody>{[
                   ["Taux de marge commerciale","IND003","Marge commerciale / ventes de marchandises"],
@@ -402,13 +416,27 @@ function FinancialReportsPage() {
               <div className="mt-auto pt-8"><ReportPageFooter page="3" /></div>
             </section>
             <section className="fisfin-report-page">
-              <ReportPageHeader page="3" title="Structure et équilibre financier" />
+              <ReportPageHeader page="4" title="Structure financière" />
               <p className="mt-4 text-sm leading-6 text-slate-700">L’analyse fonctionnelle met en relation les ressources stables, les emplois durables et les besoins de financement du cycle d’exploitation. Elle permet d’apprécier les équilibres à la clôture, sous réserve de la disponibilité des postes comptables nécessaires.</p>
               <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Principaux agrégats d’équilibre</h3>
                 <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Indicateur</th><th className="py-3 text-right">Montant / ratio</th><th className="py-3 pl-5">Statut</th></tr></thead>
                 <tbody>{(["IND013","IND014","IND015","IND016","IND017","IND018","IND019","IND020"] as IndicatorId[]).map(id=>{const v=snapshot.indicators[id];return <tr key={id} className="border-b border-slate-200"><td className="py-3 font-semibold text-slate-700">{getFinancialIndicatorName(id)}</td><td className="py-3 text-right font-bold tabular-nums text-[#082B59]">{indicatorValue(v.value,v.unit,currency)}</td><td className="py-3 pl-5 text-slate-600">{financialStatusLabel(v.status)}</td></tr>})}</tbody></table>
               </div>
-              <div className="mt-7"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Structure du financement</h3>
+              <div className="mt-6 border-y border-slate-200 py-4">
+                <div className="flex items-end justify-between gap-3"><div><h3 className="text-sm font-bold text-[#082B59]">Lecture des équilibres financiers</h3><p className="mt-1 text-[10px] text-slate-500">Montants calculables à la clôture · {currency}</p></div></div>
+                {balanceChartData.length === 3 ? <div className="mt-3 h-[150px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={balanceChartData} margin={{ top: 8, right: 12, left: 2, bottom: 0 }}>
+                      <CartesianGrid stroke="#E5EAF1" strokeDasharray="3 4" vertical={false} />
+                      <XAxis dataKey="label" tick={{ fill: "#52647F", fontSize: 9 }} axisLine={{ stroke: "#CBD5E1" }} tickLine={false} />
+                      <YAxis tickFormatter={compactMoney} tick={{ fill: "#64748B", fontSize: 9 }} axisLine={false} tickLine={false} width={48} />
+                      <Tooltip formatter={(value) => money(typeof value === "number" ? value : Number(value), currency)} contentStyle={{ border: "1px solid #DCE4EF", borderRadius: 8, fontSize: 11 }} />
+                      <Bar dataKey="value" name="Montant" radius={[3, 3, 0, 0]}>{balanceChartData.map((entry) => <Cell key={entry.label} fill={entry.fill} />)}</Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div> : <p className="mt-3 border-l-2 border-slate-300 pl-3 text-xs leading-5 text-slate-600">Le diagramme est volontairement suspendu : FRNG, BFR global et trésorerie nette ne sont pas tous calculables avec les postes actuellement disponibles.</p>}
+              </div>
+              <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Structure du financement</h3>
                 <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Poste de bilan</th><th className="py-3 text-right">Montant</th><th className="py-3 pl-5">Lecture</th></tr></thead>
                 <tbody>{[
                   ["Actif immobilisé net","V109","Emplois durables."],
@@ -423,7 +451,7 @@ function FinancialReportsPage() {
               <div className="mt-auto pt-8"><ReportPageFooter page="4" /></div>
             </section>
             <section className="fisfin-report-page">
-              <ReportPageHeader page="4" title="Risques, contrôles et conclusion" />
+              <ReportPageHeader page="5" title="Risques et conclusion" />
               <p className="mt-4 text-sm leading-6 text-slate-700">La conclusion ci-dessous reprend les alertes et contrôles issus du moteur FISFIN. Elle ne dépasse pas le périmètre des informations disponibles et ne vaut pas certification des comptes.</p>
               <div className="mt-6"><h3 className="border-b-2 border-[#0B3A75] pb-2 text-sm font-bold text-[#082B59]">Constats et points de vigilance</h3>
                 {alerts.length>0?<table className="mt-1 w-full text-xs"><thead><tr className="border-b border-slate-300 text-left uppercase tracking-wider text-slate-500"><th className="py-3">Constat</th><th className="py-3">Niveau</th><th className="py-3 pl-4">Analyse / incidence</th></tr></thead><tbody>{alerts.slice(0,7).map(item=><tr key={item.id} className="border-b border-slate-200 align-top"><td className="py-3 pr-3 font-semibold text-slate-700">{item.name}</td><td className="py-3 pr-3 font-bold text-slate-700">{severityLabel(item.severity)}</td><td className="py-3 pl-4 leading-5 text-slate-600">{item.message}</td></tr>)}</tbody></table>:<p className="mt-3 text-xs leading-6 text-slate-700">Aucune alerte prioritaire n’a été produite par les diagnostics et contrôles exécutés. Cette absence de signal doit être comprise dans les limites des postes effectivement exploitables.</p>}
@@ -444,7 +472,7 @@ function FinancialReportsPage() {
       <style>{`
         .fisfin-print-report{background:#eef2f6}
         .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px;background:#eef2f6}
-        .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,840px);min-height:1188px;margin:0 auto;padding:48px 58px 42px;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#24364b;border:1px solid #d5dde7;border-radius:2px;box-shadow:0 8px 24px rgba(8,43,89,.06)}
+        .fisfin-report-page{box-sizing:border-box;position:relative;width:min(100%,840px);min-height:1188px;margin:0 auto;padding:48px 58px 42px;display:flex;flex-direction:column;overflow:visible;background:#fff;color:#24364b;border:1px solid #d5dde7;border-radius:2px;box-shadow:0 8px 24px rgba(8,43,89,.06)}
         .fisfin-cover{min-height:1188px;border:0;border-radius:2px;background:#082B59!important;color:#fff}
         .fisfin-cover-glow,.fisfin-cover-grid{display:none}
         .fisfin-cover-label{font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#a9c4df}
@@ -460,7 +488,7 @@ function FinancialReportsPage() {
         @media print{
           html,body{background:#fff!important;margin:0!important;padding:0!important}
           .fisfin-report-pages{display:block;padding:0;background:#fff}
-          .fisfin-report-page{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0;padding:14mm 15mm 12mm;border:0;border-radius:0;box-shadow:none;overflow:hidden;page-break-after:always;break-after:page}
+          .fisfin-report-page{width:210mm;min-height:297mm;height:auto;max-height:none;margin:0;padding:14mm 15mm 12mm;border:0;border-radius:0;box-shadow:none;overflow:visible;page-break-after:always;break-after:page}
           .fisfin-report-page:last-child{page-break-after:auto;break-after:auto}
           .fisfin-cover{width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:16mm;page-break-after:always;break-after:page;background:#082B59!important}
           body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
