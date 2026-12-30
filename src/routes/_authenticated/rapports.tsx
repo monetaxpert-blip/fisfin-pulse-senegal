@@ -424,7 +424,6 @@ function FinancialReportsPage() {
               </div>
               <div className="mt-auto pt-8"><ReportPageFooter page="5" /></div>
             </section>
-            </section>
           </div>
         </article>
       )}
