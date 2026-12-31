@@ -61,7 +61,11 @@ function indicatorValue(value: number | string | null, unit: string, currency: s
   return formatted;
 }
 
-function monthLabel(value: string | null | undefined) {\n  if (!value) return "Mois non disponible";\n  const date = new Date(value + (value.length === 10 ? "T00:00:00" : ""));\n  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(date);\n}\n\nfunction dateLabel(value: string | null | undefined) {
+function monthLabel(value: string | null | undefined) {
+  if (!value) return "Mois non disponible";
+  const date = new Date(value + (value.length === 10 ? "T00:00:00" : ""));
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(date);
+}\n\nfunction dateLabel(value: string | null | undefined) {
   if (!value) return "Date non disponible";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("fr-FR");
