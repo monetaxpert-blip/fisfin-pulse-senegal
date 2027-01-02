@@ -345,7 +345,7 @@ function FinancialReportsPage() {
             <section className="fisfin-report-page">
               <div className="report-main">
                 <header className="report-topline"><div className="report-brand"><Logo className="h-9 w-auto"/><div><b>FISFIN</b><small>FINANCE & SUIVI FINANCIER</small></div></div><span className="report-confidential">RAPPORT FINANCIER · CONFIDENTIEL</span></header>
-                <div className="report-title-block"><p className="report-eyebrow">01 / SYNTHÈSE EXÉCUTIVE</p><h1>La performance financière<br/>en un regard</h1><p>{ws.activeCompany.name} · {monthLabel(selectedImport.period_end)} · Montants en {currency}</p></div>
+                <div className="report-title-block"><p className="report-eyebrow">01 / SYNTHÈSE EXÉCUTIVE</p><h1>La performance financière<br/>en un regard</h1><p>{monthLabel(selectedImport.period_end)} · Montants en {currency}</p></div>
                 <div className="report-story-grid">
                   <div className="report-story"><span className="story-icon">↗</span><b>Activité du mois</b><p>{typeof revenue==="number"?`Le chiffre d’affaires atteint ${money(revenue,currency)}.`:"Le chiffre d’affaires n’est pas disponible dans la balance."}</p></div>
                   <div className="report-story"><span className="story-icon story-warning">!</span><b>Rentabilité</b><p>{profitabilityCommentary}</p></div>
@@ -354,9 +354,9 @@ function FinancialReportsPage() {
                 <div className="report-kpi-strip">
                   {keyMetrics.map(metric=><div className="report-kpi-inline" key={metric.label}><span>{metric.label}</span><strong>{money(metric.value,currency)}</strong><small>{metric.description}</small></div>)}
                 </div>
-                <div className="report-bottom-note"><span>Source : balance mensuelle {selectedImport.status==="valide"?"validée":"en analyse"} · Version V{selectedImport.version}</span><span>{officialReport?"RAPPORT DE RÉFÉRENCE":"APERÇU NON OFFICIEL"} · 01 / 05</span></div>
+                <div className="report-bottom-note"><span>01 / 05</span></div>
               </div>
-              <aside className="report-side"><span className="report-side-number">01</span><h2>Synthèse<br/>exécutive</h2><p>Les résultats clés, la rentabilité et les équilibres financiers du mois.</p><div className="report-side-meta"><small>ENTREPRISE</small><b>{ws.activeCompany.name}</b><small>PÉRIODE</small><b className="capitalize">{monthLabel(selectedImport.period_end)}</b><small>RÉFÉRENTIEL</small><b>SYSCOHADA</b></div></aside>
+              <aside className="report-side"><span className="report-side-number">01</span><h2>Synthèse<br/>exécutive</h2><p>Les résultats clés, la rentabilité et les équilibres financiers du mois.</p><div className="report-side-meta"><small>PÉRIODE</small><b className="capitalize">{monthLabel(selectedImport.period_end)}</b><small>RÉFÉRENTIEL</small><b>SYSCOHADA</b></div></aside>
             </section>
 
             <section className="fisfin-report-page">
@@ -372,7 +372,7 @@ function FinancialReportsPage() {
                 <div className="report-chart-heading"><b>Évolution de l’activité et du résultat</b><span>Comparaison relative · base 100 au premier mois disponible</span></div>
                 {performanceChartData.length>=2?<div className="report-trend-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={performanceChartData} margin={{top:12,right:18,left:0,bottom:2}}><CartesianGrid stroke="#E7EDF3" strokeDasharray="3 4" vertical={false}/><XAxis dataKey="period" tick={{fontSize:9,fill:"#64748B"}} axisLine={false} tickLine={false}/><YAxis tick={{fontSize:9,fill:"#64748B"}} axisLine={false} tickLine={false}/><Tooltip/><Legend wrapperStyle={{fontSize:9}}/><Line type="monotone" dataKey="revenue" name="Chiffre d’affaires" stroke="#102F50" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/><Line type="monotone" dataKey="ebitda" name="EBE" stroke="#477FA9" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/><Line type="monotone" dataKey="netIncome" name="Résultat net" stroke="#B68A42" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/></LineChart></ResponsiveContainer></div>:<p className="report-empty">La courbe historique sera disponible dès qu’au moins deux mois comparables auront été validés. Aucun mois fictif n’est ajouté.</p>}
                 <p className="report-chart-caption">Lecture : les barres comparent les agrégats en valeur. Les marges mesurent la part du chiffre d’affaires conservée à chaque étape. La courbe, lorsqu’elle existe, compare les évolutions relatives d’un mois à l’autre.</p>
-                <div className="report-bottom-note"><span>Source : balance mensuelle · classes 6 et 7 · moteur FISFIN {snapshot.engineVersion}</span><span>02 / 05</span></div>
+                <div className="report-bottom-note"><span>02 / 05</span></div>
               </div>
               <aside className="report-side"><span className="report-side-number">02</span><h2>Activité<br/>& rentabilité</h2><p>Comprendre la formation du résultat et la capacité de l’activité à générer des bénéfices.</p><div className="report-side-meta"><small>CHIFFRE D’AFFAIRES</small><b>{money(revenue,currency)}</b><small>RÉSULTAT NET</small><b>{money(netIncome,currency)}</b><small>MARGE NETTE</small><b>{indicatorValue(netMargin?.value??null,netMargin?.unit??"%",currency)}</b></div></aside>
             </section>
@@ -389,7 +389,7 @@ function FinancialReportsPage() {
                   <div><div className="report-chart-heading"><b>Indicateurs de structure</b><span>Ratios disponibles</span></div><div className="report-structure-ratios">{(["IND018","IND019","IND020","IND021"] as IndicatorId[]).map(id=>{const v=snapshot.indicators[id];return <div key={id}><span>{getFinancialIndicatorName(id)}</span><b>{indicatorValue(v.value,v.unit,currency)}</b></div>})}</div></div>
                 </div>
                 <p className="report-chart-caption">Les postes 1 à 5 sont analysés à partir des soldes de clôture du mois. Les montants non calculables sont signalés comme indisponibles et ne sont jamais remplacés par zéro.</p>
-                <div className="report-bottom-note"><span>Source : balance mensuelle · classes 1 à 5 · référentiel SYSCOHADA</span><span>03 / 05</span></div>
+                <div className="report-bottom-note"><span>03 / 05</span></div>
               </div>
               <aside className="report-side"><span className="report-side-number">03</span><h2>Structure<br/>financière</h2><p>Évaluer les ressources durables, le besoin d’exploitation et l’équilibre de trésorerie.</p><div className="report-side-meta"><small>FRNG</small><b>{indicatorValue(snapshot.indicators.IND013.value,snapshot.indicators.IND013.unit,currency)}</b><small>BFR</small><b>{indicatorValue(snapshot.indicators.IND016.value,snapshot.indicators.IND016.unit,currency)}</b><small>TRÉSORERIE NETTE</small><b>{indicatorValue(snapshot.indicators.IND017.value,snapshot.indicators.IND017.unit,currency)}</b></div></aside>
             </section>
@@ -405,7 +405,7 @@ function FinancialReportsPage() {
                 </div>
                 <div className="report-explainer report-explainer-wide"><b>À retenir</b><p>{structureCommentary}</p></div>
                 <div className="report-unavailable-note"><b>Limite des données :</b> aucun tableau de flux de trésorerie (TFT) n’est fourni dans cette balance. FISFIN ne reconstitue donc pas de flux opérationnels, d’investissement ou de financement fictifs.</div>
-                <div className="report-bottom-note"><span>Source : soldes de clôture et indicateurs calculés · {monthLabel(selectedImport.period_end)}</span><span>04 / 05</span></div>
+                <div className="report-bottom-note"><span>04 / 05</span></div>
               </div>
               <aside className="report-side"><span className="report-side-number">04</span><h2>Liquidité<br/>& financement</h2><p>Mesurer la couverture des engagements et les ressources générées en interne.</p><div className="report-side-meta"><small>CAF</small><b>{money(snapshot.variables.V401,currency)}</b><small>LIQUIDITÉ GÉNÉRALE</small><b>{indicatorValue(snapshot.indicators.IND018.value,snapshot.indicators.IND018.unit,currency)}</b><small>BASE</small><b>Soldes de clôture</b></div></aside>
             </section>
@@ -422,7 +422,7 @@ function FinancialReportsPage() {
                   <div className="report-action-box"><small>PLAN D’ACTION PROPOSÉ</small><h3>Les prochaines priorités</h3>{alerts.length>0?<ol>{alerts.slice(0,4).map(item=><li key={item.id}><b>{item.name}.</b> {item.recommendation||item.message}</li>)}</ol>:<p>Maintenir le suivi mensuel des marges, de la trésorerie et des équilibres financiers. Documenter les écarts significatifs et rapprocher les agrégats des justificatifs comptables.</p>}</div>
                 </div>
                 <div className="report-method"><b>Base et limites de l’analyse.</b> {selectedImport.file_name} · Version V{selectedImport.version} · {monthLabel(selectedImport.period_end)} · SYSCOHADA · moteur FISFIN {snapshot.engineVersion}. Les mouvements des classes 6 et 7 sont ceux du mois ; les classes 1 à 5 sont lues à la clôture. Les indicateurs indisponibles ne sont pas estimés. Ce document est une aide à la décision et ne constitue ni un audit ni une certification des comptes.</div>
-                <div className="report-bottom-note"><span>FISFIN · Document confidentiel · {ws.activeCompany.name}</span><span>05 / 05</span></div>
+                <div className="report-bottom-note"><span>05 / 05</span></div>
               </div>
               <aside className="report-side"><span className="report-side-number">05</span><h2>Risques<br/>& conclusion</h2><p>Transformer les constats financiers en actions de gestion concrètes.</p><div className="report-side-meta"><small>ALERTES</small><b>{alerts.length}</b><small>CONTRÔLES</small><b>{snapshot.controls.length}</b><small>STATUT</small><b>{officialReport?"Validé":"Provisoire"}</b></div></aside>
             </section>
@@ -552,15 +552,33 @@ function FinancialReportsPage() {
         .report-empty{font-size:11px;line-height:1.6}
         @page{size:A4 landscape;margin:0}
         @media print{
-          html,body{width:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
+          html,body{width:297mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
+          body *{visibility:hidden!important}
+          #fisfin-report,#fisfin-report *{visibility:visible!important}
+          #fisfin-report{position:absolute!important;left:0!important;top:0!important;width:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
           .fisfin-print-report{padding:0!important;background:#fff!important}
-          .fisfin-report-pages{display:block;gap:0}
-          .fisfin-report-page{width:297mm;height:210mm;min-height:210mm;max-height:210mm;grid-template-columns:minmax(0,1fr) 25%;box-shadow:none;page-break-after:always;break-after:page;overflow:hidden}
-          .fisfin-report-page:last-child{page-break-after:auto;break-after:auto}
-          .report-main{padding:9mm 10mm 6mm}
-          .report-side{padding:10mm 7mm}
-          body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-          .report-topline,.report-story,.report-kpi-inline,.report-chart-heading,.report-data-table tr,.report-four-kpis>div{break-inside:avoid}
+          .fisfin-report-pages{display:block!important;gap:0!important}
+          .fisfin-report-page{width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;grid-template-columns:minmax(0,1fr) 25%!important;box-shadow:none!important;margin:0!important;page-break-after:always!important;break-after:page!important;overflow:hidden!important}
+          .fisfin-report-page:last-child{page-break-after:auto!important;break-after:auto!important}
+          .report-main{padding:7mm 8mm 5mm!important}
+          .report-side{padding:8mm 6mm!important}
+          .report-title-block{margin:5mm 0 4mm!important}
+          .report-title-block h1{font-size:30px!important}
+          .report-story{min-height:0!important;padding:11px 12px!important}
+          .report-kpi-inline{min-height:0!important;padding:10px!important}
+          .report-large-chart{height:185px!important}
+          .report-trend-chart{height:125px!important}
+          .report-finance-equation>div,.report-unavailable-grid>div{min-height:88px!important;padding:9px!important}
+          .report-liquidity-content{margin-top:8px!important}
+          .report-liquidity-chart{height:175px!important}
+          .report-four-kpis>div{min-height:78px!important;padding:10px!important}
+          .report-capacity-card{padding:9px!important;margin-bottom:7px!important}
+          .report-method{margin-top:7px!important;padding:8px 10px!important}
+          .report-bottom-note{padding-top:7px!important}
+          .report-bottom-note span:first-child:empty{display:none!important}
+          .report-bottom-note{justify-content:flex-end!important}
+          body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+          .report-topline,.report-story,.report-kpi-inline,.report-chart-heading,.report-data-table tr,.report-four-kpis>div{break-inside:avoid!important}
         }
         @media(max-width:900px){
           .fisfin-report-page{width:100%;min-height:0}
