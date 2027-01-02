@@ -436,47 +436,47 @@ function FinancialReportsPage() {
         .report-side{display:flex;flex-direction:column;padding:38px 28px;background:#102f50;color:#fff}
         .report-side-number{font-family:Georgia,serif;font-size:58px;line-height:1;font-weight:700;color:#c69a57}
         .report-side h2{margin-top:24px;font-family:Georgia,serif;font-size:27px;line-height:1.1;font-weight:700;color:#fff}
-        .report-side>p{margin-top:15px;font-size:12px;line-height:1.65;color:#d4dfeb}
+        .report-side>p{margin-top:15px;font-size:14px;line-height:1.7;color:#d4dfeb}
         .report-side-meta{display:grid;gap:7px;margin-top:auto;padding-top:24px}
-        .report-side-meta small{margin-top:9px;font-size:8px;font-weight:800;letter-spacing:.13em;color:#9db2c8}
-        .report-side-meta b{font-size:12px;line-height:1.45;color:#fff;overflow-wrap:anywhere}
+        .report-side-meta small{margin-top:9px;font-size:10px;font-weight:800;letter-spacing:.13em;color:#9db2c8}
+        .report-side-meta b{font-size:14px;line-height:1.45;color:#fff;overflow-wrap:anywhere}
         .report-topline{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:13px;border-bottom:1px solid #dce4ec}
         .report-brand{display:flex;align-items:center;gap:10px}
         .report-brand b{display:block;font-size:15px;font-weight:850;letter-spacing:.1em;color:#102f50}
-        .report-brand small{display:block;margin-top:2px;font-size:7px;font-weight:800;letter-spacing:.16em;color:#8291a2}
-        .report-confidential{font-size:8px;font-weight:800;letter-spacing:.14em;color:#57718d;text-align:right}
-        .report-title-block{margin:22px 0 17px}
-        .report-eyebrow{font-size:8px;font-weight:850;letter-spacing:.18em;color:#b68a42}
-        .report-title-block h1{margin-top:7px;font-family:Georgia,serif;font-size:31px;line-height:1.08;letter-spacing:-.025em;font-weight:700;color:#102f50}
-        .report-title-block>p:last-child{margin-top:8px;font-size:10px;color:#718096}
+        .report-brand small{display:block;margin-top:3px;font-size:9px;font-weight:800;letter-spacing:.16em;color:#8291a2}
+        .report-confidential{font-size:10px;font-weight:800;letter-spacing:.14em;color:#57718d;text-align:right}
+        .report-title-block{margin:26px 0 22px}
+        .report-eyebrow{font-size:10px;font-weight:850;letter-spacing:.18em;color:#b68a42}
+        .report-title-block h1{margin-top:9px;font-family:Georgia,serif;font-size:38px;line-height:1.08;letter-spacing:-.025em;font-weight:700;color:#102f50}
+        .report-title-block>p:last-child{margin-top:10px;font-size:12px;color:#718096}
         .report-story-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-        .report-story{min-height:116px;padding:13px 14px;background:#f0f4f7;border-top:2px solid #d7e0e9}
+        .report-story{min-height:132px;padding:16px 17px;background:#f0f4f7;border-top:2px solid #d7e0e9}
         .story-icon{display:flex;width:23px;height:23px;align-items:center;justify-content:center;border-radius:50%;background:#102f50;color:#fff;font-size:13px;font-weight:800}
         .story-warning{background:#a94337}
-        .report-story b{display:block;margin-top:10px;font-size:10px;font-weight:850;color:#183b5d}
-        .report-story p{margin-top:5px;font-size:9px;line-height:1.5;color:#596b7d}
+        .report-story b{display:block;margin-top:12px;font-size:13px;font-weight:850;color:#183b5d}
+        .report-story p{margin-top:7px;font-size:11px;line-height:1.55;color:#596b7d}
         .report-kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
-        .report-kpi-inline{min-height:88px;padding:12px 11px;background:#f6f8fa;border:1px solid #e2e8ef}
-        .report-kpi-inline span{display:block;font-size:8px;color:#718096}
-        .report-kpi-inline strong{display:block;margin-top:8px;font-family:Georgia,serif;font-size:18px;line-height:1.15;color:#102f50;font-variant-numeric:tabular-nums}
-        .report-kpi-inline small{display:block;margin-top:6px;font-size:7px;line-height:1.35;color:#8291a2}
-        .report-bottom-note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:10px;border-top:1px solid #e1e7ee;font-size:7px;color:#8a97a6}
+        .report-kpi-inline{min-height:104px;padding:15px 13px;background:#f6f8fa;border:1px solid #e2e8ef}
+        .report-kpi-inline span{display:block;font-size:10px;color:#718096}
+        .report-kpi-inline strong{display:block;margin-top:10px;font-family:Georgia,serif;font-size:22px;line-height:1.15;color:#102f50;font-variant-numeric:tabular-nums}
+        .report-kpi-inline small{display:block;margin-top:7px;font-size:9px;line-height:1.35;color:#8291a2}
+        .report-bottom-note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px;border-top:1px solid #e1e7ee;font-size:9px;color:#8a97a6}
         .report-chart-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:11px 0 7px}
-        .report-chart-heading b{font-size:10px;font-weight:850;color:#173a5b}
-        .report-chart-heading span{font-size:8px;color:#8794a3;text-align:right}
-        .report-large-chart{height:215px;padding:7px 5px 3px;border:1px solid #e1e7ed;background:#fff}
+        .report-chart-heading b{font-size:13px;font-weight:850;color:#173a5b}
+        .report-chart-heading span{font-size:10px;color:#8794a3;text-align:right}
+        .report-large-chart{height:245px;padding:7px 5px 3px;border:1px solid #e1e7ed;background:#fff}
         .report-two-columns{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;margin-top:12px}
-        .report-margin-list{display:grid;gap:13px;padding:12px 0}
-        .report-margin-row{display:grid;grid-template-columns:105px minmax(0,1fr) 48px;align-items:center;gap:8px;font-size:8px;color:#53657a}
-        .report-margin-row>b{text-align:right;color:#173a5b;font-size:9px}
+        .report-margin-list{display:grid;gap:16px;padding:16px 0}
+        .report-margin-row{display:grid;grid-template-columns:125px minmax(0,1fr) 58px;align-items:center;gap:10px;font-size:10px;color:#53657a}
+        .report-margin-row>b{text-align:right;color:#173a5b;font-size:11px}
         .report-margin-track{height:9px;background:#edf1f5;border-radius:2px;overflow:hidden}
         .report-margin-track i{display:block;height:100%;border-radius:2px}
         .report-explainer{padding:13px 14px;background:#eef3f7;border-left:3px solid #b68a42}
-        .report-explainer>b{font-size:9px;font-weight:850;color:#173a5b}
-        .report-explainer p{margin-top:7px;font-size:9px;line-height:1.55;color:#586b7f}
+        .report-explainer>b{font-size:12px;font-weight:850;color:#173a5b}
+        .report-explainer p{margin-top:8px;font-size:11px;line-height:1.65;color:#586b7f}
         .report-explainer-wide{margin-top:12px}
         .report-trend-chart{height:160px;padding:6px;border:1px solid #e1e7ed}
-        .report-chart-caption{margin-top:8px;padding:9px 11px;background:#f6f8fa;border-left:2px solid #b68a42;font-size:8px;line-height:1.5;color:#617185}
+        .report-chart-caption{margin-top:9px;padding:11px 13px;background:#f6f8fa;border-left:3px solid #b68a42;font-size:10px;line-height:1.6;color:#617185}
         .report-finance-equation{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);align-items:stretch;gap:7px;margin-top:9px}
         .report-finance-equation>div,.report-unavailable-grid>div{display:flex;flex-direction:column;justify-content:center;min-height:112px;padding:12px;border:1px solid #dce4ec;border-top:4px solid #173b5d;background:#f7f9fb}
         .report-finance-equation>div:nth-of-type(2){border-top-color:#4b83a8}
@@ -487,35 +487,35 @@ function FinancialReportsPage() {
         .report-finance-equation em{display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;font-style:normal;color:#b68a42}
         .report-unavailable-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
         .report-two-columns.report-structure-lower{grid-template-columns:1.1fr .9fr;margin-top:12px}
-        .report-data-table{width:100%;border-collapse:collapse;font-size:8px}
-        .report-data-table th{padding:7px 8px;background:#edf2f6;text-align:left;font-size:7px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#718096}
-        .report-data-table td{padding:7px 8px;border-bottom:1px solid #e7ecf1;line-height:1.35;color:#465a70;vertical-align:top}
+        .report-data-table{width:100%;border-collapse:collapse;font-size:10px}
+        .report-data-table th{padding:9px 10px;background:#edf2f6;text-align:left;font-size:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#718096}
+        .report-data-table td{padding:9px 10px;border-bottom:1px solid #e7ecf1;line-height:1.35;color:#465a70;vertical-align:top}
         .report-data-table tbody tr:nth-child(even){background:#fafbfd}
         .report-structure-ratios{border-top:1px solid #e2e8ef}
         .report-structure-ratios>div{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid #e7ecf1;font-size:8px;color:#617185}
         .report-structure-ratios b{color:#173a5b}
         .report-four-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
-        .report-four-kpis>div{min-height:82px;padding:11px;background:#f2f5f8;border:1px solid #e1e7ed}
-        .report-four-kpis small{display:block;font-size:7px;font-weight:850;letter-spacing:.09em;color:#718096}
-        .report-four-kpis b{display:block;margin-top:9px;font-family:Georgia,serif;font-size:17px;color:#102f50}
-        .report-four-kpis span{display:block;margin-top:5px;font-size:7px;color:#8291a2}
+        .report-four-kpis>div{min-height:98px;padding:14px;background:#f2f5f8;border:1px solid #e1e7ed}
+        .report-four-kpis small{display:block;font-size:9px;font-weight:850;letter-spacing:.09em;color:#718096}
+        .report-four-kpis b{display:block;margin-top:10px;font-family:Georgia,serif;font-size:21px;color:#102f50}
+        .report-four-kpis span{display:block;margin-top:6px;font-size:9px;color:#8291a2}
         .report-liquidity-content{grid-template-columns:1.05fr .95fr;margin-top:16px}
         .report-liquidity-chart{height:225px;padding:7px;border:1px solid #e1e7ed}
         .report-capacity-card{padding:13px;margin-bottom:10px;border:1px solid #e1e7ed}
-        .report-capacity-card small{font-size:7px;font-weight:850;letter-spacing:.1em;color:#718096}
-        .report-capacity-card strong{display:block;margin-top:8px;font-family:Georgia,serif;font-size:20px;color:#102f50}
-        .report-capacity-card p{margin-top:7px;font-size:8px;line-height:1.5;color:#65758a}
+        .report-capacity-card small{font-size:9px;font-weight:850;letter-spacing:.1em;color:#718096}
+        .report-capacity-card strong{display:block;margin-top:9px;font-family:Georgia,serif;font-size:24px;color:#102f50}
+        .report-capacity-card p{margin-top:8px;font-size:10px;line-height:1.6;color:#65758a}
         .report-unavailable-note{margin-top:10px;padding:9px 11px;background:#f7f4ec;border-left:2px solid #b68a42;font-size:8px;line-height:1.5;color:#6d675a}
         .report-risk-kpis{margin-bottom:14px}
         .report-risk-table td{padding:9px 8px}
         .report-risk-tag{display:inline-block;padding:3px 6px;background:#f1f3f6;font-size:7px;font-weight:850;color:#53657a}
         .report-action-columns{grid-template-columns:1fr 1fr;margin-top:14px}
         .report-action-box{padding:14px;background:#eef3f7;border-top:3px solid #173b5d}
-        .report-action-box>small{font-size:7px;font-weight:850;letter-spacing:.14em;color:#b1843d}
+        .report-action-box>small{font-size:9px;font-weight:850;letter-spacing:.14em;color:#b1843d}
         .report-action-box h3{margin-top:7px;font-family:Georgia,serif;font-size:17px;color:#102f50}
         .report-action-box ol{margin-top:9px;padding-left:17px;list-style:decimal}
-        .report-action-box li,.report-action-box p{margin-top:7px;font-size:8px;line-height:1.5;color:#53657a}
-        .report-method{margin-top:12px;padding:10px 12px;background:#f6f8fa;font-size:7px;line-height:1.55;color:#758396}
+        .report-action-box li,.report-action-box p{margin-top:8px;font-size:10px;line-height:1.6;color:#53657a}
+        .report-method{margin-top:12px;padding:12px 14px;background:#f6f8fa;font-size:9px;line-height:1.6;color:#758396}
         .report-method b{color:#173a5b}
         .report-empty{padding:12px;background:#f7f5ef;border-left:2px solid #b68a42;font-size:8px;line-height:1.5;color:#6b7280}
         @page{size:A4 landscape;margin:0}
