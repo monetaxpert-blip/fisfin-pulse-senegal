@@ -380,7 +380,7 @@ function FinancialReportsPage() {
               <div className="mb-4"><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#9A793C]">03 · Équilibres de financement</p><h1 className="mt-1 text-[22px] font-semibold tracking-[-.03em] text-[#092B55]">Structure et trésorerie</h1><p className="mt-1 text-[10px] text-[#718096]">Soldes de clôture · référentiel SYSCOHADA</p></div>
               <div className="grid grid-cols-2 gap-3">{(["IND013","IND016","IND017","IND018"] as IndicatorId[]).map(id=>{const v=snapshot.indicators[id];return <div key={id} className="border border-[#DCE4ED] bg-[#F8FAFC] px-3 py-3"><p className="text-[8px] font-bold uppercase tracking-[.1em] text-[#718096]">{getFinancialIndicatorName(id)}</p><p className="mt-2 text-[17px] font-bold tracking-[-.03em] text-[#0B2D57] tabular-nums">{indicatorValue(v.value,v.unit,currency)}</p><p className="mt-1 text-[8px] font-semibold text-[#758399]">{financialStatusLabel(v.status)}</p></div>})}</div>
               <div className="mt-5 grid grid-cols-2 gap-5"><div><h3 className="border-b-2 border-[#173E70] pb-2 text-[10px] font-extrabold uppercase tracking-[.11em] text-[#12365F]">Postes de bilan</h3><table className="mt-1 w-full text-[9px]"><thead><tr className="border-b border-[#CBD5E1] text-left text-[8px] font-bold uppercase tracking-wider text-[#748197]"><th className="py-2">Poste</th><th className="py-2 text-right">Montant</th></tr></thead><tbody>{[["Actif immobilisé net","V109"],["Ressources stables","V215"],["Actif circulant","V117"],["Passif circulant","V221"],["Trésorerie-actif","V121"],["Trésorerie-passif","V224"]].map(([label,id])=><tr key={id} className="border-b border-[#E7ECF2]"><td className="py-2 font-semibold text-[#3D4E63]">{label}</td><td className="py-2 text-right font-bold tabular-nums text-[#12365F]">{money(snapshot.variables[id],currency)}</td></tr>)}</tbody></table></div>
-                <div className="border border-[#DCE4ED] p-3"><h3 className="text-[9px] font-extrabold uppercase tracking-[.12em] text-[#173E70]">Comparaison des équilibres</h3><p className="mt-1 text-[8px] text-[#7B8797]">FRNG, BFR et trésorerie nette · {currency}</p>{balanceChartData.length===3?<div className="mt-3 h-[220px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={balanceChartData} margin={{top:8,right:4,left:0,bottom:4}}><CartesianGrid stroke="#E7ECF2" strokeDasharray="2 3" vertical={false}/><XAxis dataKey="label" tick={{fill:"#65748A",fontSize:8}} axisLine={{stroke:"#CCD5E0"}} tickLine={false}/><YAxis tickFormatter={compactMoney} tick={{fill:"#718096",fontSize:8}} axisLine={false} tickLine={false} width={38}/><Tooltip formatter={v=>money(typeof v==="number"?v:Number(v),currency)}/><Bar dataKey="value" name="Montant" radius={[3,3,0,0]}>{balanceChartData.map(entry=><Cell key={entry.label} fill={entry.fill}/>)}</Bar></BarChart></ResponsiveContainer></div>:<p className="mt-4 border-l-2 border-[#C8A45D] pl-3 text-[9px] leading-5 text-[#65748A]">Le graphique n’est pas établi : les trois agrégats ne sont pas tous calculables. Les valeurs manquantes ne sont pas assimilées à zéro.</p>}</div></div>
+                <div className="border border-[#DCE4ED] p-3"><h3 className="text-[9px] font-extrabold uppercase tracking-[.12em] text-[#173E70]">Comparaison des équilibres</h3><p className="mt-1 text-[8px] text-[#7B8797]">FRNG, BFR et trésorerie nette · {currency}</p>{balanceChartData.length>=2?<div className="mt-3 h-[220px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={balanceChartData} margin={{top:8,right:4,left:0,bottom:4}}><CartesianGrid stroke="#E7ECF2" strokeDasharray="2 3" vertical={false}/><XAxis dataKey="label" tick={{fill:"#65748A",fontSize:8}} axisLine={{stroke:"#CCD5E0"}} tickLine={false}/><YAxis tickFormatter={compactMoney} tick={{fill:"#718096",fontSize:8}} axisLine={false} tickLine={false} width={38}/><Tooltip formatter={v=>money(typeof v==="number"?v:Number(v),currency)}/><Bar dataKey="value" name="Montant" radius={[3,3,0,0]}>{balanceChartData.map(entry=><Cell key={entry.label} fill={entry.fill}/>)}</Bar></BarChart></ResponsiveContainer></div>:<div className="mt-4 space-y-2"><p className="border-l-2 border-[#C8A45D] pl-3 text-[10px] leading-5 text-[#65748A]">La représentation compare uniquement les agrégats effectivement calculables. Les données absentes ne sont ni estimées ni assimilées à zéro.</p><div className="grid grid-cols-3 gap-2">{(["IND013","IND016","IND017"] as IndicatorId[]).map((id)=>{const item=snapshot.indicators[id];return <div key={id} className="border border-[#DCE4ED] bg-[#F8FAFC] p-2"><p className="text-[8px] font-bold uppercase text-[#718096]">{getFinancialIndicatorName(id)}</p><p className="mt-1 text-[11px] font-bold text-[#173E70]">{indicatorValue(item.value,item.unit,currency)}</p><p className="mt-1 text-[8px] text-[#718096]">{financialStatusLabel(item.status)}</p></div>})}</div></div>}</div></div>
               <div className="mt-5 border-l-[3px] border-[#C8A45D] bg-[#F8F6F1] px-3 py-3"><p className="text-[8px] font-extrabold uppercase tracking-[.13em] text-[#866B39]">Contrôle de cohérence</p><p className="mt-1 text-[9px] leading-[1.6] text-[#5B5B55]">{structureCommentary}</p></div><div className="mt-auto pt-5"><ReportPageFooter page="4" /></div>
             </section>
             <section className="fisfin-report-page">
@@ -427,6 +427,36 @@ function FinancialReportsPage() {
         .fisfin-report-page .fisfin-summary-kpi p:nth-of-type(2){font-size:25px}
         .fisfin-report-page .fisfin-summary-kpi p:last-child{font-size:10px}
         .fisfin-report-page svg{overflow:visible}
+
+        /* Refonte éditoriale : priorité à la lecture sur écran et à l'impression */
+        .fisfin-report-page{padding:46px 52px 38px;line-height:1.55}
+        .fisfin-report-page .text-\\[8px\\]{font-size:9.5px!important;line-height:1.5}
+        .fisfin-report-page .text-\\[9px\\]{font-size:10.5px!important;line-height:1.55}
+        .fisfin-report-page .text-\\[10px\\]{font-size:11px!important;line-height:1.6}
+        .fisfin-report-page .text-\\[11px\\]{font-size:12px!important;line-height:1.5}
+        .fisfin-report-page h1{font-size:26px;line-height:1.16}
+        .fisfin-report-page h3{font-size:12px;line-height:1.35}
+        .fisfin-report-page table td{font-size:10.5px;line-height:1.5;padding-top:9px;padding-bottom:9px}
+        .fisfin-report-page table th{font-size:9px}
+        .fisfin-report-page .fisfin-summary-kpi{min-height:112px;padding:19px}
+        .fisfin-report-page .fisfin-summary-kpi p:nth-of-type(2){font-size:23px;line-height:1.2}
+        .fisfin-report-page .recharts-wrapper{min-width:0}
+        .fisfin-report-page .recharts-cartesian-axis-tick-value{font-size:10px}
+        .fisfin-cover{background:#fff!important;color:#102f56!important;padding:58px 60px 42px!important}
+        .fisfin-cover header{border-color:#cbd5e1!important}
+        .fisfin-cover header .rounded-xl{background:#f1f5f9!important}
+        .fisfin-cover header .text-white,.fisfin-cover header p{color:#12365f!important}
+        .fisfin-cover header p.text-\\[9px\\]{color:#657b94!important}
+        .fisfin-cover .fisfin-cover-label{color:#9a793c!important}
+        .fisfin-cover h1{color:#0b2d57!important;font-size:58px!important;line-height:1.02!important;max-width:520px}
+        .fisfin-cover .text-\\[15px\\]{color:#526780!important;font-size:17px!important;line-height:1.65!important}
+        .fisfin-cover .border-white\\/20{border-color:#d7e0ea!important}
+        .fisfin-cover .text-\\[9px\\]{color:#667b93!important}
+        .fisfin-cover .text-\\[17px\\],.fisfin-cover .text-\\[16px\\],.fisfin-cover .text-\\[13px\\]{color:#173b66!important}
+        .fisfin-cover footer{border-color:#cbd5e1!important;color:#657b94!important}
+        .fisfin-cover footer span{color:#657b94!important}
+        .fisfin-cover .h-\\[3px\\]{background:#b68a36!important}
+
         @page{size:A4;margin:0}
         @media print{
           html,body{width:210mm!important;background:#fff!important;margin:0!important;padding:0!important}
