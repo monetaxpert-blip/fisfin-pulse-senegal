@@ -334,7 +334,9 @@ function FinancialReportsPage() {
       )}
 
       {selectedImport && snapshot && !officialReport && (
-        <Panel><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" /><div><h2 className="font-semibold text-navy">{selectedImport.status === "analyse" ? "Aperçu non officiel" : "Rapport définitif indisponible"}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{selectedImport.status === "analyse" ? "Cette balance est encore au statut analyse. Le document peut servir à vérifier les résultats, mais il ne constitue pas un rapport officiel." : "La balance validée ne satisfait pas encore tous les contrôles de complétude. Le document restera un aperçu tant que les points signalés ne sont pas résolus."}</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{snapshot.issues.slice(0, 5).map((issue, index) => <li key={index}>{issue}</li>)}</ul><Button asChild variant="outline" className="mt-3"><Link to="/analyse-financiere">Consulter l’analyse</Link></Button></div></div></Panel>
+        <div className="print:hidden">
+          <Panel><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" /><div><h2 className="font-semibold text-navy">{selectedImport.status === "analyse" ? "Aperçu non officiel" : "Rapport définitif indisponible"}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{selectedImport.status === "analyse" ? "Cette balance est encore au statut analyse. Le document peut servir à vérifier les résultats, mais il ne constitue pas un rapport officiel." : "La balance validée ne satisfait pas encore tous les contrôles de complétude. Le document restera un aperçu tant que les points signalés ne sont pas résolus."}</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{snapshot.issues.slice(0, 5).map((issue, index) => <li key={index}>{issue}</li>)}</ul><Button asChild variant="outline" className="mt-3"><Link to="/analyse-financiere">Consulter l’analyse</Link></Button></div></div></Panel>
+        </div>
       )}
 
       {canExport && selectedImport && snapshot && (
@@ -518,6 +520,36 @@ function FinancialReportsPage() {
         .report-method{margin-top:12px;padding:12px 14px;background:#f6f8fa;font-size:9px;line-height:1.6;color:#758396}
         .report-method b{color:#173a5b}
         .report-empty{padding:12px;background:#f7f5ef;border-left:2px solid #b68a42;font-size:8px;line-height:1.5;color:#6b7280}
+        /* Sous-textes renforcés pour une lecture confortable à l’écran et à l’impression. */
+        .report-side>p{font-size:16px;line-height:1.7}
+        .report-side-meta small{font-size:11px}
+        .report-side-meta b{font-size:15px}
+        .report-confidential{font-size:11px}
+        .report-brand small{font-size:10px}
+        .report-title-block>p:last-child{font-size:14px;line-height:1.55}
+        .report-story p{font-size:13px;line-height:1.65}
+        .report-kpi-inline span{font-size:12px}
+        .report-kpi-inline small{font-size:11px;line-height:1.5}
+        .report-chart-heading span{font-size:12px}
+        .report-margin-row{font-size:12px}
+        .report-explainer p{font-size:13px;line-height:1.7}
+        .report-chart-caption{font-size:12px;line-height:1.7}
+        .report-finance-equation small,.report-unavailable-grid small{font-size:10px}
+        .report-finance-equation span,.report-unavailable-grid span{font-size:10px;line-height:1.5}
+        .report-data-table{font-size:12px}
+        .report-data-table th{font-size:10px}
+        .report-data-table td{line-height:1.5}
+        .report-structure-ratios>div{font-size:11px}
+        .report-four-kpis small{font-size:10px}
+        .report-four-kpis span{font-size:11px}
+        .report-capacity-card small{font-size:10px}
+        .report-capacity-card p{font-size:12px;line-height:1.7}
+        .report-unavailable-note{font-size:11px;line-height:1.6}
+        .report-risk-tag{font-size:9px}
+        .report-action-box>small{font-size:10px}
+        .report-action-box li,.report-action-box p{font-size:12px;line-height:1.7}
+        .report-method{font-size:11px;line-height:1.7}
+        .report-empty{font-size:11px;line-height:1.6}
         @page{size:A4 landscape;margin:0}
         @media print{
           html,body{width:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
