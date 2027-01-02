@@ -550,36 +550,91 @@ function FinancialReportsPage() {
         .report-action-box li,.report-action-box p{font-size:12px;line-height:1.7}
         .report-method{font-size:11px;line-height:1.7}
         .report-empty{font-size:11px;line-height:1.6}
+        /* Impression : une vraie page A4 paysage par section, sans zoom ni transformation. */
         @page{size:A4 landscape;margin:0}
         @media print{
-          html,body{width:297mm!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important}
+          html,body{width:297mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
           body *{visibility:hidden!important}
           #fisfin-report,#fisfin-report *{visibility:visible!important}
-          /* Le zoom agit sur la mise en page et son flux, contrairement à transform qui ne corrige que l'affichage. */
-          #fisfin-report{position:absolute!important;left:0!important;top:0!important;width:362.2mm!important;margin:0!important;padding:0!important;background:#fff!important;zoom:.82!important}
-          .fisfin-print-report{padding:0!important;background:#fff!important}
-          .fisfin-report-pages{display:block!important;width:100%!important;margin:0!important;padding:0!important}
-          .fisfin-report-page{display:grid!important;grid-template-columns:minmax(0,1fr) 24%!important;width:100%!important;height:256.1mm!important;min-height:256.1mm!important;max-height:256.1mm!important;margin:0!important;padding:0!important;box-shadow:none!important;overflow:hidden!important;page-break-after:always!important;break-after:page!important;break-inside:avoid!important}
+          #fisfin-report{position:static!important;display:block!important;width:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
+          .fisfin-print-report{width:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
+          .fisfin-report-pages{display:block!important;width:297mm!important;margin:0!important;padding:0!important}
+          .fisfin-report-page{display:grid!important;grid-template-columns:minmax(0,1fr) 24%!important;gap:0!important;width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;margin:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important;page-break-after:always!important;break-after:page!important;break-inside:avoid!important}
           .fisfin-report-page:last-child{page-break-after:auto!important;break-after:auto!important}
-          .report-main{min-width:0!important;min-height:0!important;padding:8mm 9mm 6mm!important;overflow:hidden!important}
-          .report-side{min-width:0!important;padding:9mm 7mm!important;overflow:hidden!important}
-          .report-title-block{margin:5mm 0 4mm!important}
-          .report-title-block h1{font-size:32px!important}
-          .report-story{min-height:0!important;padding:12px 13px!important;break-inside:avoid!important}
-          .report-kpi-inline{min-height:0!important;padding:11px!important;break-inside:avoid!important}
-          .report-large-chart{height:190px!important}
-          .report-trend-chart{height:135px!important}
-          .report-finance-equation>div,.report-unavailable-grid>div{min-height:92px!important;padding:10px!important}
-          .report-liquidity-content{margin-top:9px!important}
-          .report-liquidity-chart{height:180px!important}
-          .report-four-kpis>div{min-height:82px!important;padding:11px!important;break-inside:avoid!important}
-          .report-capacity-card{padding:10px!important;margin-bottom:8px!important;break-inside:avoid!important}
-          .report-method{margin-top:8px!important;padding:9px 11px!important}
-          .report-bottom-note{padding-top:8px!important}
-          .report-bottom-note{justify-content:flex-end!important}
-          .report-data-table{table-layout:fixed!important}
-          .report-data-table th,.report-data-table td{overflow-wrap:anywhere!important}
-          .report-topline,.report-title-block,.report-chart-heading,.report-data-table tr,.report-action-box,.report-method,.report-explainer{break-inside:avoid!important}
+          .report-main{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;padding:7mm 8mm 5mm!important;overflow:visible!important}
+          .report-side{min-width:0!important;padding:8mm 6mm!important;overflow-wrap:anywhere!important}
+          .report-side-number{font-size:42px!important}
+          .report-side h2{margin-top:12px!important;font-size:21px!important}
+          .report-side>p{margin-top:8px!important;font-size:10px!important;line-height:1.45!important}
+          .report-side-meta{gap:3px!important;padding-top:12px!important}
+          .report-side-meta small{margin-top:5px!important;font-size:8px!important}
+          .report-side-meta b{font-size:10px!important;line-height:1.3!important}
+          .report-topline{gap:8px!important;padding-bottom:7px!important}
+          .report-brand b{font-size:12px!important}
+          .report-brand small,.report-confidential{font-size:8px!important;letter-spacing:.08em!important}
+          .report-title-block{margin:3mm 0 3mm!important}
+          .report-title-block h1{font-size:25px!important;line-height:1.05!important}
+          .report-title-block>p:last-child{margin-top:5px!important;font-size:9px!important;line-height:1.35!important}
+          .report-eyebrow{font-size:8px!important}
+          .report-story-grid{gap:6px!important}
+          .report-story{min-height:0!important;padding:8px 9px!important}
+          .report-story b{margin-top:6px!important;font-size:9px!important}
+          .report-story p{margin-top:4px!important;font-size:8px!important;line-height:1.35!important}
+          .report-kpi-strip{gap:5px!important;margin-top:7px!important}
+          .report-kpi-inline{min-height:0!important;padding:8px!important}
+          .report-kpi-inline span{font-size:8px!important}
+          .report-kpi-inline strong{margin-top:5px!important;font-size:15px!important;overflow-wrap:anywhere!important}
+          .report-kpi-inline small{margin-top:4px!important;font-size:7px!important;line-height:1.25!important}
+          .report-chart-heading{gap:6px!important;margin:5px 0 4px!important}
+          .report-chart-heading b{font-size:9px!important}
+          .report-chart-heading span{font-size:7px!important}
+          .report-large-chart{height:112px!important;padding:3px!important}
+          .report-two-columns{gap:9px!important;margin-top:6px!important}
+          .report-margin-list{gap:8px!important;padding:7px 0!important}
+          .report-margin-row{grid-template-columns:90px minmax(0,1fr) 42px!important;gap:5px!important;font-size:8px!important}
+          .report-margin-row>b{font-size:8px!important}
+          .report-explainer{padding:7px 8px!important}
+          .report-explainer>b{font-size:9px!important}
+          .report-explainer p{margin-top:4px!important;font-size:8px!important;line-height:1.35!important}
+          .report-trend-chart{height:76px!important;padding:3px!important}
+          .report-chart-caption{margin-top:5px!important;padding:6px 8px!important;font-size:7px!important;line-height:1.35!important}
+          .report-finance-equation{gap:4px!important;margin-top:5px!important}
+          .report-finance-equation>div,.report-unavailable-grid>div{min-height:65px!important;padding:7px!important}
+          .report-finance-equation small,.report-unavailable-grid small{font-size:7px!important}
+          .report-finance-equation b,.report-unavailable-grid b{margin-top:4px!important;font-size:12px!important;overflow-wrap:anywhere!important}
+          .report-finance-equation span,.report-unavailable-grid span{margin-top:3px!important;font-size:7px!important;line-height:1.25!important}
+          .report-finance-equation em{font-size:14px!important}
+          .report-unavailable-grid{gap:5px!important;margin-top:5px!important}
+          .report-two-columns.report-structure-lower{gap:8px!important;margin-top:6px!important}
+          .report-data-table{width:100%!important;table-layout:fixed!important;font-size:8px!important}
+          .report-data-table th{padding:5px 6px!important;font-size:7px!important}
+          .report-data-table td{padding:5px 6px!important;font-size:8px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+          .report-structure-ratios>div{gap:5px!important;padding:6px 1px!important;font-size:8px!important}
+          .report-four-kpis{gap:5px!important}
+          .report-four-kpis>div{min-height:0!important;padding:8px!important}
+          .report-four-kpis small{font-size:7px!important;line-height:1.2!important}
+          .report-four-kpis b{margin-top:5px!important;font-size:15px!important;overflow-wrap:anywhere!important}
+          .report-four-kpis span{margin-top:3px!important;font-size:7px!important}
+          .report-liquidity-content{gap:8px!important;margin-top:7px!important}
+          .report-liquidity-chart{height:130px!important;padding:4px!important}
+          .report-capacity-card{padding:7px!important;margin-bottom:5px!important}
+          .report-capacity-card small{font-size:7px!important}
+          .report-capacity-card strong{margin-top:4px!important;font-size:16px!important;overflow-wrap:anywhere!important}
+          .report-capacity-card p{margin-top:4px!important;font-size:8px!important;line-height:1.3!important}
+          .report-unavailable-note{margin-top:5px!important;padding:6px 8px!important;font-size:7px!important;line-height:1.3!important}
+          .report-risk-kpis{margin-bottom:6px!important}
+          .report-risk-table td{padding:5px!important}
+          .report-risk-tag{font-size:7px!important}
+          .report-action-columns{gap:8px!important;margin-top:7px!important}
+          .report-action-box{padding:8px!important}
+          .report-action-box>small{font-size:7px!important}
+          .report-action-box h3{margin-top:4px!important;font-size:12px!important}
+          .report-action-box ol{margin-top:5px!important;padding-left:13px!important}
+          .report-action-box li,.report-action-box p{margin-top:4px!important;font-size:8px!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+          .report-method{margin-top:6px!important;padding:6px 8px!important;font-size:7px!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+          .report-empty{padding:7px!important;font-size:8px!important;line-height:1.3!important}
+          .report-bottom-note{margin-top:auto!important;padding-top:5px!important;font-size:7px!important}
+          .report-main,.report-side,.report-story,.report-kpi-inline,.report-explainer,.report-action-box,.report-method{min-width:0!important;overflow-wrap:anywhere!important;word-break:normal!important;hyphens:auto!important}
           body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
         }
         @media(max-width:900px){
