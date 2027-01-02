@@ -433,7 +433,7 @@ function FinancialReportsPage() {
       <style>{`
         .fisfin-print-report{padding:24px 0;background:#edf2f7}
         .fisfin-report-pages{display:flex;flex-direction:column;align-items:center;gap:22px}
-        .fisfin-report-page{display:grid;grid-template-columns:minmax(0,1fr) 25%;width:1122px;min-height:794px;background:#fff;box-shadow:0 9px 28px rgba(15,39,66,.12);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#23364b;overflow:hidden}
+        .fisfin-report-page{display:grid;grid-template-columns:minmax(0,1fr) 24%;width:min(1280px,calc(100vw - 48px));min-height:720px;background:#fff;box-shadow:0 9px 28px rgba(15,39,66,.12);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#23364b;overflow:visible}
         .report-main{display:flex;flex-direction:column;min-width:0;padding:34px 38px 22px}
         .report-side{display:flex;flex-direction:column;padding:38px 28px;background:#102f50;color:#fff}
         .report-side-number{font-family:Georgia,serif;font-size:58px;line-height:1;font-weight:700;color:#c69a57}
@@ -558,27 +558,30 @@ function FinancialReportsPage() {
           #fisfin-report{position:absolute!important;left:0!important;top:0!important;width:297mm!important;margin:0!important;padding:0!important;background:#fff!important}
           .fisfin-print-report{padding:0!important;background:#fff!important}
           .fisfin-report-pages{display:block!important;gap:0!important}
-          .fisfin-report-page{width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;grid-template-columns:minmax(0,1fr) 25%!important;box-shadow:none!important;margin:0!important;page-break-after:always!important;break-after:page!important;overflow:hidden!important}
+          /* Chaque planche dispose d'une zone de composition plus haute, réduite uniformément au format A4 paysage. */
+          .fisfin-report-page{width:362.2mm!important;height:256.1mm!important;min-height:256.1mm!important;max-height:none!important;grid-template-columns:minmax(0,1fr) 24%!important;box-shadow:none!important;margin:0 0 -46.1mm!important;transform:scale(.82)!important;transform-origin:top left!important;page-break-after:always!important;break-after:page!important;overflow:visible!important;break-inside:avoid!important}
           .fisfin-report-page:last-child{page-break-after:auto!important;break-after:auto!important}
-          .report-main{padding:7mm 8mm 5mm!important}
-          .report-side{padding:8mm 6mm!important}
+          .report-main{min-width:0!important;padding:8mm 9mm 6mm!important}
+          .report-side{padding:9mm 7mm!important}
           .report-title-block{margin:5mm 0 4mm!important}
-          .report-title-block h1{font-size:30px!important}
-          .report-story{min-height:0!important;padding:11px 12px!important}
-          .report-kpi-inline{min-height:0!important;padding:10px!important}
-          .report-large-chart{height:185px!important}
-          .report-trend-chart{height:125px!important}
-          .report-finance-equation>div,.report-unavailable-grid>div{min-height:88px!important;padding:9px!important}
-          .report-liquidity-content{margin-top:8px!important}
-          .report-liquidity-chart{height:175px!important}
-          .report-four-kpis>div{min-height:78px!important;padding:10px!important}
-          .report-capacity-card{padding:9px!important;margin-bottom:7px!important}
-          .report-method{margin-top:7px!important;padding:8px 10px!important}
-          .report-bottom-note{padding-top:7px!important}
+          .report-title-block h1{font-size:32px!important}
+          .report-story{min-height:0!important;padding:12px 13px!important;break-inside:avoid!important}
+          .report-kpi-inline{min-height:0!important;padding:11px!important;break-inside:avoid!important}
+          .report-large-chart{height:190px!important}
+          .report-trend-chart{height:135px!important}
+          .report-finance-equation>div,.report-unavailable-grid>div{min-height:92px!important;padding:10px!important}
+          .report-liquidity-content{margin-top:9px!important}
+          .report-liquidity-chart{height:180px!important}
+          .report-four-kpis>div{min-height:82px!important;padding:11px!important;break-inside:avoid!important}
+          .report-capacity-card{padding:10px!important;margin-bottom:8px!important;break-inside:avoid!important}
+          .report-method{margin-top:8px!important;padding:9px 11px!important}
+          .report-bottom-note{padding-top:8px!important}
           .report-bottom-note span:first-child:empty{display:none!important}
           .report-bottom-note{justify-content:flex-end!important}
+          .report-data-table{table-layout:fixed!important}
+          .report-data-table th,.report-data-table td{overflow-wrap:anywhere!important}
+          .report-topline,.report-title-block,.report-chart-heading,.report-data-table tr,.report-action-box,.report-method,.report-explainer{break-inside:avoid!important}
           body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-          .report-topline,.report-story,.report-kpi-inline,.report-chart-heading,.report-data-table tr,.report-four-kpis>div{break-inside:avoid!important}
         }
         @media(max-width:900px){
           .fisfin-report-page{width:100%;min-height:0}
