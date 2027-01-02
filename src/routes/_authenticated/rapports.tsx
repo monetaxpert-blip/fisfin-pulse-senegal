@@ -426,7 +426,7 @@ function FinancialReportsPage() {
             </section>
           </div>
         </article>
-      )}}
+      )}
 
       <style>{`
         .fisfin-print-report{padding:24px 0;background:#edf2f7}
