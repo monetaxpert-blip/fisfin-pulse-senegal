@@ -11,7 +11,7 @@ import { evaluateFinancialControls } from "@/lib/accounting/financial-controls";
 import { Logo } from "@/components/brand/Logo";
 import { severityLabel, financialStatusLabel } from "@/lib/accounting/dashboard-metrics";
 import { recalculateFinancialImport } from "@/lib/accounting/financial-import-recalculation";
-import { CartesianGrid, Cell, Line, LineChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Cell, Legend, Line, LineChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export const Route = createFileRoute("/_authenticated/rapports")({
   head: () => ({ meta: [{ title: "Rapports financiers | FISFIN" }, { name: "description", content: "Générez un rapport financier professionnel à partir de votre dernière balance mensuelle validée." }] }),
